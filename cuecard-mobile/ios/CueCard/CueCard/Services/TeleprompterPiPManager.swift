@@ -1,4 +1,5 @@
 import AVKit
+import CoreMotion
 import UIKit
 import SwiftUI
 #if DEBUG
@@ -61,6 +62,14 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     /// each step is a jump. Nil until the next paint places it outright.
     private var displayedOverlayLine: Double?
     private var displayedSnapToken = 0
+    /// How the phone is held. The floating window is laid out in the
+    /// interface of whatever app is in front, which needn't turn with the
+    /// phone, so the page is turned to stay upright to the reader.
+    private let holdMonitor = DeviceHoldMonitor()
+    private var lifecycleObservers: [NSObjectProtocol] = []
+    private var pageTurnRecheck: DispatchWorkItem?
+    /// Clockwise quarter turns the page is drawn at inside the window.
+    private var pageTurns = 0
     /// What the watch was last told, so it is only told again on a change.
     private var watchTimer: TeleprompterTimerState?
     /// The script moves with the reader's voice, not the clock. The clock
@@ -164,7 +173,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             sourceView?.backgroundColor = redrawn.backgroundColor
             contentView?.renderer = redrawn
             pipViewController?.view.backgroundColor = redrawn.backgroundColor
-            pipViewController?.preferredContentSize = redrawn.logicalSize
+            applyPreferredContentSize()
         }
         if speedChanged || needsRedraw {
             // A new overlay layout changes its line count and pace as well.
@@ -639,6 +648,13 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         countdownDeadline = nil
         playbackAnchor = nil
         possibilityObservation = nil
+        holdMonitor.stop()
+        holdMonitor.onChange = nil
+        lifecycleObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        lifecycleObservers = []
+        pageTurnRecheck?.cancel()
+        pageTurnRecheck = nil
+        pageTurns = 0
         pipController?.delegate = nil
         pipController?.stopPictureInPicture()
         pipController = nil
@@ -662,6 +678,72 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     }
 
     func disable() { cleanup() }
+
+    /// Counterclockwise quarter turns, as `DeviceHoldMonitor` counts them, of
+    /// the interface the floating window is laid out in.
+    private var hostQuarterTurns: Int {
+        if UIApplication.shared.applicationState == .active,
+           let scene = readerHost?.window?.windowScene
+            ?? UIApplication.shared.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene }).first {
+            switch scene.effectiveGeometry.interfaceOrientation {
+            case .landscapeRight: return 1
+            case .portraitUpsideDown: return 2
+            case .landscapeLeft: return 3
+            default: return 0
+            }
+        }
+        // Another app is in front, and no app is told how another is laid
+        // out. On iPad, the Home Screen and apps turn with the device. On
+        // iPhone, the Home Screen, Camera and the apps people record in stay
+        // upright, so the window stays in portrait however the phone is held.
+        return UIDevice.current.userInterfaceIdiom == .pad ? holdMonitor.quarterTurns : 0
+    }
+
+    private func startFollowingHold() {
+        holdMonitor.onChange = { [weak self] in self?.updatePageTurns() }
+        holdMonitor.start()
+        let center = NotificationCenter.default
+        lifecycleObservers = [
+            UIApplication.didBecomeActiveNotification,
+            UIApplication.didEnterBackgroundNotification
+        ].map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updatePageTurns() }
+            }
+        }
+    }
+
+    /// Turns the page by how far the phone is turned from the interface the
+    /// window is in, and gives the window the page's shape: a 16:9 page
+    /// turned a quarter asks for a 9:16 window, which reads as 16:9 held
+    /// sideways. Only a window that's up is turned; one about to start or
+    /// that has just closed matches the reader it animates from.
+    private func updatePageTurns(rechecking: Bool = false) {
+        let turns = isPiPActive || isStartingPiP ? (holdMonitor.quarterTurns - hostQuarterTurns + 4) % 4 : 0
+        if !rechecking && UIApplication.shared.applicationState == .active {
+            // CueCard turns with the phone, but can finish turning after the
+            // phone settles, or after it comes back to the front. Look again
+            // once it has.
+            pageTurnRecheck?.cancel()
+            let recheck = DispatchWorkItem { [weak self] in
+                self?.pageTurnRecheck = nil
+                self?.updatePageTurns(rechecking: true)
+            }
+            pageTurnRecheck = recheck
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: recheck)
+        }
+        guard turns != pageTurns else { return }
+        pageTurns = turns
+        contentView?.quarterTurns = turns
+        applyPreferredContentSize()
+    }
+
+    private func applyPreferredContentSize() {
+        guard let renderer, let pipViewController else { return }
+        let size = renderer.logicalSize
+        pipViewController.preferredContentSize = pageTurns % 2 == 1
+            ? CGSize(width: size.height, height: size.width) : size
+    }
 
     private func setupPiP() {
         guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
@@ -691,6 +773,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         ])
         pipViewController = controller
         contentView = content
+        startFollowingHold()
 
         let pip = AVPictureInPictureController(contentSource: .init(
             activeVideoCallSourceView: source, contentViewController: controller
@@ -716,6 +799,7 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
         isRestoringToReader = false
         switchDriver()
         isStartingPiP = true
+        updatePageTurns()
         reanchorPlayback()
         syncClock()
         renderFrame(force: true)
@@ -725,6 +809,7 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
         guard pipController === pictureInPictureController else { return }
         isStartingPiP = false
         isPiPActive = true
+        updatePageTurns()
         // The window is now this app's to keep painting, paused or not.
         syncClock()
         renderFrame(force: true)
@@ -736,6 +821,7 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
         if let request = restorationRequest { completeRestoration(request, restored: false) }
         isPiPActive = false
         isStartingPiP = false
+        updatePageTurns()
         reanchorPlayback()
         syncClock()
         refreshPresentation()
@@ -755,6 +841,7 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
         isStartingPiP = false
         isPiPActive = false
         isRestoringToReader = false
+        updatePageTurns()
         reanchorPlayback()
         syncClock()
         readerHost?.cancelVideoRestoration()
@@ -798,6 +885,11 @@ private final class TeleprompterPiPContentView: UIView {
     private var readsFromTop = false
     private var isMirrored = false
     private var isFlippedVertically = false
+    /// Clockwise quarter turns of the page, to keep it upright to the reader
+    /// when the window's interface doesn't turn with the phone.
+    var quarterTurns = 0 {
+        didSet { if quarterTurns != oldValue { setNeedsDisplay() } }
+    }
 
     init(renderer: TeleprompterOverlayRenderer) {
         self.renderer = renderer
@@ -828,11 +920,13 @@ private final class TeleprompterPiPContentView: UIView {
         // overlay scales the page rather than re-wrapping the script, so the line
         // being read never moves under the reader when the window changes size.
         let size = renderer.logicalSize
-        let scale = min(bounds.width / size.width, bounds.height / size.height)
+        let shown = quarterTurns % 2 == 1 ? CGSize(width: size.height, height: size.width) : size
+        let scale = min(bounds.width / shown.width, bounds.height / shown.height)
         context.saveGState()
-        context.translateBy(x: (bounds.width - size.width * scale) / 2,
-                            y: (bounds.height - size.height * scale) / 2)
+        context.translateBy(x: bounds.midX, y: bounds.midY)
+        context.rotate(by: CGFloat(quarterTurns) * .pi / 2)
         context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: -size.width / 2, y: -size.height / 2)
         renderer.draw(in: context, linePosition: linePosition, state: state, readsFromTop: readsFromTop,
                       isMirrored: isMirrored, isFlippedVertically: isFlippedVertically)
         context.restoreGState()
@@ -1132,5 +1226,81 @@ private final class TeleprompterOverlayRenderer {
         context.scaleBy(x: 1, y: -1)
         edgeFade.draw(in: CGRect(x: 0, y: 0, width: viewport.width, height: Self.edgeFadeHeight))
         context.restoreGState()
+    }
+}
+
+/// Which edge of the phone is up, from gravity. The app keeps running behind
+/// the floating window, but UIKit stops turning it once it's in the
+/// background, so this reads the accelerometer rather than the interface.
+@MainActor
+private final class DeviceHoldMonitor {
+    /// Counterclockwise quarter turns from upright: 1 is the top pointing
+    /// left, 2 upside down, 3 the top pointing right.
+    private(set) var quarterTurns = 0
+    var onChange: (() -> Void)?
+    private let motion = CMMotionManager()
+    private var gravity: (x: Double, y: Double)?
+    private var hasHold = false
+    private var candidate = 0
+    private var candidateSince: TimeInterval = 0
+    /// A new hold counts once it has lasted this long, so passing through
+    /// one on the way to another, or a wobble, doesn't turn the page.
+    private static let settleTime: TimeInterval = 0.5
+
+    func start() {
+        guard motion.isAccelerometerAvailable, !motion.isAccelerometerActive else { return }
+        gravity = nil
+        hasHold = false
+        motion.accelerometerUpdateInterval = 0.1
+        motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
+            guard let data else { return }
+            MainActor.assumeIsolated { self?.ingest(data) }
+        }
+    }
+
+    func stop() {
+        motion.stopAccelerometerUpdates()
+    }
+
+    private func ingest(_ data: CMAccelerometerData) {
+        let reading = data.acceleration
+        var smoothed = gravity ?? (x: reading.x, y: reading.y)
+        smoothed.x += (reading.x - smoothed.x) * 0.3
+        smoothed.y += (reading.y - smoothed.y) * 0.3
+        gravity = smoothed
+        let (x, y) = smoothed
+        // Lying near flat, or tilted between two edges, keeps the hold it had.
+        guard hypot(x, y) > 0.45 else { return }
+        let turns: Int
+        if abs(y) > abs(x) * 1.5 {
+            turns = y < 0 ? 0 : 2
+        } else if abs(x) > abs(y) * 1.5 {
+            turns = x < 0 ? 1 : 3
+        } else {
+            return
+        }
+        if !hasHold {
+            // The first clear reading is how the phone is already held.
+            hasHold = true
+            candidate = turns
+            commit(turns)
+            return
+        }
+        guard turns != quarterTurns else {
+            candidate = turns
+            return
+        }
+        if turns != candidate {
+            candidate = turns
+            candidateSince = data.timestamp
+        } else if data.timestamp - candidateSince >= Self.settleTime {
+            commit(turns)
+        }
+    }
+
+    private func commit(_ turns: Int) {
+        guard turns != quarterTurns else { return }
+        quarterTurns = turns
+        onChange?()
     }
 }
