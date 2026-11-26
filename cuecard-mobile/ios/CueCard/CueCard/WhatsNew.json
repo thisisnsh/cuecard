@@ -1,7 +1,9 @@
 {
-  "1.15.2": {
+  "1.16.0": {
     "features": [
-        "Read your teleprompter script with left, center or right alignment in the app or floating window. Choose your alignment in Settings."
+        "Floating Window rotates automatically with your phone so that your script always stays upright. Freeze the orientation using Floating Window Rotation in Settings.",
+        "Fixed Follow Me AI for Chinese. It now follows scripts written in Simplified or Traditional Chinese.",
+        "Follow Me AI now scrolls smoothly in the floating window and keeps the line you're reading on the reading guide."
     ]
   }
 }
