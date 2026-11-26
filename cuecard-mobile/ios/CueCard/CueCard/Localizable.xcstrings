@@ -289,32 +289,32 @@
         }
       }
     },
-    "Fixed Follow Me AI for Chinese. It now follows scripts written in Simplified or Traditional Chinese." : {
+    "Fixed Follow Me AI for Simplified and Traditional Chinese." : {
       "comment" : "What's New for 1.16.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se corrigió Sígueme IA para el chino. Ahora sigue guiones escritos en chino simplificado o tradicional."
+            "value" : "Se corrigió Sígueme IA para el chino simplificado y tradicional."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Correction de Suis-moi IA pour le chinois. Il suit désormais les scripts écrits en chinois simplifié ou traditionnel."
+            "value" : "Correction de Suis-moi IA pour le chinois simplifié et traditionnel."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corrigimos o Siga-me IA para chinês. Agora ele acompanha roteiros escritos em chinês simplificado ou tradicional."
+            "value" : "Corrigimos o Siga-me IA para chinês simplificado e tradicional."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исправлена работа «Следуй за мной ИИ» с китайским языком. Теперь функция следит за сценариями на упрощённом и традиционном китайском."
+            "value" : "Исправлена работа «Следуй за мной ИИ» с упрощённым и традиционным китайским."
           }
         }
       }
@@ -347,32 +347,32 @@
         }
       }
     },
-    "Floating Window rotates automatically with your phone so that your script always stays upright. Freeze the orientation using Floating Window Rotation in Settings." : {
+    "Floating Window now rotates with your phone. Lock its orientation in Settings." : {
       "comment" : "What's New for 1.16.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La ventana flotante gira automáticamente con tu teléfono para que tu guion siempre se vea derecho. Fija la orientación con Rotación de la ventana flotante en Ajustes."
+            "value" : "La ventana flotante ahora gira con tu teléfono. Bloquea su orientación en Ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La fenêtre flottante pivote automatiquement avec votre téléphone pour que votre script reste toujours droit. Bloquez l’orientation avec Rotation de la fenêtre flottante dans Réglages."
+            "value" : "La fenêtre flottante pivote désormais avec votre téléphone. Verrouillez son orientation dans Réglages."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A janela flutuante gira automaticamente com o celular para que seu roteiro fique sempre na posição certa. Fixe a orientação com Rotação da janela flutuante nos Ajustes."
+            "value" : "A janela flutuante agora gira com o celular. Bloqueie sua orientação nos Ajustes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Плавающее окно поворачивается вместе с телефоном, чтобы сценарий всегда оставался ровным. Зафиксируйте ориентацию с помощью параметра «Поворот плавающего окна» в «Настройках»."
+            "value" : "Плавающее окно теперь поворачивается вместе с телефоном. Зафиксируйте его ориентацию в настройках."
           }
         }
       }
@@ -405,32 +405,32 @@
         }
       }
     },
-    "Follow Me AI now scrolls smoothly in the floating window and keeps the line you're reading on the reading guide." : {
+    "Improved Follow Me AI scrolling in the floating window with better reading guide alignment." : {
       "comment" : "What's New for 1.16.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sígueme IA ahora se desplaza con suavidad en la ventana flotante y mantiene la línea que lees en la guía de lectura."
+            "value" : "Se mejoró el desplazamiento de Sígueme IA en la ventana flotante, con una mejor alineación del texto con la guía de lectura."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suis-moi IA défile désormais en douceur dans la fenêtre flottante et garde la ligne que vous lisez sur le guide de lecture."
+            "value" : "Amélioration du défilement de Suis-moi IA dans la fenêtre flottante, avec un meilleur alignement du texte sur le guide de lecture."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Siga-me IA agora rola suavemente na janela flutuante e mantém a linha que você está lendo no guia de leitura."
+            "value" : "Melhoramos a rolagem do Siga-me IA na janela flutuante, com melhor alinhamento do texto com o guia de leitura."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Следуй за мной ИИ» теперь плавно прокручивает текст в плавающем окне и держит читаемую строку на линии чтения."
+            "value" : "Улучшена прокрутка «Следуй за мной ИИ» в плавающем окне: текст точнее выравнивается по линии чтения."
           }
         }
       }

@@ -1,9 +1,9 @@
 {
   "1.16.0": {
     "features": [
-        "Floating Window rotates automatically with your phone so that your script always stays upright. Freeze the orientation using Floating Window Rotation in Settings.",
-        "Fixed Follow Me AI for Chinese. It now follows scripts written in Simplified or Traditional Chinese.",
-        "Follow Me AI now scrolls smoothly in the floating window and keeps the line you're reading on the reading guide."
+        "Floating Window now rotates with your phone. Lock its orientation in Settings.",
+        "Fixed Follow Me AI for Simplified and Traditional Chinese.",
+        "Improved Follow Me AI scrolling in the floating window with better reading guide alignment."
     ]
   }
 }
