@@ -85,6 +85,14 @@ struct SettingsView: View {
 
             AspectRatioPicker(selection: $settingsService.settings.overlayAspectRatio.loggingClicks("settings_floating_layout", screen: Self.screen))
 
+            Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
+                ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
+                    Text(rotation.displayName).tag(rotation)
+                }
+            } label: {
+                SettingLabel("Floating Window Rotation", detail: "Its text with the phone held sideways.")
+            }
+
             CueColorPicker(detail: "Cues in your script.",
                            selection: $settingsService.settings.cueColor.loggingClicks("settings_cue_color", screen: Self.screen))
 

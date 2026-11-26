@@ -194,20 +194,46 @@ final class VoiceFollower: ObservableObject {
         return await AVAudioApplication.requestRecordPermission()
     }
 
-    /// A recognizer for the script's language that works on the iPhone,
-    /// preferring the reader's own region's way of speaking it.
+    /// A recognizer for the script's language that works on the iPhone.
+    /// It has to write the way the script is written, since what it hears
+    /// is matched against the script's words: Simplified Chinese can't be
+    /// followed by a recognizer that writes Traditional. Among those, the
+    /// reader's own way of speaking comes first, from their iPhone's
+    /// languages, then its region.
     private static func recognizer(for text: String) -> SFSpeechRecognizer? {
-        let language = NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue
-            ?? Locale.current.language.languageCode?.identifier ?? "en"
-        let locales = SFSpeechRecognizer.supportedLocales().filter { $0.language.languageCode?.identifier == language }
+        let language = NLLanguageRecognizer.dominantLanguage(for: text).map { Locale.Language(identifier: $0.rawValue) }
+            ?? Locale.current.language
+        let script = writing(of: language)
+        let preferred = Locale.preferredLanguages.map { Locale.Language(identifier: $0) }
         let region = Locale.current.region
-        let ordered = locales.sorted { a, _ in a.region == region }
-        for locale in ordered {
+        func rank(_ locale: Locale) -> Int {
+            if let index = preferred.firstIndex(where: {
+                $0.languageCode == locale.language.languageCode && $0.region == locale.region
+            }) { return index }
+            let sameLanguage = locale.language.languageCode == language.languageCode
+            if sameLanguage && locale.region == region { return preferred.count }
+            return preferred.count + (sameLanguage ? 1 : 2)
+        }
+        let ordered = SFSpeechRecognizer.supportedLocales()
+            .filter { writing(of: $0.language) == script }
+            .map { (locale: $0, rank: rank($0)) }
+            .sorted { $0.rank != $1.rank ? $0.rank < $1.rank : $0.locale.identifier < $1.locale.identifier }
+        for (locale, _) in ordered {
             if let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition {
                 return recognizer
             }
         }
         return nil
+    }
+
+    /// A language and the script it's written in, such as "zh-Hant". Cantonese
+    /// and Shanghainese are written in Chinese characters, so they count as
+    /// Chinese: a script in Chinese can be read aloud in either.
+    private static func writing(of language: Locale.Language) -> String {
+        let full = Locale.Language(identifier: language.maximalIdentifier)
+        var code = full.languageCode?.identifier ?? ""
+        if code == "yue" || code == "wuu" { code = "zh" }
+        return "\(code)-\(full.script?.identifier ?? "")"
     }
 }
 

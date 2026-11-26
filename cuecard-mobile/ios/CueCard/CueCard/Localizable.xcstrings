@@ -63,6 +63,34 @@
         }
       }
     },
+    "Auto" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automática"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automática"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто"
+          }
+        }
+      }
+    },
     "Camera Settings: Choose resolution, frame rate, dynamic range, codec, stabilization and front camera mirroring." : {
       "comment" : "What's New for 1.15.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
@@ -289,6 +317,34 @@
         }
       }
     },
+    "Floating Window Rotation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotación de la ventana flotante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotation de la fenêtre flottante"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotação da janela flutuante"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поворот плавающего окна"
+          }
+        }
+      }
+    },
     "For a screen lying the other way up." : {
       "localizations" : {
         "es" : {
@@ -457,6 +513,34 @@
         }
       }
     },
+    "Its text with the phone held sideways." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su texto con el teléfono de lado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son texte avec le téléphone à l'horizontale."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O texto com o celular de lado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Его текст, когда телефон повёрнут набок."
+          }
+        }
+      }
+    },
     "Keeps your words in view over the camera." : {
       "localizations" : {
         "es" : {
@@ -481,6 +565,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текст остаётся на виду поверх камеры."
+          }
+        }
+      }
+    },
+    "Landscape" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paysage"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paisagem"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Альбомная"
           }
         }
       }
@@ -649,6 +761,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запускается и ставится на паузу вместе с камерой."
+          }
+        }
+      }
+    },
+    "Portrait" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertical"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portrait"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrato"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Книжная"
           }
         }
       }

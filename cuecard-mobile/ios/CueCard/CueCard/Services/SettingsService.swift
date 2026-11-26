@@ -104,6 +104,28 @@ enum OverlayAspectRatio: String, Codable, CaseIterable {
     }
 }
 
+/// How the floating window's page turns with the phone. Another app can be
+/// laid out upright while the phone is held sideways, and no app is told how
+/// another is laid out, so Auto guesses and the other two say.
+enum FloatingWindowRotation: String, Codable, CaseIterable {
+    /// Turns the page to how the phone is held.
+    case auto
+    /// Never turns the page: it reads upright on the screen it's over, as
+    /// with an app that turns with the phone.
+    case portrait
+    /// Always turns the page to read with the phone sideways.
+    case landscape
+
+    /// The name Settings shows. The raw value is what's saved, so it stays English.
+    var displayName: String {
+        switch self {
+        case .auto: return String(localized: "Auto")
+        case .portrait: return String(localized: "Portrait")
+        case .landscape: return String(localized: "Landscape")
+        }
+    }
+}
+
 /// One of the named sizes a text size setting offers in its menu.
 struct SettingPreset {
     let label: String
@@ -204,6 +226,8 @@ struct TeleprompterSettings: Codable, Equatable {
     /// Text size in the floating prompter, in points of its 320-point-wide page.
     var pipFontSize: Int
     var overlayAspectRatio: OverlayAspectRatio
+    /// How the floating window's page turns with the phone.
+    var pipRotation: FloatingWindowRotation
     var scrollSpeed: Double
     /// Scroll speed, in lines of the script as the teleprompter renders them.
     var linesPerMinute: Int
@@ -248,6 +272,7 @@ struct TeleprompterSettings: Codable, Equatable {
         fontSize: ScreenTextScale.scaled(28, by: ScreenTextScale.teleprompter),
         pipFontSize: 16,
         overlayAspectRatio: .ratio16x9,
+        pipRotation: .auto,
         scrollSpeed: 1.0,
         linesPerMinute: 34,
         timerMinutes: 1,
@@ -373,6 +398,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case fontSize
         case pipFontSize
         case overlayAspectRatio
+        case pipRotation
         case scrollSpeed
         /// Only read, and only to carry an older speed setting over. See `init(from:)`.
         case wordsPerMinute
@@ -403,6 +429,7 @@ struct TeleprompterSettings: Codable, Equatable {
         fontSize: Int,
         pipFontSize: Int,
         overlayAspectRatio: OverlayAspectRatio,
+        pipRotation: FloatingWindowRotation,
         scrollSpeed: Double,
         linesPerMinute: Int,
         timerMinutes: Int,
@@ -426,6 +453,7 @@ struct TeleprompterSettings: Codable, Equatable {
         self.fontSize = fontSize
         self.pipFontSize = pipFontSize
         self.overlayAspectRatio = overlayAspectRatio
+        self.pipRotation = pipRotation
         self.scrollSpeed = scrollSpeed
         self.linesPerMinute = linesPerMinute
         self.timerMinutes = timerMinutes
@@ -468,6 +496,8 @@ struct TeleprompterSettings: Codable, Equatable {
         }
         overlayAspectRatio = try container.decodeIfPresent(OverlayAspectRatio.self, forKey: .overlayAspectRatio)
             ?? TeleprompterSettings.default.overlayAspectRatio
+        pipRotation = try container.decodeIfPresent(FloatingWindowRotation.self, forKey: .pipRotation)
+            ?? TeleprompterSettings.default.pipRotation
         scrollSpeed = try container.decode(Double.self, forKey: .scrollSpeed)
         // Speed used to be set in words a minute, back when a highlight ran along
         // the words. Settings saved then carry the old figure and no usable line
@@ -523,6 +553,7 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(fontSize, forKey: .fontSize)
         try container.encode(pipFontSize, forKey: .pipFontSize)
         try container.encode(overlayAspectRatio, forKey: .overlayAspectRatio)
+        try container.encode(pipRotation, forKey: .pipRotation)
         try container.encode(scrollSpeed, forKey: .scrollSpeed)
         try container.encode(linesPerMinute, forKey: .linesPerMinute)
         try container.encode(timerMinutes, forKey: .timerMinutes)

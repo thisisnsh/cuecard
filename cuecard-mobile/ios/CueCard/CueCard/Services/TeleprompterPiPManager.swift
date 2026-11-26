@@ -157,6 +157,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             || newSettings.textAlignment != settings.textAlignment
             || newIsDarkMode != isDarkMode
         let speedChanged = newSettings.linesPerMinute != settings.linesPerMinute
+        let rotationChanged = newSettings.pipRotation != settings.pipRotation
         settings = newSettings
         isDarkMode = newIsDarkMode
 
@@ -181,6 +182,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             repaintOverlay()
             renderFrame(force: true)
         }
+        if rotationChanged { updatePageTurns() }
     }
 
     /// Full-screen line starts are the definition of the lines/minute setting.
@@ -719,7 +721,16 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     /// sideways. Only a window that's up is turned; one about to start or
     /// that has just closed matches the reader it animates from.
     private func updatePageTurns(rechecking: Bool = false) {
-        let turns = isPiPActive || isStartingPiP ? (holdMonitor.quarterTurns - hostQuarterTurns + 4) % 4 : 0
+        let turns: Int
+        if isPiPActive || isStartingPiP {
+            switch settings.pipRotation {
+            case .auto: turns = (holdMonitor.quarterTurns - hostQuarterTurns + 4) % 4
+            case .portrait: turns = 0
+            case .landscape: turns = (holdMonitor.sidewaysQuarterTurns - hostQuarterTurns + 4) % 4
+            }
+        } else {
+            turns = 0
+        }
         if !rechecking && UIApplication.shared.applicationState == .active {
             // CueCard turns with the phone, but can finish turning after the
             // phone settles, or after it comes back to the front. Look again
@@ -1237,6 +1248,9 @@ private final class DeviceHoldMonitor {
     /// Counterclockwise quarter turns from upright: 1 is the top pointing
     /// left, 2 upside down, 3 the top pointing right.
     private(set) var quarterTurns = 0
+    /// The last sideways hold, 1 or 3, for a page kept sideways while the
+    /// phone is upright. Top pointing left until the phone is first turned.
+    private(set) var sidewaysQuarterTurns = 1
     var onChange: (() -> Void)?
     private let motion = CMMotionManager()
     private var gravity: (x: Double, y: Double)?
@@ -1301,6 +1315,7 @@ private final class DeviceHoldMonitor {
     private func commit(_ turns: Int) {
         guard turns != quarterTurns else { return }
         quarterTurns = turns
+        if turns % 2 == 1 { sidewaysQuarterTurns = turns }
         onChange?()
     }
 }
