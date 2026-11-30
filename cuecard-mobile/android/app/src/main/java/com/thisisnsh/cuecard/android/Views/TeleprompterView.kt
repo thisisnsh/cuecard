@@ -2,10 +2,23 @@ package com.thisisnsh.cuecard.android.views
 
 import com.thisisnsh.cuecard.android.R
 import androidx.compose.ui.res.stringResource
+import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.runtime.SideEffect
+import com.thisisnsh.cuecard.android.services.VoiceFeedback
+import com.thisisnsh.cuecard.android.services.VoiceFollower
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -68,6 +81,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -187,6 +202,9 @@ private const val SCRIPT_FADE_IN_MILLIS = 350
  */
 private const val TIMER_TO_TEXT_RATIO = 16f / 28f
 
+/** How far the floating window's script fades out at its top and bottom. */
+private val OVERLAY_EDGE_FADE = 40.dp
+
 /** How the teleprompter's buttons, top and bottom, fade out and back in. */
 private fun <T> controlsFade() = tween<T>(durationMillis = 300, easing = FastOutSlowInEasing)
 
@@ -231,6 +249,26 @@ fun TeleprompterView(
      * on the first play; resuming from a pause starts right away.
      */
     var hasStarted by remember { mutableStateOf(false) }
+
+    // MARK: - Follow Me AI state
+
+    /** Listens for Follow Me AI, which moves the script with the reader's words. */
+    val voice = remember { VoiceFollower(context) }
+    /** The phone can follow a voice, and Follow Me AI is on under AI Features. */
+    val offersVoice = remember { VoiceFollower.isSupported(context) } && settings.followsVoiceEnabled
+    /**
+     * Follow Me AI is on for this read. Off every time the teleprompter opens:
+     * it's turned on with the waveform at the top.
+     */
+    var followsVoice by remember { mutableStateOf(false) }
+    /**
+     * The character Follow Me AI last brought to the reading line, until the
+     * script is moved some other way. The reading line sits on the start of
+     * the line it's on, and this keeps where the voice actually is.
+     */
+    var followedCharacter by remember { mutableStateOf<Int?>(null) }
+    /** The full screen's script as last laid out, which reading positions are counted in. */
+    val scriptLayout = remember { ScriptLayoutHolder() }
     /**
      * How far the script has arrived. One at all times except across a return
      * from the overlay, where it is taken away as the overlay closes and brought
@@ -423,11 +461,31 @@ fun TeleprompterView(
         scriptClock.doubleValue = 0.0
         isPlaying = false
         hasStarted = false
+        voice.restart()
+        followedCharacter = null
         updatePiP()
         AnalyticsEvents.logEvent("teleprompter_restart")
     }
 
+    /** After a session long enough to judge, the library asks how it went. */
+    fun finishFollowingVoice() {
+        if (!followsVoice) return
+        followsVoice = false
+        followedCharacter = null
+        VoiceFeedback.finish(voice.takeMetrics())
+    }
+
+    // Closed by Back as well as by the close button. The microphone is let go
+    // either way.
+    DisposableEffect(Unit) {
+        onDispose {
+            finishFollowingVoice()
+            voice.stop()
+        }
+    }
+
     fun stopAndDismiss() {
+        finishFollowingVoice()
         isPlaying = false
         isCountingDown = false
         pipManager.cleanup()
@@ -447,10 +505,6 @@ fun TeleprompterView(
         // Straight to the same handlers the on-screen buttons use, so the overlay
         // reports back what it did. Without that report the overlay's own button
         // keeps saying Pause after a pause, and the next tap asks to pause again.
-        pipManager.onPlayPauseFromPiP = { playing ->
-            if (playing) play() else pause()
-        }
-
         pipManager.onRestartFromPiP = { restart() }
 
         // Coming back from the overlay, the script is already where the overlay
@@ -526,6 +580,7 @@ fun TeleprompterView(
     LaunchedEffect(scrollableState.isScrollInProgress) {
         if (!scrollableState.isScrollInProgress && isUserScrolling) {
             isUserScrolling = false
+            followedCharacter = null
             if (settings.linesPerMinute > 0) {
                 scriptClock.doubleValue = linePosition(scrollPx) * 60.0 / settings.linesPerMinute
             }
@@ -571,6 +626,7 @@ fun TeleprompterView(
     fun jumpToAnchor(forward: Boolean) {
         val line = (if (forward) nextAnchorLine() else previousAnchorLine()) ?: return
         if (settings.linesPerMinute <= 0) return
+        followedCharacter = null
         scriptClock.doubleValue = line * 60.0 / settings.linesPerMinute
         showControls = true
     }
@@ -605,6 +661,7 @@ fun TeleprompterView(
     fun moveReadingLine(line: Float) {
         if (viewportHeightPx <= 0f) return
         val shift = line - readingLine()
+        followedCharacter = null
         scrollPx = (scrollPx + shift).coerceIn(0f, maxScroll())
         if (settings.linesPerMinute > 0) {
             scriptClock.doubleValue = linePosition(scrollPx) * 60.0 / settings.linesPerMinute
@@ -646,7 +703,9 @@ fun TeleprompterView(
 
                 if (isPlaying && delta > 0) {
                     clock.doubleValue += delta
-                    scriptClock.doubleValue += delta
+                    // Following a voice, the script stays where the voice last
+                    // put it. The clock still runs, for the timer.
+                    if (!followsVoice) scriptClock.doubleValue += delta
                     val seconds = clock.doubleValue.toInt()
                     if (seconds != elapsedSeconds) elapsedSeconds = seconds
                     updatePiP()
@@ -705,6 +764,91 @@ fun TeleprompterView(
         )
     }
 
+    // MARK: - Follow Me AI
+
+    /** Where the reading line is in the script's text. */
+    fun readingCharacter(): Int? =
+        followedCharacter ?: scriptLayout.layout?.let { layout ->
+            // A position a hair short of a line's start still counts as that line.
+            script.character(layout, readingLine = (currentLine() + 1e-6).toInt())
+        }
+
+    /** Bring the line the reader's voice has reached to the reading line, scrolling there. */
+    fun followVoice(character: Int) {
+        val layout = scriptLayout.layout ?: return
+        if (settings.linesPerMinute <= 0 || lineOffsets.size < 2) return
+        // The first words said start the clock, without a countdown: the
+        // reader has already begun.
+        if (!isPlaying) {
+            isCountingDown = false
+            countdownValue = 0
+            play()
+        }
+        val line = minOf(script.readingLine(layout, character), lineOffsets.size - 1)
+        scriptClock.doubleValue = line * 60.0 / settings.linesPerMinute
+        followedCharacter = character
+    }
+
+    fun listen() {
+        val text = script.text.text
+        scope.launch {
+            voice.start(text)
+            // Picking up again after a stop carries the clock on at once.
+            if (voice.isListening && hasStarted && !isPlaying) play()
+        }
+    }
+
+    val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) listen() else voice.microphoneDenied()
+    }
+
+    /** Listen, asking for the microphone first if it hasn't been allowed. */
+    fun startListening(asking: Boolean = true) {
+        when {
+            VoiceFollower.hasMicrophonePermission(context) -> listen()
+            asking -> microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+            else -> voice.microphoneDenied()
+        }
+    }
+
+    /** Stop listening, and the clock with it. */
+    fun stopListening() {
+        voice.stop()
+        if (isPlaying || isCountingDown) pause()
+    }
+
+    /** Hand the script's movement to the reader's voice, and start listening. */
+    fun startFollowingVoice() {
+        if (isPlaying || isCountingDown) pause()
+        followedCharacter = null
+        followsVoice = true
+        startListening()
+    }
+
+    /** Back to scrolling at the set speed, paused. */
+    fun stopFollowingVoice() {
+        stopListening()
+        followsVoice = false
+        followedCharacter = null
+    }
+
+    SideEffect {
+        voice.onProgress = ::followVoice
+        voice.readingCharacter = ::readingCharacter
+        // Straight to the same handlers the on-screen buttons use, so the overlay
+        // reports back what it did. Without that report the overlay's own button
+        // keeps saying Pause after a pause, and the next tap asks to pause again.
+        // Following a voice, they listen and stop listening. The overlay can't
+        // ask for the microphone, so it only listens if it's been allowed.
+        pipManager.onPlayPauseFromPiP = { playing ->
+            when {
+                !followsVoice -> if (playing) play() else pause()
+                playing -> startListening(asking = false)
+                else -> stopListening()
+            }
+        }
+    }
+
     if (pipManager.isPiPActive) {
         TeleprompterOverlay(
             script = remember(content.fullText, settings.cueColor, settings.pipFontSize, settings.textAlignment, isDark) {
@@ -724,6 +868,7 @@ fun TeleprompterView(
             isMirrored = settings.mirrorsText,
             isFlippedVertically = settings.flipsTextVertically,
             quarterTurns = pipManager.pageTurns,
+            voiceCharacter = { if (followsVoice) readingCharacter() else null },
             isDark = isDark
         )
         return
@@ -741,7 +886,16 @@ fun TeleprompterView(
                     timerColor = timerColor,
                     buttonsHidden = headerButtonsHidden,
                     showingCamera = showingCamera,
+                    showsVoiceButton = offersVoice,
+                    followsVoice = followsVoice,
                     isDark = isDark,
+                    onVoice = {
+                        AnalyticsEvents.logButtonClick(
+                            if (followsVoice) "teleprompter_follow_voice_off" else "teleprompter_follow_voice_on",
+                            "teleprompter"
+                        )
+                        if (followsVoice) stopFollowingVoice() else startFollowingVoice()
+                    },
                     onClose = {
                         AnalyticsEvents.logButtonClick("teleprompter_close", "teleprompter")
                         stopAndDismiss()
@@ -820,6 +974,7 @@ fun TeleprompterView(
                                 // Flipped for reading off a teleprompter's mirror.
                                 .graphicsLayer { scaleX = if (settings.mirrorsText) -1f else 1f },
                             onTextLayout = { layout ->
+                                scriptLayout.layout = layout
                                 val offsets = script.readingLineOffsets(layout)
                                 if (!offsets.contentEquals(lineOffsets)) {
                                     lineOffsets = offsets
@@ -869,153 +1024,181 @@ fun TeleprompterView(
                     enter = fadeIn(controlsFade()),
                     exit = fadeOut(controlsFade())
                 ) {
-                    Row(
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Kept in the row while there's none, so the buttons around
-                        // them don't move.
-                        AnchorButton(
-                            forward = false,
-                            isEnabled = canJumpToPreviousAnchor,
-                            isShown = content.hasAnchors,
-                            isDark = isDark
-                        ) {
-                            AnalyticsEvents.logButtonClick("previous_anchor", "teleprompter")
-                            jumpToAnchor(forward = false)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // What Follow Me AI is doing, or why it can't, over the play button.
+                        if (followsVoice) {
+                            VoiceStatus(
+                                status = voice.status,
+                                hasStarted = hasStarted,
+                                isDark = isDark,
+                                // Clear of the play button's glow.
+                                modifier = Modifier.padding(start = 44.dp, end = 44.dp, bottom = 16.dp)
+                            )
                         }
 
-                        Spacer(modifier = Modifier.weight(1f).widthIn(min = 8.dp))
-
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Kept in the row even when the overlay is unavailable,
-                            // and only made invisible and untouchable. Dimmed while
-                            // the camera is open: the overlay doesn't open then.
-                            Box(
-                                modifier = Modifier
-                                    .size(HEADER_BUTTON_SIZE)
-                                    .alpha(
-                                        when {
-                                            !pipManager.isPiPPossible -> 0f
-                                            showingCamera -> 0.4f
-                                            else -> 1f
-                                        }
-                                    )
-                                    .glassed(CircleShape, isDark)
-                                    .clickableWithoutRipple {
-                                        if (!pipManager.isPiPPossible || showingCamera) return@clickableWithoutRipple
-                                        AnalyticsEvents.logButtonClick(
-                                            if (pipManager.isPiPActive) "pip_exit" else "pip_enter",
-                                            "teleprompter"
-                                        )
-                                        if (pipManager.isPiPActive) {
-                                            pipManager.stopPiP()
-                                            AnalyticsEvents.logEvent("teleprompter_pip_stopped")
-                                        } else if (pipManager.enterPiP()) {
-                                            AnalyticsEvents.logEvent("teleprompter_pip_started")
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
+                            // Kept in the row while there's none, so the buttons around
+                            // them don't move.
+                            AnchorButton(
+                                forward = false,
+                                isEnabled = canJumpToPreviousAnchor,
+                                isShown = content.hasAnchors,
+                                isDark = isDark
                             ) {
-                                Icon(
-                                    imageVector = if (pipManager.isPiPActive) {
-                                        Icons.Filled.PictureInPictureAlt
-                                    } else {
-                                        Icons.Filled.PictureInPicture
-                                    },
-                                    contentDescription = if (pipManager.isPiPActive) {
-                                        stringResource(R.string.close_overlay)
-                                    } else {
-                                        stringResource(R.string.start_overlay)
-                                    },
-                                    tint = AppColors.textPrimary(isDark),
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                AnalyticsEvents.logButtonClick("previous_anchor", "teleprompter")
+                                jumpToAnchor(forward = false)
                             }
 
-                            // During the countdown the button shows the seconds left,
-                            // on the countdown color, and switches to the pause icon
-                            // once playback starts. It still pauses while showing a number.
-                            Box(
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .glassed(
-                                        CircleShape,
-                                        isDark,
-                                        tint = if (isCountingDown) {
-                                            settings.timerStyle.countdownColor.color(isDark)
-                                        } else {
-                                            AppColors.green(isDark)
-                                        }
-                                    )
-                                    .clickableWithoutRipple {
-                                        AnalyticsEvents.logButtonClick(
-                                            if (isPlaying || isCountingDown) "pause" else "play",
-                                            "teleprompter"
-                                        )
-                                        togglePlayPause()
-                                    },
-                                contentAlignment = Alignment.Center
+                            Spacer(modifier = Modifier.weight(1f).widthIn(min = 8.dp))
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Crossfade(
-                                    targetState = isCountingDown,
-                                    animationSpec = tween(120),
-                                    label = "playButton"
-                                ) { showsNumber ->
-                                    if (showsNumber) {
-                                        val startingIn = stringResource(R.string.pause_starting_in, countdownValue)
-                                        Text(
-                                            text = "$countdownValue",
-                                            fontSize = 30.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isDark) Color.Black else Color.White,
-                                            modifier = Modifier.semantics {
-                                                contentDescription = startingIn
+                                // Kept in the row even when the overlay is unavailable,
+                                // and only made invisible and untouchable. Dimmed while
+                                // the camera is open: the overlay doesn't open then.
+                                Box(
+                                    modifier = Modifier
+                                        .size(HEADER_BUTTON_SIZE)
+                                        .alpha(
+                                            when {
+                                                !pipManager.isPiPPossible -> 0f
+                                                showingCamera -> 0.4f
+                                                else -> 1f
                                             }
                                         )
-                                    } else {
-                                        Icon(
-                                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                            contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                                            tint = if (isDark) Color.Black else Color.White,
-                                            modifier = Modifier.size(28.dp)
-                                        )
+                                        .glassed(CircleShape, isDark)
+                                        .clickableWithoutRipple {
+                                            if (!pipManager.isPiPPossible || showingCamera) return@clickableWithoutRipple
+                                            AnalyticsEvents.logButtonClick(
+                                                if (pipManager.isPiPActive) "pip_exit" else "pip_enter",
+                                                "teleprompter"
+                                            )
+                                            if (pipManager.isPiPActive) {
+                                                pipManager.stopPiP()
+                                                AnalyticsEvents.logEvent("teleprompter_pip_stopped")
+                                            } else if (pipManager.enterPiP()) {
+                                                AnalyticsEvents.logEvent("teleprompter_pip_started")
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (pipManager.isPiPActive) {
+                                            Icons.Filled.PictureInPictureAlt
+                                        } else {
+                                            Icons.Filled.PictureInPicture
+                                        },
+                                        contentDescription = if (pipManager.isPiPActive) {
+                                            stringResource(R.string.close_overlay)
+                                        } else {
+                                            stringResource(R.string.start_overlay)
+                                        },
+                                        tint = AppColors.textPrimary(isDark),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+
+                                if (followsVoice) {
+                                    VoicePlayButton(
+                                        isListening = voice.isListening,
+                                        isDark = isDark,
+                                        onClick = {
+                                            AnalyticsEvents.logButtonClick(
+                                                if (voice.isListening) "teleprompter_follow_voice_stop" else "teleprompter_follow_voice_listen",
+                                                "teleprompter"
+                                            )
+                                            if (voice.isListening) stopListening() else startListening()
+                                            showControls = true
+                                        }
+                                    )
+                                } else {
+                                    // During the countdown the button shows the seconds left,
+                                    // on the countdown color, and switches to the pause icon
+                                    // once playback starts. It still pauses while showing a number.
+                                    Box(
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .glassed(
+                                                CircleShape,
+                                                isDark,
+                                                tint = if (isCountingDown) {
+                                                    settings.timerStyle.countdownColor.color(isDark)
+                                                } else {
+                                                    AppColors.green(isDark)
+                                                }
+                                            )
+                                            .clickableWithoutRipple {
+                                                AnalyticsEvents.logButtonClick(
+                                                    if (isPlaying || isCountingDown) "pause" else "play",
+                                                    "teleprompter"
+                                                )
+                                                togglePlayPause()
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Crossfade(
+                                            targetState = isCountingDown,
+                                            animationSpec = tween(120),
+                                            label = "playButton"
+                                        ) { showsNumber ->
+                                            if (showsNumber) {
+                                                val startingIn = stringResource(R.string.pause_starting_in, countdownValue)
+                                                Text(
+                                                    text = "$countdownValue",
+                                                    fontSize = 30.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isDark) Color.Black else Color.White,
+                                                    modifier = Modifier.semantics {
+                                                        contentDescription = startingIn
+                                                    }
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                                    contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
+                                                    tint = if (isDark) Color.Black else Color.White,
+                                                    modifier = Modifier.size(28.dp)
+                                                )
+                                            }
+                                        }
                                     }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(HEADER_BUTTON_SIZE)
+                                        .glassed(CircleShape, isDark)
+                                        .clickableWithoutRipple {
+                                            AnalyticsEvents.logButtonClick("restart", "teleprompter")
+                                            restart()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Refresh,
+                                        contentDescription = stringResource(R.string.restart),
+                                        tint = AppColors.textPrimary(isDark),
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
 
-                            Box(
-                                modifier = Modifier
-                                    .size(HEADER_BUTTON_SIZE)
-                                    .glassed(CircleShape, isDark)
-                                    .clickableWithoutRipple {
-                                        AnalyticsEvents.logButtonClick("restart", "teleprompter")
-                                        restart()
-                                    },
-                                contentAlignment = Alignment.Center
+                            Spacer(modifier = Modifier.weight(1f).widthIn(min = 8.dp))
+
+                            AnchorButton(
+                                forward = true,
+                                isEnabled = canJumpToNextAnchor,
+                                isShown = content.hasAnchors,
+                                isDark = isDark
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Refresh,
-                                    contentDescription = stringResource(R.string.restart),
-                                    tint = AppColors.textPrimary(isDark),
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                AnalyticsEvents.logButtonClick("next_anchor", "teleprompter")
+                                jumpToAnchor(forward = true)
                             }
-                        }
-
-                        Spacer(modifier = Modifier.weight(1f).widthIn(min = 8.dp))
-
-                        AnchorButton(
-                            forward = true,
-                            isEnabled = canJumpToNextAnchor,
-                            isShown = content.hasAnchors,
-                            isDark = isDark
-                        ) {
-                            AnalyticsEvents.logButtonClick("next_anchor", "teleprompter")
-                            jumpToAnchor(forward = true)
                         }
                     }
                 }
@@ -1039,7 +1222,8 @@ fun TeleprompterView(
 }
 
 /**
- * Close and the timer on the left, the camera on the right. The buttons fade
+ * Close and the timer on the left; Follow Me AI's waveform, where it's on, and
+ * the camera on the right. The buttons fade
  * like the ones below, in place. The timer stays up, and moves to the middle of
  * the row while they're gone. A tap anywhere else on the row does what a tap
  * on the script does.
@@ -1050,7 +1234,10 @@ private fun TeleprompterHeader(
     timerColor: Color,
     buttonsHidden: Boolean,
     showingCamera: Boolean,
+    showsVoiceButton: Boolean,
+    followsVoice: Boolean,
     isDark: Boolean,
+    onVoice: () -> Unit,
     onClose: () -> Unit,
     onCamera: () -> Unit,
     onTap: () -> Unit
@@ -1076,6 +1263,18 @@ private fun TeleprompterHeader(
                 onClick = onClose
             )
             Spacer(modifier = Modifier.weight(1f))
+            if (showsVoiceButton) {
+                HeaderButton(
+                    icon = Icons.Filled.GraphicEq,
+                    description = stringResource(if (followsVoice) R.string.turn_off_follow_me_ai else R.string.follow_me_ai),
+                    isDark = isDark,
+                    modifier = Modifier.alpha(buttonsAlpha),
+                    isEnabled = !buttonsHidden,
+                    tint = if (followsVoice) AppColors.purple(isDark) else null,
+                    onClick = onVoice
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
             CameraButton(
                 isOn = showingCamera,
                 isDark = isDark,
@@ -1107,6 +1306,8 @@ internal fun HeaderButton(
     isDark: Boolean,
     modifier: Modifier = Modifier,
     isEnabled: Boolean = true,
+    /** The icon's color, where it isn't the text's. */
+    tint: Color? = null,
     onClick: () -> Unit
 ) {
     Box(
@@ -1117,7 +1318,90 @@ internal fun HeaderButton(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = AppColors.textPrimary(isDark), modifier = Modifier.size(18.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint ?: AppColors.textPrimary(isDark),
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+/**
+ * Play and Pause while following the reader's voice, glowing to say so. They
+ * start and stop listening: the script only moves as words are said.
+ */
+@Composable
+private fun VoicePlayButton(isListening: Boolean, isDark: Boolean, onClick: () -> Unit) {
+    val description = stringResource(if (isListening) R.string.pause else R.string.play)
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .aiGlow(isDark)
+            .glassed(CircleShape, isDark)
+            .clickableWithoutRipple(onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = if (isListening) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+            contentDescription = null,
+            tint = AppColors.purple(isDark),
+            modifier = Modifier.size(28.dp)
+        )
+    }
+}
+
+/**
+ * What Follow Me AI is doing, or why it can't, on one line however long the
+ * reason: it trails off rather than wrapping.
+ */
+@Composable
+private fun VoiceStatus(
+    status: VoiceFollower.Status,
+    hasStarted: Boolean,
+    isDark: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val (text, icon) = when (status) {
+        is VoiceFollower.Status.Unavailable -> status.reason to Icons.Filled.WarningAmber
+        VoiceFollower.Status.Listening ->
+            stringResource(if (hasStarted) R.string.voice_listening else R.string.voice_start_reading) to
+                Icons.Filled.GraphicEq
+        VoiceFollower.Status.Idle -> stringResource(R.string.voice_not_listening) to Icons.Filled.MicOff
+    }
+    // The waveform pulses while it listens.
+    val pulse by rememberInfiniteTransition(label = "voicePulse").animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "voicePulseAlpha"
+    )
+    Row(
+        modifier = modifier
+            .glassed(CircleShape, isDark)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = AppColors.textPrimary(isDark),
+            modifier = Modifier
+                .size(16.dp)
+                .alpha(if (status == VoiceFollower.Status.Listening) pulse else 1f)
+        )
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppColors.textPrimary(isDark),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        BetaBadge(isDark = isDark)
     }
 }
 
@@ -1266,6 +1550,12 @@ private fun TeleprompterOverlay(
     isFlippedVertically: Boolean,
     /** Clockwise quarter turns the page is drawn at, to stay upright to the reader. */
     quarterTurns: Int,
+    /**
+     * Where the reader's voice is in the script, while Follow Me AI is on. The
+     * line it's on is read from the top of the window, rather than the clock
+     * saying how far down the script to be.
+     */
+    voiceCharacter: () -> Int?,
     isDark: Boolean
 ) {
     val density = LocalDensity.current
@@ -1277,6 +1567,8 @@ private fun TeleprompterOverlay(
     /** How far the script scrolls: the last line's own position in the text. */
     var scrollRangePx by remember { mutableFloatStateOf(0f) }
     var scrollPx by remember { mutableFloatStateOf(0f) }
+    val overlayLayout = remember { ScriptLayoutHolder() }
+    val edgeFadePx = with(density) { OVERLAY_EDGE_FADE.toPx() }
 
     LaunchedEffect(Unit) {
         var lastFrame = 0L
@@ -1293,7 +1585,16 @@ private fun TeleprompterOverlay(
                 } else {
                     0f
                 }
-                val target = fraction * scrollRangePx
+                val character = voiceCharacter()
+                val layout = overlayLayout.layout
+                val target = if (character != null && layout != null) {
+                    // The voice's line at the top, just clear of the fade.
+                    val line = layout.getLineForOffset(character.coerceIn(0, layout.layoutInput.text.length))
+                    val readingLinePx = viewportHeightPx * READING_LINE_FRACTION
+                    (layout.getLineTop(line) - (readingLinePx - edgeFadePx)).coerceIn(0f, scrollRangePx)
+                } else {
+                    fraction * scrollRangePx
+                }
 
                 val distance = target - scrollPx
                 if (abs(distance) > 0.05f) {
@@ -1346,7 +1647,7 @@ private fun TeleprompterOverlay(
                     viewportHeightPx = it.height.toFloat()
                     viewportWidthPx = it.width.toFloat()
                 }
-                .scriptEdgeFade(isDark = isDark, top = 40.dp, bottom = 40.dp)
+                .scriptEdgeFade(isDark = isDark, top = OVERLAY_EDGE_FADE, bottom = OVERLAY_EDGE_FADE)
                 // Upside down about the window, inside the fades.
                 .graphicsLayer { scaleY = if (isFlippedVertically) -1f else 1f }
         ) {
@@ -1373,6 +1674,7 @@ private fun TeleprompterOverlay(
                         .fillMaxWidth()
                         .graphicsLayer { scaleX = if (isMirrored) -1f else 1f },
                     onTextLayout = { layout ->
+                        overlayLayout.layout = layout
                         val lines = layout.lineCount
                         scrollRangePx = if (lines > 1) layout.getLineTop(lines - 1) else 0f
                     }
@@ -1416,6 +1718,14 @@ private fun Modifier.quarterTurned(turns: Int): Modifier {
     }
 }
 
+/**
+ * The last layout of a script, kept where reading positions can count in it
+ * without the layout being state that recomposes the reader.
+ */
+private class ScriptLayoutHolder {
+    var layout: TextLayoutResult? = null
+}
+
 /** The script set for reading, with its images. */
 private class ScriptText(
     val text: AnnotatedString,
@@ -1440,6 +1750,24 @@ private class ScriptText(
             for (step in 0 until count) offsets.add(top + height * step / count)
         }
         return offsets.toFloatArray()
+    }
+
+    /** The reading line `character` is on, counted as `readingLineOffsets` counts them. */
+    fun readingLine(layout: TextLayoutResult, character: Int): Int {
+        val line = layout.getLineForOffset(character.coerceIn(0, layout.layoutInput.text.length))
+        var count = 0
+        for (earlier in 0 until line) count += imageLines[layout.getLineStart(earlier)] ?: 1
+        return count
+    }
+
+    /** The first character on a reading line, counted as `readingLineOffsets` counts them. */
+    fun character(layout: TextLayoutResult, readingLine: Int): Int {
+        var count = 0
+        for (line in 0 until layout.lineCount) {
+            count += imageLines[layout.getLineStart(line)] ?: 1
+            if (readingLine < count) return layout.getLineStart(line)
+        }
+        return layout.layoutInput.text.length
     }
 
     /** The reading line each anchor is on, counted as `readingLineOffsets` counts them. */

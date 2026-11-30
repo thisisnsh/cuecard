@@ -457,4 +457,26 @@
     <string name="help_choose_how_videos_record_detail">В настройках, в разделе «Камера», выберите разрешение, частоту кадров, динамический диапазон и стабилизацию. Каждая камера записывает видео как можно ближе к выбранному. Включите «Отражать видео с фронтальной камеры», чтобы записывать изображение с неё так, как вы видите его на экране.</string>
     <string name="help_read_over_the_camera_title">Читайте поверх камеры</string>
     <string name="help_read_over_the_camera_detail">Сценарий или карточки показываются поверх окна камеры, чтобы вы видели каждую строку. Выключите «Текст поверх камеры» в настройках, в разделе «Камера», чтобы камера была сверху. В любом случае текст не попадает в видео.</string>
+
+    <!-- AI Features: Follow Me AI -->
+    <string name="ai_features">Функции ИИ</string>
+    <string name="follow_me_ai">Следуй за мной ИИ</string>
+    <string name="follow_me_ai_detail">Прокручивает сценарий, пока вы читаете его вслух.</string>
+    <string name="turn_off_follow_me_ai">Выключить «Следуй за мной ИИ»</string>
+    <string name="voice_start_reading">Начните читать</string>
+    <string name="voice_listening">Слушаю</string>
+    <string name="voice_not_listening">Не слушаю</string>
+    <string name="voice_allow_mic">Разрешите микрофон в настройках</string>
+    <string name="voice_language_unsupported">Этот язык пока не поддерживается</string>
+    <string name="voice_microphone_failed">Не удалось включить микрофон</string>
+    <string name="voice_microphone_stopped">Микрофон отключился. Коснитесь «Пуск».</string>
+    <string name="voice_downloading_language">Загрузка этого языка…</string>
+    <string name="beta">Бета</string>
+    <string name="voice_feedback_question">Насколько хорошо «Следуй за мной ИИ» подстраивался под ваш темп?</string>
+    <string name="send_rating">Отправить оценку</string>
+    <string name="report_an_issue">Сообщить о проблеме</string>
+    <string name="stars_of_five">%1$d из 5 звёзд</string>
+    <string name="ai_report_body">Что произошло:\n\nЧто вы ожидали:\n</string>
+    <string name="help_follow_me_ai_title">Следуй за мной ИИ (бета)</string>
+    <string name="help_follow_me_ai_detail">Коснитесь значка звуковой волны вверху телесуфлёра. Если его нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ». Он выключается при каждом открытии телесуфлёра. Сценарий движется по мере чтения вслух, а не с заданной скоростью, и таймер запускается с первых слов. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить его. Ваш голос распознаётся на этом телефоне и никогда его не покидает.</string>
 </resources>

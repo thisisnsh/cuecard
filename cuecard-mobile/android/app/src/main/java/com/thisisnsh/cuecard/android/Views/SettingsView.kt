@@ -105,6 +105,7 @@ import com.thisisnsh.cuecard.android.services.SettingsService
 import com.thisisnsh.cuecard.android.services.TeleprompterSettings
 import com.thisisnsh.cuecard.android.services.TeleprompterTextAlignment
 import com.thisisnsh.cuecard.android.services.ThemePreference
+import com.thisisnsh.cuecard.android.services.VoiceFollower
 import kotlinx.coroutines.launch
 
 // MARK: - Settings
@@ -158,6 +159,7 @@ fun SettingsView(
         TeleprompterSection(settings = settings, isDark = isDark, update = ::update)
         CameraSection(settings = settings, isDark = isDark, update = ::update)
         CardsSection(settings = settings, isDark = isDark, update = ::update)
+        AIFeaturesSection(settings = settings, isDark = isDark, update = ::update)
         LanguageSection(screen = SETTINGS_SCREEN, isDark = isDark)
         AboutSection(screen = SETTINGS_SCREEN, isDark = isDark)
 
@@ -658,6 +660,43 @@ private fun openLanguageSettings(context: Context, hasAppLanguage: Boolean) {
         .recoverCatching { context.startActivity(phoneLanguage) }
 }
 
+/**
+ * A switch for each of CueCard's beta AI features, with a line on what it
+ * does, and a way to report a problem with them. Only on a phone that can
+ * recognize speech without the internet.
+ */
+@Composable
+private fun AIFeaturesSection(
+    settings: TeleprompterSettings,
+    isDark: Boolean,
+    update: ((TeleprompterSettings) -> TeleprompterSettings) -> Unit
+) {
+    val context = LocalContext.current
+    val isSupported = remember { VoiceFollower.isSupported(context) }
+    if (!isSupported) return
+
+    SettingsSection(title = stringResource(R.string.ai_features), isDark = isDark) {
+        ToggleRow(
+            label = stringResource(R.string.follow_me_ai),
+            detail = stringResource(R.string.follow_me_ai_detail),
+            isOn = settings.followsVoiceEnabled,
+            isDark = isDark,
+            showsBetaBadge = true,
+            onChange = { isOn ->
+                AnalyticsEvents.logButtonClick(
+                    "settings_follow_voice", SETTINGS_SCREEN, mapOf("enabled" to isOn.toString())
+                )
+                update { it.copy(followsVoiceEnabled = isOn) }
+            }
+        )
+
+        LinkRow(title = stringResource(R.string.report_an_issue), icon = Icons.Filled.ArrowOutward, isDark = isDark) {
+            AnalyticsEvents.logButtonClick("settings_ai_features_report", SETTINGS_SCREEN)
+            openLink(context, AppLinks.aiFeaturesReport)
+        }
+    }
+}
+
 /** Share and review. */
 @Composable
 private fun AboutSection(screen: String, isDark: Boolean) {
@@ -711,9 +750,23 @@ private fun shareApp(context: Context) {
 
 /** A setting's name, with one short line below it on what it does. */
 @Composable
-internal fun SettingLabel(title: String, detail: String?, isDark: Boolean, modifier: Modifier = Modifier) {
+internal fun SettingLabel(
+    title: String,
+    detail: String?,
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+    /** Marks the setting as a feature still in beta. */
+    showsBetaBadge: Boolean = false
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(text = title, fontSize = 17.sp, color = AppColors.textPrimary(isDark))
+        if (showsBetaBadge) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(text = title, fontSize = 17.sp, color = AppColors.textPrimary(isDark))
+                BetaBadge(isDark = isDark)
+            }
+        } else {
+            Text(text = title, fontSize = 17.sp, color = AppColors.textPrimary(isDark))
+        }
         detail?.let {
             Text(
                 text = it,
@@ -856,7 +909,14 @@ private fun NumberRow(
 
 /** A labelled switch, with a line below its name on what it does. */
 @Composable
-internal fun ToggleRow(label: String, detail: String? = null, isOn: Boolean, isDark: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(
+    label: String,
+    detail: String? = null,
+    isOn: Boolean,
+    isDark: Boolean,
+    showsBetaBadge: Boolean = false,
+    onChange: (Boolean) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -864,7 +924,13 @@ internal fun ToggleRow(label: String, detail: String? = null, isOn: Boolean, isD
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingLabel(title = label, detail = detail, isDark = isDark, modifier = Modifier.weight(1f))
+        SettingLabel(
+            title = label,
+            detail = detail,
+            isDark = isDark,
+            modifier = Modifier.weight(1f),
+            showsBetaBadge = showsBetaBadge
+        )
         Spacer(modifier = Modifier.width(8.dp))
         Switch(
             checked = isOn,

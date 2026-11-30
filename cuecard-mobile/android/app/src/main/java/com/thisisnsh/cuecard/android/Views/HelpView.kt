@@ -73,6 +73,7 @@ import com.thisisnsh.cuecard.android.AppLinks
 import com.thisisnsh.cuecard.android.LocalIsDarkTheme
 import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.models.ScriptMode
+import com.thisisnsh.cuecard.android.services.VoiceFollower
 import com.thisisnsh.cuecard.android.services.TakesLibrary
 import com.thisisnsh.cuecard.android.services.WhatsNewService
 
@@ -162,7 +163,7 @@ private object AllHelp {
     val teleprompter = HelpSection(
         "teleprompter", R.string.teleprompter, R.string.help_teleprompter_summary,
         Icons.AutoMirrored.Filled.FormatAlignLeft,
-        listOf(
+        listOfNotNull(
             HelpTopic(R.string.help_play_and_pause_title, R.string.help_play_and_pause_detail),
             HelpTopic(R.string.help_scroll_by_hand_title, R.string.help_scroll_by_hand_detail),
             HelpTopic(R.string.help_change_speed_title, R.string.help_change_speed_detail),
@@ -171,7 +172,13 @@ private object AllHelp {
             HelpTopic(R.string.mirror, R.string.help_mirror_detail),
             HelpTopic(R.string.help_keep_your_place_title, R.string.help_keep_your_place_detail),
             HelpTopic(R.string.help_use_over_other_apps_title, R.string.help_use_over_other_apps_detail),
-            HelpTopic(R.string.help_watch_the_timer_title, R.string.help_watch_the_timer_detail)
+            HelpTopic(R.string.help_watch_the_timer_title, R.string.help_watch_the_timer_detail),
+            // Stays while Follow Me AI is turned off, so help can say how to turn it on.
+            if (VoiceFollower.isSupported(AppStrings.context)) {
+                HelpTopic(R.string.help_follow_me_ai_title, R.string.help_follow_me_ai_detail)
+            } else {
+                null
+            }
         )
     )
 

@@ -247,6 +247,11 @@ data class TeleprompterSettings(
      */
     val showsTextAboveCamera: Boolean = true,
     /**
+     * Follow Me AI's waveform is in the teleprompter's header, to move the
+     * script with the reader's voice. Turned on or off under AI Features.
+     */
+    val followsVoiceEnabled: Boolean = true,
+    /**
      * What the editor writes and the Play button opens. Chosen on the home
      * screen, like the timer.
      */
@@ -439,6 +444,7 @@ class SettingsService(private val context: Context) {
         private val READING_GUIDE_POSITION = floatPreferencesKey("reading_guide_position")
         private val SYNCS_CAMERA = booleanPreferencesKey("syncs_camera")
         private val SHOWS_TEXT_ABOVE_CAMERA = booleanPreferencesKey("shows_text_above_camera")
+        private val FOLLOWS_VOICE_ENABLED = booleanPreferencesKey("follows_voice_enabled")
         private val CARDS = stringPreferencesKey("cards")
         /** The teleprompter's script. Named from when it was the only one. */
         private val NOTES = stringPreferencesKey("notes")
@@ -626,6 +632,7 @@ class SettingsService(private val context: Context) {
             textAlignment = TeleprompterTextAlignment.fromString(prefs[TEXT_ALIGNMENT]),
             syncsCamera = prefs[SYNCS_CAMERA] ?: defaults.syncsCamera,
             showsTextAboveCamera = prefs[SHOWS_TEXT_ABOVE_CAMERA] ?: defaults.showsTextAboveCamera,
+            followsVoiceEnabled = prefs[FOLLOWS_VOICE_ENABLED] ?: defaults.followsVoiceEnabled,
             scriptMode = ScriptMode.fromString(prefs[SCRIPT_MODE]),
             // From before cards kept their own: start them on what both used.
             cards = decodeOrNull<CardsSettings>(prefs[CARDS]) ?: CardsSettings(
@@ -780,6 +787,7 @@ class SettingsService(private val context: Context) {
             prefs[TEXT_ALIGNMENT] = newSettings.textAlignment.rawValue
             prefs[SYNCS_CAMERA] = newSettings.syncsCamera
             prefs[SHOWS_TEXT_ABOVE_CAMERA] = newSettings.showsTextAboveCamera
+            prefs[FOLLOWS_VOICE_ENABLED] = newSettings.followsVoiceEnabled
             prefs[CARDS] = json.encodeToString(newSettings.cards)
             prefs.remove(RETIRED_WORDS_PER_MINUTE)
             prefs.remove(RETIRED_AUTO_SCROLL)

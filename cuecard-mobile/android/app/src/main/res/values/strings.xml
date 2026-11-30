@@ -452,4 +452,26 @@
     <string name="help_choose_how_videos_record_detail">In Settings, under Camera, pick the resolution, frame rate, dynamic range and stabilization. Each camera records as close to them as it can. Turn on Mirror Front Camera to record the front camera as you see it.</string>
     <string name="help_read_over_the_camera_title">Read Over the Camera</string>
     <string name="help_read_over_the_camera_detail">Your script or cards are drawn over the camera window, so you can read every line. Turn off Text Above Camera in Settings, under Camera, to show the camera on top instead. Either way, the text stays out of the video.</string>
+
+    <!-- AI Features: Follow Me AI -->
+    <string name="ai_features">AI Features</string>
+    <string name="follow_me_ai">Follow Me AI</string>
+    <string name="follow_me_ai_detail">Scrolls the script as you read it aloud.</string>
+    <string name="turn_off_follow_me_ai">Turn Off Follow Me AI</string>
+    <string name="voice_start_reading">Start reading</string>
+    <string name="voice_listening">Listening</string>
+    <string name="voice_not_listening">Not listening</string>
+    <string name="voice_allow_mic">Allow the microphone in Settings</string>
+    <string name="voice_language_unsupported">This language isn\'t supported yet</string>
+    <string name="voice_microphone_failed">The microphone couldn\'t start</string>
+    <string name="voice_microphone_stopped">Microphone stopped. Tap Play.</string>
+    <string name="voice_downloading_language">Downloading this language…</string>
+    <string name="beta">Beta</string>
+    <string name="voice_feedback_question">How well did Follow Me AI keep up?</string>
+    <string name="send_rating">Send Rating</string>
+    <string name="report_an_issue">Report an Issue</string>
+    <string name="stars_of_five">%1$d of 5 stars</string>
+    <string name="ai_report_body">What happened:\n\nWhat you expected:\n</string>
+    <string name="help_follow_me_ai_title">Follow Me AI (Beta)</string>
+    <string name="help_follow_me_ai_detail">Tap the waveform at the top of the teleprompter. If it isn\'t there, turn on Follow Me AI in Settings, under AI Features. It\'s off each time the teleprompter opens. The script moves as you read it aloud, instead of at a set speed, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice is understood on this phone and never leaves it.</string>
 </resources>

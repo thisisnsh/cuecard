@@ -1,0 +1,600 @@
+package com.thisisnsh.cuecard.android.services
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.icu.text.BreakIterator
+import android.icu.util.ULocale
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.LocaleList
+import android.os.Looper
+import android.os.SystemClock
+import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.textclassifier.TextClassificationManager
+import android.view.textclassifier.TextLanguage
+import androidx.annotation.RequiresApi
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import com.thisisnsh.cuecard.android.AnalyticsEvents
+import com.thisisnsh.cuecard.android.AppStrings
+import com.thisisnsh.cuecard.android.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import java.text.Normalizer
+import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Follow Me AI (beta): the teleprompter listens to the reader and keeps the
+ * words being said on the reading line, instead of scrolling at a set speed.
+ * Speech is recognized on the phone, by Android's on-device recognizer, and
+ * never leaves it.
+ *
+ * Lives on the main thread, as `SpeechRecognizer` has to.
+ */
+class VoiceFollower(context: Context) {
+    sealed interface Status {
+        data object Idle : Status
+        data object Listening : Status
+        /** Listening can't start, or stopped, and why, for the reader. */
+        data class Unavailable(val reason: String) : Status
+    }
+
+    companion object {
+        /**
+         * The phone can recognize speech without the internet, and tell which
+         * languages it can. Android 13 added asking which languages are on the
+         * phone, and hints for the script's rarer words.
+         */
+        fun isSupported(context: Context): Boolean =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+
+        fun hasMicrophonePermission(context: Context): Boolean =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+
+        /**
+         * Errors in a row, with nothing heard between them, before listening
+         * gives up. Silence isn't one: it just starts over.
+         */
+        private const val ERRORS_BEFORE_GIVING_UP = 5
+    }
+
+    private val context = context.applicationContext
+    private val handler = Handler(Looper.getMainLooper())
+
+    var status: Status by mutableStateOf(Status.Idle)
+        private set
+
+    val isListening: Boolean get() = status == Status.Listening
+
+    /** How the session went, to report alongside the reader's rating. */
+    var metrics = VoiceSessionMetrics()
+        private set
+
+    /** Called with each character of the script the voice has reached. */
+    var onProgress: ((Int) -> Unit)? = null
+
+    /**
+     * Where the reading line is now, so a drag or a jump by hand is followed
+     * from where it left the script.
+     */
+    var readingCharacter: (() -> Int?)? = null
+
+    private var recognizer: SpeechRecognizer? = null
+    private var intent: Intent? = null
+    private var tracker: VoiceTracker? = null
+    private var contextualWords: ArrayList<String> = ArrayList()
+    private var listeningSince: Long? = null
+    private var errorsInARow = 0
+    private var hasHeardAudio = false
+
+    /**
+     * Bumped for every start and stop, so a late callback from a recognizer
+     * that was replaced is ignored, and a start still choosing a language
+     * gives up if it was stopped or started again.
+     */
+    private var generation = 0
+
+    /** Start listening for `text`, the script as the teleprompter sets it. */
+    suspend fun start(text: String) {
+        if (isListening) return
+        generation += 1
+        val current = generation
+        if (tracker?.text != text) {
+            tracker = VoiceTracker(text)
+            contextualWords = ArrayList(VoiceTracker.distinctiveWords(text))
+        }
+
+        if (!hasMicrophonePermission(context)) {
+            microphoneDenied()
+            return
+        }
+        if (!isSupported(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            unavailable(R.string.voice_language_unsupported, "unsupported_device")
+            return
+        }
+
+        val choice = chooseLanguage(text)
+        if (current != generation) return
+        when (choice) {
+            is LanguageChoice.Ready -> begin(choice.tag, current)
+            is LanguageChoice.Downloading -> unavailable(R.string.voice_downloading_language, "downloading_language")
+            LanguageChoice.Unsupported -> unavailable(R.string.voice_language_unsupported, "unsupported_language")
+        }
+    }
+
+    /** The microphone was refused, so there's nothing to listen with. */
+    fun microphoneDenied() {
+        stop()
+        status = Status.Unavailable(AppStrings.get(R.string.voice_allow_mic))
+        log("denied")
+    }
+
+    /** Stop listening. What's been heard so far still counts toward the session. */
+    fun stop() {
+        listeningSince?.let { metrics.listenedSeconds += (SystemClock.elapsedRealtime() - it) / 1000.0 }
+        listeningSince = null
+        generation += 1
+        handler.removeCallbacksAndMessages(null)
+        recognizer?.let {
+            it.cancel()
+            it.destroy()
+        }
+        recognizer = null
+        intent = null
+        if (isListening) status = Status.Idle
+    }
+
+    /** Back to the top of the script: the next words are looked for from there. */
+    fun restart() {
+        tracker?.reset()
+    }
+
+    /** The session's numbers, handed over once, and a fresh count for the next. */
+    fun takeMetrics(): VoiceSessionMetrics {
+        stop()
+        val taken = metrics
+        metrics = VoiceSessionMetrics()
+        return taken
+    }
+
+    // MARK: Recognition
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun begin(language: String, session: Int) {
+        val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        this.recognizer = recognizer
+        intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, contextualWords)
+        recognizer.setRecognitionListener(Listener(session))
+        errorsInARow = 0
+        hasHeardAudio = false
+        status = Status.Listening
+        listeningSince = SystemClock.elapsedRealtime()
+        listen(session)
+    }
+
+    /**
+     * The recognizer runs until it decides an utterance is over, then starts
+     * again, for as long as listening goes on.
+     */
+    private fun listen(session: Int, afterMillis: Long = 0) {
+        handler.postDelayed({
+            if (session != generation || !isListening) return@postDelayed
+            val intent = intent ?: return@postDelayed
+            runCatching { recognizer?.startListening(intent) }
+        }, afterMillis)
+    }
+
+    private inner class Listener(private val session: Int) : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) {
+            if (session == generation) hasHeardAudio = true
+        }
+
+        override fun onBeginningOfSpeech() = Unit
+        override fun onRmsChanged(rmsdB: Float) = Unit
+        override fun onBufferReceived(buffer: ByteArray?) = Unit
+        override fun onEndOfSpeech() = Unit
+        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+        override fun onPartialResults(partialResults: Bundle?) {
+            if (session != generation) return
+            heard(partialResults)
+        }
+
+        override fun onResults(results: Bundle?) {
+            if (session != generation) return
+            heard(results)
+            errorsInARow = 0
+            listen(session)
+        }
+
+        override fun onError(error: Int) {
+            if (session != generation || !isListening) return
+            when (error) {
+                // Nothing said for a while. Listen again.
+                SpeechRecognizer.ERROR_NO_MATCH,
+                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> listen(session)
+
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> microphoneDenied()
+
+                SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+                    unavailable(R.string.voice_language_unsupported, "unsupported_language")
+
+                else -> {
+                    errorsInARow += 1
+                    if (errorsInARow >= ERRORS_BEFORE_GIVING_UP) {
+                        if (hasHeardAudio) {
+                            unavailable(R.string.voice_microphone_stopped, "audio_interrupted")
+                        } else {
+                            unavailable(R.string.voice_microphone_failed, "audio_failed")
+                        }
+                    } else {
+                        // Busy, or the microphone taken a moment by another
+                        // recorder, such as the camera. Try again shortly.
+                        recognizer?.cancel()
+                        listen(session, afterMillis = 300L * errorsInARow)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun heard(results: Bundle?) {
+        val said = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
+        val words = VoiceTracker.words(said)
+        if (words.isEmpty()) return
+        errorsInARow = 0
+        val tracker = tracker ?: return
+        readingCharacter?.invoke()?.let { tracker.sync(it) }
+        metrics.wordsHeard = max(metrics.wordsHeard, words.size)
+        tracker.advance(words)?.let { character ->
+            metrics.moves += 1
+            onProgress?.invoke(character)
+        }
+        metrics.progress = tracker.progress
+    }
+
+    private fun unavailable(reason: Int, problem: String) {
+        stop()
+        status = Status.Unavailable(AppStrings.get(reason))
+        log(problem)
+    }
+
+    private fun log(problem: String) {
+        AnalyticsEvents.logButtonClick("follow_voice_unavailable", "teleprompter", mapOf("reason" to problem))
+    }
+
+    // MARK: Language
+
+    private sealed interface LanguageChoice {
+        data class Ready(val tag: String) : LanguageChoice
+        data object Downloading : LanguageChoice
+        data object Unsupported : LanguageChoice
+    }
+
+    /**
+     * A language for the script the phone can recognize without the internet.
+     * It has to write the way the script is written, since what it hears is
+     * matched against the script's words: Simplified Chinese can't be followed
+     * by a recognizer that writes Traditional. Among those, the reader's own
+     * way of speaking comes first, from their phone's languages, then its
+     * region. One that can be downloaded is asked for.
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private suspend fun chooseLanguage(text: String): LanguageChoice {
+        val language = scriptLanguage(text)
+        val support = recognitionSupport(language.toLanguageTag())
+            // The phone didn't say what it has. Ask for the script's own
+            // language, and let the recognizer say if it can't.
+            ?: return LanguageChoice.Ready(language.toLanguageTag())
+
+        val writing = writing(language.toLanguageTag())
+        val preferred = LocaleList.getDefault().let { list -> (0 until list.size()).map { list[it] } }
+        val region = Locale.getDefault().country
+        val languageCode = baseLanguage(language.language)
+        fun rank(tag: String): Int {
+            val locale = Locale.forLanguageTag(tag)
+            val index = preferred.indexOfFirst {
+                baseLanguage(it.language) == baseLanguage(locale.language) && it.country == locale.country
+            }
+            if (index >= 0) return index
+            val sameLanguage = baseLanguage(locale.language) == languageCode
+            if (sameLanguage && locale.country == region) return preferred.size
+            return preferred.size + if (sameLanguage) 1 else 2
+        }
+        fun ordered(tags: List<String>): List<String> =
+            tags.filter { writing(it) == writing }
+                .sortedWith(compareBy<String> { rank(it) }.thenBy { it })
+
+        ordered(support.installedOnDeviceLanguages).firstOrNull()?.let { return LanguageChoice.Ready(it) }
+        if (ordered(support.pendingOnDeviceLanguages).isNotEmpty()) return LanguageChoice.Downloading
+        val downloadable = ordered(support.supportedOnDeviceLanguages).firstOrNull()
+            ?: return LanguageChoice.Unsupported
+        runCatching {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(context).apply {
+                triggerModelDownload(recognizerIntent(downloadable))
+                destroy()
+            }
+        }
+        return LanguageChoice.Downloading
+    }
+
+    /**
+     * What the script is written in, as the phone's own on-device language
+     * detection reads it, or else the phone's language.
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private suspend fun scriptLanguage(text: String): ULocale = withContext(Dispatchers.Default) {
+        val detected = runCatching {
+            val classifier = context.getSystemService(TextClassificationManager::class.java)?.textClassifier
+            val result = classifier?.detectLanguage(TextLanguage.Request.Builder(text.take(4000)).build())
+            if (result == null || result.localeHypothesisCount == 0) {
+                null
+            } else {
+                (0 until result.localeHypothesisCount)
+                    .map { result.getLocale(it) }
+                    .maxByOrNull { result.getConfidenceScore(it) }
+            }
+        }.getOrNull()
+        detected ?: ULocale.forLocale(Locale.getDefault())
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private suspend fun recognitionSupport(tag: String): RecognitionSupport? {
+        val recognizer = runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
+            ?: return null
+        return try {
+            suspendCancellableCoroutine { continuation ->
+                recognizer.checkRecognitionSupport(
+                    recognizerIntent(tag),
+                    ContextCompat.getMainExecutor(context),
+                    object : RecognitionSupportCallback {
+                        override fun onSupportResult(recognitionSupport: RecognitionSupport) {
+                            if (continuation.isActive) continuation.resume(recognitionSupport)
+                        }
+
+                        override fun onError(error: Int) {
+                            if (continuation.isActive) continuation.resume(null)
+                        }
+                    }
+                )
+            }
+        } finally {
+            recognizer.destroy()
+        }
+    }
+
+    private fun recognizerIntent(tag: String): Intent =
+        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
+
+    /**
+     * Mandarin, Cantonese and Shanghainese are written in Chinese characters,
+     * so they count as Chinese: a script in Chinese can be read aloud in any.
+     */
+    private fun baseLanguage(code: String): String = when (code) {
+        "cmn", "yue", "wuu" -> "zh"
+        else -> code
+    }
+
+    /** A language and the script it's written in, such as "zh-Hant". */
+    private fun writing(tag: String): String {
+        val full = ULocale.addLikelySubtags(ULocale.forLanguageTag(tag))
+        return "${baseLanguage(full.language)}-${full.script}"
+    }
+}
+
+/** What a Follow Me AI session amounted to, for the rating sent after it. */
+data class VoiceSessionMetrics(
+    var listenedSeconds: Double = 0.0,
+    /** The most words heard in one stretch of recognition. */
+    var wordsHeard: Int = 0,
+    /** Times the script was moved on to follow the voice. */
+    var moves: Int = 0,
+    /** How far through the script the voice got, from 0 to 1. */
+    var progress: Double = 0.0
+)
+
+// MARK: - Finding the words in the script
+
+/**
+ * Finds where in the script the words just heard were said, from the latest
+ * few words of what's been recognized.
+ *
+ * The words are matched in order against a stretch of the script around where
+ * the reader was, allowing for words skipped, misheard or not read (a cue is in
+ * the text, but not said). Moving back, or far ahead, takes more words in
+ * agreement than moving on a little does, so a common word heard again doesn't
+ * throw the script about.
+ */
+class VoiceTracker(val text: String) {
+    private class Word(val word: String, val start: Int, val end: Int)
+
+    private val words: List<Word> = segments(text).mapNotNull { (start, end) ->
+        val normalized = normalized(text.substring(start, end))
+        if (normalized.isEmpty()) null else Word(normalized, start, end)
+    }
+
+    /** The last word of the script matched; -1 before any. */
+    private var current = -1
+
+    val progress: Double
+        get() = if (words.isEmpty()) 0.0 else (current + 1).toDouble() / words.size
+
+    fun reset() {
+        current = -1
+    }
+
+    /** The reading line was moved by hand: carry on from the word it's at. */
+    fun sync(character: Int) {
+        if (abs(characterAfterCurrent - character) <= 2) return
+        // Everything before the reading line counts as read.
+        current = words.indexOfLast { it.start < character }
+    }
+
+    /** Where the reading line goes after the current word: the start of the next one. */
+    private val characterAfterCurrent: Int
+        get() = when {
+            current + 1 < words.size -> words[current + 1].start
+            words.isEmpty() -> 0
+            else -> words.last().end
+        }
+
+    /**
+     * Match the latest heard words. Returns the character to bring to the
+     * reading line, if the voice has moved on.
+     */
+    fun advance(heard: List<String>): Int? {
+        val tail = heard.takeLast(8).map(::normalized).filter { it.isNotEmpty() }
+        if (tail.isEmpty() || words.isEmpty()) return null
+
+        val low = max(0, current - 12)
+        val high = min(words.size - 1, current + 60)
+        if (low > high) return null
+
+        var bestIndex = -1
+        var bestScore = 0
+        for (end in low..high) {
+            if (!matches(words[end].word, tail.last())) continue
+            val start = max(0, end - tail.size - 3)
+            val score = agreement(tail, words.subList(start, end + 1).map { it.word })
+            val needed = if (end < current || end > current + 20) min(4, tail.size) else min(3, tail.size)
+            if (score < needed) continue
+            // Most in agreement; between equals, the nearest ahead of where the reader was.
+            if (bestIndex >= 0) {
+                val closer = abs(end - (current + 1)) < abs(bestIndex - (current + 1))
+                if (!(score > bestScore || (score == bestScore && closer))) continue
+            }
+            bestIndex = end
+            bestScore = score
+        }
+
+        // A word or two on its own only counts right after where the reader is.
+        if (bestIndex < 0 || (tail.size < 3 && bestIndex > current + 3)) return null
+        if (bestIndex == current) return null
+        current = bestIndex
+        return characterAfterCurrent
+    }
+
+    companion object {
+        private val MARKS = Regex("\\p{Mn}+")
+
+        /** The words of `text`, as the tracker compares them. */
+        fun words(text: String): List<String> =
+            segments(text).map { (start, end) -> normalized(text.substring(start, end)) }.filter { it.isNotEmpty() }
+
+        /**
+         * Where each word in `text` starts and ends. Chinese, Japanese and Thai
+         * are split by dictionary, as they're written without spaces.
+         */
+        private fun segments(text: String): List<Pair<Int, Int>> {
+            val iterator = BreakIterator.getWordInstance()
+            iterator.setText(text)
+            val segments = mutableListOf<Pair<Int, Int>>()
+            var start = iterator.first()
+            var end = iterator.next()
+            while (end != BreakIterator.DONE) {
+                if (iterator.ruleStatus != BreakIterator.WORD_NONE) segments.add(start to end)
+                start = end
+                end = iterator.next()
+            }
+            return segments
+        }
+
+        /** The most heard words found in the script stretch in the same order. */
+        private fun agreement(heard: List<String>, script: List<String>): Int {
+            var previous = IntArray(script.size + 1)
+            for (word in heard) {
+                val row = IntArray(script.size + 1)
+                for (j in 1..script.size) {
+                    row[j] = if (matches(script[j - 1], word)) previous[j - 1] + 1 else max(previous[j], row[j - 1])
+                }
+                previous = row
+            }
+            return previous.last()
+        }
+
+        /**
+         * The same word, allowing for a letter misheard in a longer one, or a
+         * word still being recognized.
+         */
+        private fun matches(a: String, b: String): Boolean {
+            if (a == b) return true
+            if (a.length < 4 || b.length < 4) return false
+            if (a.startsWith(b) || b.startsWith(a)) return true
+            return a.length == b.length && a.indices.count { a[it] != b[it] } <= 1
+        }
+
+        /** Without case, accents or full-width forms, and only letters and digits. */
+        private fun normalized(word: String): String =
+            Normalizer.normalize(word, Normalizer.Form.NFKD)
+                .replace(MARKS, "")
+                .lowercase(Locale.ROOT)
+                .filter { it.isLetterOrDigit() }
+
+        /**
+         * Words worth telling the recognizer to expect: the script's longer and
+         * rarer ones, like names, which it would otherwise mishear.
+         */
+        fun distinctiveWords(text: String): List<String> {
+            val counts = mutableMapOf<String, Int>()
+            for ((start, end) in segments(text)) {
+                val word = text.substring(start, end)
+                if (word.length >= 5) counts[word] = (counts[word] ?: 0) + 1
+            }
+            return counts.entries
+                .sortedWith(compareBy<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                .take(100)
+                .map { it.key }
+        }
+    }
+}
+
+/**
+ * A Follow Me AI session that has just ended, waiting on the reader to say
+ * how it went.
+ */
+object VoiceFeedback {
+    /** Long enough a session to be worth asking about. */
+    private const val MINIMUM_SECONDS = 5.0
+
+    var pending: VoiceSessionMetrics? by mutableStateOf(null)
+
+    /** The session as numbers, sent with every rating and report. */
+    fun parameters(metrics: VoiceSessionMetrics): Map<String, Any> = mapOf(
+        "mode" to "teleprompter",
+        "listened_seconds" to metrics.listenedSeconds.toInt(),
+        "words_heard" to metrics.wordsHeard,
+        "moves" to metrics.moves,
+        "progress_percent" to Math.round(metrics.progress * 100).toInt()
+    )
+
+    /** A session ended. After one long enough to judge, ask how it went. */
+    fun finish(metrics: VoiceSessionMetrics) {
+        AnalyticsEvents.logEvent("follow_voice_session", parameters(metrics))
+        if (metrics.listenedSeconds >= MINIMUM_SECONDS) pending = metrics
+    }
+}

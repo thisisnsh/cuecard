@@ -28,6 +28,7 @@ import com.google.firebase.ktx.Firebase
 import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.services.ScriptImages
 import com.thisisnsh.cuecard.android.services.ThemePreference
+import com.thisisnsh.cuecard.android.services.VoiceSessionMetrics
 
 class CueCardApplication : Application() {
 
@@ -129,6 +130,17 @@ object AppLinks {
     /** An email to support asking for something new. */
     val featureRequest: String
         get() = supportEmail("CueCard Feature Request", AppStrings.get(R.string.feature_request_body))
+
+    /** An email to support about the AI features, which are in beta. */
+    val aiFeaturesReport: String
+        get() = supportEmail("CueCard AI Features Issue", AppStrings.get(R.string.ai_report_body))
+
+    /** An email to support about Follow Me AI, with how the session went. */
+    fun followVoiceReport(metrics: VoiceSessionMetrics, stars: Int): String {
+        val session = "Follow Me AI (beta) · ${metrics.listenedSeconds.toInt()}s listened · " +
+            "${Math.round(metrics.progress * 100)}% of script" + if (stars > 0) " · $stars/5" else ""
+        return supportEmail("CueCard Follow Me AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
+    }
 
     /**
      * An email to support. The subject stays English so emails sort together

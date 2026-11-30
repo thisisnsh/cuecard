@@ -454,4 +454,26 @@
     <string name="help_choose_how_videos_record_detail">En Ajustes, en Cámara, elige la resolución, la frecuencia de fotogramas, el rango dinámico y la estabilización. Cada cámara graba lo más cerca posible de lo que elijas. Activa Reflejar cámara frontal para grabar la imagen de la cámara frontal tal como la ves.</string>
     <string name="help_read_over_the_camera_title">Lee sobre la cámara</string>
     <string name="help_read_over_the_camera_detail">Tu guion o tus tarjetas se muestran sobre la ventana de la cámara, para que puedas leer cada línea. Desactiva Texto sobre la cámara en Ajustes, en Cámara, para mostrar la cámara encima. En ambos casos, el texto no aparece en el vídeo.</string>
+
+    <!-- AI Features: Follow Me AI -->
+    <string name="ai_features">Funciones de IA</string>
+    <string name="follow_me_ai">Sígueme IA</string>
+    <string name="follow_me_ai_detail">Desplaza el guion mientras lo lees en voz alta.</string>
+    <string name="turn_off_follow_me_ai">Desactivar Sígueme IA</string>
+    <string name="voice_start_reading">Empieza a leer</string>
+    <string name="voice_listening">Escuchando</string>
+    <string name="voice_not_listening">Sin escuchar</string>
+    <string name="voice_allow_mic">Permite el micrófono en Ajustes</string>
+    <string name="voice_language_unsupported">Este idioma aún no es compatible</string>
+    <string name="voice_microphone_failed">No se ha podido iniciar el micrófono</string>
+    <string name="voice_microphone_stopped">El micrófono se ha detenido. Toca Reproducir.</string>
+    <string name="voice_downloading_language">Descargando este idioma…</string>
+    <string name="beta">Beta</string>
+    <string name="voice_feedback_question">¿Qué tal ha seguido tu ritmo Sígueme IA?</string>
+    <string name="send_rating">Enviar valoración</string>
+    <string name="report_an_issue">Informar de un problema</string>
+    <string name="stars_of_five">%1$d de 5 estrellas</string>
+    <string name="ai_report_body">Qué ha pasado:\n\nQué esperabas:\n</string>
+    <string name="help_follow_me_ai_title">Sígueme IA (beta)</string>
+    <string name="help_follow_me_ai_detail">Toca el icono de onda en la parte superior del teleprompter. Si no está, activa Sígueme IA en Ajustes, en Funciones de IA. Se desactiva cada vez que se abre el teleprompter. El guion avanza a medida que lo lees en voz alta, en lugar de hacerlo a una velocidad fija, y el temporizador empieza con tus primeras palabras. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz se reconoce en este teléfono y nunca sale de él.</string>
 </resources>

@@ -101,6 +101,7 @@ import com.thisisnsh.cuecard.android.models.TeleprompterParser
 import com.thisisnsh.cuecard.android.modifiers.Capsule
 import com.thisisnsh.cuecard.android.modifiers.glassed
 import com.thisisnsh.cuecard.android.modifiers.scriptEdgeFade
+import com.thisisnsh.cuecard.android.services.VoiceFeedback
 import com.thisisnsh.cuecard.android.services.RemoteNotificationService
 import com.thisisnsh.cuecard.android.services.ReviewPromptService
 import com.thisisnsh.cuecard.android.services.SavedNote
@@ -660,7 +661,9 @@ fun HomeView(
                     showingTeleprompter = false
                     // Anything recorded while it was open is a take now.
                     scope.launch { takesLibrary.reload() }
-                    requestReviewIfEarned()
+                    // After Follow Me AI, the reader is asked how it went, in
+                    // place of the review prompt, so it's one question at a time.
+                    if (VoiceFeedback.pending == null) requestReviewIfEarned()
                 }
             )
         }
@@ -703,6 +706,12 @@ fun HomeView(
     }
 
     // MARK: - Dialogs
+
+    // Once the teleprompter has gone, however it was closed.
+    val voiceFeedback = VoiceFeedback.pending
+    if (voiceFeedback != null && !showingTeleprompter) {
+        VoiceFeedbackSheet(metrics = voiceFeedback, isDark = isDark, onDismiss = { VoiceFeedback.pending = null })
+    }
 
     if (showingSaveDialog) {
         TextFieldDialog(

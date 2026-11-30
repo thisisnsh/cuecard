@@ -454,4 +454,26 @@
     <string name="help_choose_how_videos_record_detail">Em Ajustes, em Câmera, escolha a resolução, a taxa de quadros, o alcance dinâmico e a estabilização. Cada câmera grava o mais próximo possível do que você escolher. Ative Espelhar câmera frontal para gravar a imagem da câmera frontal como você a vê.</string>
     <string name="help_read_over_the_camera_title">Ler sobre a câmera</string>
     <string name="help_read_over_the_camera_detail">O roteiro ou os cartões aparecem sobre a janela da câmera, para você ler cada linha. Desative Texto sobre a câmera em Ajustes, em Câmera, para mostrar a câmera por cima. De qualquer forma, o texto não aparece no vídeo.</string>
+
+    <!-- AI Features: Follow Me AI -->
+    <string name="ai_features">Recursos de IA</string>
+    <string name="follow_me_ai">Siga-me IA</string>
+    <string name="follow_me_ai_detail">Rola o roteiro enquanto você o lê em voz alta.</string>
+    <string name="turn_off_follow_me_ai">Desativar Siga-me IA</string>
+    <string name="voice_start_reading">Comece a ler</string>
+    <string name="voice_listening">Ouvindo</string>
+    <string name="voice_not_listening">Não está ouvindo</string>
+    <string name="voice_allow_mic">Permita o microfone nos Ajustes</string>
+    <string name="voice_language_unsupported">Este idioma ainda não é compatível</string>
+    <string name="voice_microphone_failed">Não foi possível iniciar o microfone</string>
+    <string name="voice_microphone_stopped">O microfone parou. Toque em Reproduzir.</string>
+    <string name="voice_downloading_language">Baixando este idioma…</string>
+    <string name="beta">Beta</string>
+    <string name="voice_feedback_question">O Siga-me IA acompanhou bem seu ritmo?</string>
+    <string name="send_rating">Enviar avaliação</string>
+    <string name="report_an_issue">Relatar um problema</string>
+    <string name="stars_of_five">%1$d de 5 estrelas</string>
+    <string name="ai_report_body">O que aconteceu:\n\nO que você esperava:\n</string>
+    <string name="help_follow_me_ai_title">Siga-me IA (beta)</string>
+    <string name="help_follow_me_ai_detail">Toque no ícone de onda no topo do teleprompter. Se ele não estiver lá, ative Siga-me IA nos Ajustes, em Recursos de IA. Ele fica desativado sempre que o teleprompter abre. O roteiro avança conforme você lê em voz alta, em vez de seguir uma velocidade fixa, e o timer começa com suas primeiras palavras. Toque em Pausar para parar de ouvir e em Reproduzir para voltar a ouvir. Sua voz é reconhecida neste celular e nunca sai dele.</string>
 </resources>

@@ -454,4 +454,26 @@
     <string name="help_choose_how_videos_record_detail">Dans Réglages, sous Appareil photo, choisissez la résolution, la fréquence d\'images, la plage dynamique et la stabilisation. Chaque caméra filme au plus près de vos choix. Activez Effet miroir caméra avant pour enregistrer l\'image de la caméra avant telle que vous la voyez.</string>
     <string name="help_read_over_the_camera_title">Lire par-dessus la caméra</string>
     <string name="help_read_over_the_camera_detail">Votre script ou vos fiches s\'affichent par-dessus la fenêtre de l\'appareil photo, pour que vous lisiez chaque ligne. Désactivez Texte au-dessus de la caméra dans Réglages, sous Appareil photo, pour afficher la caméra par-dessus. Dans les deux cas, le texte n\'apparaît pas dans la vidéo.</string>
+
+    <!-- AI Features: Follow Me AI -->
+    <string name="ai_features">Fonctionnalités d\'IA</string>
+    <string name="follow_me_ai">Suis-moi IA</string>
+    <string name="follow_me_ai_detail">Fait défiler le script pendant que vous le lisez à voix haute.</string>
+    <string name="turn_off_follow_me_ai">Désactiver Suis-moi IA</string>
+    <string name="voice_start_reading">Commencez à lire</string>
+    <string name="voice_listening">Écoute en cours</string>
+    <string name="voice_not_listening">Écoute arrêtée</string>
+    <string name="voice_allow_mic">Autorisez le micro dans Réglages</string>
+    <string name="voice_language_unsupported">Cette langue n’est pas encore prise en charge</string>
+    <string name="voice_microphone_failed">Le micro n’a pas pu démarrer</string>
+    <string name="voice_microphone_stopped">Le micro s’est arrêté. Touchez Lire.</string>
+    <string name="voice_downloading_language">Téléchargement de cette langue…</string>
+    <string name="beta">Bêta</string>
+    <string name="voice_feedback_question">Suis-moi IA a-t-il bien suivi votre rythme ?</string>
+    <string name="send_rating">Envoyer la note</string>
+    <string name="report_an_issue">Signaler un problème</string>
+    <string name="stars_of_five">%1$d sur 5 étoiles</string>
+    <string name="ai_report_body">Ce qui s\'est passé :\n\nCe que vous attendiez :\n</string>
+    <string name="help_follow_me_ai_title">Suis-moi IA (bêta)</string>
+    <string name="help_follow_me_ai_detail">Touchez l\'icône d\'onde en haut du prompteur. Si elle n\'y est pas, activez Suis-moi IA dans Réglages, sous Fonctionnalités d\'IA. Il est désactivé à chaque ouverture du prompteur. Le script avance à mesure que vous le lisez à voix haute, au lieu de défiler à une vitesse fixe, et le minuteur démarre dès vos premiers mots. Touchez Pause pour arrêter l\'écoute et Lire pour la reprendre. Votre voix est reconnue sur ce téléphone et ne le quitte jamais.</string>
 </resources>
