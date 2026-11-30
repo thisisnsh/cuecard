@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -84,6 +85,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thisisnsh.cuecard.android.AnalyticsEvents
@@ -105,6 +107,7 @@ import com.thisisnsh.cuecard.android.services.ReviewPromptService
 import com.thisisnsh.cuecard.android.services.TakeStore
 import com.thisisnsh.cuecard.android.services.TeleprompterPiPManager
 import com.thisisnsh.cuecard.android.services.TeleprompterSettings
+import com.thisisnsh.cuecard.android.services.TeleprompterTextAlignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -690,10 +693,11 @@ fun TeleprompterView(
     /** The camera's picture is drawn under the script, which stays in view over it. */
     val textAboveCamera = showingCamera && settings.showsTextAboveCamera
     val script = remember(
-        content.fullText, settings.cueColor, settings.fontSize, isDark, textAboveCamera, imageWidth, maxImageHeight
+        content.fullText, settings.cueColor, settings.fontSize, settings.textAlignment, isDark, textAboveCamera,
+        imageWidth, maxImageHeight
     ) {
         buildScript(
-            content, settings.cueColor, settings.fontSize.toFloat(), isDark,
+            content, settings.cueColor, settings.fontSize.toFloat(), settings.textAlignment, isDark,
             // A halo in the background color keeps the lines readable over the camera.
             haloRadius = if (textAboveCamera) haloRadius else 0f,
             imageWidth = imageWidth,
@@ -703,10 +707,10 @@ fun TeleprompterView(
 
     if (pipManager.isPiPActive) {
         TeleprompterOverlay(
-            script = remember(content.fullText, settings.cueColor, settings.pipFontSize, isDark) {
+            script = remember(content.fullText, settings.cueColor, settings.pipFontSize, settings.textAlignment, isDark) {
                 { imageWidth: TextUnit, maxImageHeight: TextUnit ->
                     buildScript(
-                        content, settings.cueColor, settings.pipFontSize.toFloat(), isDark,
+                        content, settings.cueColor, settings.pipFontSize.toFloat(), settings.textAlignment, isDark,
                         imageWidth = imageWidth,
                         maxImageHeight = maxImageHeight
                     )
@@ -719,6 +723,7 @@ fun TeleprompterView(
             timerFontSize = settings.pipFontSize * TIMER_TO_TEXT_RATIO,
             isMirrored = settings.mirrorsText,
             isFlippedVertically = settings.flipsTextVertically,
+            quarterTurns = pipManager.pageTurns,
             isDark = isDark
         )
         return
@@ -1259,6 +1264,8 @@ private fun TeleprompterOverlay(
     timerFontSize: Float,
     isMirrored: Boolean,
     isFlippedVertically: Boolean,
+    /** Clockwise quarter turns the page is drawn at, to stay upright to the reader. */
+    quarterTurns: Int,
     isDark: Boolean
 ) {
     val density = LocalDensity.current
@@ -1302,6 +1309,7 @@ private fun TeleprompterOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(AppColors.background(isDark))
+            .quarterTurned(quarterTurns)
     ) {
         Box(
             modifier = Modifier
@@ -1376,6 +1384,38 @@ private fun TeleprompterOverlay(
     }
 }
 
+/**
+ * Lays the content out at the window's size turned `turns` clockwise quarter
+ * turns, and draws it turned that far: a page turned a quarter in a 9:16
+ * window is laid out 16:9 and reads upright with the phone held sideways.
+ */
+private fun Modifier.quarterTurned(turns: Int): Modifier {
+    val quarters = Math.floorMod(turns, 4)
+    if (quarters == 0) return this
+    val swaps = quarters % 2 == 1
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(
+            if (swaps) {
+                Constraints(
+                    minWidth = constraints.minHeight,
+                    maxWidth = constraints.maxHeight,
+                    minHeight = constraints.minWidth,
+                    maxHeight = constraints.maxWidth
+                )
+            } else {
+                constraints
+            }
+        )
+        val width = if (swaps) placeable.height else placeable.width
+        val height = if (swaps) placeable.width else placeable.height
+        layout(width, height) {
+            placeable.placeWithLayer((width - placeable.width) / 2, (height - placeable.height) / 2) {
+                rotationZ = 90f * quarters
+            }
+        }
+    }
+}
+
 /** The script set for reading, with its images. */
 private class ScriptText(
     val text: AnnotatedString,
@@ -1420,13 +1460,15 @@ private class ScriptText(
 
 /**
  * The script as one continuous block at one brightness — position on screen is
- * what says where the reader is, so nothing highlights. Images are centered on
+ * what says where the reader is, so nothing highlights. Lines are set as
+ * `alignment` says; images are centered on
  * lines of their own, `imageWidth` wide and no taller than `maxImageHeight`.
  */
 private fun buildScript(
     content: TeleprompterContent,
     cueColor: CueColor,
     fontSize: Float,
+    alignment: TeleprompterTextAlignment,
     isDark: Boolean,
     /** A shadow in the background color around every line, in pixels; none at zero. */
     haloRadius: Float = 0f,
@@ -1453,7 +1495,15 @@ private fun buildScript(
     } else {
         fontSize * LINE_HEIGHT_RATIO
     }
-    val bodyParagraph = ParagraphStyle(lineHeight = lineHeight.sp)
+    val bodyParagraph = ParagraphStyle(
+        textAlign = when (alignment) {
+            // Left follows the script's language, as the teleprompter always has.
+            TeleprompterTextAlignment.LEFT -> TextAlign.Start
+            TeleprompterTextAlignment.CENTER -> TextAlign.Center
+            TeleprompterTextAlignment.RIGHT -> TextAlign.Right
+        },
+        lineHeight = lineHeight.sp
+    )
     // The gap between paragraphs, as its own short line — the nearest Compose has
     // to the paragraph spacing the iOS layout applies.
     val gapParagraph = ParagraphStyle(lineHeight = (fontSize * 0.45f).sp)

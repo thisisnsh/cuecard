@@ -353,6 +353,16 @@
     <string name="flip_vertically_detail">Pour un écran posé à l\'envers.</string>
     <string name="floating_window_layout">Disposition de la fenêtre flottante</string>
     <string name="floating_window_layout_detail">Sa forme par-dessus d\'autres apps.</string>
+    <string name="text_alignment">Alignement du texte</string>
+    <string name="text_alignment_detail">Le script pendant le défilement.</string>
+    <string name="alignment_left">Gauche</string>
+    <string name="alignment_center">Centre</string>
+    <string name="alignment_right">Droite</string>
+    <string name="floating_window_rotation">Rotation de la fenêtre flottante</string>
+    <string name="floating_window_rotation_detail">Son texte avec le téléphone à l\'horizontale.</string>
+    <string name="rotation_auto">Automatique</string>
+    <string name="rotation_portrait">Portrait</string>
+    <string name="rotation_landscape">Paysage</string>
     <string name="floating_window_text_size_detail">Le script par-dessus d\'autres apps.</string>
     <string name="frame_rate">Fréquence d\'images</string>
     <string name="frame_rate_detail">Images filmées par seconde.</string>

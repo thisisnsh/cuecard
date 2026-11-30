@@ -356,6 +356,16 @@
     <string name="flip_vertically_detail">Для перевёрнутого экрана.</string>
     <string name="floating_window_layout">Формат плавающего окна</string>
     <string name="floating_window_layout_detail">Его форма поверх других приложений.</string>
+    <string name="text_alignment">Выравнивание текста</string>
+    <string name="text_alignment_detail">Сценарий во время прокрутки.</string>
+    <string name="alignment_left">По левому краю</string>
+    <string name="alignment_center">По центру</string>
+    <string name="alignment_right">По правому краю</string>
+    <string name="floating_window_rotation">Поворот плавающего окна</string>
+    <string name="floating_window_rotation_detail">Его текст, когда телефон повёрнут набок.</string>
+    <string name="rotation_auto">Авто</string>
+    <string name="rotation_portrait">Книжная</string>
+    <string name="rotation_landscape">Альбомная</string>
     <string name="floating_window_text_size_detail">Сценарий поверх других приложений.</string>
     <string name="frame_rate">Частота кадров</string>
     <string name="frame_rate_detail">Количество кадров, записываемых в секунду.</string>

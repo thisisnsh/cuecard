@@ -96,6 +96,46 @@ enum class OverlayAspectRatio(val displayName: String, @StringRes private val la
     }
 }
 
+/** How the teleprompter sets its lines across the screen. */
+@Serializable
+enum class TeleprompterTextAlignment(val rawValue: String, @StringRes private val labelRes: Int) {
+    /** Follows the script's language, as the teleprompter always has. */
+    LEFT("left", R.string.alignment_left),
+    CENTER("center", R.string.alignment_center),
+    RIGHT("right", R.string.alignment_right);
+
+    /** The name Settings shows. The raw value is what's saved, so it stays English. */
+    val displayName: String get() = AppStrings.get(labelRes)
+
+    companion object {
+        fun fromString(value: String?): TeleprompterTextAlignment =
+            entries.find { it.rawValue == value } ?: TeleprompterSettings.DEFAULT.textAlignment
+    }
+}
+
+/**
+ * How the floating window's page turns with the phone. The window is laid out
+ * the way the app in front is, which needn't turn with the phone, so Auto
+ * turns the page to stay upright to the reader and the other two say.
+ */
+@Serializable
+enum class FloatingWindowRotation(val rawValue: String, @StringRes private val labelRes: Int) {
+    /** Turns the page to how the phone is held. */
+    AUTO("auto", R.string.rotation_auto),
+    /** Never turns the page: it reads upright on the screen it's over. */
+    PORTRAIT("portrait", R.string.rotation_portrait),
+    /** Always turns the page to read with the phone sideways. */
+    LANDSCAPE("landscape", R.string.rotation_landscape);
+
+    /** The name Settings shows. The raw value is what's saved, so it stays English. */
+    val displayName: String get() = AppStrings.get(labelRes)
+
+    companion object {
+        fun fromString(value: String?): FloatingWindowRotation =
+            entries.find { it.rawValue == value } ?: TeleprompterSettings.DEFAULT.pipRotation
+    }
+}
+
 /** One of the named sizes a text size setting offers in its menu. */
 data class SettingPreset(val label: String, val value: Int)
 
@@ -162,6 +202,8 @@ data class TeleprompterSettings(
     /** Text size in the floating prompter, in sp. */
     val pipFontSize: Int = 16,
     val overlayAspectRatio: OverlayAspectRatio = OverlayAspectRatio.RATIO_16X9,
+    /** How the floating window's page turns with the phone. */
+    val pipRotation: FloatingWindowRotation = FloatingWindowRotation.AUTO,
     val scrollSpeed: Double = 1.0,
     /** Scroll speed, in lines of the script as the teleprompter renders them. */
     val linesPerMinute: Int = 34,
@@ -191,6 +233,8 @@ data class TeleprompterSettings(
      * below the top fade — so the most of the script is in view under it.
      */
     val readingGuidePosition: Float = 0f,
+    /** How the teleprompter and floating window set the script's lines. */
+    val textAlignment: TeleprompterTextAlignment = TeleprompterTextAlignment.LEFT,
     /**
      * The teleprompter's play and pause start and pause the floating camera's
      * recording, and the camera's own buttons play and pause the script.
@@ -378,6 +422,8 @@ class SettingsService(private val context: Context) {
         private val FONT_SIZE = intPreferencesKey("font_size")
         private val PIP_FONT_SIZE = intPreferencesKey("pip_font_size")
         private val OVERLAY_ASPECT_RATIO = stringPreferencesKey("overlay_aspect_ratio")
+        private val PIP_ROTATION = stringPreferencesKey("pip_rotation")
+        private val TEXT_ALIGNMENT = stringPreferencesKey("text_alignment")
         private val SCROLL_SPEED = doublePreferencesKey("scroll_speed")
         private val LINES_PER_MINUTE = intPreferencesKey("lines_per_minute")
         private val TIMER_MINUTES = intPreferencesKey("timer_minutes")
@@ -564,6 +610,7 @@ class SettingsService(private val context: Context) {
             fontSize = fontSize,
             pipFontSize = pipFontSize,
             overlayAspectRatio = OverlayAspectRatio.fromString(prefs[OVERLAY_ASPECT_RATIO] ?: TeleprompterSettings.DEFAULT.overlayAspectRatio.displayName),
+            pipRotation = FloatingWindowRotation.fromString(prefs[PIP_ROTATION]),
             scrollSpeed = prefs[SCROLL_SPEED] ?: 1.0,
             linesPerMinute = linesPerMinute,
             timerMinutes = timerMinutes,
@@ -576,6 +623,7 @@ class SettingsService(private val context: Context) {
             flipsTextVertically = prefs[FLIPS_TEXT_VERTICALLY] ?: defaults.flipsTextVertically,
             showsReadingGuide = prefs[SHOWS_READING_GUIDE] ?: defaults.showsReadingGuide,
             readingGuidePosition = (prefs[READING_GUIDE_POSITION] ?: defaults.readingGuidePosition).coerceIn(0f, 1f),
+            textAlignment = TeleprompterTextAlignment.fromString(prefs[TEXT_ALIGNMENT]),
             syncsCamera = prefs[SYNCS_CAMERA] ?: defaults.syncsCamera,
             showsTextAboveCamera = prefs[SHOWS_TEXT_ABOVE_CAMERA] ?: defaults.showsTextAboveCamera,
             scriptMode = ScriptMode.fromString(prefs[SCRIPT_MODE]),
@@ -715,6 +763,7 @@ class SettingsService(private val context: Context) {
             prefs[FONT_SIZE] = newSettings.fontSize
             prefs[PIP_FONT_SIZE] = newSettings.pipFontSize
             prefs[OVERLAY_ASPECT_RATIO] = newSettings.overlayAspectRatio.displayName
+            prefs[PIP_ROTATION] = newSettings.pipRotation.rawValue
             prefs[SCROLL_SPEED] = newSettings.scrollSpeed
             prefs[LINES_PER_MINUTE] = newSettings.linesPerMinute
             prefs[TIMER_MINUTES] = newSettings.timerMinutes
@@ -728,6 +777,7 @@ class SettingsService(private val context: Context) {
             prefs[FLIPS_TEXT_VERTICALLY] = newSettings.flipsTextVertically
             prefs[SHOWS_READING_GUIDE] = newSettings.showsReadingGuide
             prefs[READING_GUIDE_POSITION] = newSettings.readingGuidePosition
+            prefs[TEXT_ALIGNMENT] = newSettings.textAlignment.rawValue
             prefs[SYNCS_CAMERA] = newSettings.syncsCamera
             prefs[SHOWS_TEXT_ABOVE_CAMERA] = newSettings.showsTextAboveCamera
             prefs[CARDS] = json.encodeToString(newSettings.cards)

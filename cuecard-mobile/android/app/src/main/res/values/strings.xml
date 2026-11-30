@@ -351,6 +351,16 @@
     <string name="flip_vertically_detail">For a screen lying the other way up.</string>
     <string name="floating_window_layout">Floating Window Layout</string>
     <string name="floating_window_layout_detail">Its shape over other apps.</string>
+    <string name="text_alignment">Text Alignment</string>
+    <string name="text_alignment_detail">The script as it scrolls.</string>
+    <string name="alignment_left">Left</string>
+    <string name="alignment_center">Center</string>
+    <string name="alignment_right">Right</string>
+    <string name="floating_window_rotation">Floating Window Rotation</string>
+    <string name="floating_window_rotation_detail">Its text with the phone held sideways.</string>
+    <string name="rotation_auto">Auto</string>
+    <string name="rotation_portrait">Portrait</string>
+    <string name="rotation_landscape">Landscape</string>
     <string name="floating_window_text_size_detail">The script over other apps.</string>
     <string name="frame_rate">Frame Rate</string>
     <string name="frame_rate_detail">Frames recorded each second.</string>

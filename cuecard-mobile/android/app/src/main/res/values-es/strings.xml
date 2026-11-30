@@ -353,6 +353,16 @@
     <string name="flip_vertically_detail">Para una pantalla colocada al revés.</string>
     <string name="floating_window_layout">Diseño de la ventana flotante</string>
     <string name="floating_window_layout_detail">Su forma sobre otras apps.</string>
+    <string name="text_alignment">Alineación del texto</string>
+    <string name="text_alignment_detail">El guion mientras se desplaza.</string>
+    <string name="alignment_left">Izquierda</string>
+    <string name="alignment_center">Centro</string>
+    <string name="alignment_right">Derecha</string>
+    <string name="floating_window_rotation">Rotación de la ventana flotante</string>
+    <string name="floating_window_rotation_detail">Su texto con el teléfono de lado.</string>
+    <string name="rotation_auto">Automática</string>
+    <string name="rotation_portrait">Vertical</string>
+    <string name="rotation_landscape">Horizontal</string>
     <string name="floating_window_text_size_detail">El guion sobre otras apps.</string>
     <string name="frame_rate">Frecuencia de fotogramas</string>
     <string name="frame_rate_detail">Fotogramas grabados por segundo.</string>

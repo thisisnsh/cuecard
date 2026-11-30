@@ -353,6 +353,16 @@
     <string name="flip_vertically_detail">Para uma tela posicionada ao contrário.</string>
     <string name="floating_window_layout">Layout da janela flutuante</string>
     <string name="floating_window_layout_detail">O formato sobre outros apps.</string>
+    <string name="text_alignment">Alinhamento do texto</string>
+    <string name="text_alignment_detail">O roteiro enquanto rola.</string>
+    <string name="alignment_left">Esquerda</string>
+    <string name="alignment_center">Centro</string>
+    <string name="alignment_right">Direita</string>
+    <string name="floating_window_rotation">Rotação da janela flutuante</string>
+    <string name="floating_window_rotation_detail">O texto com o celular de lado.</string>
+    <string name="rotation_auto">Automática</string>
+    <string name="rotation_portrait">Retrato</string>
+    <string name="rotation_landscape">Paisagem</string>
     <string name="floating_window_text_size_detail">O roteiro sobre outros apps.</string>
     <string name="frame_rate">Taxa de quadros</string>
     <string name="frame_rate_detail">Quadros gravados por segundo.</string>

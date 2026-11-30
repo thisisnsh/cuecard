@@ -97,11 +97,13 @@ import com.thisisnsh.cuecard.android.services.CameraCapabilities
 import com.thisisnsh.cuecard.android.services.CameraOptions
 import com.thisisnsh.cuecard.android.services.CameraSettings
 import com.thisisnsh.cuecard.android.services.CardsSettings
+import com.thisisnsh.cuecard.android.services.FloatingWindowRotation
 import com.thisisnsh.cuecard.android.services.OverlayAspectRatio
 import com.thisisnsh.cuecard.android.services.RemoteNotificationService
 import com.thisisnsh.cuecard.android.services.SettingPreset
 import com.thisisnsh.cuecard.android.services.SettingsService
 import com.thisisnsh.cuecard.android.services.TeleprompterSettings
+import com.thisisnsh.cuecard.android.services.TeleprompterTextAlignment
 import com.thisisnsh.cuecard.android.services.ThemePreference
 import kotlinx.coroutines.launch
 
@@ -294,6 +296,16 @@ private fun TeleprompterSection(
         )
 
         MenuPickerRow(
+            label = stringResource(R.string.text_alignment),
+            detail = stringResource(R.string.text_alignment_detail),
+            options = TeleprompterTextAlignment.entries,
+            selected = settings.textAlignment,
+            optionLabel = { it.displayName },
+            isDark = isDark,
+            onSelect = { alignment -> logged("settings_text_alignment") { it.copy(textAlignment = alignment) } }
+        )
+
+        MenuPickerRow(
             label = stringResource(R.string.floating_window_layout),
             detail = stringResource(R.string.floating_window_layout_detail),
             options = OverlayAspectRatio.entries,
@@ -301,6 +313,16 @@ private fun TeleprompterSection(
             optionLabel = { it.label },
             isDark = isDark,
             onSelect = { ratio -> logged("settings_floating_layout") { it.copy(overlayAspectRatio = ratio) } }
+        )
+
+        MenuPickerRow(
+            label = stringResource(R.string.floating_window_rotation),
+            detail = stringResource(R.string.floating_window_rotation_detail),
+            options = FloatingWindowRotation.entries,
+            selected = settings.pipRotation,
+            optionLabel = { it.displayName },
+            isDark = isDark,
+            onSelect = { rotation -> logged("settings_floating_rotation") { it.copy(pipRotation = rotation) } }
         )
 
         CueColorPicker(
