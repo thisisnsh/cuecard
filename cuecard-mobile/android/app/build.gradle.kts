@@ -9,13 +9,13 @@ plugins {
 
 android {
     namespace = "com.thisisnsh.cuecard.android"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.thisisnsh.cuecard.android"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 16
+        targetSdk = 37
+        versionCode = 17
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
