@@ -718,23 +718,15 @@ private struct ReadingGuide: View {
     }
 }
 
-/// Keep PiP's animation surface inside the reader and behind its text. The
-/// returning window lands on the positioned reader without covering it with
-/// a second, full-screen rendering of the floating window.
+/// Reveal the PiP landing surface before AVKit returns the video, then fade it
+/// away over the already-positioned reader once the system transition finishes.
 final class TeleprompterReaderHostView: UIView {
     let textView = UITextView(usingTextLayoutManager: false)
     var onLayoutChange: (() -> Void)?
     private weak var videoSource: UIView?
     private var seesThrough = false
     private var lastLayoutSize: CGSize = .zero
-    private var videoSourceAspectRatio: CGFloat?
-    private var isVideoSourceLayoutFrozen = false
-    private struct FrozenSourceGeometry {
-        weak var window: UIWindow?
-        let windowBounds: CGRect
-        let frame: CGRect
-    }
-    private var frozenSourceGeometry: FrozenSourceGeometry?
+    private var restorationAnimation: UUID?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -748,7 +740,6 @@ final class TeleprompterReaderHostView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        layoutVideoSource()
         guard bounds.size != lastLayoutSize else { return }
         lastLayoutSize = bounds.size
         onLayoutChange?()
@@ -759,63 +750,16 @@ final class TeleprompterReaderHostView: UIView {
         if window != nil { onLayoutChange?() }
     }
 
-    override func safeAreaInsetsDidChange() {
-        super.safeAreaInsetsDidChange()
-        layoutVideoSource()
-    }
-
-    func installVideoSource(_ source: UIView, aspectRatio: CGFloat?) {
-        videoSourceAspectRatio = aspectRatio
-        if videoSource !== source {
-            videoSource?.removeFromSuperview()
-            source.removeFromSuperview()
-            source.isUserInteractionEnabled = false
-            source.alpha = seesThrough ? 0 : 1
-            insertSubview(source, belowSubview: textView)
-            videoSource = source
-        }
-        layoutVideoSource()
-    }
-
-    /// Hold the source in window coordinates. Freezing only its local frame
-    /// still lets header/safe-area layout move it with the reader underneath.
-    func setVideoSourceLayoutFrozen(_ frozen: Bool) {
-        guard frozen != isVideoSourceLayoutFrozen else { return }
-        isVideoSourceLayoutFrozen = frozen
-        if frozen, let window, let videoSource {
-            frozenSourceGeometry = FrozenSourceGeometry(
-                window: window, windowBounds: window.bounds,
-                frame: videoSource.convert(videoSource.bounds, to: window)
-            )
-        } else {
-            frozenSourceGeometry = nil
-        }
-        layoutVideoSource()
-    }
-
-    private func layoutVideoSource() {
-        if isVideoSourceLayoutFrozen {
-            // A real window rotation/resize has a new coordinate system. Don't
-            // apply the old rectangle to it; keep the existing local frame.
-            if let frozen = frozenSourceGeometry, let window, let videoSource,
-               frozen.window === window, frozen.windowBounds == window.bounds {
-                let frame = convert(frozen.frame, from: window)
-                if videoSource.frame != frame {
-                    UIView.performWithoutAnimation {
-                        videoSource.frame = frame
-                    }
-                }
-            }
-            return
-        }
-        guard let videoSourceAspectRatio else {
-            videoSource?.frame = bounds
-            return
-        }
-        let width = min(bounds.width, bounds.height * videoSourceAspectRatio)
-        let height = width / videoSourceAspectRatio
-        videoSource?.frame = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
-                                   width: width, height: height)
+    func installVideoSource(_ source: UIView) {
+        guard videoSource !== source else { return }
+        videoSource?.removeFromSuperview()
+        source.removeFromSuperview()
+        source.frame = bounds
+        source.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        source.isUserInteractionEnabled = false
+        source.alpha = seesThrough ? 0 : 1
+        insertSubview(source, belowSubview: textView)
+        videoSource = source
     }
 
     /// Clears the script's background so the camera, drawn behind the reader,
@@ -835,12 +779,32 @@ final class TeleprompterReaderHostView: UIView {
     }
 
     func prepareVideoRestoration() -> Bool {
-        guard window != nil, videoSource != nil else { return false }
+        guard window != nil, let videoSource else { return false }
         cancelVideoRestoration()
+        bringSubviewToFront(videoSource)
         return true
     }
 
+    func finishVideoRestoration(completion: @escaping () -> Void) {
+        guard window != nil, let videoSource else {
+            cancelVideoRestoration()
+            completion()
+            return
+        }
+        let animation = UUID()
+        restorationAnimation = animation
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25,
+                       delay: 0, options: [.beginFromCurrentState, .curveEaseInOut, .allowUserInteraction]) {
+            videoSource.alpha = 0
+        } completion: { [weak self] _ in
+            guard let self, self.restorationAnimation == animation else { return }
+            self.cancelVideoRestoration()
+            completion()
+        }
+    }
+
     func cancelVideoRestoration() {
+        restorationAnimation = nil
         guard let videoSource else { return }
         videoSource.layer.removeAllAnimations()
         // Keep the source opaque and attached for the next automatic PiP start.
@@ -902,7 +866,6 @@ struct AttributedTextView: UIViewRepresentable {
         var lastTarget: CGFloat = -1
         var lastSnapToken = 0
         var lastRestorationRequest: UUID?
-        var restorationCommitPending = false
         /// True from the moment a drag starts until the script comes to rest, so
         /// playback leaves the scroll alone while the reader has hold of it.
         var isUserScrolling = false
@@ -926,7 +889,7 @@ struct AttributedTextView: UIViewRepresentable {
 
         /// UIKit layout and AVKit setup can invalidate SwiftUI's layout graph.
         /// Coalesce updates and run them after its current update/layout pass.
-        func scheduleUpdate(after delay: TimeInterval = 0) {
+        func scheduleUpdate() {
             guard pendingUpdate == nil else { return }
             let work = DispatchWorkItem { [weak self] in
                 guard let self else { return }
@@ -934,7 +897,7 @@ struct AttributedTextView: UIViewRepresentable {
                 self.updateReader?()
             }
             pendingUpdate = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+            DispatchQueue.main.async(execute: work)
         }
 
         func cancelUpdates() {
@@ -1178,12 +1141,6 @@ struct AttributedTextView: UIViewRepresentable {
                 coordinator.lastReportedLineStarts = layout.starts
                 // This entire update is already outside SwiftUI's layout pass.
                 onLayoutChange(layout.starts)
-                if needsRestoration {
-                    // The new line wrapping changes scriptTime. Restore using
-                    // that updated position on the next SwiftUI pass.
-                    coordinator.scheduleUpdate(after: 1.0 / 60)
-                    return
-                }
             }
         }
 
@@ -1236,19 +1193,15 @@ struct AttributedTextView: UIViewRepresentable {
 
     private func restoreReader(_ host: TeleprompterReaderHostView, coordinator: Coordinator, at offset: CGFloat) {
         let textView = host.textView
-        // AVKit can be waiting for this completion before foreground activation
-        // finishes. Requiring foregroundActive here stalls that same transition.
-        guard let request = restorationRequest, !coordinator.restorationCommitPending,
+        guard let request = restorationRequest,
               let scene = textView.window?.windowScene,
               scene.activationState == .foregroundActive || scene.activationState == .foregroundInactive else { return }
         guard host.prepareVideoRestoration() else { return }
-        coordinator.restorationCommitPending = true
+        coordinator.lastRestorationRequest = request
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         CATransaction.setCompletionBlock {
             DispatchQueue.main.async {
-                coordinator.restorationCommitPending = false
-                coordinator.lastRestorationRequest = request
                 onRestorationReady(request)
             }
         }
