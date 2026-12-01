@@ -275,7 +275,7 @@ private struct AppleIntelligenceSection: View {
                     Text("Report an Issue")
                 }
             } header: {
-                Text("Apple Intelligence")
+                Text("AI Features")
             }
         }
     }

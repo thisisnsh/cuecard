@@ -129,7 +129,7 @@ private enum AllHelp {
     ])
 
     private static let followVoiceTopic = HelpTopic("Follow Me AI (Beta)",
-                  detail: "Tap the waveform at the top of the teleprompter. If it isn't there, turn on Follow Me AI in Settings, under Apple Intelligence. It's off each time the teleprompter opens. The script moves as you read it aloud, instead of at a set speed, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice is understood on this iPhone and never leaves it.")
+                  detail: "Tap the waveform at the top of the teleprompter. If it isn't there, turn on Follow Me AI in Settings, under AI Features. It's off each time the teleprompter opens. The script moves as you read it aloud, instead of at a set speed, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice is understood on this iPhone and never leaves it.")
 
     /// Follow Me AI stays while it's turned off, so help can say how to turn it on.
     static let teleprompter = HelpSection("teleprompter", title: "Teleprompter",

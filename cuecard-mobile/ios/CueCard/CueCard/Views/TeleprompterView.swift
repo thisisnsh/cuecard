@@ -15,7 +15,7 @@ struct TeleprompterView: View {
     /// Follow Me AI is on for this read. Off every time the teleprompter
     /// opens: it's turned on with the waveform at the top.
     @State private var followsVoice = false
-    /// Follow Me AI is turned on in Settings, under Apple Intelligence.
+    /// Follow Me AI is turned on in Settings, under AI Features.
     @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
 
     private var isPlaying: Bool { pipManager.playback.isPlaying }
