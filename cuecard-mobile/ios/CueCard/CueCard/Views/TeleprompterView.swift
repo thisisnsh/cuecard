@@ -759,11 +759,6 @@ final class TeleprompterReaderHostView: UIView {
         if window != nil { onLayoutChange?() }
     }
 
-    override func safeAreaInsetsDidChange() {
-        super.safeAreaInsetsDidChange()
-        layoutVideoSource()
-    }
-
     func installVideoSource(_ source: UIView, aspectRatio: CGFloat?) {
         videoSourceAspectRatio = aspectRatio
         if videoSource !== source {
@@ -801,6 +796,7 @@ final class TeleprompterReaderHostView: UIView {
                frozen.window === window, frozen.windowBounds == window.bounds {
                 let frame = convert(frozen.frame, from: window)
                 if videoSource.frame != frame {
+                    pipDebugLog("source frozen move \(videoSource.frame) -> \(frame)")
                     UIView.performWithoutAnimation {
                         videoSource.frame = frame
                     }
@@ -814,8 +810,12 @@ final class TeleprompterReaderHostView: UIView {
         }
         let width = min(bounds.width, bounds.height * videoSourceAspectRatio)
         let height = width / videoSourceAspectRatio
-        videoSource?.frame = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
-                                   width: width, height: height)
+        let frame = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
+                           width: width, height: height)
+        if videoSource?.frame != frame {
+            pipDebugLog("source layout \(String(describing: videoSource?.frame)) -> \(frame) hostBounds=\(bounds)")
+        }
+        videoSource?.frame = frame
     }
 
     /// Clears the script's background so the camera, drawn behind the reader,
