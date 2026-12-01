@@ -6,13 +6,6 @@ import SwiftUI
 import os
 
 private let pipPerformanceLog = OSLog(subsystem: "com.thisisnsh.cuecard.ios", category: .pointsOfInterest)
-
-/// TEMP: tracing the landscape PiP landing jump. Remove once found.
-func pipDebugLog(_ message: @autoclosure () -> String) {
-    #if DEBUG
-    print(String(format: "[PiP %.3f] ", CACurrentMediaTime()) + message())
-    #endif
-}
 #endif
 
 /// The app and PiP read this same snapshot. Neither presentation owns a clock.
@@ -757,7 +750,6 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    pipDebugLog("\(name.rawValue) holdTurns=\(self.holdMonitor.quarterTurns) pageTurns=\(self.pageTurns)")
                     if name == UIApplication.willResignActiveNotification {
                         self.prepareForPiPEntry()
                     } else {
@@ -779,7 +771,6 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     /// size change in the same transaction, before AVKit starts shrinking it.
     private func updatePageTurns() {
         guard !isStartingPiP, !isStoppingPiP, !isRestoringToReader else { return }
-        pipDebugLog("updatePageTurns \(pageTurns) -> \(floatingPageTurns) aspect=\(String(describing: sourceAspectRatio))")
         UIView.performWithoutAnimation {
             pageTurns = floatingPageTurns
             contentView?.quarterTurns = pageTurns
@@ -802,7 +793,6 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         // request, not that adjusted value, so didStart doesn't request a
         // second resize and nudge the window after the swipe has finished.
         if requestedContentSize != preferredSize {
-            pipDebugLog("preferredContentSize \(String(describing: requestedContentSize)) -> \(preferredSize)")
             requestedContentSize = preferredSize
             pipViewController.preferredContentSize = preferredSize
         }
@@ -841,6 +831,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             content.leadingAnchor.constraint(equalTo: controller.view.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: controller.view.trailingAnchor)
         ])
+        controller.hostedContent = content
         pipViewController = controller
         contentView = content
         startFollowingHold()
@@ -864,7 +855,6 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
 extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerWillStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         guard pipController === pictureInPictureController else { return }
-        pipDebugLog("WillStartPictureInPicture pageTurns=\(pageTurns) holdTurns=\(holdMonitor.quarterTurns)")
         if let request = restorationRequest { completeRestoration(request, restored: false) }
         readerHost?.cancelVideoRestoration()
         isRestoringToReader = false
@@ -879,7 +869,6 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
 
     func pictureInPictureControllerDidStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         guard pipController === pictureInPictureController else { return }
-        pipDebugLog("DidStartPictureInPicture pageTurns=\(pageTurns) holdTurns=\(holdMonitor.quarterTurns)")
         isStartingPiP = false
         isPiPActive = true
         // Don't lay out the source again at the end of Home's animation.
@@ -892,7 +881,6 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
 
     func pictureInPictureControllerDidStopPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         guard pipController === pictureInPictureController else { return }
-        pipDebugLog("DidStopPictureInPicture pageTurns=\(pageTurns) holdTurns=\(holdMonitor.quarterTurns)")
         switchDriver()
         if let request = restorationRequest { completeRestoration(request, restored: false) }
         isPiPActive = false
@@ -909,7 +897,6 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
 
     func pictureInPictureControllerWillStopPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         guard pipController === pictureInPictureController else { return }
-        pipDebugLog("WillStopPictureInPicture pageTurns=\(pageTurns) holdTurns=\(holdMonitor.quarterTurns)")
         isStoppingPiP = true
         // Hide the entire hosted surface, including its background, before
         // AVKit expands it. The app's own reader stays visible underneath.
@@ -941,6 +928,10 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
         if let request = restorationRequest { completeRestoration(request, restored: false) }
         let request = UUID()
         isRestoringToReader = true
+        // Hide the entire hosted surface, including its background, before
+        // AVKit expands it. The app's own reader stays visible underneath.
+        // AVKit can ask for this before willStop, so willStop's hide is not enough.
+        pipViewController?.setContentHidden(true)
         readerHost?.setVideoSourceLayoutFrozen(false)
         restorationCompletion = completionHandler
         restorationRequest = request
@@ -961,37 +952,21 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
 @MainActor
 private final class TeleprompterPiPViewController: AVPictureInPictureVideoCallViewController {
     var readerOrientation: (() -> UIInterfaceOrientation?)?
+    /// Hidden on its own too: AVKit can reset the view's alpha while it animates.
+    weak var hostedContent: UIView?
 
     func setContentHidden(_ hidden: Bool) {
-        UIView.performWithoutAnimation { view.alpha = hidden ? 0 : 1 }
+        UIView.performWithoutAnimation {
+            hostedContent?.isHidden = hidden
+            view.alpha = hidden ? 0 : 1
+        }
     }
 
     override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
         if let orientation = readerOrientation?(), orientation != .unknown {
-            pipDebugLog("preferredOrientation asked -> reader \(orientation.rawValue)")
             return orientation
         }
-        pipDebugLog("preferredOrientation asked -> super \(super.preferredInterfaceOrientationForPresentation.rawValue)")
         return super.preferredInterfaceOrientationForPresentation
-    }
-
-    // TEMP: tracing the landscape PiP landing jump.
-    private var lastLoggedLayout = ""
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        guard let window = view.window else { return }
-        let screenFrame = view.convert(view.bounds, to: window.windowScene?.screen.coordinateSpace ?? window)
-        let layout = "bounds=\(view.bounds.size) inScreen=\(screenFrame) window=\(type(of: window)) \(window.frame)"
-            + " sceneOrientation=\(window.windowScene?.effectiveGeometry.interfaceOrientation.rawValue ?? -1)"
-            + " transform=\(view.transform) windowTransform=\(window.transform)"
-        guard layout != lastLoggedLayout else { return }
-        lastLoggedLayout = layout
-        pipDebugLog("pipVC layout " + layout)
-    }
-
-    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
-        super.viewWillTransition(to: size, with: coordinator)
-        pipDebugLog("pipVC viewWillTransition to \(size)")
     }
 }
 
