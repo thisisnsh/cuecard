@@ -813,12 +813,9 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         // the media pipeline, so no other app's recording can take it away, and
         // no audio session is needed to hold it open.
         let controller = TeleprompterPiPViewController()
-        controller.readerOrientation = { [weak self] in
-            // Only the return to the reader. Answering while PiP opens made
-            // the window land in landscape, then jump once Home was portrait.
-            guard let self, self.isRestoringToReader else { return nil }
-            return self.readerReturnOrientation
-        }
+        // Answer at every point, not only once restoration has started: AVKit
+        // can ask before it calls the restore delegate.
+        controller.readerOrientation = { [weak self] in self?.readerReturnOrientation }
         controller.preferredContentSize = renderer.logicalSize
         requestedContentSize = renderer.logicalSize
         controller.view.backgroundColor = renderer.backgroundColor
@@ -947,8 +944,7 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
 
 /// AVKit presents this controller during restoration. Its default preferred
 /// orientation follows the status bar, which can still be portrait over Home.
-/// While returning, prefer the actual reader so a landscape return does not
-/// visit portrait.
+/// Prefer the actual reader so a landscape return does not visit portrait.
 @MainActor
 private final class TeleprompterPiPViewController: AVPictureInPictureVideoCallViewController {
     var readerOrientation: (() -> UIInterfaceOrientation?)?
