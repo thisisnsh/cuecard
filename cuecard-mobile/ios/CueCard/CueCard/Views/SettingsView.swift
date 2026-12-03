@@ -334,8 +334,9 @@ private struct SettingsScreen<Content: View>: View {
     }
 }
 
-/// The floating camera, the same for both modes: whether the script is drawn
-/// over it, whether the teleprompter plays and pauses with it, and how it
+/// The camera, the same for both modes: full screen or in a small window,
+/// whether the script is drawn over that window, whether the teleprompter
+/// plays and pauses with it, and how it
 /// records, as in the Camera app's video settings. No camera is on here, so
 /// it offers what either of this iPhone's cameras has, given the other
 /// choices, and each camera records the nearest it can. The reader's own
@@ -351,8 +352,19 @@ private struct CameraSection: View {
         let settings = offered.settings
         let options = offered.options
         Section {
-            Toggle(isOn: $settingsService.settings.showsTextAboveCamera.loggingClicks("settings_text_above_camera", screen: screen)) {
-                SettingLabel("Text Above Camera", detail: "Keeps your words in view over the camera.")
+            Picker(selection: $settingsService.settings.cameraView.loggingClicks("settings_camera_view", screen: screen)) {
+                ForEach(CameraView.allCases, id: \.self) { view in
+                    Text(view.displayName).tag(view)
+                }
+            } label: {
+                SettingLabel("Camera View", detail: "Behind your words, or in a window you move.")
+            }
+
+            // Full screen, the words are always over the camera.
+            if settingsService.settings.cameraView == .floating {
+                Toggle(isOn: $settingsService.settings.showsTextAboveCamera.loggingClicks("settings_text_above_camera", screen: screen)) {
+                    SettingLabel("Text Above Camera", detail: "Keeps your words in view over the camera.")
+                }
             }
 
             Toggle(isOn: $settingsService.settings.syncsCamera.loggingClicks("settings_sync_camera", screen: screen)) {

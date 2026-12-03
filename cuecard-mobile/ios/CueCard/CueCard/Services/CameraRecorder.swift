@@ -280,6 +280,19 @@ final class CameraRecorder: ObservableObject {
         capture.setZoom(zoom * zoomBase)
     }
 
+    /// Focuses, and sets the brightness, where the reader touched: a point in
+    /// the camera's own coordinates. Locked holds both there until the next
+    /// touch. Nil when the camera can't.
+    func focus(at point: CGPoint, locks: Bool) async -> CameraCapture.Focus? {
+        guard isReady else { return nil }
+        return await capture.focus(at: point, locks: locks)
+    }
+
+    /// Back to focusing and exposing on its own, as the camera starts.
+    func resetFocus() {
+        capture.resetFocus()
+    }
+
     private func update(_ state: CameraState) {
         let device = state.device
         self.device = device
@@ -451,6 +464,9 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     private var observers: [NSObjectProtocol] = []
     /// What the reader asked for; each camera records the nearest it can.
     private var preferred = CameraSettings()
+    /// Where Cinematic mode was last told to hold focus, so a second touch
+    /// there hands focus back to it.
+    private var cinematicSubject: CGPoint?
 
     /// Whether a camera is on. It sets up the app's audio session for its
     /// video, and Follow Me AI then leaves that alone.
@@ -671,6 +687,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         guard #available(iOS 26.0, *) else { return }
         let enabled = enabled && input.isCinematicVideoCaptureSupported
         guard input.isCinematicVideoCaptureEnabled != enabled else { return }
+        cinematicSubject = nil
         session.beginConfiguration()
         input.isCinematicVideoCaptureEnabled = enabled
         session.commitConfiguration()
@@ -695,7 +712,11 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         session.addInput(added ? input : old)
         if added { videoInput = input }
         session.commitConfiguration()
-        if added { Self.zoomToMainLens(input.device) }
+        if added {
+            Self.zoomToMainLens(input.device)
+            // A camera keeps a focus it was locked to, even once it's put away.
+            resetFocusOnQueue()
+        }
         return added
     }
 
@@ -868,6 +889,86 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                     continuation.resume(returning: state)
                 } catch { continuation.resume(throwing: error) }
             }
+        }
+    }
+
+    /// What a touch on the picture did.
+    enum Focus {
+        /// Focused there, and keeps focusing as it changes. In Cinematic
+        /// mode, holds focus on the subject there as it moves.
+        case point
+        /// Focus and brightness held where they are.
+        case locked
+        /// Cinematic mode chooses the subject again.
+        case automatic
+    }
+
+    func focus(at point: CGPoint, locks: Bool) async -> Focus? {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: self.focusOnQueue(at: point, locks: locks)) }
+        }
+    }
+
+    private func focusOnQueue(at point: CGPoint, locks: Bool) -> Focus? {
+        guard let input = videoInput else { return nil }
+        let device = input.device
+        guard (try? device.lockForConfiguration()) != nil else { return nil }
+        defer { device.unlockForConfiguration() }
+        let exposed = Self.expose(device, at: point, locks: locks)
+        if #available(iOS 26.0, *), input.isCinematicVideoCaptureEnabled {
+            // Cinematic mode owns the focus mode; it takes subjects instead.
+            if locks {
+                cinematicSubject = nil
+                device.setCinematicVideoFixedFocus(at: point, focusMode: .strong)
+                return .locked
+            }
+            if let subject = cinematicSubject, hypot(subject.x - point.x, subject.y - point.y) < 0.1 {
+                cinematicSubject = nil
+                device.setCinematicVideoTrackingFocus(at: point, focusMode: .weak)
+                return .automatic
+            }
+            cinematicSubject = point
+            device.setCinematicVideoTrackingFocus(at: point, focusMode: .strong)
+            return .point
+        }
+        // Focusing once and then holding is the lock; continuous keeps it sharp
+        // as the reader moves a little.
+        let mode: AVCaptureDevice.FocusMode = locks ? .autoFocus : .continuousAutoFocus
+        if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(mode) {
+            device.focusPointOfInterest = point
+            device.focusMode = mode
+        } else if !exposed {
+            return nil
+        }
+        return locks ? .locked : .point
+    }
+
+    /// Sets the brightness from that point, and holds it there if locked.
+    private static func expose(_ device: AVCaptureDevice, at point: CGPoint, locks: Bool) -> Bool {
+        let mode: AVCaptureDevice.ExposureMode = locks ? .autoExpose : .continuousAutoExposure
+        guard device.isExposurePointOfInterestSupported, device.isExposureModeSupported(mode) else { return false }
+        device.exposurePointOfInterest = point
+        device.exposureMode = mode
+        return true
+    }
+
+    func resetFocus() {
+        queue.async { self.resetFocusOnQueue() }
+    }
+
+    private func resetFocusOnQueue() {
+        cinematicSubject = nil
+        guard let input = videoInput else { return }
+        let device = input.device
+        guard (try? device.lockForConfiguration()) != nil else { return }
+        defer { device.unlockForConfiguration() }
+        let center = CGPoint(x: 0.5, y: 0.5)
+        _ = Self.expose(device, at: center, locks: false)
+        if #available(iOS 26.0, *), input.isCinematicVideoCaptureEnabled {
+            device.setCinematicVideoTrackingFocus(at: center, focusMode: .weak)
+        } else if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.continuousAutoFocus) {
+            device.focusPointOfInterest = center
+            device.focusMode = .continuousAutoFocus
         }
     }
 

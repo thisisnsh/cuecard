@@ -43,6 +43,9 @@ struct TeleprompterView: View {
 
     /// Settings are read live, so a size or speed changed mid-run shows at once.
     private var settings: TeleprompterSettings { settingsService.settings }
+    /// The camera is on and fills the screen, under the script. Touches on
+    /// the script then focus and zoom it, and the controls stay up.
+    private var cameraFillsScreen: Bool { showingCamera && settings.cameraView == .fullScreen }
 
     // Timer properties
     private var timerDuration: Int { settings.timerDurationSeconds }
@@ -119,41 +122,46 @@ struct TeleprompterView: View {
                     AppColors.background(for: colorScheme)
                         .ignoresSafeArea()
 
-                    // Under the script, so the lines stay in view over it.
+                    // Under the script, so the lines stay in view over it:
+                    // filling the screen, or in the floating window.
+                    CameraBackground()
                     CameraBackdrop()
 
                     // The script scrolls at the reader's own pace: so many rendered
                     // lines a minute, counted from the time on the clock.
-                    AttributedTextView(
-                        content: content,
-                        cueColor: settings.cueColor,
-                        fontSize: CGFloat(settings.fontSize),
-                        alignment: settings.textAlignment,
-                        linePosition: scriptTime * Double(settings.linesPerMinute) / 60.0,
-                        colorScheme: colorScheme,
-                        seesThrough: showingCamera,
-                        topPadding: readingLine(in: geometry.size.height),
-                        bottomPadding: geometry.size.height - readingLine(in: geometry.size.height),
-                        snapToken: pipManager.playback.snapToken,
-                        restorationRequest: pipManager.restorationRequest,
-                        onRestorationReady: { request in
-                            pipManager.completeRestoration(request)
-                        },
-                        onLayoutChange: { starts in
-                            referenceLineStarts = starts
-                            pipManager.updateReferenceLayout(starts)
-                        },
-                        onHandOff: { line in
-                            handOff(toLine: line)
-                        },
-                        onTap: toggleControls
-                    )
-                    .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
-                    // Lines arrive and leave through a fade rather than being cut
-                    // off flat against the header and the controls. A mask,
-                    // not a painted fade, so the camera behind stays clear.
-                    .scriptEdgeMask(top: Self.topFadeOverlap + Self.topFade, bottom: Self.bottomFade,
-                                    topOverlap: Self.topFadeOverlap)
+                    WithFullScreenCamera { camera in
+                        AttributedTextView(
+                            content: content,
+                            cueColor: settings.cueColor,
+                            fontSize: CGFloat(settings.fontSize),
+                            alignment: settings.textAlignment,
+                            linePosition: scriptTime * Double(settings.linesPerMinute) / 60.0,
+                            colorScheme: colorScheme,
+                            seesThrough: showingCamera,
+                            camera: camera,
+                            topPadding: readingLine(in: geometry.size.height),
+                            bottomPadding: geometry.size.height - readingLine(in: geometry.size.height),
+                            snapToken: pipManager.playback.snapToken,
+                            restorationRequest: pipManager.restorationRequest,
+                            onRestorationReady: { request in
+                                pipManager.completeRestoration(request)
+                            },
+                            onLayoutChange: { starts in
+                                referenceLineStarts = starts
+                                pipManager.updateReferenceLayout(starts)
+                            },
+                            onHandOff: { line in
+                                handOff(toLine: line)
+                            },
+                            onTap: toggleControls
+                        )
+                        .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
+                        // Lines arrive and leave through a fade rather than being cut
+                        // off flat against the header and the controls. A mask,
+                        // not a painted fade, so the camera behind stays clear.
+                        .scriptEdgeMask(top: Self.topFadeOverlap + Self.topFade, bottom: Self.bottomFade,
+                                        topOverlap: Self.topFadeOverlap)
+                    }
 
                     if settings.showsReadingGuide {
                         readingGuide(in: geometry.size.height)
@@ -178,7 +186,9 @@ struct TeleprompterView: View {
                             .padding(.horizontal, 20)
                             .padding(.bottom, 20)
                     }
-                    .fadedOut(!showControls)
+                    // Up the whole time the camera fills the screen: a tap
+                    // there focuses it instead.
+                    .fadedOut(!showControls && !cameraFillsScreen)
                 }
                 .onAppear {
                     setupPiP()
@@ -288,14 +298,26 @@ struct TeleprompterView: View {
                 .foregroundStyle(timerColor)
                 .lineLimit(1)
                 .fixedSize()
+                // On glass over the camera, like the buttons beside it.
+                .padding(.horizontal, cameraFillsScreen ? 6 : 0)
+                .frame(height: cameraFillsScreen ? Self.headerButtonSize : nil)
+                .background {
+                    if cameraFillsScreen { Color.clear.glassedEffect(in: Capsule()) }
+                }
                 .padding(.leading, buttonsHidden ? 0 : Self.headerButtonSize + 8)
                 .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
                 .animation(controlsFade, value: buttonsHidden)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 4)
-        // Past the row, so a tap on the status bar's strip counts too.
-        .background { AppColors.background(for: colorScheme).ignoresSafeArea(edges: .top) }
+        // Past the row, so a tap on the status bar's strip counts too. Clear
+        // over the full-screen camera, which runs up under it.
+        .background {
+            AppColors.background(for: colorScheme)
+                .opacity(cameraFillsScreen ? 0 : 1)
+                .ignoresSafeArea(edges: .top)
+                .animation(.easeInOut(duration: 0.2), value: cameraFillsScreen)
+        }
         .onTapGesture(perform: toggleControls)
     }
 
@@ -312,6 +334,7 @@ struct TeleprompterView: View {
     private static let headerButtonSize: CGFloat = 44
 
     private func toggleControls() {
+        guard !cameraFillsScreen else { return }
         withAnimation(controlsFade) {
             showControls.toggle()
         }
@@ -859,6 +882,11 @@ struct AttributedTextView: UIViewRepresentable {
     let colorScheme: ColorScheme
     /// Leaves the background clear for the camera behind it.
     var seesThrough = false
+    /// While the camera fills the screen behind the script, a tap focuses
+    /// it, touch and hold locks focus, and a pinch zooms, instead of a tap
+    /// showing and hiding the controls. Two fingers then pinch rather than
+    /// scroll.
+    var camera: FullScreenCamera? = nil
     let topPadding: CGFloat
     let bottomPadding: CGFloat
     /// Changes when the position was set from outside this view's own clock —
@@ -904,6 +932,8 @@ struct AttributedTextView: UIViewRepresentable {
         var isScrollSuspended = false
         var onTap: (() -> Void)?
         var onHandOff: ((Double) -> Void)?
+        var camera: FullScreenCamera?
+        var cameraGestures: [UIGestureRecognizer] = []
 
         /// The scroll eases toward the target on its own display link rather than
         /// being written straight to the text view. Playback moves the target in
@@ -938,8 +968,32 @@ struct AttributedTextView: UIViewRepresentable {
             updateReader = nil
         }
 
-        @objc func handleTap() {
-            onTap?()
+        @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+            if let camera {
+                camera.focus(at: recognizer.location(in: nil), locks: false)
+            } else {
+                onTap?()
+            }
+        }
+
+        @objc func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
+            guard recognizer.state == .began else { return }
+            camera?.focus(at: recognizer.location(in: nil), locks: true)
+        }
+
+        @objc func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
+            switch recognizer.state {
+            case .changed: camera?.zoom(by: recognizer.scale, ended: false)
+            case .ended, .cancelled, .failed: camera?.zoom(by: recognizer.scale, ended: true)
+            default: break
+            }
+        }
+
+        /// Only while the camera fills the screen.
+        func setCamera(_ camera: FullScreenCamera?, in textView: UITextView) {
+            self.camera = camera
+            cameraGestures.forEach { $0.isEnabled = camera != nil }
+            textView.panGestureRecognizer.maximumNumberOfTouches = camera == nil ? Int.max : 1
         }
 
         /// Place the script without easing, for the first layout and after a rebuild.
@@ -1079,9 +1133,18 @@ struct AttributedTextView: UIViewRepresentable {
             textView.bottomEdgeEffect.isHidden = true
         }
 
-        let tapGesture = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap))
+        let tapGesture = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
         tapGesture.cancelsTouchesInView = false
         textView.addGestureRecognizer(tapGesture)
+        let longPress = UILongPressGestureRecognizer(target: context.coordinator,
+                                                     action: #selector(Coordinator.handleLongPress(_:)))
+        let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePinch(_:)))
+        for gesture in [longPress, pinch] as [UIGestureRecognizer] {
+            gesture.cancelsTouchesInView = false
+            textView.addGestureRecognizer(gesture)
+        }
+        context.coordinator.cameraGestures = [longPress, pinch]
+        context.coordinator.setCamera(camera, in: textView)
         host.onLayoutChange = { [weak coordinator = context.coordinator] in
             coordinator?.scheduleUpdate()
         }
@@ -1097,6 +1160,7 @@ struct AttributedTextView: UIViewRepresentable {
 
     func updateUIView(_ host: TeleprompterReaderHostView, context: Context) {
         let coordinator = context.coordinator
+        coordinator.setCamera(camera, in: host.textView)
         coordinator.updateReader = { [weak host, weak coordinator] in
             guard let host, let coordinator else { return }
             updateReader(host, coordinator: coordinator)

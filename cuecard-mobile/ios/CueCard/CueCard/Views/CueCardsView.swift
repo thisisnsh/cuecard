@@ -23,6 +23,8 @@ struct CueCardsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var settings: TeleprompterSettings { settingsService.settings }
+    /// The camera is on and fills the screen, under the cards.
+    private var cameraFillsScreen: Bool { showingCamera && settings.cameraView == .fullScreen }
     /// What the deck's takes are filed under: its saved note, or the ID it
     /// will be saved under.
     private var scriptID: UUID { session.deckID ?? settingsService.cardsScriptID }
@@ -53,6 +55,9 @@ struct CueCardsView: View {
                         AppColors.background(for: colorScheme)
                             .ignoresSafeArea()
 
+                        // Under the cards, up past the navigation bar.
+                        CameraBackground()
+
                         VStack(spacing: 0) {
                             PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
                                 .padding(.horizontal, 24)
@@ -77,12 +82,16 @@ struct CueCardsView: View {
                                 .padding(.bottom, 16)
                         }
                     }
+                    // Over the full-screen camera, touches between the
+                    // buttons focus and zoom it.
+                    .fullScreenCameraGestures()
                 }
                 .cameraWindowArea()
                 .navigationTitle("Cards")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(AppColors.background(for: colorScheme), for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
+                // Clear over the full-screen camera, which runs up under it.
+                .toolbarBackground(cameraFillsScreen ? .hidden : .visible, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(action: {
@@ -220,13 +229,20 @@ struct CueCardsView: View {
                         .transition(.opacity)
                 }
 
-                ForEach(lower..<upper, id: \.self) { cardIndex in
-                    let placement = placement(of: cardIndex - session.index, width: width)
-                    place(CueCardBack(colorScheme: colorScheme), at: placement)
-                        .zIndex(placement.zIndex)
-                        .accessibilityHidden(true)
-                        .allowsHitTesting(false)
+                // See-through over the full-screen camera, as one layer so
+                // cards stacked behind don't darken where they overlap.
+                ZStack {
+                    ForEach(lower..<upper, id: \.self) { cardIndex in
+                        let placement = placement(of: cardIndex - session.index, width: width)
+                        place(CueCardBack(colorScheme: colorScheme), at: placement)
+                            .zIndex(placement.zIndex)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
                 }
+                .compositingGroup()
+                .opacity(cameraFillsScreen ? 0.4 : 1)
+                .animation(.easeInOut(duration: 0.2), value: cameraFillsScreen)
             }
 
             CameraBackdrop()
