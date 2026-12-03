@@ -135,7 +135,7 @@ struct HelpAssistantView: View {
                     ProgressView()
                         .controlSize(.small)
                 } else {
-                    Text(exchange.answer)
+                    Text(Self.formatted(exchange.answer))
                         .font(.body)
                         .foregroundStyle(exchange.failed
                                          ? AppColors.textSecondary(for: colorScheme)
@@ -145,6 +145,13 @@ struct HelpAssistantView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// The answer without the ** the model sometimes wraps a setting's name
+    /// in, though it's told to write plain text. Single * and _ stay, since
+    /// help tells people to type them for bold and italic.
+    private static func formatted(_ answer: String) -> String {
+        answer.replacingOccurrences(of: "**", with: "")
     }
 
     /// Under the last answer: rate the answers, or report what went wrong.
@@ -314,22 +321,30 @@ final class HelpAssistant: ObservableObject {
 
 @available(iOS 26.0, *)
 private enum HelpAnswerer {
-    /// All of CueCard's help goes in with every question. It's about 2,000
-    /// tokens in English and 2,600 in Russian, which leaves room for the
-    /// question and the answer even in the model's smallest context of 4,096.
+    /// What's said when help doesn't cover the question, naming the links
+    /// in Help as they're shown in the app's language.
+    static var notFound: String {
+        String(localized: "I couldn't find that in Help. To ask for it, tap Request a Feature in Help, or Report a Bug if something isn't working.",
+               comment: "Help AI's whole answer when CueCard's help doesn't cover the question. Name Request a Feature, Report a Bug and Help as they're translated in the app.")
+    }
+
+    /// All of CueCard's help goes in with every question. With these
+    /// instructions it's about 2,750 tokens in English and 3,700 in Russian,
+    /// which leaves room for the question and a short answer even in the
+    /// model's smallest context of 4,096. Keep new topics short.
     static func session() -> LanguageModelSession {
-        let help = HelpLibrary.topics
-            .map { "- \($0.section) › \($0.topic.title): \($0.topic.detail)" }
-            .joined(separator: "\n")
         let instructions = """
             You answer questions about CueCard, an iPhone app for reading a script from a teleprompter \
-            or from cards while speaking or recording. Answer only from CueCard's help, below. \
-            Be brief: one to three sentences, naming the buttons and settings to use. \
-            If the help doesn't answer the question, say that you don't know, and suggest Report a Bug or \
-            Request a Feature in Help. Answer in the language of the question.
+            or from cards while speaking or recording. Answer from CueCard's help, below, even when the \
+            question words things differently than the help does. Never name a button, setting or feature \
+            that isn't in the help. Answer in one to three sentences of plain text, without Markdown, \
+            naming the buttons and settings to tap and where they are. If the question is too vague to \
+            answer, ask in one sentence what the user is trying to do. If the help doesn't answer the \
+            question, or it isn't about CueCard, reply only with: "\(notFound)" \
+            Always answer in the language of the question.
 
             CueCard's help:
-            \(help)
+            \(HelpLibrary.text)
             """
         return LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions)
     }

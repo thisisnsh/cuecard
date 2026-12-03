@@ -70,7 +70,7 @@ private enum AllHelp {
     }
 
     private static let suggestionsTopic = HelpTopic("Suggestions AI (Beta)",
-                  detail: "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence read your script or deck on this iPhone. It suggests spelling fixes, missing words, rewrites, cues, anchors, line breaks that split long lines into short paragraphs, and bold or italic words, shown right in your script. In a deck it leaves out anchors, and only adds a cue where a card has room. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs an iPhone with Apple Intelligence turned on, and Suggestions AI on in Settings.")
+                  detail: "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence on this iPhone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs Apple Intelligence turned on, and Suggestions AI on in Settings.")
 
     private static let allWriting = HelpSection("writing", title: "Writing",
                                     summary: "Modes, cues, formatting, images and cards",
@@ -87,6 +87,8 @@ private enum AllHelp {
                   detail: "Tap the photo button above the keyboard, or paste an image in. The Lock Screen and Apple Watch show a photo symbol in their place."),
         HelpTopic("Add Cards",
                   detail: "Each box in the editor is one card. Tap Create New Card to add another."),
+        HelpTopic("Keep Cards Short",
+                  detail: "A card holds 280 characters, or 120 with Show on Lock Screen on. As a card fills up, its count shows at the top of its box, and what runs over is marked in red."),
         suggestionsTopic
     ])
 
@@ -95,95 +97,133 @@ private enum AllHelp {
                                     systemImage: "rectangle.stack", topics: [
         HelpTopic("Open a Script",
                   detail: "CueCard opens on your library, with every script and deck you saved. Tap one to write in it, and tap back to return. Switch between Teleprompter and Cards at the top."),
+        HelpTopic("Find a Script",
+                  detail: "Type in the search field at the bottom of your library to find scripts by their title or by words in them."),
         HelpTopic("Save Your Work",
-                  detail: "When there are changes to save, the bottom of the editor says Unsaved and Save appears at the top. Tap it to save. To keep your changes as a separate script, open ••• at the top of the editor, then Save as New. A new script you haven't saved shows in the library as a draft."),
+                  detail: "When there are changes, the editor says Unsaved at the bottom and Save appears at the top. Tap it to save. To keep them as a separate script, tap ••• › Save as New at the top of the editor. A new script you haven't saved shows in the library as a draft."),
         HelpTopic("Rename, Duplicate or Delete",
-                  detail: "In your library, touch and hold a script, or swipe it. In the editor, tap the title at the bottom to rename it."),
+                  detail: "In your library, touch and hold a script, or swipe it. In the editor, tap the title at the bottom to rename it. To delete every script, tap ••• › Delete All Scripts in your library."),
         HelpTopic("Organize in Collections",
-                  detail: "In your library, tap + after your collections, or ••• › New Collection. Tap a collection at the top to show only its scripts, or All to show every one. To add a script to one, swipe it right or touch and hold it, then tap Add to Collection. A script you start or import goes in the collection you're in. Touch and hold a collection to rename or delete it. Tap ••• › Sort By to change the order."),
+                  detail: "In your library, tap + after your collections, or ••• › New Collection. Tap a collection at the top to show only its scripts, or All to show every one. To add a script to one, swipe it right or touch and hold it, then tap Add to Collection. Touch and hold a collection to rename or delete it. Tap ••• › Sort By to change the order."),
         HelpTopic("Import a Text File",
                   detail: "In your library, tap ••• › Import File to add a text file or a TextPack as a script."),
         HelpTopic("Go Back to an Older Version",
                   detail: "Every save is a new version. Tap the version number at the bottom of the editor to compare changes and restore one. Once a note has more than one, it's also under ••• at the top, in Version History."),
         HelpTopic("Keep Scripts if the App Is Removed",
-                  detail: "Until you choose a storage folder, scripts are kept only in CueCard and are deleted with the app. In your library, tap ••• › Choose Storage Folder. Each script is kept there as a text file, with a list of the collections they're in. Pick one in iCloud Drive to keep them there too."),
+                  detail: "Until you choose a storage folder, scripts are kept only in CueCard, and removing the app deletes them for good. In your library, tap ••• › Choose Storage Folder to keep each script there as a text file, and pick one in iCloud Drive to keep them there too. To stop, tap ••• › Stop Using Storage Folder."),
         HelpTopic("Your Privacy",
                   detail: "There's no account, and CueCard doesn't upload your scripts. They're kept on this iPhone, and in the storage folder if you choose one."),
         HelpTopic("Share a Script",
                   detail: "In your library, touch and hold a script and tap Share. It's sent as text, cues included. A script with images is sent as a TextPack, with its images.")
     ])
 
-    static let settings = HelpSection("settings", title: "Settings & Timer",
-                                    summary: "Text size, colors, camera, timer and language",
+    /// Turning the AI features on and off is left out on an iPhone with no
+    /// Apple Intelligence, where Settings doesn't show them.
+    static var settings: HelpSection {
+        var section = allSettings
+        if OnDeviceModelAvailability.onDevice == .unsupported {
+            section.topics.removeAll { $0.id == aiFeaturesTopic.id }
+        }
+        return section
+    }
+
+    private static let aiFeaturesTopic = HelpTopic("Turn AI Features On or Off",
+                  detail: "Follow Me AI, Suggestions AI and Help AI use Apple Intelligence on this iPhone, and nothing they read leaves it. Turn each one on or off in Settings, under AI Features.")
+
+    private static let allSettings = HelpSection("settings", title: "Settings & Timer",
+                                    summary: "Text size, colors, theme, timer and language",
                                     systemImage: "gearshape", topics: [
         HelpTopic("Change Text Size and Colors",
-                  detail: "Tap the gear in your library or the editor. Text sizes and cue color are under Teleprompter and Cards, and each keeps its own."),
-        HelpTopic("Choose How Videos Record",
-                  detail: "In Settings, under Camera, pick the resolution and frame rate, or turn on Cinematic Mode to keep you in focus with the background blurred. Tap Show Advanced Settings at the bottom of Settings to also pick the dynamic range, codec and stabilization, or turn on Mirror Front Camera to record the front camera as you see it. Each camera records as close to your choices as it can, and a change made while recording starts with the next take."),
+                  detail: "Tap the gear in your library or the editor. Under Teleprompter and Cards, each has its own text size for reading and for the editor, and its own cue color. Tap Show Advanced Settings at the bottom of Settings to type an exact size, or to set the teleprompter's Text Alignment."),
+        HelpTopic("Use Dark Mode",
+                  detail: "In Settings, set Theme to Dark or Light, or to System to match your iPhone."),
         HelpTopic("Set a Timer",
                   detail: "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns."),
         HelpTopic("Count Down Before Scrolling",
                   detail: "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling."),
         HelpTopic("Change the Language",
-                  detail: "Tap the gear, then Language. CueCard is in English, French, Portuguese, Russian and Spanish.")
+                  detail: "Tap the gear, then Language, and pick one in the Settings app. It's only offered once your iPhone has a second language, in Settings › General › Language & Region. CueCard is in English, French, Portuguese, Russian and Spanish."),
+        aiFeaturesTopic
     ])
 
     private static let followVoiceTopic = HelpTopic("Follow Me AI (Beta)",
-                  detail: "Tap the waveform at the top of the teleprompter. If it isn't there, turn on Follow Me AI in Settings, under AI Features. It's off each time the teleprompter opens. The script moves as you read it aloud, instead of at a set speed, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice is understood on this iPhone and never leaves it.")
+                  detail: "Tap the waveform at the top of the teleprompter, each time it opens. If it isn't there, turn on Follow Me AI in Settings, under AI Features. The script moves as you read it aloud, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone.")
 
     private static let bluetoothMicrophoneTopic = HelpTopic("Follow Me AI with a Bluetooth Mic",
-                  detail: "Follow Me AI listens through your iPhone's own mics. To have it listen through AirPods or another Bluetooth mic, tap Show Advanced Settings at the bottom of Settings, then turn on Bluetooth Microphone under AI Features. While it's on, a video recorded in the Camera app under the floating window also takes its sound from that mic, and the sound can be late and the recording slow to start. For the Camera app, a mic plugged into the USB-C port works best.")
+                  detail: "To have Follow Me AI listen through AirPods or another Bluetooth mic instead of your iPhone's own, tap Show Advanced Settings at the bottom of Settings, then turn on Bluetooth Microphone under AI Features. While it's on, the Camera app records that mic too, and its sound can be late. A USB-C mic works best there.")
+
+    /// The Play or Pause control needs iOS 18. The Action button is only
+    /// named on an iPhone that has one.
+    private static var controlTopic: HelpTopic? {
+        guard #available(iOS 18.0, *) else { return nil }
+        if DeviceModel.hasActionButton {
+            return HelpTopic("Play or Pause Without Touching the Screen",
+                             detail: "Open Control Center, tap + at the top left, then Add a Control, and pick CueCard's Play or Pause. You can also put it on the Lock Screen, or on the Action button in the Settings app, under Action Button › Controls.")
+        }
+        return HelpTopic("Play or Pause Without Touching the Screen",
+                         detail: "Open Control Center, tap + at the top left, then Add a Control, and pick CueCard's Play or Pause. You can also put it on the Lock Screen.")
+    }
 
     /// Follow Me AI stays while it's turned off, so help can say how to turn it on.
-    static let teleprompter = HelpSection("teleprompter", title: "Teleprompter",
-                                    summary: "Scrolling, recording, mirroring and the floating window",
-                                    systemImage: "text.alignleft", topics: [
-        HelpTopic("Play and Pause",
-                  detail: "The buttons fade while the script scrolls so they stay out of the way. Tap the screen to show them again."),
-        HelpTopic("Scroll by Hand",
-                  detail: "Drag the script to go back or skip ahead. It keeps scrolling from where you leave it."),
-        HelpTopic("Change Speed",
-                  detail: "Scroll Speed in Settings sets how many lines pass each minute."),
-        HelpTopic("Record in CueCard",
-                  detail: "Tap the camera at the top, tapping the screen first if the buttons are hidden. The camera fills the screen behind your script. Tap the red button at the side to record and again to pause, then tap stop to save the video to Photos. Your script stays out of the video."),
-        HelpTopic("Record in Step with the Script",
-                  detail: "With the camera open, Play starts recording and Pause pauses it. Recording or pausing on the camera plays or pauses the script, and stopping pauses it. Turn off Sync with Teleprompter in Settings to use them separately."),
-        HelpTopic("Mirror",
-                  detail: "Tap Show Advanced Settings at the bottom of Settings, then turn on Flip Horizontally or Flip Vertically under Teleprompter to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default."),
-        HelpTopic("Keep Your Place",
-                  detail: "The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it."),
-        HelpTopic("Use Over Other Apps",
-                  detail: "Leave CueCard while the teleprompter is open and your script keeps going in a floating window, handy on video calls. It doesn't open while the camera is on."),
-        HelpTopic("Know When Time Is Running Out",
-                  detail: "The timer changes color when you're near the end and again once you're over time. Pick the colors in the timer."),
-        followVoiceTopic,
-        bluetoothMicrophoneTopic
-    ])
+    static var teleprompter: HelpSection {
+        HelpSection("teleprompter", title: "Teleprompter",
+                    summary: "Scrolling, mirroring, the floating window and Follow Me AI",
+                    systemImage: "text.alignleft", topics: [
+            HelpTopic("Play and Pause",
+                      detail: "The buttons fade while the script scrolls so they stay out of the way. Tap the screen to show them again."),
+            HelpTopic("Start Over",
+                      detail: "Tap the round arrow beside Play to go back to the start of the script, with the timer reset."),
+            HelpTopic("Scroll by Hand",
+                      detail: "Drag the script to go back or skip ahead. It keeps scrolling from where you leave it."),
+            HelpTopic("Change Speed",
+                      detail: "Scroll Speed in Settings, under Teleprompter, sets how many lines pass each minute."),
+            HelpTopic("Mirror",
+                      detail: "Tap Show Advanced Settings at the bottom of Settings, then turn on Flip Horizontally or Flip Vertically under Teleprompter to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default."),
+            HelpTopic("Keep Your Place",
+                      detail: "The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it."),
+            HelpTopic("Use Over Other Apps",
+                      detail: "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set Floating Window Text Size and Layout in Settings, under Teleprompter, and its rotation under Show Advanced Settings."),
+            controlTopic,
+            HelpTopic("Know When Time Is Running Out",
+                      detail: "The timer changes color when you're near the end and again once you're over time. Pick the colors in the timer."),
+            followVoiceTopic,
+            bluetoothMicrophoneTopic
+        ].compactMap { $0 })
+    }
 
     static let cards = HelpSection("cards", title: "Cards",
-                                    summary: "Turning cards, recording and the Lock Screen",
+                                    summary: "Turning cards, the timer and the Lock Screen",
                                     systemImage: "rectangle.on.rectangle", topics: [
         HelpTopic("Turn Cards",
                   detail: "Swipe, or tap Back and Next. The dots at the top show which card you're on."),
-        HelpTopic("Record with Cards",
-                  detail: "Tap the camera at the top. The camera fills the screen behind your cards. Tap the red button at the side to record and again to pause, then tap stop to save the video to Photos. Keep turning cards while you record."),
         HelpTopic("Read from the Lock Screen",
-                  detail: "Turn on Show on Lock Screen in Settings. Then lock your iPhone and turn cards right from the Lock Screen."),
+                  detail: "Turn on Show on Lock Screen in Settings, under Cards. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. Cards over 120 characters are cut short there."),
         HelpTopic("Count Up Without a Timer",
                   detail: "The time at the top counts down your timer. With no timer set, it counts up from when you started.")
+    ])
+
+    static let camera = HelpSection("camera", title: "Camera & Recording",
+                                    summary: "Recording, video quality, focus and the camera window",
+                                    systemImage: "video", topics: [
+        HelpTopic("Record a Video",
+                  detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record and again to pause, then tap stop to save the video to Photos."),
+        HelpTopic("Record in Step with the Script",
+                  detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in Settings to use them separately."),
+        HelpTopic("Choose How Videos Record",
+                  detail: "In Settings, under Camera, pick the resolution and frame rate, or turn on Cinematic Mode to keep you in focus with the background blurred. Tap Show Advanced Settings at the bottom of Settings to also pick the dynamic range, codec and stabilization, or turn on Mirror Front Camera. A change made while recording starts with the next take."),
+        HelpTopic("Focus and Zoom the Camera",
+                  detail: "With the camera full screen, tap to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose."),
+        HelpTopic("Move the Camera Window",
+                  detail: "Choose Small Window for Camera View in Settings, under Camera. Drag the window to any corner, pinch or double-tap it to resize it, and tap it to show its buttons to zoom or flip the camera."),
+        HelpTopic("Read Over the Camera",
+                  detail: "Your words are drawn over the camera, and stay out of the video. With a small window, turn off Text Above Camera in Settings, under Camera, to show the camera on top instead.")
     ])
 
     static let takes = HelpSection("takes", title: "Takes",
                                     summary: "The videos you record with a script",
                                     systemImage: "film.stack", topics: [
         HelpTopic("Find Your Takes",
-                  detail: "Videos you record in CueCard with a script or deck open are kept as its takes, and so are videos you record in another app while the teleprompter floats over it. Tap Takes above the reading controls to see them, or the takes count beside a script in your library."),
-        HelpTopic("Move the Camera Window",
-                  detail: "To show the camera in a small window instead, choose Small Window for Camera View in Settings, under Camera. Drag the window to any corner. Pinch or double-tap it to change its size, and tap it to hide or show its buttons. Use the buttons to zoom or flip the camera."),
-        HelpTopic("Focus and Zoom the Camera",
-                  detail: "With the camera full screen, tap to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose."),
-        HelpTopic("Read Over the Camera",
-                  detail: "Your script or cards are drawn over the camera, so you can read every line. In a small window, turn off Text Above Camera in Settings, under Camera, to show the camera on top instead. Either way, the text stays out of the video."),
+                  detail: "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes above the reading controls, or the takes count beside a script in your library."),
         HelpTopic("Play a Take",
                   detail: "Tap a take to play it right in CueCard. Below the video, add tags and notes, like what worked and what to change next time."),
         HelpTopic("Favorite a Take",
@@ -204,26 +244,15 @@ private enum AllHelp {
         HelpTopic("Control the Teleprompter",
                   detail: "Open a script on your iPhone. The watch shows its timer and can play, pause or go back 10 seconds."),
         HelpTopic("Read Cards on Your Wrist",
-                  detail: "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both."),
+                  detail: "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both. Set Card Text Size in Settings, under Apple Watch."),
         HelpTopic("Keep Decks on the Watch",
                   detail: "Touch and hold a saved deck in your library and tap Keep on Apple Watch. Then you can read it without your iPhone."),
         HelpTopic("Stay on Screen",
                   detail: "The watch goes back to the clock after a while. In the Watch app, go to General › Return to Clock › CueCard and set it to 1 hour.")
     ])
 
-    /// The Play or Pause control needs iOS 18 and an iPhone with an Action button.
-    static var actionButton: HelpSection? {
-        guard #available(iOS 18.0, *), DeviceModel.hasActionButton else { return nil }
-        return HelpSection("action_button", title: "Action Button",
-                           summary: "Play or pause without touching the screen",
-                           systemImage: "button.programmable", topics: [
-            HelpTopic("Play or Pause the Teleprompter",
-                      detail: "Start and stop scrolling without touching the screen. In the Settings app, go to Action Button › Controls and pick Play or Pause under CueCard.")
-        ])
-    }
-
     static var sections: [HelpSection] {
-        [writing, notes, settings, teleprompter, cards, takes, appleWatch] + (actionButton.map { [$0] } ?? [])
+        [writing, notes, settings, teleprompter, cards, camera, takes, appleWatch]
     }
 }
 
@@ -231,6 +260,17 @@ private enum AllHelp {
 enum HelpLibrary {
     static var topics: [(section: String, topic: HelpTopic)] {
         AllHelp.sections.flatMap { section in section.topics.map { (section.title, $0) } }
+    }
+
+    /// All of help as plain text for the model to answer from: each section's
+    /// title once, then its topics. Naming the section on every topic instead
+    /// would cost a few hundred tokens of the model's small context.
+    static var text: String {
+        AllHelp.sections.map { section in
+            ([section.title] + section.topics.map { "- \($0.title): \($0.detail)" })
+                .joined(separator: "\n")
+        }
+        .joined(separator: "\n\n")
     }
 
     /// The topics with at least one of the words in `query`, those with the

@@ -132,13 +132,10 @@ struct CueCardsView: View {
                             Section {
                                 Label("Use Back and Next on the Live Activity to turn cards.", systemImage: "hand.tap")
                                 Label("Authenticate with Face ID, Touch ID or your passcode to use the buttons.", systemImage: "lock.open")
-                                Label("Add the Cards widget from your Home Screen widget gallery. Medium and large widgets include card controls.", systemImage: "square.grid.2x2")
-                                Text("The small Lock Screen widget shows a preview. Interactive buttons require iOS 17 or later.")
-                                    .foregroundStyle(.secondary)
                             } header: {
                                 Text("Read from your Lock Screen")
                             } footer: {
-                                Text("Your place stays in sync with the app and Apple Watch. Closing this deck ends its Live Activity and clears the widgets.")
+                                Text("Your place stays in sync with the app and Apple Watch. Closing this deck ends its Live Activity.")
                             }
                             if session.lockScreenUnavailable && !session.isOnLockScreen {
                                 Text("Check that Live Activities are enabled for CueCard in Settings, then return to this deck and try again.")
