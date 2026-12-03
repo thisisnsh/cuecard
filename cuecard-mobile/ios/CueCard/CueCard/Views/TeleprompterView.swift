@@ -35,6 +35,9 @@ struct TeleprompterView: View {
     /// The camera is on, filling the screen under the script: touches on the
     /// script focus and zoom it, and the controls stay up.
     @State private var showingCamera = false
+    /// The camera is recording, paused or not: the header's buttons step
+    /// aside and the timer takes the middle until it stops.
+    @State private var cameraRecording = false
     @State private var cameraLink = CameraLink()
     @State private var controlsTimer: Timer?
     /// Where the reading guide is while it's being dragged. The script only
@@ -114,7 +117,7 @@ struct TeleprompterView: View {
 
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
-                            link: cameraLink, onControl: followCamera) {
+                            link: cameraLink, isRecording: $cameraRecording, onControl: followCamera) {
             GeometryReader { geometry in
                 ZStack {
                     // Background - matches device theme
@@ -258,7 +261,7 @@ struct TeleprompterView: View {
     /// moves to the middle of the row while they're gone. A tap anywhere else
     /// on the row does what a tap on the script does.
     private var header: some View {
-        let buttonsHidden = !showControls && !showingCamera
+        let buttonsHidden = (!showControls && !showingCamera) || cameraRecording
         return HStack(spacing: 8) {
             headerButton("xmark") {
                 AnalyticsEvents.logButtonClick("teleprompter_close", screen: "teleprompter")
@@ -495,7 +498,7 @@ struct TeleprompterView: View {
     private func listen() {
         let text = pipManager.readingText ?? content.fullText
         Task {
-            await voice.start(text: text, bluetooth: settings.usesBluetoothMicrophone)
+            await voice.start(text: text)
             // Picking up again after a stop carries the clock on at once.
             if voice.isListening, pipManager.playback.hasStarted, !isPlaying {
                 pipManager.play(countsDown: false)

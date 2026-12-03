@@ -46,9 +46,7 @@ final class VoiceFollower: ObservableObject {
     var readingCharacter: (() -> Double)?
 
     /// Start listening for `text`, the script as the teleprompter sets it.
-    /// - Parameter bluetooth: Whether to listen through AirPods or a
-    ///   Bluetooth mic, when one is connected.
-    func start(text: String, bluetooth: Bool) async {
+    func start(text: String) async {
         guard !isListening else { return }
         generation += 1
         let current = generation
@@ -71,7 +69,7 @@ final class VoiceFollower: ObservableObject {
         self.recognizer = recognizer
 
         do {
-            try await microphone.start(into: audioTarget, bluetooth: bluetooth)
+            try await microphone.start(into: audioTarget)
             guard current == generation else { return }
         } catch {
             guard current == generation else { return }
@@ -307,18 +305,17 @@ private final class Microphone: @unchecked Sendable {
         case noInput
     }
 
-    func start(into target: AudioTarget, bluetooth: Bool) async throws {
+    func start(into target: AudioTarget) async throws {
         try await perform {
             let session = AVAudioSession.sharedInstance()
             // With the camera on, it has set the session up for its video.
             // Changing it again as a take starts leaves the take without
             // sound; listening works either way.
             if !CameraCapture.isOn.withLock({ $0 }) || session.category != .playAndRecord {
-                // A Bluetooth mic opened here is the one every app records
-                // from, the Camera app included, which then records it late.
-                var options: AVAudioSession.CategoryOptions = [.mixWithOthers, .defaultToSpeaker]
-                if bluetooth { options.insert(.allowBluetoothHFP) }
-                try session.setCategory(.playAndRecord, mode: .default, options: options)
+                // A Bluetooth mic chosen in the Camera app is shared with it:
+                // without Bluetooth here, both would fall back to the iPhone's.
+                try session.setCategory(.playAndRecord, mode: .default,
+                                        options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothHFP])
             }
             try session.setActive(true)
             try self.run(into: target)

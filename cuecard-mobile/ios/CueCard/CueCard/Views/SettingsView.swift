@@ -254,8 +254,6 @@ struct SettingsView: View {
 private struct AppleIntelligenceSection: View {
     let screen: String
 
-    @EnvironmentObject var settingsService: SettingsService
-    @AppStorage(AdvancedSettings.key) private var showsAdvanced = false
     @Environment(\.openURL) private var openURL
     @AppStorage(AppleIntelligenceSetting.suggestionsKey) private var isSuggestionsEnabled = true
     @AppStorage(AppleIntelligenceSetting.askAIKey) private var isAskAIEnabled = true
@@ -267,14 +265,6 @@ private struct AppleIntelligenceSection: View {
                 feature("Follow Me AI",
                         detail: "Scrolls the script as you read it aloud.",
                         isOn: $isFollowVoiceEnabled, button: "settings_follow_voice")
-                // Off by default: a Bluetooth mic opened for listening is also
-                // what the Camera app records, late, from under the floating window.
-                if showsAdvanced {
-                    Toggle(isOn: $settingsService.settings.usesBluetoothMicrophone.loggingClicks("settings_bluetooth_microphone", screen: screen)) {
-                        SettingLabel("Bluetooth Microphone", detail: "Lets Follow Me AI hear AirPods or Bluetooth mics.")
-                    }
-                    .disabled(!isFollowVoiceEnabled)
-                }
                 feature("Suggestions AI",
                         detail: "Suggests fixes, cues and formatting.",
                         isOn: $isSuggestionsEnabled, button: "settings_ai_suggestions")

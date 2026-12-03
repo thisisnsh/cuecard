@@ -262,11 +262,6 @@ struct TeleprompterSettings: Codable, Equatable {
     var readingGuidePosition: Double
     /// How the teleprompter and floating window set the script's lines.
     var textAlignment: TeleprompterTextAlignment
-    /// Follow Me AI listens through AirPods or a Bluetooth mic when one is
-    /// connected. Off, it uses the iPhone's own mics: a Bluetooth mic opened
-    /// for listening also goes into the Camera app's videos, late, and the
-    /// Camera app can take seconds to start recording with it.
-    var usesBluetoothMicrophone: Bool
 
     static let `default` = TeleprompterSettings(
         editorFontSize: ScreenTextScale.scaled(16, by: ScreenTextScale.editor),
@@ -298,8 +293,7 @@ struct TeleprompterSettings: Codable, Equatable {
         // As high as the guide goes — the teleprompter holds it just below the
         // top fade — so the most of the script is in view under it.
         readingGuidePosition: 0,
-        textAlignment: .left,
-        usesBluetoothMicrophone: false
+        textAlignment: .left
     )
 
     /// Scroll speed range (multiplier)
@@ -422,7 +416,6 @@ struct TeleprompterSettings: Codable, Equatable {
         case showsReadingGuide
         case readingGuidePosition
         case textAlignment
-        case usesBluetoothMicrophone
     }
 
     init(
@@ -447,8 +440,7 @@ struct TeleprompterSettings: Codable, Equatable {
         flipsTextVertically: Bool,
         showsReadingGuide: Bool,
         readingGuidePosition: Double,
-        textAlignment: TeleprompterTextAlignment,
-        usesBluetoothMicrophone: Bool
+        textAlignment: TeleprompterTextAlignment
     ) {
         self.editorFontSize = editorFontSize
         self.fontSize = fontSize
@@ -472,7 +464,6 @@ struct TeleprompterSettings: Codable, Equatable {
         self.showsReadingGuide = showsReadingGuide
         self.readingGuidePosition = readingGuidePosition
         self.textAlignment = textAlignment
-        self.usesBluetoothMicrophone = usesBluetoothMicrophone
     }
 
     init(from decoder: Decoder) throws {
@@ -540,8 +531,6 @@ struct TeleprompterSettings: Codable, Equatable {
             ?? TeleprompterSettings.default.readingGuidePosition, 0), 1)
         textAlignment = try container.decodeIfPresent(TeleprompterTextAlignment.self, forKey: .textAlignment)
             ?? TeleprompterSettings.default.textAlignment
-        usesBluetoothMicrophone = try container.decodeIfPresent(Bool.self, forKey: .usesBluetoothMicrophone)
-            ?? TeleprompterSettings.default.usesBluetoothMicrophone
     }
 
     static func clamp(_ value: Int, to range: ClosedRange<Int>) -> Int {
@@ -572,7 +561,6 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(showsReadingGuide, forKey: .showsReadingGuide)
         try container.encode(readingGuidePosition, forKey: .readingGuidePosition)
         try container.encode(textAlignment, forKey: .textAlignment)
-        try container.encode(usesBluetoothMicrophone, forKey: .usesBluetoothMicrophone)
     }
 }
 

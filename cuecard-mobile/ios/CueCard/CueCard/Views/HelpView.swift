@@ -149,9 +149,6 @@ private enum AllHelp {
     private static let followVoiceTopic = HelpTopic("Follow Me AI (Beta)",
                   detail: "Tap the waveform at the top of the teleprompter, each time it opens. If it isn't there, turn on Follow Me AI in Settings, under AI Features. The script moves as you read it aloud, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone.")
 
-    private static let bluetoothMicrophoneTopic = HelpTopic("Follow Me AI with a Bluetooth Mic",
-                  detail: "To have Follow Me AI listen through AirPods or another Bluetooth mic instead of your iPhone's own, tap Show Advanced Settings at the bottom of Settings, then turn on Bluetooth Microphone under AI Features. While it's on, the Camera app records that mic too, and its sound can be late. A USB-C mic works best there.")
-
     /// The Play or Pause control needs iOS 18. The Action button is only
     /// named on an iPhone that has one.
     private static var controlTopic: HelpTopic? {
@@ -186,8 +183,7 @@ private enum AllHelp {
             controlTopic,
             HelpTopic("Know When Time Is Running Out",
                       detail: "The timer changes color when you're near the end and again once you're over time. Pick the colors in the timer."),
-            followVoiceTopic,
-            bluetoothMicrophoneTopic
+            followVoiceTopic
         ].compactMap { $0 })
     }
 

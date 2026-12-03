@@ -19,6 +19,9 @@ struct CueCardsView: View {
     @State private var dragOffset: CGFloat = 0
     @State private var showingLockScreenHelp = false
     @State private var showingCamera = false
+    /// The camera is recording, paused or not: Close and the camera button
+    /// step aside, leaving the timer, until it stops.
+    @State private var cameraRecording = false
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -46,7 +49,7 @@ struct CueCardsView: View {
     private var animation: Animation? { reduceMotion ? nil : Self.deckAnimation }
 
     var body: some View {
-        CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID) {
+        CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID, isRecording: $cameraRecording) {
             NavigationStack {
                 GeometryReader { geometry in
                     ZStack {
@@ -91,18 +94,20 @@ struct CueCardsView: View {
                 // Clear over the full-screen camera, which runs up under it.
                 .toolbarBackground(showingCamera ? .hidden : .visible, for: .navigationBar)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(action: {
-                            AnalyticsEvents.logButtonClick("cards_close", screen: "cards")
-                            session.end()
-                            TakeStore.shared.end()
-                            dismiss()
-                        }) {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    if !cameraRecording {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(action: {
+                                AnalyticsEvents.logButtonClick("cards_close", screen: "cards")
+                                session.end()
+                                TakeStore.shared.end()
+                                dismiss()
+                            }) {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                            }
+                            .accessibilityLabel("Close")
                         }
-                        .accessibilityLabel("Close")
                     }
                     ToolbarItem(placement: .principal) {
                         // The dots show where the deck is, so the title
@@ -113,15 +118,17 @@ struct CueCardsView: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityValue(progress)
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
-                            showingCamera.toggle()
-                        } label: {
-                            Image(systemName: showingCamera ? "camera.fill" : "camera")
-                                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    if !cameraRecording {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button {
+                                AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
+                                showingCamera.toggle()
+                            } label: {
+                                Image(systemName: showingCamera ? "camera.fill" : "camera")
+                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                            }
+                            .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
                         }
-                        .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
                     }
                 }
                 .sheet(isPresented: $showingLockScreenHelp) {
