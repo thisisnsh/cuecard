@@ -119,7 +119,7 @@ private enum AllHelp {
         HelpTopic("Change Text Size and Colors",
                   detail: "Tap the gear in your library or the editor. Text sizes and cue color are under Teleprompter and Cards, and each keeps its own."),
         HelpTopic("Choose How Videos Record",
-                  detail: "In Settings, under Camera, pick the resolution, frame rate, dynamic range, codec and stabilization. Each camera records as close to them as it can, and a change made while recording starts with the next take. Turn on Mirror Front Camera to record the front camera as you see it, or Cinematic Mode to keep you in focus with the background blurred."),
+                  detail: "In Settings, under Camera, pick the resolution and frame rate, or turn on Cinematic Mode to keep you in focus with the background blurred. Tap Show Advanced Settings at the bottom of Settings to also pick the dynamic range, codec and stabilization, or turn on Mirror Front Camera to record the front camera as you see it. Each camera records as close to your choices as it can, and a change made while recording starts with the next take."),
         HelpTopic("Set a Timer",
                   detail: "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns."),
         HelpTopic("Count Down Before Scrolling",
@@ -130,6 +130,9 @@ private enum AllHelp {
 
     private static let followVoiceTopic = HelpTopic("Follow Me AI (Beta)",
                   detail: "Tap the waveform at the top of the teleprompter. If it isn't there, turn on Follow Me AI in Settings, under AI Features. It's off each time the teleprompter opens. The script moves as you read it aloud, instead of at a set speed, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice is understood on this iPhone and never leaves it.")
+
+    private static let bluetoothMicrophoneTopic = HelpTopic("Follow Me AI with a Bluetooth Mic",
+                  detail: "Follow Me AI listens through your iPhone's own mics. To have it listen through AirPods or another Bluetooth mic, tap Show Advanced Settings at the bottom of Settings, then turn on Bluetooth Microphone under AI Features. While it's on, a video recorded in the Camera app under the floating window also takes its sound from that mic, and the sound can be late and the recording slow to start. For the Camera app, a mic plugged into the USB-C port works best.")
 
     /// Follow Me AI stays while it's turned off, so help can say how to turn it on.
     static let teleprompter = HelpSection("teleprompter", title: "Teleprompter",
@@ -146,14 +149,15 @@ private enum AllHelp {
         HelpTopic("Record in Step with the Script",
                   detail: "With the camera open, Play starts recording and Pause pauses it. Recording or pausing on the camera plays or pauses the script, and stopping pauses it. Turn off Sync with Teleprompter in Settings to use them separately."),
         HelpTopic("Mirror",
-                  detail: "Turn on Flip Horizontally or Flip Vertically under Teleprompter in Settings to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default."),
+                  detail: "Tap Show Advanced Settings at the bottom of Settings, then turn on Flip Horizontally or Flip Vertically under Teleprompter to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default."),
         HelpTopic("Keep Your Place",
                   detail: "The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it."),
         HelpTopic("Use Over Other Apps",
                   detail: "Leave CueCard while the teleprompter is open and your script keeps going in a floating window, handy on video calls. It doesn't open while the camera is on."),
         HelpTopic("Know When Time Is Running Out",
                   detail: "The timer changes color when you're near the end and again once you're over time. Pick the colors in the timer."),
-        followVoiceTopic
+        followVoiceTopic,
+        bluetoothMicrophoneTopic
     ])
 
     static let cards = HelpSection("cards", title: "Cards",

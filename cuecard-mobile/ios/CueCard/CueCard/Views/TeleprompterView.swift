@@ -498,7 +498,7 @@ struct TeleprompterView: View {
     private func listen() {
         let text = pipManager.readingText ?? content.fullText
         Task {
-            await voice.start(text: text)
+            await voice.start(text: text, bluetooth: settings.usesBluetoothMicrophone)
             // Picking up again after a stop carries the clock on at once.
             if voice.isListening, pipManager.playback.hasStarted, !isPlaying {
                 pipManager.play(countsDown: false)

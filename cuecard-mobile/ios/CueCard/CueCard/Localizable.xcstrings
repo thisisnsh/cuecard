@@ -148,6 +148,34 @@
         }
       }
     },
+    "Bluetooth Microphone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono Bluetooth"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro Bluetooth"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfone Bluetooth"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth-микрофон"
+          }
+        }
+      }
+    },
     "Camera Settings: Choose resolution, frame rate, dynamic range, codec, stabilization and front camera mirroring." : {
       "comment" : "What's New for 1.15.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
@@ -548,6 +576,62 @@
         }
       }
     },
+    "Follow Me AI listens through your iPhone's own mics. To have it listen through AirPods or another Bluetooth mic, tap Show Advanced Settings at the bottom of Settings, then turn on Bluetooth Microphone under AI Features. While it's on, a video recorded in the Camera app under the floating window also takes its sound from that mic, and the sound can be late and the recording slow to start. For the Camera app, a mic plugged into the USB-C port works best." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sígueme IA escucha con los micrófonos del propio iPhone. Para que escuche con AirPods u otro micrófono Bluetooth, toca Mostrar ajustes avanzados al final de Ajustes y activa Micrófono Bluetooth en Funciones de IA. Mientras está activado, un video grabado con la app Cámara bajo la ventana flotante también toma el sonido de ese micrófono, y el sonido puede ir con retraso y la grabación tardar en empezar. Para la app Cámara, lo mejor es un micrófono conectado al puerto USB-C."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suis-moi IA écoute avec les micros de l'iPhone. Pour qu'il écoute via des AirPods ou un autre micro Bluetooth, touchez Afficher les réglages avancés en bas de Réglages, puis activez Micro Bluetooth sous Fonctions d'IA. Quand il est activé, une vidéo filmée avec l'app Appareil photo sous la fenêtre flottante prend aussi son son de ce micro : le son peut être en retard et l'enregistrement lent à démarrer. Pour l'app Appareil photo, un micro branché sur le port USB-C fonctionne mieux."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siga-me IA ouve pelos microfones do próprio iPhone. Para que ouça por AirPods ou outro microfone Bluetooth, toque em Mostrar ajustes avançados no fim dos Ajustes e ative Microfone Bluetooth em Recursos de IA. Enquanto estiver ativado, um vídeo gravado no app Câmera sob a janela flutuante também pega o som desse microfone, e o som pode atrasar e a gravação demorar a começar. Para o app Câmera, um microfone ligado à porta USB-C funciona melhor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Следуй за мной ИИ» слушает через встроенные микрофоны iPhone. Чтобы он слушал через AirPods или другой Bluetooth-микрофон, коснитесь «Показать расширенные настройки» внизу настроек и включите «Bluetooth-микрофон» в разделе «Функции ИИ». Пока он включён, видео, записанное в приложении «Камера» под плавающим окном, тоже берёт звук с этого микрофона: звук может отставать, а запись — начинаться с задержкой. Для приложения «Камера» лучше подходит микрофон, подключённый к порту USB-C."
+          }
+        }
+      }
+    },
+    "Follow Me AI with a Bluetooth Mic" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sígueme IA con un micrófono Bluetooth"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suis-moi IA avec un micro Bluetooth"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siga-me IA com um microfone Bluetooth"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Следуй за мной ИИ» с Bluetooth-микрофоном"
+          }
+        }
+      }
+    },
     "Full Screen" : {
       "comment" : "The camera filling the screen, under the script.",
       "localizations" : {
@@ -911,6 +995,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "По левому краю"
+          }
+        }
+      }
+    },
+    "Lets Follow Me AI hear AirPods or Bluetooth mics." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sígueme IA te oye con AirPods o micros Bluetooth."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suis-moi IA vous entend via AirPods ou micro Bluetooth."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siga-me IA ouve por AirPods ou microfones Bluetooth."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Следуй за мной ИИ» слышит через AirPods и Bluetooth."
           }
         }
       }
@@ -1422,30 +1534,30 @@
         }
       }
     },
-    "Turn on Flip Horizontally or Flip Vertically under Teleprompter in Settings to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default." : {
+    "Tap Show Advanced Settings at the bottom of Settings, then turn on Flip Horizontally or Flip Vertically under Teleprompter to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa Invertir horizontalmente o Invertir verticalmente en Teleprompter, en Ajustes, para invertir el texto y leerlo en el cristal de un teleprompter. La ventana flotante usa los mismos ajustes. Ambos están desactivados de forma predeterminada."
+            "value" : "Toca Mostrar ajustes avanzados al final de Ajustes y activa Invertir horizontalmente o Invertir verticalmente en Teleprompter para invertir el texto y leerlo en el cristal de un teleprompter. La ventana flotante usa los mismos ajustes. Ambos están desactivados de forma predeterminada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez Inverser horizontalement ou Inverser verticalement sous Prompteur dans Réglages pour inverser le texte et le lire sur la vitre d'un prompteur. La fenêtre flottante utilise les mêmes réglages. Les deux sont désactivés par défaut."
+            "value" : "Touchez Afficher les réglages avancés en bas de Réglages, puis activez Inverser horizontalement ou Inverser verticalement sous Prompteur pour inverser le texte et le lire sur la vitre d'un prompteur. La fenêtre flottante utilise les mêmes réglages. Les deux sont désactivés par défaut."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative Inverter horizontalmente ou Inverter verticalmente em Teleprompter, nos Ajustes, para inverter o texto e lê-lo no vidro de um teleprompter. A janela flutuante usa os mesmos ajustes. Ambos ficam desativados por padrão."
+            "value" : "Toque em Mostrar ajustes avançados no fim dos Ajustes e ative Inverter horizontalmente ou Inverter verticalmente em Teleprompter para inverter o texto e lê-lo no vidro de um teleprompter. A janela flutuante usa os mesmos ajustes. Ambos ficam desativados por padrão."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите «Отразить по горизонтали» или «Отразить по вертикали» в разделе «Телесуфлёр» в настройках, чтобы отразить текст для чтения со стекла телесуфлёра. Эти настройки действуют и в плавающем окне. По умолчанию обе выключены."
+            "value" : "Коснитесь «Показать расширенные настройки» внизу настроек, затем включите «Отразить по горизонтали» или «Отразить по вертикали» в разделе «Телесуфлёр», чтобы отразить текст для чтения со стекла телесуфлёра. Эти настройки действуют и в плавающем окне. По умолчанию обе выключены."
           }
         }
       }
@@ -8588,30 +8700,30 @@
         }
       }
     },
-    "In Settings, under Camera, pick the resolution, frame rate, dynamic range, codec and stabilization. Each camera records as close to them as it can, and a change made while recording starts with the next take. Turn on Mirror Front Camera to record the front camera as you see it, or Cinematic Mode to keep you in focus with the background blurred." : {
+    "In Settings, under Camera, pick the resolution and frame rate, or turn on Cinematic Mode to keep you in focus with the background blurred. Tap Show Advanced Settings at the bottom of Settings to also pick the dynamic range, codec and stabilization, or turn on Mirror Front Camera to record the front camera as you see it. Each camera records as close to your choices as it can, and a change made while recording starts with the next take." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En Ajustes, en Cámara, elige la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Cada cámara graba lo más cerca posible de lo que elijas, y un cambio hecho mientras grabas se aplica desde la siguiente toma. Activa Reflejar cámara frontal para grabar la imagen de la cámara frontal tal como la ves, o Modo Cine para mantener el enfoque en ti con el fondo desenfocado."
+            "value" : "En Ajustes, en Cámara, elige la resolución y la frecuencia de fotogramas, o activa Modo Cine para mantener el enfoque en ti con el fondo desenfocado. Toca Mostrar ajustes avanzados al final de Ajustes para elegir también el rango dinámico, el códec y la estabilización, o activa Reflejar cámara frontal para grabar la imagen de la cámara frontal tal como la ves. Cada cámara graba lo más cerca posible de lo que elijas, y un cambio hecho mientras grabas se aplica desde la siguiente toma."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans Réglages, sous Appareil photo, choisissez la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Chaque caméra filme au plus près de vos choix, et un changement fait pendant que vous filmez s'applique à la prise suivante. Activez Effet miroir caméra avant pour enregistrer l'image de la caméra avant telle que vous la voyez, ou Mode Cinématique pour garder la mise au point sur vous et flouter l'arrière-plan."
+            "value" : "Dans Réglages, sous Appareil photo, choisissez la résolution et la fréquence d'images, ou activez Mode Cinématique pour garder la mise au point sur vous et flouter l'arrière-plan. Touchez Afficher les réglages avancés en bas de Réglages pour choisir aussi la plage dynamique, le codec et la stabilisation, ou activez Effet miroir caméra avant pour enregistrer l'image de la caméra avant telle que vous la voyez. Chaque caméra filme au plus près de vos choix, et un changement fait pendant que vous filmez s'applique à la prise suivante."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em Ajustes, em Câmera, escolha a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Cada câmera grava o mais próximo possível do que você escolher, e uma mudança feita durante a gravação vale a partir da próxima tomada. Ative Espelhar câmera frontal para gravar a imagem da câmera frontal como você a vê, ou Modo Cinema para manter o foco em você com o fundo desfocado."
+            "value" : "Em Ajustes, em Câmera, escolha a resolução e a taxa de quadros, ou ative Modo Cinema para manter o foco em você com o fundo desfocado. Toque em Mostrar ajustes avançados no fim dos Ajustes para escolher também o alcance dinâmico, o codec e a estabilização, ou ative Espelhar câmera frontal para gravar a imagem da câmera frontal como você a vê. Cada câmera grava o mais próximo possível do que você escolher, e uma mudança feita durante a gravação vale a partir da próxima tomada."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В настройках, в разделе «Камера», выберите разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Каждая камера записывает видео как можно ближе к выбранному, а изменение во время записи вступает в силу со следующего дубля. Включите «Отражать видео с фронтальной камеры», чтобы записывать изображение с неё так, как вы видите его на экране, или «Киноэффект», чтобы держать фокус на вас и размывать фон."
+            "value" : "В настройках, в разделе «Камера», выберите разрешение и частоту кадров или включите «Киноэффект», чтобы держать фокус на вас и размывать фон. Коснитесь «Показать расширенные настройки» внизу настроек, чтобы также выбрать динамический диапазон, кодек и стабилизацию, или включите «Отражать видео с фронтальной камеры», чтобы записывать изображение с неё так, как вы видите его на экране. Каждая камера записывает видео как можно ближе к выбранному, а изменение во время записи вступает в силу со следующего дубля."
           }
         }
       }

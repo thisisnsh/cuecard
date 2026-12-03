@@ -29,6 +29,11 @@ final class VoiceFollower: ObservableObject {
     private var contextualWords: [String] = []
     private var listeningSince: Date?
     private var configurationObserver: NSObjectProtocol?
+    /// A restart waiting for the audio to settle after a change.
+    private var pendingRestart: Task<Void, Never>?
+    /// When the audio was last restarted after a change, to give up on a
+    /// recorder that keeps taking it back.
+    private var recentRestarts: [Date] = []
     /// Bumped for every start, stop and recognition task, so a late result
     /// from a task that was replaced is ignored, and a start still waiting on
     /// the microphone gives up if it was stopped or started again.
@@ -41,7 +46,9 @@ final class VoiceFollower: ObservableObject {
     var readingCharacter: (() -> Double)?
 
     /// Start listening for `text`, the script as the teleprompter sets it.
-    func start(text: String) async {
+    /// - Parameter bluetooth: Whether to listen through AirPods or a
+    ///   Bluetooth mic, when one is connected.
+    func start(text: String, bluetooth: Bool) async {
         guard !isListening else { return }
         generation += 1
         let current = generation
@@ -64,7 +71,7 @@ final class VoiceFollower: ObservableObject {
         self.recognizer = recognizer
 
         do {
-            try await microphone.start(into: audioTarget)
+            try await microphone.start(into: audioTarget, bluetooth: bluetooth)
             guard current == generation else { return }
         } catch {
             guard current == generation else { return }
@@ -74,13 +81,16 @@ final class VoiceFollower: ObservableObject {
             return
         }
 
-        // Another recorder taking the microphone — the camera — restarts the engine.
+        // Another recorder taking the microphone — a camera, this app's or the
+        // Camera app's — stops the engine. It's started again once that
+        // recorder is done changing the audio, not in the middle of it.
         configurationObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: microphone.engine, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in await self?.restartEngine() }
+            Task { @MainActor in self?.audioChanged() }
         }
 
+        recentRestarts = []
         status = .listening
         listeningSince = Date()
         beginRecognition()
@@ -101,6 +111,8 @@ final class VoiceFollower: ObservableObject {
         request = nil
         audioTarget.set(nil)
         microphone.stop()
+        pendingRestart?.cancel()
+        pendingRestart = nil
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         configurationObserver = nil
         if isListening { status = .idle }
@@ -166,11 +178,45 @@ final class VoiceFollower: ObservableObject {
         self.tracker = tracker
     }
 
+    /// Waits for the audio to settle, then starts listening again: a
+    /// recorder starting up can change it several times in a row. If it
+    /// keeps changing, another recorder keeps needing the microphone, and
+    /// listening stops rather than taking it back from it each time.
+    private func audioChanged() {
+        guard isListening else { return }
+        pendingRestart?.cancel()
+        pendingRestart = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.settleTime)
+            guard !Task.isCancelled, let self, self.isListening else { return }
+            self.pendingRestart = nil
+            let now = Date()
+            self.recentRestarts = self.recentRestarts.filter { now.timeIntervalSince($0) < Self.restartWindow } + [now]
+            guard self.recentRestarts.count <= Self.restartLimit else {
+                self.stop()
+                self.status = .unavailable(String(localized: "Microphone stopped. Tap Play."))
+                self.log("audio_contended")
+                return
+            }
+            await self.restartEngine()
+        }
+    }
+
+    private static let settleTime = Duration.seconds(1)
+    private static let restartWindow: TimeInterval = 10
+    private static let restartLimit = 3
+
     private func restartEngine() async {
         guard isListening else { return }
         let session = listeningSince
         do {
-            try await microphone.restart()
+            let restarted = try await microphone.restart(into: audioTarget)
+            guard restarted, listeningSince == session else { return }
+            // The audio may come in a new format now, which a request
+            // already under way can't take.
+            task?.cancel()
+            task = nil
+            request?.endAudio()
+            beginRecognition()
         } catch {
             // Listening has since been stopped, or started over.
             guard listeningSince == session else { return }
@@ -256,34 +302,51 @@ private final class Microphone: @unchecked Sendable {
     let engine = AVAudioEngine()
     private let queue = DispatchQueue(label: "com.thisisnsh.cuecard.microphone", qos: .userInitiated)
 
-    func start(into target: AudioTarget) async throws {
+    enum Failure: Error {
+        /// The microphone has no audio to give, for now.
+        case noInput
+    }
+
+    func start(into target: AudioTarget, bluetooth: Bool) async throws {
         try await perform {
             let session = AVAudioSession.sharedInstance()
             // With the camera on, it has set the session up for its video.
             // Changing it again as a take starts leaves the take without
             // sound; listening works either way.
             if !CameraCapture.isOn.withLock({ $0 }) || session.category != .playAndRecord {
-                try session.setCategory(.playAndRecord, mode: .default,
-                                        options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothHFP])
+                // A Bluetooth mic opened here is the one every app records
+                // from, the Camera app included, which then records it late.
+                var options: AVAudioSession.CategoryOptions = [.mixWithOthers, .defaultToSpeaker]
+                if bluetooth { options.insert(.allowBluetoothHFP) }
+                try session.setCategory(.playAndRecord, mode: .default, options: options)
             }
             try session.setActive(true)
-            let input = self.engine.inputNode
-            input.removeTap(onBus: 0)
-            input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
-                target.append(buffer)
-            }
-            self.engine.prepare()
-            try self.engine.start()
+            try self.run(into: target)
         }
     }
 
-    /// Start the engine again, if something has stopped it.
-    func restart() async throws {
+    /// Start the engine again, if something has stopped it. Returns whether
+    /// it had to.
+    func restart(into target: AudioTarget) async throws -> Bool {
         try await perform {
-            guard !self.engine.isRunning else { return }
-            self.engine.prepare()
-            try self.engine.start()
+            guard !self.engine.isRunning else { return false }
+            try self.run(into: target)
+            return true
         }
+    }
+
+    /// Hears the microphone as it is now: after a change, it can give audio
+    /// in another format than before.
+    private func run(into target: AudioTarget) throws {
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw Failure.noInput }
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            target.append(buffer)
+        }
+        engine.prepare()
+        try engine.start()
     }
 
     func stop() {
@@ -293,8 +356,8 @@ private final class Microphone: @unchecked Sendable {
         }
     }
 
-    private func perform(_ work: @escaping @Sendable () throws -> Void) async throws {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+    private func perform<Value: Sendable>(_ work: @escaping @Sendable () throws -> Value) async throws -> Value {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Value, Error>) in
             queue.async { continuation.resume(with: Result(catching: work)) }
         }
     }

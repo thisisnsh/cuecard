@@ -6,14 +6,17 @@ import FirebaseCrashlytics
 // MARK: - Settings
 
 /// The one Settings screen, opened from the library, the editor and both
-/// readers. It shows every setting, in groups: the teleprompter's, the
+/// readers. It shows the settings in groups: the teleprompter's, the
 /// camera, the cards', then the rest, each with a line on what it does. The
-/// teleprompter and the cards each keep their own text sizes and cue color;
-/// the camera, the theme and the language are the same for both.
+/// ones few readers change show only with Show Advanced Settings, at the end
+/// of their own group. The teleprompter and the cards each keep their own
+/// text sizes and cue color; the camera, the theme and the language are the
+/// same for both.
 struct SettingsView: View {
     @EnvironmentObject var settingsService: SettingsService
     // Not from the environment: a reader's full screen cover may not pass it on.
     @ObservedObject private var notifications = RemoteNotificationService.shared
+    @AppStorage(AdvancedSettings.key) private var showsAdvanced = false
 
     private static let screen = "settings"
 
@@ -42,8 +45,8 @@ struct SettingsView: View {
         .environmentObject(notifications)
     }
 
-    /// The teleprompter's reading, editor and floating window settings, and
-    /// its mirror.
+    /// The teleprompter's reading, editor and floating window settings, then,
+    /// with advanced settings shown, how the text is set, turned and flipped.
     private var teleprompterSection: some View {
         Section("Teleprompter") {
             AdvancedNumberRow(
@@ -75,23 +78,7 @@ struct SettingsView: View {
                 presets: TeleprompterSettings.pipFontSizePresets
             )
 
-            Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: Self.screen)) {
-                ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
-                    Text(alignment.displayName).tag(alignment)
-                }
-            } label: {
-                SettingLabel("Text Alignment", detail: "The script as it scrolls.")
-            }
-
             AspectRatioPicker(selection: $settingsService.settings.overlayAspectRatio.loggingClicks("settings_floating_layout", screen: Self.screen))
-
-            Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
-                ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
-                    Text(rotation.displayName).tag(rotation)
-                }
-            } label: {
-                SettingLabel("Floating Window Rotation", detail: "Its text with the phone held sideways.")
-            }
 
             CueColorPicker(detail: "Cues in your script.",
                            selection: $settingsService.settings.cueColor.loggingClicks("settings_cue_color", screen: Self.screen))
@@ -100,12 +87,30 @@ struct SettingsView: View {
                 SettingLabel("Reading Guide Line", detail: "Marks the line to read.")
             }
 
-            Toggle(isOn: $settingsService.settings.mirrorsText.loggingClicks("settings_flip_horizontal", screen: Self.screen)) {
-                SettingLabel("Flip Horizontally", detail: "For reading off a teleprompter's glass.")
-            }
+            if showsAdvanced {
+                Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: Self.screen)) {
+                    ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
+                        Text(alignment.displayName).tag(alignment)
+                    }
+                } label: {
+                    SettingLabel("Text Alignment", detail: "The script as it scrolls.")
+                }
 
-            Toggle(isOn: $settingsService.settings.flipsTextVertically.loggingClicks("settings_flip_vertical", screen: Self.screen)) {
-                SettingLabel("Flip Vertically", detail: "For a screen lying the other way up.")
+                Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
+                    ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
+                        Text(rotation.displayName).tag(rotation)
+                    }
+                } label: {
+                    SettingLabel("Floating Window Rotation", detail: "Its text with the phone held sideways.")
+                }
+
+                Toggle(isOn: $settingsService.settings.mirrorsText.loggingClicks("settings_flip_horizontal", screen: Self.screen)) {
+                    SettingLabel("Flip Horizontally", detail: "For reading off a teleprompter's glass.")
+                }
+
+                Toggle(isOn: $settingsService.settings.flipsTextVertically.loggingClicks("settings_flip_vertical", screen: Self.screen)) {
+                    SettingLabel("Flip Vertically", detail: "For a screen lying the other way up.")
+                }
             }
         }
     }
@@ -250,6 +255,8 @@ struct SettingsView: View {
 private struct AppleIntelligenceSection: View {
     let screen: String
 
+    @EnvironmentObject var settingsService: SettingsService
+    @AppStorage(AdvancedSettings.key) private var showsAdvanced = false
     @Environment(\.openURL) private var openURL
     @AppStorage(AppleIntelligenceSetting.suggestionsKey) private var isSuggestionsEnabled = true
     @AppStorage(AppleIntelligenceSetting.askAIKey) private var isAskAIEnabled = true
@@ -261,6 +268,14 @@ private struct AppleIntelligenceSection: View {
                 feature("Follow Me AI",
                         detail: "Scrolls the script as you read it aloud.",
                         isOn: $isFollowVoiceEnabled, button: "settings_follow_voice")
+                // Off by default: a Bluetooth mic opened for listening is also
+                // what the Camera app records, late, from under the floating window.
+                if showsAdvanced {
+                    Toggle(isOn: $settingsService.settings.usesBluetoothMicrophone.loggingClicks("settings_bluetooth_microphone", screen: screen)) {
+                        SettingLabel("Bluetooth Microphone", detail: "Lets Follow Me AI hear AirPods or Bluetooth mics.")
+                    }
+                    .disabled(!isFollowVoiceEnabled)
+                }
                 feature("Suggestions AI",
                         detail: "Suggests fixes, cues and formatting.",
                         isOn: $isSuggestionsEnabled, button: "settings_ai_suggestions")
@@ -337,12 +352,14 @@ private struct SettingsScreen<Content: View>: View {
 /// The camera, the same for both modes: full screen or in a small window,
 /// whether the script is drawn over that window, whether the teleprompter
 /// plays and pauses with it, and how it
-/// records, as in the Camera app's video settings. No camera is on here, so
+/// records, as in the Camera app's video settings: the finer of those only
+/// with advanced settings shown. No camera is on here, so
 /// it offers what either of this iPhone's cameras has, given the other
 /// choices, and each camera records the nearest it can. The reader's own
 /// choices are kept, for when another one makes them possible again.
 private struct CameraSection: View {
     @EnvironmentObject var settingsService: SettingsService
+    @AppStorage(AdvancedSettings.key) private var showsAdvanced = false
     let screen: String
 
     @State private var preferred = CameraSettings.saved
@@ -386,34 +403,42 @@ private struct CameraSection: View {
             } label: {
                 SettingLabel("Frame Rate", detail: "Frames recorded each second.")
             }
-            if options.dynamicRanges.count > 1 {
-                Picker(selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
-                    ForEach(options.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag($0) }
-                } label: {
-                    SettingLabel("Dynamic Range", detail: "HDR and Log keep more light and color.")
-                }
-            }
-            if options.codecs.count > 1 {
-                Picker(selection: setting(\.codec, "codec", shown: settings)) {
-                    ForEach(options.codecs, id: \.self) { Text(verbatim: $0.label).tag($0) }
-                } label: {
-                    SettingLabel("Codec", detail: "How each video is compressed.")
-                }
-            }
-            if options.stabilizations.count > 1 {
-                Picker(selection: setting(\.stabilization, "stabilization", shown: settings)) {
-                    ForEach(options.stabilizations, id: \.self) { Text($0.label).tag($0) }
-                } label: {
-                    SettingLabel("Stabilization", detail: "Steadies a shaky picture.")
-                }
-            }
-            if options.isFrontCamera {
-                Toggle(isOn: setting(\.mirrorsFrontCamera, "mirror_front_camera", shown: settings)) {
-                    SettingLabel("Mirror Front Camera", detail: "Records it as you see it.")
-                }
+            if showsAdvanced {
+                advancedRows(settings: settings, options: options)
             }
         } header: {
             Text("Camera")
+        }
+    }
+
+    /// Color, compression, steadying and the front camera's mirror.
+    @ViewBuilder
+    private func advancedRows(settings: CameraSettings, options: CameraOptions) -> some View {
+        if options.dynamicRanges.count > 1 {
+            Picker(selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
+                ForEach(options.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag($0) }
+            } label: {
+                SettingLabel("Dynamic Range", detail: "HDR and Log keep more light and color.")
+            }
+        }
+        if options.codecs.count > 1 {
+            Picker(selection: setting(\.codec, "codec", shown: settings)) {
+                ForEach(options.codecs, id: \.self) { Text(verbatim: $0.label).tag($0) }
+            } label: {
+                SettingLabel("Codec", detail: "How each video is compressed.")
+            }
+        }
+        if options.stabilizations.count > 1 {
+            Picker(selection: setting(\.stabilization, "stabilization", shown: settings)) {
+                ForEach(options.stabilizations, id: \.self) { Text($0.label).tag($0) }
+            } label: {
+                SettingLabel("Stabilization", detail: "Steadies a shaky picture.")
+            }
+        }
+        if options.isFrontCamera {
+            Toggle(isOn: setting(\.mirrorsFrontCamera, "mirror_front_camera", shown: settings)) {
+                SettingLabel("Mirror Front Camera", detail: "Records it as you see it.")
+            }
         }
     }
 
@@ -663,12 +688,18 @@ struct ColorSwatchRow: View {
     }
 }
 
+/// Whether Settings shows its advanced settings: the rows few readers change,
+/// each at the end of its own group, and typed text sizes. Remembered.
+enum AdvancedSettings {
+    static let key = "settings.showAdvancedSettings"
+}
+
 /// The last group: typed sizes for anyone who wants one the presets don't
-/// offer, hidden until asked for, and Reset to Defaults. Whether the sizes
-/// show is remembered.
+/// offer, and the switch that shows them with every other advanced setting,
+/// then Reset to Defaults.
 private struct AdvancedSection<Fields: View>: View {
     @EnvironmentObject var settingsService: SettingsService
-    @AppStorage("settings.showAdvancedSettings") private var showAdvanced = false
+    @AppStorage(AdvancedSettings.key) private var showAdvanced = false
 
     let screen: String
     @ViewBuilder let fields: Fields
