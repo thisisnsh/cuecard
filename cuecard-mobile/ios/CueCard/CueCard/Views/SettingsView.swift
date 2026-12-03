@@ -8,15 +8,14 @@ import FirebaseCrashlytics
 /// The one Settings screen, opened from the library, the editor and both
 /// readers. It shows the settings in groups: the teleprompter's, the
 /// cards', then the rest, each with a line on what it does. The ones few
-/// readers change show only with Show Advanced Settings, at the end of their
-/// own group. The teleprompter and the cards each keep their own text sizes
+/// readers change show only after the Show Advanced Settings button below
+/// their own group. The teleprompter and the cards each keep their own text sizes
 /// and cue color; the theme and the language are the same for both. The
 /// camera's are in `CameraSettingsView`, opened from the camera.
 struct SettingsView: View {
     @EnvironmentObject var settingsService: SettingsService
     // Not from the environment: a reader's full screen cover may not pass it on.
     @ObservedObject private var notifications = RemoteNotificationService.shared
-    @AppStorage(AdvancedSettings.key) private var showsAdvanced = false
 
     private static let screen = "settings"
 
@@ -37,7 +36,7 @@ struct SettingsView: View {
             LanguageSection(screen: Self.screen)
             AboutSection(screen: Self.screen)
             themeSection
-            advancedSection
+            ResetSection(screen: Self.screen)
 
             diagnosticsSection
         }
@@ -45,9 +44,10 @@ struct SettingsView: View {
     }
 
     /// The teleprompter's reading, editor and floating window settings, then,
-    /// with advanced settings shown, how the text is set, turned and flipped.
+    /// with its advanced settings shown, typed sizes and how the text is
+    /// turned and flipped.
     private var teleprompterSection: some View {
-        Section("Teleprompter") {
+        SettingsGroup("Teleprompter", id: "teleprompter", screen: Self.screen) {
             AdvancedNumberRow(
                 title: "Scroll Speed",
                 detail: "Lines that pass each minute.",
@@ -62,6 +62,14 @@ struct SettingsView: View {
                 value: $settingsService.settings.fontSize.loggingClicks("settings_text_size", screen: Self.screen),
                 presets: TeleprompterSettings.fontSizePresets
             )
+
+            Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: Self.screen)) {
+                ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
+                    Text(alignment.displayName).tag(alignment)
+                }
+            } label: {
+                SettingLabel("Text Alignment", detail: "The script as it scrolls.")
+            }
 
             SizePresetPicker(
                 title: "Editor Text Size",
@@ -85,40 +93,50 @@ struct SettingsView: View {
             Toggle(isOn: $settingsService.settings.showsReadingGuide.loggingClicks("settings_reading_guide", screen: Self.screen)) {
                 SettingLabel("Reading Guide Line", detail: "Marks the line to read.")
             }
+        } advanced: {
+            AdvancedNumberRow(
+                title: "Exact Viewer Text Size",
+                showsRange: true,
+                value: $settingsService.settings.fontSize,
+                range: TeleprompterSettings.fontSizeRange
+            )
+            AdvancedNumberRow(
+                title: "Exact Editor Text Size",
+                showsRange: true,
+                value: $settingsService.settings.editorFontSize,
+                range: TeleprompterSettings.editorFontSizeRange
+            )
+            AdvancedNumberRow(
+                title: "Exact Floating Window Text Size",
+                showsRange: true,
+                value: $settingsService.settings.pipFontSize,
+                range: TeleprompterSettings.pipFontSizeRange
+            )
 
-            if showsAdvanced {
-                Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: Self.screen)) {
-                    ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
-                        Text(alignment.displayName).tag(alignment)
-                    }
-                } label: {
-                    SettingLabel("Text Alignment", detail: "The script as it scrolls.")
+            Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
+                ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
+                    Text(rotation.displayName).tag(rotation)
                 }
+            } label: {
+                SettingLabel("Floating Window Rotation", detail: "Its text with the phone held sideways.")
+            }
 
-                Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
-                    ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
-                        Text(rotation.displayName).tag(rotation)
-                    }
-                } label: {
-                    SettingLabel("Floating Window Rotation", detail: "Its text with the phone held sideways.")
-                }
+            Toggle(isOn: $settingsService.settings.mirrorsText.loggingClicks("settings_flip_horizontal", screen: Self.screen)) {
+                SettingLabel("Flip Horizontally", detail: "For reading off a teleprompter's glass.")
+            }
 
-                Toggle(isOn: $settingsService.settings.mirrorsText.loggingClicks("settings_flip_horizontal", screen: Self.screen)) {
-                    SettingLabel("Flip Horizontally", detail: "For reading off a teleprompter's glass.")
-                }
-
-                Toggle(isOn: $settingsService.settings.flipsTextVertically.loggingClicks("settings_flip_vertical", screen: Self.screen)) {
-                    SettingLabel("Flip Vertically", detail: "For a screen lying the other way up.")
-                }
+            Toggle(isOn: $settingsService.settings.flipsTextVertically.loggingClicks("settings_flip_vertical", screen: Self.screen)) {
+                SettingLabel("Flip Vertically", detail: "For a screen lying the other way up.")
             }
         }
     }
 
     /// The cards' reading and editor settings, and the Lock Screen, which
     /// cuts long cards short. Turning it on asks first, since anyone who can
-    /// see the phone can read the card there.
+    /// see the phone can read the card there. With its advanced settings
+    /// shown, typed sizes.
     private var cardsSection: some View {
-        Section {
+        SettingsGroup("Cards", id: "cards", screen: Self.screen) {
             SizePresetPicker(
                 title: "Viewer Text Size",
                 detail: "Each card as you read it.",
@@ -161,40 +179,15 @@ struct SettingsView: View {
             } message: {
                 Text("While you read a deck, its title and the current card are shown on the Lock Screen, where anyone who can see your iPhone can read them, even while it's locked.")
             }
-        } header: {
-            Text("Cards")
-        }
-    }
-
-    /// Every text size as a number, past the presets, each with its range.
-    private var advancedSection: some View {
-        AdvancedSection(screen: Self.screen) {
+        } advanced: {
             AdvancedNumberRow(
-                title: "Teleprompter Text Size",
-                showsRange: true,
-                value: $settingsService.settings.fontSize,
-                range: TeleprompterSettings.fontSizeRange
-            )
-            AdvancedNumberRow(
-                title: "Teleprompter Editor Text Size",
-                showsRange: true,
-                value: $settingsService.settings.editorFontSize,
-                range: TeleprompterSettings.editorFontSizeRange
-            )
-            AdvancedNumberRow(
-                title: "Floating Window Text Size",
-                showsRange: true,
-                value: $settingsService.settings.pipFontSize,
-                range: TeleprompterSettings.pipFontSizeRange
-            )
-            AdvancedNumberRow(
-                title: "Card Text Size",
+                title: "Exact Viewer Text Size",
                 showsRange: true,
                 value: $settingsService.settings.cards.fontSize,
                 range: TeleprompterSettings.fontSizeRange
             )
             AdvancedNumberRow(
-                title: "Cards Editor Text Size",
+                title: "Exact Editor Text Size",
                 showsRange: true,
                 value: $settingsService.settings.cards.editorFontSize,
                 range: TeleprompterSettings.editorFontSizeRange
@@ -668,38 +661,70 @@ struct ColorSwatchRow: View {
     }
 }
 
-/// Whether Settings shows its advanced settings: the rows few readers change,
-/// each at the end of its own group, and typed text sizes. Remembered.
+/// Where each group of Settings remembers whether its advanced settings
+/// are shown.
 enum AdvancedSettings {
-    static let key = "settings.showAdvancedSettings"
+    static func key(forGroup id: String) -> String {
+        "settings.showAdvancedSettings.\(id)"
+    }
 }
 
-/// The last group: typed sizes for anyone who wants one the presets don't
-/// offer, and the switch that shows them with every other advanced setting,
-/// then Reset to Defaults.
-private struct AdvancedSection<Fields: View>: View {
-    @EnvironmentObject var settingsService: SettingsService
-    @AppStorage(AdvancedSettings.key) private var showAdvanced = false
-
+/// A group of settings whose advanced ones, the rows few readers change, show
+/// at its end only after its own small Show Advanced Settings button, below
+/// the group. Each group remembers whether they're shown.
+private struct SettingsGroup<Basic: View, Advanced: View>: View {
+    let title: LocalizedStringKey
+    /// Names the group in analytics and where it remembers its choice.
+    let id: String
     let screen: String
-    @ViewBuilder let fields: Fields
+    @ViewBuilder let basic: Basic
+    @ViewBuilder let advanced: Advanced
+
+    @AppStorage private var showsAdvanced: Bool
+
+    init(_ title: LocalizedStringKey, id: String, screen: String,
+         @ViewBuilder basic: () -> Basic, @ViewBuilder advanced: () -> Advanced) {
+        self.title = title
+        self.id = id
+        self.screen = screen
+        self.basic = basic()
+        self.advanced = advanced()
+        _showsAdvanced = AppStorage(wrappedValue: false, AdvancedSettings.key(forGroup: id))
+    }
 
     var body: some View {
         Section {
-            if showAdvanced {
-                fields
+            basic
+            if showsAdvanced {
+                advanced
             }
-
-            Button(showAdvanced ? "Hide Advanced Settings" : "Show Advanced Settings") {
-                AnalyticsEvents.logButtonClick(showAdvanced ? "hide_advanced" : "show_advanced", screen: screen)
+        } header: {
+            Text(title)
+        } footer: {
+            Button(showsAdvanced ? "Hide Advanced Settings" : "Show Advanced Settings") {
+                AnalyticsEvents.logButtonClick(showsAdvanced ? "hide_advanced" : "show_advanced", screen: screen,
+                                               parameters: ["group": id])
                 // Leave the field being typed in first, so its figure is
                 // committed before hiding takes the field away.
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 DispatchQueue.main.async {
-                    withAnimation { showAdvanced.toggle() }
+                    withAnimation { showsAdvanced.toggle() }
                 }
             }
+            .font(.footnote.weight(.medium))
+            .buttonStyle(.borderless)
+        }
+    }
+}
 
+/// The last group: Reset to Defaults.
+private struct ResetSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+
+    let screen: String
+
+    var body: some View {
+        Section {
             Button("Reset to Defaults") {
                 AnalyticsEvents.logButtonClick("reset_to_defaults", screen: screen)
                 withAnimation { settingsService.resetSettings() }
@@ -789,7 +814,7 @@ private struct AboutSection: View {
 // MARK: - Number Controls
 
 /// A text size picked from a menu of presets, the same kind of row as Theme.
-/// A size typed in Advanced that matches no preset shows as its own entry, so
+/// A size typed in advanced settings that matches no preset shows as its own entry, so
 /// the row never reads blank.
 struct SizePresetPicker: View {
     let title: LocalizedStringKey
