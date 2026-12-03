@@ -119,7 +119,7 @@ private enum AllHelp {
         HelpTopic("Change Text Size and Colors",
                   detail: "Tap the gear in your library or the editor. Text sizes and cue color are under Teleprompter and Cards, and each keeps its own."),
         HelpTopic("Choose How Videos Record",
-                  detail: "In Settings, under Camera, pick the resolution, frame rate, dynamic range, codec and stabilization. Each camera records as close to them as it can, and a change made while recording starts with the next take. Turn on Mirror Front Camera to record the front camera as you see it."),
+                  detail: "In Settings, under Camera, pick the resolution, frame rate, dynamic range, codec and stabilization. Each camera records as close to them as it can, and a change made while recording starts with the next take. Turn on Mirror Front Camera to record the front camera as you see it, or Cinematic Mode to keep you in focus with the background blurred."),
         HelpTopic("Set a Timer",
                   detail: "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns."),
         HelpTopic("Count Down Before Scrolling",

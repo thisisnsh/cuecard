@@ -30,6 +30,28 @@ struct CameraSettings: Codable, Equatable, Sendable {
     var stabilization = Stabilization.off
     /// Records the front camera as the preview shows it, like a mirror.
     var mirrorsFrontCamera = false
+    /// The Camera app's Cinematic mode: the subject stays sharp and the
+    /// background blurs, following whoever is in frame. It records only some
+    /// sizes and frame rates, so the other choices move to the nearest of those.
+    var cinematic = false
+
+    init() {}
+
+    /// A save from before a setting existed keeps its default for it, and the
+    /// rest of the reader's choices.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        func value<T: Decodable>(_ key: CodingKeys, or fallback: T) -> T {
+            (try? container.decodeIfPresent(T.self, forKey: key)) ?? fallback
+        }
+        resolution = value(.resolution, or: resolution)
+        frameRate = value(.frameRate, or: frameRate)
+        dynamicRange = value(.dynamicRange, or: dynamicRange)
+        codec = value(.codec, or: codec)
+        stabilization = value(.stabilization, or: stabilization)
+        mirrorsFrontCamera = value(.mirrorsFrontCamera, or: mirrorsFrontCamera)
+        cinematic = value(.cinematic, or: cinematic)
+    }
 
     /// The frame rates offered, where the camera has them. Faster ones are slow motion.
     static let frameRates = [24, 25, 30, 60, 120]
@@ -88,11 +110,14 @@ struct CameraOptions: Equatable, Sendable {
     var codecs: [CameraSettings.Codec] = [.hevc]
     var stabilizations: [CameraSettings.Stabilization] = [.off]
     var isFrontCamera = true
+    var cinematic = false
 }
 
 /// The camera in use.
 struct CameraState: @unchecked Sendable {
     let device: AVCaptureDevice
+    /// The device zoom factors it can use now: fewer in Cinematic mode.
+    let zoomRange: ClosedRange<CGFloat>
 }
 
 /// UI state lives on the main actor; capture configuration and file recording
@@ -260,14 +285,15 @@ final class CameraRecorder: ObservableObject {
         self.device = device
         rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
         zoomBase = Double(CameraCapture.mainLensZoomFactor(of: device))
-        let minZoom = Double(device.minAvailableVideoZoomFactor) / zoomBase
-        maxZoom = min(Double(device.maxAvailableVideoZoomFactor) / zoomBase, 10)
+        let minZoom = Double(state.zoomRange.lowerBound) / zoomBase
+        maxZoom = max(min(Double(state.zoomRange.upperBound) / zoomBase, 10), minZoom)
         // Each lens the camera switches to, and 2× from the main lens as the
         // Camera app offers it, rounded the way it labels them.
         let lenses = device.virtualDeviceSwitchOverVideoZoomFactors.map { $0.doubleValue / zoomBase }
         zoomSteps = Set(([minZoom, 1, 2] + lenses).map { ($0 * 10).rounded() / 10 })
             .filter { $0 >= minZoom - 0.01 && $0 <= maxZoom + 0.01 }
             .sorted()
+        if zoomSteps.isEmpty { zoomSteps = [minZoom] }
         zoom = Double(device.videoZoomFactor) / zoomBase
     }
 
@@ -453,15 +479,16 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             queue.async {
                 do {
                     let isNew = self.videoInput == nil
-                    if isNew { try self.configure() }
                     if isNew || (settings != self.preferred && !self.recordingRequested) {
+                        // Before configuring, which picks the camera for them.
                         self.preferred = settings
+                        if isNew { try self.configure() }
                         self.applySettings()
                     }
                     Self.isOn.withLock { $0 = true }
                     self.session.startRunning()
-                    guard self.session.isRunning, let device = self.videoInput?.device else { throw CameraError.unavailable }
-                    continuation.resume(returning: CameraState(device: device))
+                    guard self.session.isRunning, let state = self.state else { throw CameraError.unavailable }
+                    continuation.resume(returning: state)
                 } catch { continuation.resume(throwing: error) }
             }
         }
@@ -472,15 +499,33 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     func apply(_ settings: CameraSettings) async -> CameraState? {
         await withCheckedContinuation { continuation in
             queue.async {
-                guard !self.recordingRequested, let device = self.videoInput?.device else {
+                guard !self.recordingRequested, self.videoInput != nil else {
                     continuation.resume(returning: nil)
                     return
                 }
                 self.preferred = settings
+                // Cinematic mode can move to another of this side's cameras.
                 self.applySettings()
-                continuation.resume(returning: CameraState(device: device))
+                continuation.resume(returning: self.state)
             }
         }
+    }
+
+    /// The camera in use and its zoom, as the window shows them.
+    private var state: CameraState? {
+        guard let input = videoInput else { return nil }
+        return CameraState(device: input.device, zoomRange: Self.zoomRange(of: input))
+    }
+
+    /// The device zoom factors the camera can use. Cinematic mode has fewer.
+    private static func zoomRange(of input: AVCaptureDeviceInput) -> ClosedRange<CGFloat> {
+        let device = input.device
+        var low = device.minAvailableVideoZoomFactor, high = device.maxAvailableVideoZoomFactor
+        if #available(iOS 26.0, *), input.isCinematicVideoCaptureEnabled {
+            low = max(low, device.activeFormat.videoMinZoomFactorForCinematicVideo)
+            high = min(high, device.activeFormat.videoMaxZoomFactorForCinematicVideo)
+        }
+        return low...max(low, high)
     }
 
     /// What this iPhone's cameras can record with, for Settings, where no
@@ -489,9 +534,13 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     /// records the nearest it can.
     static func offered(for preferred: CameraSettings) -> (settings: CameraSettings, options: CameraOptions) {
         typealias Settings = CameraSettings
-        let cameras = Self.cameras
+        let cameras = preferred.cinematic ? Self.cinematicCameras : Self.cameras
         var options = CameraOptions(resolutions: [], frameRates: [], dynamicRanges: [], codecs: [],
-                                    stabilizations: [], isFrontCamera: cameras.contains { $0.position == .front })
+                                    stabilizations: [], isFrontCamera: cameras.contains { $0.position == .front },
+                                    cinematic: Self.hasCinematic)
+        // Cinematic mode only where it's on offer; else each camera's own.
+        var preferred = preferred
+        preferred.cinematic = preferred.cinematic && options.cinematic
         for device in cameras {
             var settings = preferred
             var own = CameraOptions()
@@ -525,6 +574,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         if settings.dynamicRange == .sdr { codecs.append(.h264) }
         if recordsProRes(cameras) { codecs.append(.proRes) }
         if settings.dynamicRange.isLog, codecs.contains(.proRes) { codecs = [.proRes] }
+        if settings.cinematic { codecs = [.hevc] }
         if !codecs.contains(settings.codec) { settings.codec = codecs[0] }
         options.codecs = codecs
         return (settings, options)
@@ -532,7 +582,21 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
 
     /// The cameras the window switches between. Looked up once: Settings
     /// asks on every change.
-    private static let cameras: [AVCaptureDevice] = [AVCaptureDevice.Position.front, .back].compactMap(camera(at:))
+    private static let cameras: [AVCaptureDevice] = [AVCaptureDevice.Position.front, .back]
+        .compactMap { camera(at: $0, cinematic: false) }
+    private static let cinematicCameras: [AVCaptureDevice] = [AVCaptureDevice.Position.front, .back]
+        .compactMap { camera(at: $0, cinematic: true) }
+    private static let hasCinematic = cinematicCameras.contains(where: recordsCinematic)
+
+    /// Whether the camera records in Cinematic mode, which needs iOS 26 and
+    /// an iPhone that has it.
+    private static func recordsCinematic(_ device: AVCaptureDevice) -> Bool {
+        device.formats.contains(where: recordsCinematic)
+    }
+
+    private static func recordsCinematic(_ format: AVCaptureDevice.Format) -> Bool {
+        if #available(iOS 26.0, *) { format.isCinematicVideoCaptureSupported } else { false }
+    }
 
     /// Whether this iPhone records ProRes, which the encoder only says once a
     /// camera is on. Every iPhone that records Apple Log does, and so do the
@@ -546,12 +610,14 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     /// Sets the camera's format, frame rate and color, then the encoder and
     /// stabilization, to the nearest this camera has to what was asked for.
     private func applySettings() {
-        guard let device = videoInput?.device else { return }
+        useCamera(for: preferred)
+        guard let input = videoInput else { return }
+        let device = input.device
         var settings = preferred
         var options = CameraOptions(isFrontCamera: device.position == .front)
         let format = Self.format(of: device, for: &settings, options: &options)
+        let zoom = device.videoZoomFactor
         if let format, (try? device.lockForConfiguration()) != nil {
-            let zoom = device.videoZoomFactor
             if device.activeFormat != format { device.activeFormat = format }
             if let space = settings.dynamicRange.colorSpace, format.supportedColorSpaces.contains(space) {
                 device.activeColorSpace = space
@@ -559,8 +625,15 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             let duration = CMTime(value: 1, timescale: CMTimeScale(settings.frameRate))
             device.activeVideoMinFrameDuration = duration
             device.activeVideoMaxFrameDuration = duration
-            // A new format starts zoomed out; stay on the lens that was in use.
-            device.videoZoomFactor = min(max(zoom, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
+            device.unlockForConfiguration()
+        }
+        // After the format: whether the camera can record Cinematic depends on it.
+        setCinematic(settings.cinematic && format != nil, on: input)
+        // A new format starts zoomed out; stay on the lens that was in use,
+        // within what Cinematic mode allows.
+        if (try? device.lockForConfiguration()) != nil {
+            let range = Self.zoomRange(of: input)
+            device.videoZoomFactor = min(max(zoom, range.lowerBound), range.upperBound)
             device.unlockForConfiguration()
         }
         // What the encoder offers depends on the format now in use.
@@ -572,6 +645,8 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         if Self.proRes(in: available) != nil { codecs.append(.proRes) }
         // Log is recorded in ProRes, as in the Camera app.
         if settings.dynamicRange.isLog, codecs.contains(.proRes) { codecs = [.proRes] }
+        // Cinematic is recorded in HEVC, as in the Camera app.
+        if settings.cinematic, codecs.contains(.hevc) { codecs = [.hevc] }
         if !codecs.contains(settings.codec), let first = codecs.first { settings.codec = first }
         if let connection = output.connection(with: .video) {
             let type: AVVideoCodecType? = switch settings.codec {
@@ -590,17 +665,58 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         }
     }
 
+    /// Turns Cinematic mode on where the camera, in its format now, has it,
+    /// and off everywhere else.
+    private func setCinematic(_ enabled: Bool, on input: AVCaptureDeviceInput) {
+        guard #available(iOS 26.0, *) else { return }
+        let enabled = enabled && input.isCinematicVideoCaptureSupported
+        guard input.isCinematicVideoCaptureEnabled != enabled else { return }
+        session.beginConfiguration()
+        input.isCinematicVideoCaptureEnabled = enabled
+        session.commitConfiguration()
+    }
+
+    /// Moves to this side's camera for the settings: in Cinematic mode, the
+    /// one that has it, such as the front TrueDepth camera.
+    private func useCamera(for settings: CameraSettings) {
+        guard let old = videoInput,
+              let device = Self.camera(at: old.device.position, cinematic: settings.cinematic),
+              device != old.device,
+              let input = try? AVCaptureDeviceInput(device: device) else { return }
+        _ = replace(old, with: input)
+    }
+
+    /// Records from another camera, or keeps the old one if the session
+    /// won't take it.
+    private func replace(_ old: AVCaptureDeviceInput, with input: AVCaptureDeviceInput) -> Bool {
+        session.beginConfiguration()
+        session.removeInput(old)
+        let added = session.canAddInput(input)
+        session.addInput(added ? input : old)
+        if added { videoInput = input }
+        session.commitConfiguration()
+        if added { Self.zoomToMainLens(input.device) }
+        return added
+    }
+
     private var mirrorsRecording: Bool {
         preferred.mirrorsFrontCamera && videoInput?.device.position == .front
     }
 
     /// The best of the camera's formats for the settings, after moving each
-    /// setting it can't do to the nearest it can, in order: resolution,
-    /// dynamic range, frame rate, then stabilization. Fills in what it offers.
+    /// setting it can't do to the nearest it can, in order: Cinematic mode,
+    /// resolution, dynamic range, frame rate, then stabilization. Fills in
+    /// what it offers.
     private static func format(of device: AVCaptureDevice, for settings: inout CameraSettings,
                                options: inout CameraOptions) -> AVCaptureDevice.Format? {
         typealias Settings = CameraSettings
-        let byResolution = Dictionary(grouping: device.formats.filter { resolution(of: $0) != nil }) { resolution(of: $0)! }
+        // Cinematic mode has only some formats; the rest follow from those.
+        let cinematicFormats = device.formats.filter(recordsCinematic)
+        options.cinematic = !cinematicFormats.isEmpty
+        if cinematicFormats.isEmpty { settings.cinematic = false }
+        let formats = settings.cinematic ? cinematicFormats : device.formats
+        let cinematic = settings.cinematic
+        let byResolution = Dictionary(grouping: formats.filter { resolution(of: $0) != nil }) { resolution(of: $0)! }
         let resolutions = Settings.Resolution.allCases.filter { byResolution[$0] != nil }
         guard !resolutions.isEmpty else { return nil }
         settings.resolution = nearest(settings.resolution, in: resolutions)
@@ -615,14 +731,16 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         options.dynamicRanges = ranges
 
         let colored = sized.filter { settings.dynamicRange.isSupported(by: $0) }
-        let rates = Settings.frameRates.filter { rate in colored.contains { supports($0, frameRate: rate) } }
+        let rates = Settings.frameRates.filter { rate in
+            colored.contains { supports($0, frameRate: rate, cinematic: cinematic) }
+        }
         guard !rates.isEmpty else { return nil }
         if !rates.contains(settings.frameRate) {
             settings.frameRate = rates.last { $0 <= settings.frameRate } ?? rates[0]
         }
         options.frameRates = rates
 
-        let timed = colored.filter { supports($0, frameRate: settings.frameRate) }
+        let timed = colored.filter { supports($0, frameRate: settings.frameRate, cinematic: cinematic) }
         let modes = Settings.Stabilization.allCases.filter { mode in
             mode == .off || timed.contains { $0.isVideoStabilizationModeSupported(mode.mode) }
         }
@@ -652,8 +770,13 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         return resolution
     }
 
-    private static func supports(_ format: AVCaptureDevice.Format, frameRate: Int) -> Bool {
-        format.videoSupportedFrameRateRanges.contains {
+    /// Cinematic mode has frame rates of its own, fewer than the format's.
+    private static func supports(_ format: AVCaptureDevice.Format, frameRate: Int, cinematic: Bool) -> Bool {
+        var ranges = format.videoSupportedFrameRateRanges
+        if cinematic, #available(iOS 26.0, *) {
+            ranges = format.videoFrameRateRangeForCinematicVideo.map { [$0] } ?? []
+        }
+        return ranges.contains {
             $0.minFrameRate <= Double(frameRate) + 0.01 && Double(frameRate) <= $0.maxFrameRate + 0.01
         }
     }
@@ -685,7 +808,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         if session.canSetSessionPreset(.hd1920x1080) { session.sessionPreset = .hd1920x1080 }
         // The color space follows the settings: SDR, HDR or Log.
         session.automaticallyConfiguresCaptureDeviceForWideColor = false
-        guard let camera = Self.camera(at: .front) ?? AVCaptureDevice.default(for: .video),
+        guard let camera = Self.camera(at: .front, cinematic: preferred.cinematic) ?? AVCaptureDevice.default(for: .video),
               let microphone = AVCaptureDevice.default(for: .audio) else { throw CameraError.unavailable }
         let video = try AVCaptureDeviceInput(device: camera)
         let audio = try AVCaptureDeviceInput(device: microphone)
@@ -701,11 +824,19 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
 
     /// The camera on that side as the Camera app uses it. On the back, every
     /// lens sits behind one device that switches between them as it zooms.
-    private static func camera(at position: AVCaptureDevice.Position) -> AVCaptureDevice? {
-        let types: [AVCaptureDevice.DeviceType] = position == .back
+    /// In Cinematic mode, the first of that side's cameras that has it, which
+    /// on the front is the TrueDepth camera; or else the usual one.
+    private static func camera(at position: AVCaptureDevice.Position, cinematic: Bool) -> AVCaptureDevice? {
+        typealias DeviceType = AVCaptureDevice.DeviceType
+        func first(of types: [DeviceType], where test: (AVCaptureDevice) -> Bool = { _ in true }) -> AVCaptureDevice? {
+            types.lazy.compactMap { AVCaptureDevice.default($0, for: .video, position: position) }.first(where: test)
+        }
+        let usual: [DeviceType] = position == .back
             ? [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera, .builtInWideAngleCamera]
             : [.builtInWideAngleCamera]
-        return types.lazy.compactMap { AVCaptureDevice.default($0, for: .video, position: position) }.first
+        guard cinematic else { return first(of: usual) }
+        let candidates = position == .front ? [.builtInTrueDepthCamera] + usual : usual
+        return first(of: candidates, where: recordsCinematic) ?? first(of: usual)
     }
 
     /// The zoom factor of the main lens, the Camera app's 1×. A device with an
@@ -727,23 +858,14 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             queue.async {
                 do {
                     guard !self.recordingRequested, let old = self.videoInput,
-                          let device = Self.camera(at: old.device.position == .front ? .back : .front)
+                          let device = Self.camera(at: old.device.position == .front ? .back : .front,
+                                                   cinematic: self.preferred.cinematic)
                     else { throw CameraError.unavailable }
                     let input = try AVCaptureDeviceInput(device: device)
-                    self.session.beginConfiguration()
-                    self.session.removeInput(old)
-                    if self.session.canAddInput(input) {
-                        self.session.addInput(input)
-                        self.videoInput = input
-                        self.session.commitConfiguration()
-                        Self.zoomToMainLens(device)
-                        self.applySettings()
-                        continuation.resume(returning: CameraState(device: device))
-                    } else {
-                        self.session.addInput(old)
-                        self.session.commitConfiguration()
-                        throw CameraError.unavailable
-                    }
+                    guard self.replace(old, with: input) else { throw CameraError.unavailable }
+                    self.applySettings()
+                    guard let state = self.state else { throw CameraError.unavailable }
+                    continuation.resume(returning: state)
                 } catch { continuation.resume(throwing: error) }
             }
         }
@@ -751,12 +873,13 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
 
     func setZoom(_ value: Double) {
         queue.async {
-            guard let device = self.videoInput?.device else { return }
+            guard let input = self.videoInput else { return }
+            let device = input.device
             do {
                 try device.lockForConfiguration()
                 defer { device.unlockForConfiguration() }
-                device.videoZoomFactor = min(max(CGFloat(value), device.minAvailableVideoZoomFactor),
-                                             device.maxAvailableVideoZoomFactor)
+                let range = Self.zoomRange(of: input)
+                device.videoZoomFactor = min(max(CGFloat(value), range.lowerBound), range.upperBound)
             } catch {
                 // Zoom failure should not interrupt a recording.
             }

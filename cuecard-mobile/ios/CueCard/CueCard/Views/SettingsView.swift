@@ -359,6 +359,11 @@ private struct CameraSection: View {
                 SettingLabel("Sync with Teleprompter", detail: "Plays and pauses with the camera.")
             }
 
+            if options.cinematic {
+                Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
+                    SettingLabel("Cinematic Mode", detail: "Keeps you in focus and blurs the background.")
+                }
+            }
             Picker(selection: setting(\.resolution, "resolution", shown: settings)) {
                 ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
             } label: {
