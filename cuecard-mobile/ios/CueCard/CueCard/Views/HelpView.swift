@@ -203,27 +203,25 @@ private enum AllHelp {
     ])
 
     static let camera = HelpSection("camera", title: "Camera & Recording",
-                                    summary: "Recording, video quality, focus and the camera window",
+                                    summary: "Recording, video quality, focus and zoom",
                                     systemImage: "video", topics: [
         HelpTopic("Record a Video",
-                  detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record and again to pause, then tap stop to save the video to Photos."),
+                  detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. While recording, tap the button below it to pause and resume."),
         HelpTopic("Record in Step with the Script",
-                  detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in Settings to use them separately."),
+                  detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),
         HelpTopic("Choose How Videos Record",
-                  detail: "In Settings, under Camera, pick the resolution and frame rate, or turn on Cinematic Mode to keep you in focus with the background blurred. Tap Show Advanced Settings at the bottom of Settings to also pick the dynamic range, codec and stabilization, or turn on Mirror Front Camera. A change made while recording starts with the next take."),
+                  detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, to keep you in focus with the background blurred, or Mirror Front Camera. Each change shows in the camera right away."),
         HelpTopic("Focus and Zoom the Camera",
-                  detail: "With the camera full screen, tap to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose."),
-        HelpTopic("Move the Camera Window",
-                  detail: "Choose Small Window for Camera View in Settings, under Camera. Drag the window to any corner, pinch or double-tap it to resize it, and tap it to show its buttons to zoom or flip the camera."),
+                  detail: "With the camera on, tap the screen to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose."),
         HelpTopic("Read Over the Camera",
-                  detail: "Your words are drawn over the camera, and stay out of the video. With a small window, turn off Text Above Camera in Settings, under Camera, to show the camera on top instead.")
+                  detail: "Your words are drawn over the camera, and stay out of the video.")
     ])
 
     static let takes = HelpSection("takes", title: "Takes",
                                     summary: "The videos you record with a script",
                                     systemImage: "film.stack", topics: [
         HelpTopic("Find Your Takes",
-                  detail: "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes above the reading controls, or the takes count beside a script in your library."),
+                  detail: "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes above the reading controls or at the side of the camera, or the takes count beside a script in your library."),
         HelpTopic("Play a Take",
                   detail: "Tap a take to play it right in CueCard. Below the video, add tags and notes, like what worked and what to change next time."),
         HelpTopic("Favorite a Take",

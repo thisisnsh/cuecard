@@ -149,6 +149,7 @@
       }
     },
     "Behind your words, or in a window you move." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -264,6 +265,7 @@
     },
     "Camera View" : {
       "comment" : "Whether the camera fills the screen or shows in a small window.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -376,6 +378,7 @@
       }
     },
     "Choose Small Window for Camera View in Settings, under Camera. Drag the window to any corner, pinch or double-tap it to resize it, and tap it to show its buttons to zoom or flip the camera." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -746,6 +749,7 @@
     },
     "Full Screen" : {
       "comment" : "The camera filling the screen, under the script.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1000,30 +1004,30 @@
         }
       }
     },
-    "In Settings, under Camera, pick the resolution and frame rate, or turn on Cinematic Mode to keep you in focus with the background blurred. Tap Show Advanced Settings at the bottom of Settings to also pick the dynamic range, codec and stabilization, or turn on Mirror Front Camera. A change made while recording starts with the next take." : {
+    "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, to keep you in focus with the background blurred, or Mirror Front Camera. Each change shows in the camera right away." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En Ajustes, en Cámara, elige la resolución y la frecuencia de fotogramas, o activa Modo Cine para mantener el enfoque en ti con el fondo desenfocado. Toca Mostrar ajustes avanzados al final de Ajustes para elegir también el rango dinámico, el códec y la estabilización, o activar Reflejar cámara frontal. Un cambio hecho mientras grabas se aplica desde la siguiente toma."
+            "value" : "Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Modo Cine, para mantener el enfoque en ti con el fondo desenfocado, o Reflejar cámara frontal. Cada cambio se ve en la cámara al instante."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans Réglages, sous Appareil photo, choisissez la résolution et la fréquence d'images, ou activez Mode Cinématique pour garder la mise au point sur vous et flouter l'arrière-plan. Touchez Afficher les réglages avancés en bas de Réglages pour choisir aussi la plage dynamique, le codec et la stabilisation, ou activer Effet miroir caméra avant. Un changement fait pendant que vous filmez s'applique à la prise suivante."
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo pour choisir la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Mode Cinématique, pour garder la mise au point sur vous et flouter l'arrière-plan, ou Effet miroir caméra avant. Chaque changement s'affiche aussitôt dans l'appareil photo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em Ajustes, em Câmera, escolha a resolução e a taxa de quadros, ou ative Modo Cinema para manter o foco em você com o fundo desfocado. Toque em Mostrar ajustes avançados no fim dos Ajustes para escolher também o alcance dinâmico, o codec e a estabilização, ou ativar Espelhar câmera frontal. Uma mudança feita durante a gravação vale a partir da próxima tomada."
+            "value" : "Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Modo Cinema, para manter o foco em você com o fundo desfocado, ou Espelhar câmera frontal. Cada mudança aparece na câmera na hora."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В настройках, в разделе «Камера», выберите разрешение и частоту кадров или включите «Киноэффект», чтобы держать фокус на вас и размывать фон. Коснитесь «Показать расширенные настройки» внизу настроек, чтобы также выбрать динамический диапазон, кодек и стабилизацию или включить «Отражать видео с фронтальной камеры». Изменение во время записи вступает в силу со следующего дубля."
+            "value" : "Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Киноэффект», чтобы держать фокус на вас и размывать фон, или «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере."
           }
         }
       }
@@ -1197,6 +1201,7 @@
       }
     },
     "Keeps your words in view over the camera." : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1616,30 +1621,30 @@
         }
       }
     },
-    "Recording, video quality, focus and the camera window" : {
+    "Recording, video quality, focus and zoom" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grabación, calidad de vídeo, enfoque y ventana de la cámara"
+            "value" : "Grabación, calidad de vídeo, enfoque y zoom"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrement, qualité vidéo, mise au point et fenêtre de la caméra"
+            "value" : "Enregistrement, qualité vidéo, mise au point et zoom"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gravação, qualidade do vídeo, foco e janela da câmera"
+            "value" : "Gravação, qualidade do vídeo, foco e zoom"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Запись, качество видео, фокус и окно камеры"
+            "value" : "Запись, качество видео, фокус и масштаб"
           }
         }
       }
@@ -1758,6 +1763,7 @@
     },
     "Small Window" : {
       "comment" : "The camera shown in a small window you can move over the script.",
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1841,30 +1847,30 @@
         }
       }
     },
-    "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record and again to pause, then tap stop to save the video to Photos." : {
+    "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. While recording, tap the button below it to pause and resume." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca la cámara en la parte superior del teleprompter o de tus tarjetas; si los botones están ocultos, toca antes la pantalla. Toca el botón rojo del lateral para grabar y otra vez para pausar, y luego toca el botón de detener para guardar el vídeo en Fotos."
+            "value" : "Toca la cámara en la parte superior del teleprompter o de tus tarjetas; si los botones están ocultos, toca antes la pantalla. Toca el botón rojo del lateral para grabar, y tócalo otra vez para detener y guardar el vídeo en Fotos. Mientras grabas, toca el botón de debajo para pausar y reanudar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'appareil photo en haut du prompteur ou de vos fiches, après avoir touché l'écran si les boutons sont masqués. Touchez le bouton rouge sur le côté pour filmer et à nouveau pour mettre en pause, puis touchez le bouton d'arrêt pour sauvegarder la vidéo dans Photos."
+            "value" : "Touchez l'appareil photo en haut du prompteur ou de vos fiches, après avoir touché l'écran si les boutons sont masqués. Touchez le bouton rouge sur le côté pour filmer, puis touchez-le à nouveau pour arrêter et sauvegarder la vidéo dans Photos. Pendant que vous filmez, touchez le bouton en dessous pour mettre en pause et reprendre."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na câmera no topo do teleprompter ou dos cartões; se os botões estiverem ocultos, toque na tela antes. Toque no botão vermelho na lateral para gravar e de novo para pausar, depois toque no botão de parar para salvar o vídeo no Fotos."
+            "value" : "Toque na câmera no topo do teleprompter ou dos cartões; se os botões estiverem ocultos, toque na tela antes. Toque no botão vermelho na lateral para gravar e toque nele de novo para parar e salvar o vídeo no Fotos. Durante a gravação, toque no botão abaixo dele para pausar e retomar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь камеры вверху телесуфлёра или карточек — если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки сбоку, чтобы начать запись, и ещё раз, чтобы поставить её на паузу, затем коснитесь кнопки остановки, чтобы сохранить видео в «Фото»."
+            "value" : "Коснитесь камеры вверху телесуфлёра или карточек — если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки сбоку, чтобы начать запись, и коснитесь её ещё раз, чтобы остановить запись и сохранить видео в «Фото». Во время записи кнопка под ней ставит запись на паузу и возобновляет её."
           }
         }
       }
@@ -2487,30 +2493,30 @@
         }
       }
     },
-    "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes above the reading controls, or the takes count beside a script in your library." : {
+    "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes above the reading controls or at the side of the camera, or the takes count beside a script in your library." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los vídeos que grabas con un guion o mazo abierto, en CueCard o en otra app bajo la ventana flotante, se guardan como sus tomas. Toca Tomas encima de los controles de lectura, o el número de tomas junto a un guion en tu biblioteca."
+            "value" : "Los vídeos que grabas con un guion o mazo abierto, en CueCard o en otra app bajo la ventana flotante, se guardan como sus tomas. Toca Tomas encima de los controles de lectura o en el lateral de la cámara, o el número de tomas junto a un guion en tu biblioteca."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les vidéos filmées avec un script ou un jeu ouvert, dans CueCard ou dans une autre app sous la fenêtre flottante, sont conservées comme ses prises. Touchez Prises au-dessus des commandes de lecture, ou le nombre de prises à côté d'un script dans votre bibliothèque."
+            "value" : "Les vidéos filmées avec un script ou un jeu ouvert, dans CueCard ou dans une autre app sous la fenêtre flottante, sont conservées comme ses prises. Touchez Prises au-dessus des commandes de lecture ou sur le côté de l'appareil photo, ou le nombre de prises à côté d'un script dans votre bibliothèque."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os vídeos gravados com um roteiro ou conjunto aberto, no CueCard ou em outro app sob a janela flutuante, ficam como takes dele. Toque em Takes acima dos controles de leitura, ou na contagem de takes ao lado de um roteiro na sua biblioteca."
+            "value" : "Os vídeos gravados com um roteiro ou conjunto aberto, no CueCard ou em outro app sob a janela flutuante, ficam como takes dele. Toque em Takes acima dos controles de leitura ou na lateral da câmera, ou na contagem de takes ao lado de um roteiro na sua biblioteca."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видео, записанные при открытом сценарии или наборе — в CueCard или в другом приложении под плавающим окном, — сохраняются как его дубли. Коснитесь «Дубли» над элементами управления чтением или числа дублей рядом со сценарием в библиотеке."
+            "value" : "Видео, записанные при открытом сценарии или наборе — в CueCard или в другом приложении под плавающим окном, — сохраняются как его дубли. Коснитесь «Дубли» над элементами управления чтением или сбоку от камеры либо числа дублей рядом со сценарием в библиотеке."
           }
         }
       }
@@ -2571,58 +2577,58 @@
         }
       }
     },
-    "With the camera full screen, tap to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose." : {
+    "With the camera on, tap the screen to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con la cámara a pantalla completa, toca para enfocar ahí y mantén pulsado para bloquear el enfoque y el brillo. Pellizca para hacer zoom. En Modo Cine, un toque mantiene enfocado a quien esté ahí aunque se mueva; toca de nuevo el mismo punto para que la cámara elija."
+            "value" : "Con la cámara encendida, toca la pantalla para enfocar ahí y mantén pulsado para bloquear el enfoque y el brillo. Pellizca para hacer zoom. En Modo Cine, un toque mantiene enfocado a quien esté ahí aunque se mueva; toca de nuevo el mismo punto para que la cámara elija."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec la caméra en plein écran, touchez pour faire la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Pincez pour zoomer. En Mode Cinématique, un toucher garde net le sujet à cet endroit même s'il bouge ; touchez à nouveau le même endroit pour laisser la caméra choisir."
+            "value" : "Quand la caméra est activée, touchez l'écran pour faire la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Pincez pour zoomer. En Mode Cinématique, un toucher garde net le sujet à cet endroit même s'il bouge ; touchez à nouveau le même endroit pour laisser la caméra choisir."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a câmera em tela cheia, toque para focar ali e mantenha pressionado para bloquear o foco e o brilho. Faça o gesto de pinça para dar zoom. No Modo Cinema, um toque mantém em foco quem estiver ali, mesmo em movimento; toque de novo no mesmo ponto para a câmera escolher."
+            "value" : "Com a câmera ligada, toque na tela para focar ali e mantenha pressionado para bloquear o foco e o brilho. Faça o gesto de pinça para dar zoom. No Modo Cinema, um toque mantém em foco quem estiver ali, mesmo em movimento; toque de novo no mesmo ponto para a câmera escolher."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда камера на весь экран, коснитесь, чтобы сфокусироваться в этой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Сведите или разведите пальцы, чтобы изменить масштаб. В режиме «Киноэффект» касание удерживает в фокусе того, кто там находится, даже когда он двигается; коснитесь того же места ещё раз, чтобы камера выбирала сама."
+            "value" : "Когда камера включена, коснитесь экрана, чтобы сфокусироваться в этой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Сведите или разведите пальцы, чтобы изменить масштаб. В режиме «Киноэффект» касание удерживает в фокусе того, кто там находится, даже когда он двигается; коснитесь того же места ещё раз, чтобы камера выбирала сама."
           }
         }
       }
     },
-    "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in Settings to use them separately." : {
+    "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con la cámara abierta, Reproducir y Pausa también graban y pausan, y los botones de la cámara reproducen y pausan el guion. Desactiva Sincronizar con el teleprompter en Ajustes para usarlos por separado."
+            "value" : "Con la cámara abierta, Reproducir y Pausa también graban y pausan, y los botones de la cámara reproducen y pausan el guion. Desactiva Sincronizar con el teleprompter en los ajustes de la cámara para usarlos por separado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand l'appareil photo est ouvert, Lire et Pause filment et mettent en pause, et les boutons de l'appareil photo lancent et mettent en pause le script. Désactivez Synchroniser avec le prompteur dans Réglages pour les utiliser séparément."
+            "value" : "Quand l'appareil photo est ouvert, Lire et Pause filment et mettent en pause, et les boutons de l'appareil photo lancent et mettent en pause le script. Désactivez Synchroniser avec le prompteur dans les réglages de l'appareil photo pour les utiliser séparément."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a câmera aberta, Reproduzir e Pausar também gravam e pausam, e os botões da câmera reproduzem e pausam o roteiro. Desative Sincronizar com o teleprompter nos Ajustes para usá-los separadamente."
+            "value" : "Com a câmera aberta, Reproduzir e Pausar também gravam e pausam, e os botões da câmera reproduzem e pausam o roteiro. Desative Sincronizar com o teleprompter nos ajustes da câmera para usá-los separadamente."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда камера открыта, «Пуск» и «Пауза» также запускают и приостанавливают запись, а кнопки камеры запускают и приостанавливают сценарий. Выключите «Синхронизация с телесуфлёром» в настройках, чтобы управлять ими по отдельности."
+            "value" : "Когда камера открыта, «Пуск» и «Пауза» также запускают и приостанавливают запись, а кнопки камеры запускают и приостанавливают сценарий. Выключите «Синхронизация с телесуфлёром» в настройках камеры, чтобы управлять ими по отдельности."
           }
         }
       }
@@ -2655,30 +2661,30 @@
         }
       }
     },
-    "Your words are drawn over the camera, and stay out of the video. With a small window, turn off Text Above Camera in Settings, under Camera, to show the camera on top instead." : {
+    "Your words are drawn over the camera, and stay out of the video." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus palabras se muestran sobre la cámara y no aparecen en el vídeo. Con una ventana pequeña, desactiva Texto sobre la cámara en Ajustes, en Cámara, para mostrar la cámara encima."
+            "value" : "Tus palabras se muestran sobre la cámara y no aparecen en el vídeo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos mots s'affichent par-dessus la caméra et n'apparaissent pas dans la vidéo. Avec une petite fenêtre, désactivez Texte au-dessus de la caméra dans Réglages, sous Appareil photo, pour afficher la caméra par-dessus."
+            "value" : "Vos mots s'affichent par-dessus la caméra et n'apparaissent pas dans la vidéo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suas palavras aparecem sobre a câmera e não entram no vídeo. Com uma janela pequena, desative Texto sobre a câmera nos Ajustes, em Câmera, para mostrar a câmera por cima."
+            "value" : "Suas palavras aparecem sobre a câmera e não entram no vídeo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст показывается поверх камеры и не попадает в видео. В маленьком окне выключите «Текст поверх камеры» в настройках, в разделе «Камера», чтобы камера была сверху."
+            "value" : "Текст показывается поверх камеры и не попадает в видео."
           }
         }
       }
@@ -5338,7 +5344,6 @@
     },
     "Camera Settings" : {
       "comment" : "The button that opens the camera's video settings.",
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -10912,6 +10917,7 @@
     },
     "Make Camera Larger" : {
       "comment" : "A button that makes the camera window larger.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "es" : {
@@ -10942,6 +10948,7 @@
     },
     "Make Camera Smaller" : {
       "comment" : "A button that makes the camera window smaller.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "es" : {
@@ -11322,7 +11329,6 @@
       }
     },
     "More" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -11411,6 +11417,7 @@
       }
     },
     "Move the Camera Window" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -11440,6 +11447,7 @@
     },
     "Move to Bottom" : {
       "comment" : "A button that moves the floating panel to the bottom of the screen.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "es" : {
@@ -11501,6 +11509,7 @@
     },
     "Move to Other Side" : {
       "comment" : "A button that moves the floating camera to the other side of the screen.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "es" : {
@@ -11531,6 +11540,7 @@
     },
     "Move to Top" : {
       "comment" : "A button that moves the floating panel to the top of the screen.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "es" : {
@@ -19145,6 +19155,7 @@
       }
     },
     "Text Above Camera" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -21312,6 +21323,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "История версий"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vídeo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vídeo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео"
           }
         }
       }

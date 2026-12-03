@@ -28,23 +28,6 @@ enum ThemePreference: String, Codable, CaseIterable {
 }
 
 /// How the teleprompter sets its lines across the screen.
-/// Where the camera shows while reading.
-enum CameraView: String, Codable, CaseIterable {
-    /// Fills the screen, with the script or cards over it.
-    case fullScreen
-    /// In a small window that floats over the reader, which the reader moves
-    /// and resizes. Not the teleprompter's own floating window.
-    case floating
-
-    /// The name Settings shows. The raw value is what's saved, so it stays English.
-    var displayName: String {
-        switch self {
-        case .fullScreen: return String(localized: "Full Screen", comment: "The camera filling the screen, under the script.")
-        case .floating: return String(localized: "Small Window", comment: "The camera shown in a small window you can move over the script.")
-        }
-    }
-}
-
 enum TeleprompterTextAlignment: String, Codable, CaseIterable {
     case left
     case center
@@ -266,13 +249,6 @@ struct TeleprompterSettings: Codable, Equatable {
     /// Play and pause on the teleprompter start and pause the camera's
     /// recording, and the camera's buttons play and pause the teleprompter.
     var syncsCamera: Bool
-    /// The script is drawn over the camera's picture, so it stays readable
-    /// wherever the window is. Off, the picture covers the text under it.
-    /// Both modes share it, like the camera's recording settings.
-    var showsTextAboveCamera: Bool
-    /// Where the camera shows: full screen with the text over it, or in a
-    /// floating window. Both modes share it.
-    var cameraView: CameraView
     /// The teleprompter and floating window draw the text flipped left to
     /// right, for reading off a teleprompter's glass.
     var mirrorsText: Bool
@@ -316,8 +292,6 @@ struct TeleprompterSettings: Codable, Equatable {
             timerSeconds: 0
         ),
         syncsCamera: true,
-        showsTextAboveCamera: true,
-        cameraView: .fullScreen,
         mirrorsText: false,
         flipsTextVertically: false,
         showsReadingGuide: true,
@@ -443,8 +417,6 @@ struct TeleprompterSettings: Codable, Equatable {
         case watch
         case cards
         case syncsCamera
-        case showsTextAboveCamera
-        case cameraView
         case mirrorsText
         case flipsTextVertically
         case showsReadingGuide
@@ -471,8 +443,6 @@ struct TeleprompterSettings: Codable, Equatable {
         watch: WatchSettings,
         cards: CardsSettings,
         syncsCamera: Bool,
-        showsTextAboveCamera: Bool,
-        cameraView: CameraView,
         mirrorsText: Bool,
         flipsTextVertically: Bool,
         showsReadingGuide: Bool,
@@ -497,8 +467,6 @@ struct TeleprompterSettings: Codable, Equatable {
         self.watch = watch
         self.cards = cards
         self.syncsCamera = syncsCamera
-        self.showsTextAboveCamera = showsTextAboveCamera
-        self.cameraView = cameraView
         self.mirrorsText = mirrorsText
         self.flipsTextVertically = flipsTextVertically
         self.showsReadingGuide = showsReadingGuide
@@ -562,11 +530,6 @@ struct TeleprompterSettings: Codable, Equatable {
         }
         syncsCamera = try container.decodeIfPresent(Bool.self, forKey: .syncsCamera)
             ?? TeleprompterSettings.default.syncsCamera
-        showsTextAboveCamera = try container.decodeIfPresent(Bool.self, forKey: .showsTextAboveCamera)
-            ?? TeleprompterSettings.default.showsTextAboveCamera
-        // A value from a later version reads as the default, not as a failed load.
-        cameraView = (try? container.decodeIfPresent(CameraView.self, forKey: .cameraView))
-            ?? TeleprompterSettings.default.cameraView
         mirrorsText = try container.decodeIfPresent(Bool.self, forKey: .mirrorsText)
             ?? TeleprompterSettings.default.mirrorsText
         flipsTextVertically = try container.decodeIfPresent(Bool.self, forKey: .flipsTextVertically)
@@ -604,8 +567,6 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(watch, forKey: .watch)
         try container.encode(cards, forKey: .cards)
         try container.encode(syncsCamera, forKey: .syncsCamera)
-        try container.encode(showsTextAboveCamera, forKey: .showsTextAboveCamera)
-        try container.encode(cameraView, forKey: .cameraView)
         try container.encode(mirrorsText, forKey: .mirrorsText)
         try container.encode(flipsTextVertically, forKey: .flipsTextVertically)
         try container.encode(showsReadingGuide, forKey: .showsReadingGuide)

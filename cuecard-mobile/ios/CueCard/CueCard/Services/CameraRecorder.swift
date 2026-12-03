@@ -145,7 +145,12 @@ final class CameraRecorder: ObservableObject {
     @Published private(set) var startedAt: Date?
     /// A finished take not yet in Photos.
     private var pendingURL: URL?
-    @Published var message: String?
+    /// A note over the camera: what just happened, until it fades, or how
+    /// things stand, for as long as they do.
+    @Published private(set) var message: String?
+    private var messageFade: Task<Void, Never>?
+    /// Why the camera went away, while that's shown.
+    private var unavailableReason: String?
     let capture = CameraCapture()
     private var isVisible = false
     private var isStartingRecording = false
@@ -216,7 +221,7 @@ final class CameraRecorder: ObservableObject {
             }
             guard isVisible, preparationID == request, !Task.isCancelled else { return }
             guard granted else {
-                message = String(localized: "Allow camera and microphone access in Settings to record videos.")
+                show(String(localized: "Allow camera and microphone access in Settings to record videos."), fadesAfter: nil)
                 return
             }
         }
@@ -230,12 +235,13 @@ final class CameraRecorder: ObservableObject {
             }
             update(state)
             isReady = true
-            message = nil
+            show(nil)
             // A take that didn't reach Photos last time goes there now.
             await savePending()
         } catch {
             guard preparationID == request, isVisible else { return }
-            message = error.localizedDescription
+            // The only word on why there's no picture.
+            show(error.localizedDescription, fadesAfter: nil)
         }
     }
 
@@ -249,14 +255,14 @@ final class CameraRecorder: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: Self.recordingsFolder, withIntermediateDirectories: true)
             let url = Self.recordingsFolder.appendingPathComponent(UUID().uuidString).appendingPathExtension("mov")
-            message = nil
+            show(nil)
             isBusy = true
             isStartingRecording = true
             pausedAt = nil
             pausedDuration = 0
             isPaused = false
             capture.start(url: url, rotation: rotation?.videoRotationAngleForHorizonLevelCapture ?? 90)
-        } catch { message = error.localizedDescription }
+        } catch { show(error.localizedDescription) }
     }
 
     func recordedDuration(at date: Date) -> TimeInterval {
@@ -330,7 +336,7 @@ final class CameraRecorder: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         do { update(try await capture.switchCamera()) }
-        catch { message = error.localizedDescription }
+        catch { show(error.localizedDescription) }
     }
 
     /// Move every take still in CueCard into Photos. One that can't go stays
@@ -345,7 +351,7 @@ final class CameraRecorder: ObservableObject {
         }
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            message = String(localized: "Your video is kept in CueCard. Allow Photos access in Settings to save it.")
+            show(String(localized: "Your video is kept in CueCard. Allow Photos access in Settings to save it."), fadesAfter: 6)
             return
         }
         while let url = pendingURL {
@@ -359,11 +365,27 @@ final class CameraRecorder: ObservableObject {
                 let next = Self.leftoverTake()
                 pendingURL = next == url ? nil : next
             } catch {
-                message = String(localized: "Your video is kept in CueCard. Saving failed; it will try again when you next open the camera.")
+                show(String(localized: "Your video is kept in CueCard. Saving failed; it will try again when you next open the camera."), fadesAfter: 6)
                 return
             }
         }
-        message = String(localized: "Video saved to Photos")
+        show(String(localized: "Video saved to Photos"))
+    }
+
+    /// Shows `text` over the camera, in place of any note before it. One
+    /// about something that just happened fades after a few seconds; one
+    /// about how things stand, with `fadesAfter` nil, stays until replaced.
+    private func show(_ text: String?, fadesAfter seconds: Double? = 3) {
+        messageFade?.cancel()
+        messageFade = nil
+        message = text
+        guard text != nil, let seconds else { return }
+        messageFade = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled, let self else { return }
+            self.message = nil
+            self.messageFade = nil
+        }
     }
 
     private func handle(_ event: CameraCapture.Event) {
@@ -387,7 +409,7 @@ final class CameraRecorder: ObservableObject {
             isRecording = false
             isPaused = false
             pausedAt = nil
-            message = String(localized: "Saving video…")
+            show(String(localized: "Saving video…"), fadesAfter: nil)
         case let .finished(url, error):
             isStartingRecording = false
             let start = startedAt ?? Date()
@@ -397,13 +419,13 @@ final class CameraRecorder: ObservableObject {
             pausedAt = nil
             isBusy = false
             if let error {
-                message = error
+                show(error, fadesAfter: 6)
                 // Keep even an unsuccessful file available for recovery.
                 if FileManager.default.fileExists(atPath: url.path) { pendingURL = url }
                 endBackgroundTask()
             } else {
                 pendingURL = url
-                message = nil
+                show(nil)
                 if let scriptID {
                     TakeStore.shared.recordSession(scriptID: scriptID, start: start, end: Date())
                 }
@@ -413,9 +435,13 @@ final class CameraRecorder: ObservableObject {
             applySavedSettings()
         case let .unavailable(reason):
             isReady = false
-            message = reason
+            unavailableReason = reason
+            show(reason, fadesAfter: nil)
         case .resumed:
             isReady = isVisible
+            // Gone with what kept the camera away.
+            if let reason = unavailableReason, message == reason { show(nil) }
+            unavailableReason = nil
         }
     }
 

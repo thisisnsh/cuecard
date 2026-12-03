@@ -32,6 +32,8 @@ struct TeleprompterView: View {
     @State private var referenceLineStarts: [Int] = []
     @State private var hasConfiguredSession = false
     @State private var showControls = true
+    /// The camera is on, filling the screen under the script: touches on the
+    /// script focus and zoom it, and the controls stay up.
     @State private var showingCamera = false
     @State private var cameraLink = CameraLink()
     @State private var controlsTimer: Timer?
@@ -43,9 +45,6 @@ struct TeleprompterView: View {
 
     /// Settings are read live, so a size or speed changed mid-run shows at once.
     private var settings: TeleprompterSettings { settingsService.settings }
-    /// The camera is on and fills the screen, under the script. Touches on
-    /// the script then focus and zoom it, and the controls stay up.
-    private var cameraFillsScreen: Bool { showingCamera && settings.cameraView == .fullScreen }
 
     // Timer properties
     private var timerDuration: Int { settings.timerDurationSeconds }
@@ -122,10 +121,8 @@ struct TeleprompterView: View {
                     AppColors.background(for: colorScheme)
                         .ignoresSafeArea()
 
-                    // Under the script, so the lines stay in view over it:
-                    // filling the screen, or in the floating window.
+                    // Under the script, so the lines stay in view over it.
                     CameraBackground()
-                    CameraBackdrop()
 
                     // The script scrolls at the reader's own pace: so many rendered
                     // lines a minute, counted from the time on the clock.
@@ -188,7 +185,7 @@ struct TeleprompterView: View {
                     }
                     // Up the whole time the camera fills the screen: a tap
                     // there focuses it instead.
-                    .fadedOut(!showControls && !cameraFillsScreen)
+                    .fadedOut(!showControls && !showingCamera)
                 }
                 .onAppear {
                     setupPiP()
@@ -205,7 +202,7 @@ struct TeleprompterView: View {
                     ])
                 }
             }
-            .cameraWindowArea()
+            .cameraArea()
             // A row of its own rather than a navigation bar, which would keep
             // taps from reaching the reader.
             .safeAreaInset(edge: .top, spacing: 0) { header }
@@ -299,10 +296,10 @@ struct TeleprompterView: View {
                 .lineLimit(1)
                 .fixedSize()
                 // On glass over the camera, like the buttons beside it.
-                .padding(.horizontal, cameraFillsScreen ? 6 : 0)
-                .frame(height: cameraFillsScreen ? Self.headerButtonSize : nil)
+                .padding(.horizontal, showingCamera ? 6 : 0)
+                .frame(height: showingCamera ? Self.headerButtonSize : nil)
                 .background {
-                    if cameraFillsScreen { Color.clear.glassedEffect(in: Capsule()) }
+                    if showingCamera { Color.clear.glassedEffect(in: Capsule()) }
                 }
                 .padding(.leading, buttonsHidden ? 0 : Self.headerButtonSize + 8)
                 .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
@@ -314,9 +311,9 @@ struct TeleprompterView: View {
         // over the full-screen camera, which runs up under it.
         .background {
             AppColors.background(for: colorScheme)
-                .opacity(cameraFillsScreen ? 0 : 1)
+                .opacity(showingCamera ? 0 : 1)
                 .ignoresSafeArea(edges: .top)
-                .animation(.easeInOut(duration: 0.2), value: cameraFillsScreen)
+                .animation(.easeInOut(duration: 0.2), value: showingCamera)
         }
         .onTapGesture(perform: toggleControls)
     }
@@ -334,7 +331,7 @@ struct TeleprompterView: View {
     private static let headerButtonSize: CGFloat = 44
 
     private func toggleControls() {
-        guard !cameraFillsScreen else { return }
+        guard !showingCamera else { return }
         withAnimation(controlsFade) {
             showControls.toggle()
         }

@@ -23,8 +23,6 @@ struct CueCardsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var settings: TeleprompterSettings { settingsService.settings }
-    /// The camera is on and fills the screen, under the cards.
-    private var cameraFillsScreen: Bool { showingCamera && settings.cameraView == .fullScreen }
     /// What the deck's takes are filed under: its saved note, or the ID it
     /// will be saved under.
     private var scriptID: UUID { session.deckID ?? settingsService.cardsScriptID }
@@ -86,12 +84,12 @@ struct CueCardsView: View {
                     // buttons focus and zoom it.
                     .fullScreenCameraGestures()
                 }
-                .cameraWindowArea()
+                .cameraArea()
                 .navigationTitle("Cards")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(AppColors.background(for: colorScheme), for: .navigationBar)
                 // Clear over the full-screen camera, which runs up under it.
-                .toolbarBackground(cameraFillsScreen ? .hidden : .visible, for: .navigationBar)
+                .toolbarBackground(showingCamera ? .hidden : .visible, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(action: {
@@ -238,11 +236,9 @@ struct CueCardsView: View {
                     }
                 }
                 .compositingGroup()
-                .opacity(cameraFillsScreen ? 0.4 : 1)
-                .animation(.easeInOut(duration: 0.2), value: cameraFillsScreen)
+                .opacity(showingCamera ? 0.4 : 1)
+                .animation(.easeInOut(duration: 0.2), value: showingCamera)
             }
-
-            CameraBackdrop()
 
             ZStack {
                 ForEach(lower..<upper, id: \.self) { cardIndex in

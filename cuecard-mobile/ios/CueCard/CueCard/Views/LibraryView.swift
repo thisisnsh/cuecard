@@ -1915,8 +1915,9 @@ private struct LibraryFooter: View {
 
 // MARK: - Takes
 
-/// The takes of a script opened from the library, rather than the editor.
-private struct ScriptTakesSheet: View {
+/// The takes of a script opened from the library or the camera, rather than
+/// the editor.
+struct ScriptTakesSheet: View {
     @StateObject private var library: TakesLibrary
 
     init(scriptID: UUID) {

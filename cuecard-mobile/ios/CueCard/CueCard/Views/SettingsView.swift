@@ -7,11 +7,11 @@ import FirebaseCrashlytics
 
 /// The one Settings screen, opened from the library, the editor and both
 /// readers. It shows the settings in groups: the teleprompter's, the
-/// camera, the cards', then the rest, each with a line on what it does. The
-/// ones few readers change show only with Show Advanced Settings, at the end
-/// of their own group. The teleprompter and the cards each keep their own
-/// text sizes and cue color; the camera, the theme and the language are the
-/// same for both.
+/// cards', then the rest, each with a line on what it does. The ones few
+/// readers change show only with Show Advanced Settings, at the end of their
+/// own group. The teleprompter and the cards each keep their own text sizes
+/// and cue color; the theme and the language are the same for both. The
+/// camera's are in `CameraSettingsView`, opened from the camera.
 struct SettingsView: View {
     @EnvironmentObject var settingsService: SettingsService
     // Not from the environment: a reader's full screen cover may not pass it on.
@@ -31,7 +31,6 @@ struct SettingsView: View {
             remoteMessageSection
 
             teleprompterSection
-            CameraSection(screen: Self.screen)
             cardsSection
             AppleIntelligenceSection(screen: Self.screen)
             AppleWatchSection(screen: Self.screen)
@@ -349,18 +348,17 @@ private struct SettingsScreen<Content: View>: View {
     }
 }
 
-/// The camera, the same for both modes: full screen or in a small window,
-/// whether the script is drawn over that window, whether the teleprompter
-/// plays and pauses with it, and how it
-/// records, as in the Camera app's video settings: the finer of those only
-/// with advanced settings shown. No camera is on here, so
-/// it offers what either of this iPhone's cameras has, given the other
-/// choices, and each camera records the nearest it can. The reader's own
-/// choices are kept, for when another one makes them possible again.
-private struct CameraSection: View {
+/// The camera's settings, opened from its own column of buttons, over the
+/// live picture: whether the teleprompter plays and pauses with it, then how
+/// it records, as in the Camera app's video settings. A change shows in the
+/// picture at once. It offers what either of this iPhone's cameras has,
+/// given the other choices, and each camera records the nearest it can. The
+/// reader's own choices are kept, for when another one makes them possible
+/// again.
+struct CameraSettingsView: View {
     @EnvironmentObject var settingsService: SettingsService
-    @AppStorage(AdvancedSettings.key) private var showsAdvanced = false
-    let screen: String
+
+    private let screen = "camera_settings"
 
     @State private var preferred = CameraSettings.saved
 
@@ -368,52 +366,44 @@ private struct CameraSection: View {
         let offered = CameraCapture.offered(for: preferred)
         let settings = offered.settings
         let options = offered.options
-        Section {
-            Picker(selection: $settingsService.settings.cameraView.loggingClicks("settings_camera_view", screen: screen)) {
-                ForEach(CameraView.allCases, id: \.self) { view in
-                    Text(view.displayName).tag(view)
-                }
-            } label: {
-                SettingLabel("Camera View", detail: "Behind your words, or in a window you move.")
-            }
-
-            // Full screen, the words are always over the camera.
-            if settingsService.settings.cameraView == .floating {
-                Toggle(isOn: $settingsService.settings.showsTextAboveCamera.loggingClicks("settings_text_above_camera", screen: screen)) {
-                    SettingLabel("Text Above Camera", detail: "Keeps your words in view over the camera.")
+        SettingsScreen(screen: screen, title: "Camera") {
+            Section {
+                Toggle(isOn: $settingsService.settings.syncsCamera.loggingClicks("settings_sync_camera", screen: screen)) {
+                    SettingLabel("Sync with Teleprompter", detail: "Plays and pauses with the camera.")
                 }
             }
 
-            Toggle(isOn: $settingsService.settings.syncsCamera.loggingClicks("settings_sync_camera", screen: screen)) {
-                SettingLabel("Sync with Teleprompter", detail: "Plays and pauses with the camera.")
+            Section {
+                if options.cinematic {
+                    Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
+                        SettingLabel("Cinematic Mode", detail: "Keeps you in focus and blurs the background.")
+                    }
+                }
+                Picker(selection: setting(\.resolution, "resolution", shown: settings)) {
+                    ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
+                } label: {
+                    SettingLabel("Resolution", detail: "The size of each video.")
+                }
+                Picker(selection: setting(\.frameRate, "frame_rate", shown: settings)) {
+                    ForEach(options.frameRates, id: \.self) { Text("\($0) fps").tag($0) }
+                } label: {
+                    SettingLabel("Frame Rate", detail: "Frames recorded each second.")
+                }
+            } header: {
+                Text("Video")
             }
 
-            if options.cinematic {
-                Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
-                    SettingLabel("Cinematic Mode", detail: "Keeps you in focus and blurs the background.")
-                }
+            Section {
+                moreRows(settings: settings, options: options)
+            } header: {
+                Text("More")
             }
-            Picker(selection: setting(\.resolution, "resolution", shown: settings)) {
-                ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
-            } label: {
-                SettingLabel("Resolution", detail: "The size of each video.")
-            }
-            Picker(selection: setting(\.frameRate, "frame_rate", shown: settings)) {
-                ForEach(options.frameRates, id: \.self) { Text("\($0) fps").tag($0) }
-            } label: {
-                SettingLabel("Frame Rate", detail: "Frames recorded each second.")
-            }
-            if showsAdvanced {
-                advancedRows(settings: settings, options: options)
-            }
-        } header: {
-            Text("Camera")
         }
     }
 
     /// Color, compression, steadying and the front camera's mirror.
     @ViewBuilder
-    private func advancedRows(settings: CameraSettings, options: CameraOptions) -> some View {
+    private func moreRows(settings: CameraSettings, options: CameraOptions) -> some View {
         if options.dynamicRanges.count > 1 {
             Picker(selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
                 ForEach(options.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag($0) }
@@ -443,7 +433,7 @@ private struct CameraSection: View {
     }
 
     /// Shows what the cameras will record with, and saves a change to the
-    /// reader's own choices, for the next time the camera opens.
+    /// reader's own choices, which the camera takes up at once.
     private func setting<Value: Equatable>(_ keyPath: WritableKeyPath<CameraSettings, Value>,
                                            _ name: String, shown: CameraSettings) -> Binding<Value> {
         Binding {
