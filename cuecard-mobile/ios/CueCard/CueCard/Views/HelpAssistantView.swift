@@ -245,9 +245,11 @@ final class HelpAssistant: ObservableObject {
     @Published private(set) var exchanges: [Exchange] = []
     let availability = OnDeviceModelAvailability.forAskAI
     private var task: Task<Void, Never>?
-    /// A session for the next question, with the help already read in, so
-    /// the answer starts sooner.
+    /// A session for the next question, readied so the answer starts
+    /// sooner: one with all of help read in, or the one that picks the
+    /// sections to answer from where it doesn't all fit.
     private var nextSession: AnyObject?
+    private var isPreparing = false
 
     init() {
         prepare()
@@ -279,9 +281,9 @@ final class HelpAssistant: ObservableObject {
         exchanges.append(exchange)
         let id = exchange.id
 
-        let session = nextSession as? LanguageModelSession ?? HelpAnswerer.session()
+        let prepared = nextSession as? HelpAnswerer.Prepared
         nextSession = nil
-        let answers = HelpAnswerer.answer(question, in: session)
+        let answers = HelpAnswerer.answer(question, prepared: prepared)
         task = Task { [weak self] in
             do {
                 for try await answer in answers {
@@ -312,10 +314,14 @@ final class HelpAssistant: ObservableObject {
     /// Each question gets a session of its own, so one answer never leans on
     /// the last. The next one is readied while the user is reading or typing.
     private func prepare() {
-        guard #available(iOS 26.0, *), availability == .available, nextSession == nil else { return }
-        let session = HelpAnswerer.session()
-        session.prewarm()
-        nextSession = session
+        guard #available(iOS 26.0, *), availability == .available,
+              nextSession == nil, !isPreparing else { return }
+        isPreparing = true
+        Task { [weak self] in
+            let prepared = await HelpAnswerer.prepare()
+            self?.nextSession = prepared
+            self?.isPreparing = false
+        }
     }
 }
 
@@ -328,32 +334,101 @@ private enum HelpAnswerer {
                comment: "Help AI's whole answer when CueCard's help doesn't cover the question. Name Request a Feature, Report a Bug and Help as they're translated in the app.")
     }
 
-    /// All of CueCard's help goes in with every question. With these
-    /// instructions it's about 2,750 tokens in English and 3,700 in Russian,
-    /// which leaves room for the question and a short answer even in the
-    /// model's smallest context of 4,096. Keep new topics short.
-    static func session() -> LanguageModelSession {
-        let instructions = """
-            You answer questions about CueCard, an iPhone app for reading a script from a teleprompter \
-            or from cards while speaking or recording. Answer from CueCard's help, below, even when the \
-            question words things differently than the help does. Never name a button, setting or feature \
-            that isn't in the help. Answer in one to three sentences of plain text, without Markdown, \
-            naming the buttons and settings to tap and where they are. If the question is too vague to \
-            answer, ask in one sentence what the user is trying to do. If the help doesn't answer the \
-            question, or it isn't about CueCard, reply only with: "\(notFound)" \
-            Always answer in the language of the question.
+    /// A session readied before the question is asked.
+    final class Prepared {
+        let session: LanguageModelSession
+        /// It has all of help read in, rather than being the one that picks
+        /// the sections to answer from.
+        let isWhole: Bool
 
-            CueCard's help:
-            \(HelpLibrary.text)
-            """
-        return LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions)
+        init(session: LanguageModelSession, isWhole: Bool) {
+            self.session = session
+            self.isWhole = isWhole
+        }
+    }
+
+    /// Room kept in the model's context for the answer, past the
+    /// instructions and the question.
+    private static let answerRoom = 600
+    /// What a question is taken to need before it's asked, to choose which
+    /// session to ready.
+    private static let typicalQuestion = 150
+
+    /// What the model is told, with `chapters` of help to answer from.
+    private static func instructions(_ chapters: [HelpLibrary.Chapter]) -> String {
+        """
+        You answer questions about CueCard, an iPhone app for reading a script from a teleprompter \
+        or from cards while speaking or recording. Answer from CueCard's help, below, even when the \
+        question words things differently than the help does. Never name a button, setting or feature \
+        that isn't in the help. Answer in one to three sentences of plain text, without Markdown, \
+        naming the buttons and settings to tap and where they are. If the question is too vague to \
+        answer, ask in one sentence what the user is trying to do. If the help doesn't answer the \
+        question, or it isn't about CueCard, reply only with: "\(notFound)" \
+        Always answer in the language of the question.
+
+        CueCard's help:
+        \(HelpLibrary.text(of: chapters))
+        """
+    }
+
+    private static func session(_ chapters: [HelpLibrary.Chapter]) -> LanguageModelSession {
+        LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions(chapters))
+    }
+
+    /// The tokens `text` takes up in the model's context. Before iOS 26.4
+    /// they can't be counted, so it's guessed from the length: a token is
+    /// at least three characters in each of CueCard's languages.
+    private static func tokens(in text: String) async -> Int {
+        if #available(iOS 26.4, *),
+           let count = try? await SystemLanguageModel.default.tokenCount(for: Instructions(text)) {
+            return count
+        }
+        return text.count / 3 + 1
+    }
+
+    /// The instructions with all of help, counted once: help doesn't change
+    /// while the app is open.
+    @MainActor private static var wholeTokens: Task<Int, Never>?
+
+    /// Whether all of help fits in the model's context with a question of
+    /// `questionTokens` and room for its answer. With iOS 27's context of
+    /// 8,192 it does, with room to spare. iOS 26 has 4,096, which all of
+    /// help, at about 2,750 tokens in English and 3,700 in Russian, may not
+    /// leave room enough in.
+    @MainActor private static func fitsWhole(questionTokens: Int) async -> Bool {
+        let count = wholeTokens ?? Task { await tokens(in: instructions(HelpLibrary.chapters)) }
+        wholeTokens = count
+        return await count.value + questionTokens + answerRoom <= SystemLanguageModel.default.contextSize
+    }
+
+    /// The session for the next question, readied: all of help where it
+    /// fits, and otherwise the one that picks the sections to answer from.
+    @MainActor static func prepare() async -> Prepared {
+        let isWhole = await fitsWhole(questionTokens: typicalQuestion)
+        let session = isWhole ? session(HelpLibrary.chapters) : pickerSession()
+        session.prewarm()
+        return Prepared(session: session, isWhole: isWhole)
+    }
+
+    /// The session to answer `question` in: with all of help if it fits,
+    /// and otherwise with the sections most likely to answer it.
+    @MainActor private static func session(for question: String, prepared: Prepared?) async -> LanguageModelSession {
+        let questionTokens = await tokens(in: question)
+        if await fitsWhole(questionTokens: questionTokens) {
+            if let prepared, prepared.isWhole { return prepared.session }
+            return session(HelpLibrary.chapters)
+        }
+        let picker = prepared.flatMap { $0.isWhole ? nil : $0.session }
+        return session(await chapters(for: question, questionTokens: questionTokens, picker: picker))
     }
 
     /// The answer as it's written, each time a little more of it.
-    static func answer(_ question: String, in session: LanguageModelSession) -> AsyncThrowingStream<String, Error> {
+    static func answer(_ question: String, prepared: Prepared?) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
-            let task = Task {
+            let task = Task { @MainActor in
                 do {
+                    let session = await session(for: question, prepared: prepared)
+                    try Task.checkCancellation()
                     for try await snapshot in session.streamResponse(to: question) {
                         continuation.yield(snapshot.content)
                     }
@@ -364,6 +439,89 @@ private enum HelpAnswerer {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    // MARK: Picking Sections
+
+    /// Help's sections as the model names them when picking: each one's id,
+    /// written in camel case. A section left out here is only picked by the
+    /// words of the question.
+    @Generable
+    enum SectionName {
+        case writing, notes, settings, teleprompter, cards, camera, takes, appleWatch
+    }
+
+    @Generable
+    struct SectionPick {
+        @Guide(description: "The sections that could answer the question, most likely first. Empty if none could.",
+               .maximumCount(3))
+        var sections: [SectionName]
+    }
+
+    /// A section's id as `SectionName` writes it: "apple_watch" is appleWatch.
+    private static func name(of chapter: HelpLibrary.Chapter) -> String {
+        let parts = chapter.id.split(separator: "_")
+        return ([parts.first.map(String.init) ?? ""] + parts.dropFirst().map(\.capitalized)).joined()
+    }
+
+    /// Picks the sections that could answer a question, from each one's
+    /// title, what's in it and its topics' titles: a few hundred tokens,
+    /// where all of help is thousands.
+    private static func pickerSession() -> LanguageModelSession {
+        let sections = HelpLibrary.chapters.map { chapter in
+            "\(name(of: chapter)): \(chapter.title) (\(chapter.summary)). Topics: "
+                + chapter.topics.map(\.title).joined(separator: "; ") + "."
+        }
+        let instructions = """
+            CueCard is an iPhone app for reading a script from a teleprompter or from cards while \
+            speaking or recording. Pick the sections of its help that could answer the user's question: \
+            at most three, most likely first. Pick none if the question isn't about using CueCard.
+
+            Sections:
+            \(sections.joined(separator: "\n"))
+            """
+        return LanguageModelSession(model: SystemLanguageModel.default, instructions: instructions)
+    }
+
+    /// As many sections as fit, most likely to answer `question` first,
+    /// in the order help lists them. The likeliest are the ones the model
+    /// picks, then those with the most words of the question in them, so a
+    /// section left out is the one least likely to be needed.
+    @MainActor private static func chapters(for question: String, questionTokens: Int,
+                                            picker: LanguageModelSession?) async -> [HelpLibrary.Chapter] {
+        let all = HelpLibrary.chapters
+        var scores = Array(repeating: 0, count: all.count)
+
+        let picker = picker ?? pickerSession()
+        let options = GenerationOptions(samplingMode: .greedy)
+        if let pick = try? await picker.respond(to: question, generating: SectionPick.self, options: options).content {
+            var seen = Set<String>()
+            for (rank, picked) in pick.sections.enumerated() {
+                let picked = String(describing: picked)
+                guard seen.insert(picked).inserted,
+                      let index = all.firstIndex(where: { name(of: $0) == picked }) else { continue }
+                scores[index] += 100 - 10 * rank
+            }
+        }
+
+        // Short words are mostly ones like "the" and "how", in any section.
+        let words = question.split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { $0.count >= 4 }
+        for (index, chapter) in all.enumerated() {
+            scores[index] += words.filter { chapter.text.localizedStandardContains($0) }.count
+        }
+
+        var room = SystemLanguageModel.default.contextSize - answerRoom - questionTokens
+            - (await tokens(in: instructions([])))
+        var chosen = Set<Int>()
+        for index in all.indices.sorted(by: { scores[$0] != scores[$1] ? scores[$0] > scores[$1] : $0 < $1 }) {
+            // The two line breaks between sections, and a little to spare.
+            let cost = await tokens(in: all[index].text) + 4
+            if cost <= room {
+                chosen.insert(index)
+                room -= cost
+            }
+        }
+        return all.indices.filter(chosen.contains).map { all[$0] }
     }
 
     static func message(for error: Error) -> String {

@@ -262,15 +262,30 @@ enum HelpLibrary {
         AllHelp.sections.flatMap { section in section.topics.map { (section.title, $0) } }
     }
 
-    /// All of help as plain text for the model to answer from: each section's
-    /// title once, then its topics. Naming the section on every topic instead
-    /// would cost a few hundred tokens of the model's small context.
-    static var text: String {
-        AllHelp.sections.map { section in
-            ([section.title] + section.topics.map { "- \($0.title): \($0.detail)" })
-                .joined(separator: "\n")
+    /// A section of help as the model reads it.
+    struct Chapter {
+        /// The section's id, the same in every language.
+        let id: String
+        let title: String
+        let summary: String
+        let topics: [HelpTopic]
+
+        /// The section's title once, then each topic on a line of its own.
+        /// Naming the section on every topic instead would cost a few
+        /// hundred tokens of the model's small context.
+        var text: String {
+            ([title] + topics.map { "- \($0.title): \($0.detail)" }).joined(separator: "\n")
         }
-        .joined(separator: "\n\n")
+    }
+
+    /// Every section of help, in the order help lists them.
+    static var chapters: [Chapter] {
+        AllHelp.sections.map { Chapter(id: $0.id, title: $0.title, summary: $0.summary, topics: $0.topics) }
+    }
+
+    /// `chapters` as plain text for the model to answer from.
+    static func text(of chapters: [Chapter]) -> String {
+        chapters.map(\.text).joined(separator: "\n\n")
     }
 
     /// The topics with at least one of the words in `query`, those with the
