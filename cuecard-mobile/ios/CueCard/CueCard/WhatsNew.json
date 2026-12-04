@@ -1,9 +1,9 @@
 {
-  "1.16.0": {
+  "1.17.0": {
     "features": [
-        "Floating Window now rotates with your phone. Lock its orientation in Settings.",
-        "Fixed Follow Me AI for Simplified and Traditional Chinese.",
-        "Improved Follow Me AI scrolling in the floating window with better reading guide alignment."
+        "Record videos in Cinematic Mode with the in-app camera.",
+        "Updated in-app camera design and settings.",
+        "Improved Settings, Help and Follow Me AI, with minor fixes."
     ]
   }
 }
