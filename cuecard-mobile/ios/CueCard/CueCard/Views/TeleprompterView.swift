@@ -366,7 +366,7 @@ struct TeleprompterView: View {
                         .glassedEffect(in: Circle())
                 }
                 .accessibilityLabel(pipManager.isPiPActive ? "Close Overlay" : "Start Overlay")
-                .hiddenUnless(pipManager.isPiPPossible)
+                .hiddenUnless(pipManager.isPiPPossible && !showingCamera)
 
                 if followsVoice { voicePlayButton } else { playButton }
 

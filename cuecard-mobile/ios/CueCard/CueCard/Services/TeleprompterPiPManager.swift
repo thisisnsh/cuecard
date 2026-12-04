@@ -622,10 +622,36 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
 
     /// The in-app camera never runs alongside system PiP. Playback is left
     /// alone: recording and the script are started and paused separately.
+    /// Turning off automatic start alone still let swiping Home open an empty
+    /// black window over the camera, so the controller is let go entirely
+    /// and built again once the camera closes.
     func setCameraPresented(_ presented: Bool) {
+        guard presented != isCameraPresented else { return }
         isCameraPresented = presented
-        pipController?.canStartPictureInPictureAutomaticallyFromInline = !presented
-        if presented { stopPiP() }
+        if presented {
+            // An open window closes first; its stop delegate lets it go.
+            if isPiPActive || isStartingPiP { stopPiP() } else { releaseController() }
+        } else if pipController == nil {
+            setupPiP()
+        }
+    }
+
+    private func releaseController() {
+        possibilityObservation = nil
+        holdMonitor.stop()
+        holdMonitor.onChange = nil
+        lifecycleObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        lifecycleObservers = []
+        pipController?.delegate = nil
+        pipController = nil
+        contentView?.removeFromSuperview()
+        contentView = nil
+        pipViewController = nil
+        requestedContentSize = nil
+        sourceView?.removeFromSuperview()
+        sourceView = nil
+        readerHost?.setVideoSourceLayoutFrozen(false)
+        isPiPPossible = false
     }
 
     /// Called when returning to the foreground; there is no state to copy back.
@@ -801,7 +827,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
 
     private func setupPiP() {
         guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
-        guard pipController == nil, let host = readerHost, let renderer else { return }
+        guard !isCameraPresented, pipController == nil, let host = readerHost, let renderer else { return }
         // Match the page's aspect ratio inside the reader. Using the entire
         // wide landscape reader as a source made AVKit stretch the page during
         // the change to the portrait-coordinate Home Screen.
@@ -838,7 +864,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             activeVideoCallSourceView: source, contentViewController: controller
         ))
         pip.delegate = self
-        pip.canStartPictureInPictureAutomaticallyFromInline = !isCameraPresented
+        pip.canStartPictureInPictureAutomaticallyFromInline = true
         pipController = pip
         possibilityObservation = pip.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] controller, _ in
             Task { @MainActor in
@@ -891,6 +917,7 @@ extension TeleprompterPiPManager: @preconcurrency AVPictureInPictureControllerDe
         reanchorPlayback()
         syncClock()
         refreshPresentation()
+        if isCameraPresented { releaseController() }
     }
 
     func pictureInPictureControllerWillStopPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
