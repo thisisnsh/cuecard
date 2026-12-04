@@ -946,10 +946,14 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
 
     /// The zoom factor of the main lens, the Camera app's 1×. A device with an
     /// ultra wide starts at it, 0.5×, and reaches the main lens at its first switch.
+    /// On iOS 18 and later the device says so itself, except a lone ultra wide.
     static func mainLensZoomFactor(of device: AVCaptureDevice) -> CGFloat {
-        if #available(iOS 18.0, *), device.displayVideoZoomFactorMultiplier > 0 {
+        if #available(iOS 18.0, *), device.displayVideoZoomFactorMultiplier > 0, device.displayVideoZoomFactorMultiplier != 1 {
             return 1 / device.displayVideoZoomFactorMultiplier
         }
+        // A camera that is only an ultra wide, such as the iPhone 17's square
+        // front camera, is 0.5× at its widest and 1× at its 2× crop.
+        if device.deviceType == .builtInUltraWideCamera { return 2 }
         guard device.constituentDevices.contains(where: { $0.deviceType == .builtInUltraWideCamera }),
               let main = device.virtualDeviceSwitchOverVideoZoomFactors.first else { return 1 }
         return CGFloat(truncating: main)

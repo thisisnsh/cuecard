@@ -345,6 +345,8 @@ private struct SettingsScreen<Content: View>: View {
 struct CameraSettingsView: View {
     @EnvironmentObject var settingsService: SettingsService
     var cameraPosition: AVCaptureDevice.Position? = nil
+    /// What the camera on screen records now; none with the camera off.
+    var recording: CameraSettings? = nil
 
     private let screen = "camera_settings"
 
@@ -355,6 +357,16 @@ struct CameraSettingsView: View {
         let settings = offered.settings
         let options = offered.options
         SettingsScreen(screen: screen, title: "Camera") {
+            if let recording {
+                let resolution = recording.resolution == .uhd4K ? "4K" : "\(recording.resolution.rawValue)p"
+                let range = recording.dynamicRange.rawValue.uppercased()
+                Section {
+                    Text(verbatim: "\(resolution) · \(recording.frameRate) fps · \(range)" + (recording.cinematic ? " · Cinematic" : ""))
+                        .font(.subheadline.monospacedDigit().weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+
             Section {
                 Toggle(isOn: $settingsService.settings.syncsCamera.loggingClicks("settings_sync_camera", screen: screen)) {
                     SettingLabel("Sync with Teleprompter", detail: "Plays and pauses with the camera.")

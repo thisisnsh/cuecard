@@ -9,8 +9,8 @@ import SwiftUI
 /// The reader draws the picture with `CameraBackground`, under everything
 /// else, and hands its touches over to focus and zoom. The camera's buttons
 /// are in a column at the side of the area the reader marks with
-/// `cameraArea()`, below its navigation bar, and the recording time and any
-/// note across its top.
+/// `cameraArea()`, below its navigation bar, with the recording time beside
+/// them, and any note across its top.
 struct CameraRecordingView<Content: View>: View {
     @Binding var isPresented: Bool
     let scriptID: UUID?
@@ -358,7 +358,7 @@ private struct FullScreenCameraGestures: ViewModifier {
 }
 
 /// The camera's controls: its buttons in a column at the side of the
-/// reader's area, the recording time and any note across the top, and a
+/// reader's area, the recording time beside them, any note across the top, and a
 /// square where the reader last focused. The reader takes every other touch.
 private struct FullScreenCameraControls: View {
     @ObservedObject var recorder: CameraRecorder
@@ -393,14 +393,20 @@ private struct FullScreenCameraControls: View {
                 .frame(width: max(area.width - 2 * Self.margin, 0))
                 .offset(x: area.minX + Self.margin, y: area.minY + 8)
 
-            // Record in the middle, with as many buttons above it as below, so
-            // it stays put as they change. Not recording: settings and flip
-            // above, zoom and takes below. Recording, only what works then:
-            // pause above, in flip's place, and zoom below, where it was.
+            // Not recording: settings and flip above record, zoom and takes
+            // below. Recording, only what works then: pause above, with the
+            // time beside it, and zoom below. Zoom is there only for a camera
+            // that has stops, and the rest close up around it.
             let gap: CGFloat = compact ? 8 : 16
             VStack(spacing: gap) {
                 if recorder.isRecording {
                     buttons.pause(size: size)
+                        .overlay(alignment: .leading) {
+                            buttons.duration()
+                                .fixedSize()
+                                .alignmentGuide(.leading) { $0[.trailing] + 8 }
+                                .allowsHitTesting(false)
+                        }
                         .transition(.opacity)
                 } else {
                     settingsButton(size: size)
@@ -409,13 +415,17 @@ private struct FullScreenCameraControls: View {
                         .transition(.opacity)
                 }
                 buttons.recordOrStop(diameter: size + 8, colorScheme: colorScheme)
-                buttons.zoom(size: size)
+                if recorder.isReady, recorder.zoomSteps.count > 1 {
+                    buttons.zoom(size: size)
+                        .transition(.opacity)
+                }
                 if !recorder.isRecording {
                     takesButton(size: size)
                         .transition(.opacity)
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
+            .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.zoomSteps.count > 1)
             .font(.system(size: compact ? 16 : 18, weight: .semibold))
             // On glass, like the reader's own buttons.
             .foregroundStyle(AppColors.textPrimary(for: colorScheme))
@@ -438,7 +448,8 @@ private struct FullScreenCameraControls: View {
         .onChange(of: recorder.activeSettings) { camera.clearMark() }
         // Over the live picture, so a change shows as it's made.
         .sheet(isPresented: $showingSettings) {
-            CameraSettingsView(cameraPosition: recorder.device?.position)
+            CameraSettingsView(cameraPosition: recorder.device?.position,
+                               recording: recorder.isReady ? recorder.activeSettings : nil)
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showingTakes) {
@@ -446,23 +457,10 @@ private struct FullScreenCameraControls: View {
         }
     }
 
-    /// The recording time, what a touch held or let go of, and any note,
-    /// across the top. They never take touches.
+    /// What a touch held or let go of, and any note, across the top. They
+    /// never take touches.
     private var status: some View {
         VStack(spacing: 6) {
-            if recorder.isReady, !recorder.isRecording {
-                let settings = recorder.activeSettings
-                let resolution = settings.resolution == .uhd4K ? "4K" : "\(settings.resolution.rawValue)p"
-                let range = settings.dynamicRange.rawValue.uppercased()
-                Text(verbatim: "\(resolution) · \(settings.frameRate) fps · \(range)" + (settings.cinematic ? " · Cinematic" : ""))
-                    .font(.caption2.monospacedDigit())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .glassedEffect(in: Capsule())
-            }
-            if recorder.isRecording {
-                CameraButtons(recorder: recorder, onControl: onControl).duration()
-            }
             if let mark = camera.mark, mark.focus != .point {
                 Text(mark.focus == .locked ? "Focus Locked" : "Automatic Focus")
                     .font(.caption.weight(.semibold))
@@ -646,7 +644,6 @@ private struct CameraButtons {
             @unknown default: break
             }
         }
-        .opacity(steps.count > 1 ? 1 : 0)
         .disabled(!recorder.isReady || steps.count < 2)
     }
 }
