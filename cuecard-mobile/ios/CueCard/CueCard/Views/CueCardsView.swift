@@ -75,16 +75,20 @@ struct CueCardsView: View {
                                 .padding(.bottom, Self.peek * 2)
                                 .frame(maxHeight: .infinity)
 
-                            hint
-                                .padding(.horizontal, 32)
-                                .padding(.top, 12)
+                            VStack(spacing: 0) {
+                                hint
+                                    .padding(.horizontal, 32)
+                                    .padding(.top, 12)
 
-                            controls
-                                .frame(maxWidth: 600)
-                                .frame(maxWidth: .infinity)
-                                .padding(.horizontal, 20)
-                                .padding(.top, 16)
-                                .padding(.bottom, 16)
+                                controls
+                                    .frame(maxWidth: 600)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.horizontal, 20)
+                                    .padding(.top, 16)
+                                    .padding(.bottom, 16)
+                            }
+                            // The camera's notes and recording time sit above.
+                            .cameraFooter()
                         }
                     }
                     // Over the full-screen camera, touches between the

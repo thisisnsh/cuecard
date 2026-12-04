@@ -175,16 +175,20 @@ struct TeleprompterView: View {
                     VStack {
                         Spacer()
 
-                        if followsVoice {
-                            voiceStatus
-                                .padding(.horizontal, 20)
-                                // Clear of the play button's glow.
-                                .padding(.bottom, 16)
-                        }
+                        VStack(spacing: 0) {
+                            if followsVoice {
+                                voiceStatus
+                                    .padding(.horizontal, 20)
+                                    // Clear of the play button's glow.
+                                    .padding(.bottom, 16)
+                            }
 
-                        playbackControls
-                            .padding(.horizontal, 20)
-                            .padding(.bottom, 20)
+                            playbackControls
+                                .padding(.horizontal, 20)
+                                .padding(.bottom, 20)
+                        }
+                        // The camera's notes and recording time sit above.
+                        .cameraFooter()
                     }
                     // Up the whole time the camera fills the screen: a tap
                     // there focuses it instead.

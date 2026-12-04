@@ -9,8 +9,9 @@ import SwiftUI
 /// The reader draws the picture with `CameraBackground`, under everything
 /// else, and hands its touches over to focus and zoom. The camera's buttons
 /// are in a column at the side of the area the reader marks with
-/// `cameraArea()`, below its navigation bar, with the recording time beside
-/// them, and any note across its top.
+/// `cameraArea()`, below its navigation bar. The recording time and any note
+/// are centered at the bottom, above the controls the reader marks with
+/// `cameraFooter()`.
 struct CameraRecordingView<Content: View>: View {
     @Binding var isPresented: Bool
     let scriptID: UUID?
@@ -47,7 +48,8 @@ struct CameraRecordingView<Content: View>: View {
     var body: some View {
         let isShown = isPresented && !area.rect.isEmpty
         content()
-            .environment(\.reportCameraArea, CameraAreaReporter { [area] in area.rect = $0 })
+            .environment(\.reportCameraArea, CameraAreaReporter(area: { [area] in area.rect = $0 },
+                                                                 footer: { [area] in area.footer = $0 }))
             .environment(\.fullScreenCamera, isShown ? fullScreen : nil)
             .overlay(alignment: .topLeading) {
                 if isShown {
@@ -132,32 +134,40 @@ final class CameraLink {
 extension View {
     /// Marks the reader below its navigation bar: where the camera's buttons
     /// and notes go.
-    func cameraArea() -> some View { modifier(CameraAreaMarker()) }
+    func cameraArea() -> some View { modifier(CameraAreaMarker(isFooter: false)) }
+
+    /// Marks the reader's own controls at the bottom: the camera's notes and
+    /// recording time sit just above them.
+    func cameraFooter() -> some View { modifier(CameraAreaMarker(isFooter: true)) }
 }
 
 private struct CameraAreaMarker: ViewModifier {
+    let isFooter: Bool
     @Environment(\.reportCameraArea) private var report
 
     func body(content: Content) -> some View {
         content.background {
             GeometryReader { geometry in
                 Color.clear.onChange(of: geometry.frame(in: .global), initial: true) { _, frame in
-                    report.action(frame)
+                    if isFooter { report.footer(frame) } else { report.area(frame) }
                 }
             }
         }
     }
 }
 
-/// The reader's area below its navigation bar, in global coordinates. Read
-/// only by the camera's controls, so the reader doesn't redraw when it moves.
+/// The reader's area below its navigation bar, and its controls at the
+/// bottom, in global coordinates. Read only by the camera's controls, so the
+/// reader doesn't redraw when they move.
 @MainActor @Observable
 private final class CameraArea {
     var rect = CGRect.zero
+    var footer = CGRect.zero
 }
 
 private struct CameraAreaReporter {
-    var action: @MainActor (CGRect) -> Void = { _ in }
+    var area: @MainActor (CGRect) -> Void = { _ in }
+    var footer: @MainActor (CGRect) -> Void = { _ in }
 }
 
 private struct CameraAreaKey: EnvironmentKey {
@@ -358,8 +368,9 @@ private struct FullScreenCameraGestures: ViewModifier {
 }
 
 /// The camera's controls: its buttons in a column at the side of the
-/// reader's area, the recording time beside them, any note across the top, and a
-/// square where the reader last focused. The reader takes every other touch.
+/// reader's area, the recording time and any note centered at the bottom,
+/// and a square where the reader last focused. The reader takes every other
+/// touch.
 private struct FullScreenCameraControls: View {
     @ObservedObject var recorder: CameraRecorder
     let camera: FullScreenCamera
@@ -376,7 +387,10 @@ private struct FullScreenCameraControls: View {
     private static let margin: CGFloat = 12
 
     var body: some View {
+        let footer = area.footer.offsetBy(dx: -origin.x, dy: -origin.y)
         let area = area.rect.offsetBy(dx: -origin.x, dy: -origin.y)
+        // Just above the reader's controls at the bottom.
+        let bottom = footer.isEmpty ? area.maxY : min(area.maxY, footer.minY)
         // Closer together when the phone lies on its side, to fit.
         let compact = area.height < 420
         let size: CGFloat = compact ? 40 : 44
@@ -389,24 +403,19 @@ private struct FullScreenCameraControls: View {
                     .transition(.opacity)
             }
 
-            status
-                .frame(width: max(area.width - 2 * Self.margin, 0))
+            status(buttons: buttons)
+                .frame(width: max(area.width - 2 * Self.margin, 0),
+                       height: max(bottom - area.minY - 20, 0), alignment: .bottom)
                 .offset(x: area.minX + Self.margin, y: area.minY + 8)
 
             // Not recording: settings and flip above record, zoom and takes
-            // below. Recording, only what works then: pause above, with the
-            // time beside it, and zoom below. Zoom is there only for a camera
+            // below. Recording, only what works then: pause above and zoom
+            // below. Zoom is there only for a camera
             // that has stops, and the rest close up around it.
             let gap: CGFloat = compact ? 8 : 16
             VStack(spacing: gap) {
                 if recorder.isRecording {
                     buttons.pause(size: size)
-                        .overlay(alignment: .leading) {
-                            buttons.duration()
-                                .fixedSize()
-                                .alignmentGuide(.leading) { $0[.trailing] + 8 }
-                                .allowsHitTesting(false)
-                        }
                         .transition(.opacity)
                 } else {
                     settingsButton(size: size)
@@ -457,19 +466,10 @@ private struct FullScreenCameraControls: View {
         }
     }
 
-    /// What a touch held or let go of, and any note, across the top. They
-    /// never take touches.
-    private var status: some View {
+    /// Any note, what a touch held or let go of, and the recording time,
+    /// centered at the bottom. They never take touches.
+    private func status(buttons: CameraButtons) -> some View {
         VStack(spacing: 6) {
-            if let mark = camera.mark, mark.focus != .point {
-                Text(mark.focus == .locked ? "Focus Locked" : "Automatic Focus")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(.yellow, in: Capsule())
-                    .transition(.opacity)
-            }
             if let message = recorder.message {
                 CameraButtons.message(message, lineLimit: 4)
                     .frame(maxWidth: 320)
@@ -479,8 +479,24 @@ private struct FullScreenCameraControls: View {
                 CameraButtons.message(String(localized: "More light is needed for the Cinematic depth effect."), lineLimit: 3)
                     .frame(maxWidth: 320)
             }
+            if let mark = camera.mark, mark.focus != .point {
+                Text(mark.focus == .locked ? "Focus Locked" : "Automatic Focus")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(.yellow, in: Capsule())
+                    .transition(.opacity)
+            }
+            if recorder.isRecording {
+                buttons.duration()
+                    .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .transition(.opacity)
+            }
         }
         .animation(.easeInOut(duration: 0.3), value: recorder.message)
+        .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
         .allowsHitTesting(false)
     }
