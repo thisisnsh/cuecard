@@ -546,34 +546,6 @@
         }
       }
     },
-    "Find a Hidden Setting" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encontrar un ajuste oculto"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trouver un réglage masqué"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encontrar um ajuste oculto"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Найти скрытую настройку"
-          }
-        }
-      }
-    },
     "Find a Script" : {
       "localizations" : {
         "es" : {
@@ -1060,30 +1032,30 @@
         }
       }
     },
-    "In Settings, tap Show Advanced Settings below Teleprompter, then turn on Flip Horizontally or Flip Vertically to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default." : {
+    "In Settings, under Teleprompter, turn on Flip Horizontally or Flip Vertically to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En Ajustes, toca Mostrar ajustes avanzados debajo de Teleprompter y activa Invertir horizontalmente o Invertir verticalmente para invertir el texto y leerlo en el cristal de un teleprompter. La ventana flotante usa los mismos ajustes. Ambos están desactivados de forma predeterminada."
+            "value" : "En Ajustes, en Teleprompter, activa Invertir horizontalmente o Invertir verticalmente para invertir el texto y leerlo en el cristal de un teleprompter. La ventana flotante usa los mismos ajustes. Ambos están desactivados de forma predeterminada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans Réglages, touchez Afficher les réglages avancés sous Prompteur, puis activez Inverser horizontalement ou Inverser verticalement pour inverser le texte et le lire sur la vitre d'un prompteur. La fenêtre flottante utilise les mêmes réglages. Les deux sont désactivés par défaut."
+            "value" : "Dans Réglages, sous Prompteur, activez Inverser horizontalement ou Inverser verticalement pour inverser le texte et le lire sur la vitre d'un prompteur. La fenêtre flottante utilise les mêmes réglages. Les deux sont désactivés par défaut."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nos Ajustes, toque em Mostrar ajustes avançados abaixo de Teleprompter e ative Inverter horizontalmente ou Inverter verticalmente para inverter o texto e lê-lo no vidro de um teleprompter. A janela flutuante usa os mesmos ajustes. Ambos ficam desativados por padrão."
+            "value" : "Nos Ajustes, em Teleprompter, ative Inverter horizontalmente ou Inverter verticalmente para inverter o texto e lê-lo no vidro de um teleprompter. A janela flutuante usa os mesmos ajustes. Ambos ficam desativados por padrão."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В настройках коснитесь «Показать расширенные настройки» под разделом «Телесуфлёр», затем включите «Отразить по горизонтали» или «Отразить по вертикали», чтобы отразить текст для чтения со стекла телесуфлёра. Эти настройки действуют и в плавающем окне. По умолчанию обе выключены."
+            "value" : "В настройках, в разделе «Телесуфлёр», включите «Отразить по горизонтали» или «Отразить по вертикали», чтобы отразить текст для чтения со стекла телесуфлёра. Эти настройки действуют и в плавающем окне. По умолчанию обе выключены."
           }
         }
       }
@@ -1116,58 +1088,30 @@
         }
       }
     },
-    "Some settings, like exact text sizes and flipping the text, are hidden until you tap Show Advanced Settings, below the Teleprompter or Cards group in Settings. If you can't find a setting, look there first." : {
+    "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set Floating Window Text Size, Layout and Rotation in Settings, under Teleprompter." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Algunos ajustes, como los tamaños de texto exactos o invertir el texto, están ocultos hasta que tocas Mostrar ajustes avanzados, debajo del grupo Teleprompter o Tarjetas en Ajustes. Si no encuentras un ajuste, busca ahí primero."
+            "value" : "Toca el botón de ventana flotante junto a Reproducir, o sal de CueCard con el teleprompter abierto, y tu guion seguirá sobre otras apps, muy útil en videollamadas. No se abre mientras la cámara está activa. Ajusta el tamaño del texto, el diseño y la rotación de la ventana flotante en Ajustes, en Teleprompter."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certains réglages, comme les tailles de texte exactes ou l'inversion du texte, sont masqués jusqu'à ce que vous touchiez Afficher les réglages avancés, sous le groupe Prompteur ou Fiches dans Réglages. Si vous ne trouvez pas un réglage, regardez d'abord là."
+            "value" : "Touchez le bouton de fenêtre flottante à côté de Lire, ou quittez CueCard pendant que le prompteur est ouvert : votre script continue par-dessus les autres apps, pratique en visioconférence. Elle ne s'ouvre pas tant que l'appareil photo est allumé. Réglez la taille du texte, la disposition et la rotation de la fenêtre flottante dans Réglages, sous Prompteur."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alguns ajustes, como tamanhos de texto exatos e inverter o texto, ficam ocultos até você tocar em Mostrar ajustes avançados, abaixo do grupo Teleprompter ou Cartões nos Ajustes. Se não encontrar um ajuste, procure ali primeiro."
+            "value" : "Toque no botão de janela flutuante ao lado de Reproduzir, ou saia do CueCard com o teleprompter aberto, e o roteiro continua sobre outros apps, útil em videochamadas. Ela não abre enquanto a câmera estiver ligada. Defina o tamanho do texto, o layout e a rotação da janela flutuante nos Ajustes, em Teleprompter."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Некоторые настройки, например точный размер текста и отражение текста, скрыты, пока вы не коснётесь «Показать расширенные настройки» под разделом «Телесуфлёр» или «Карточки» в настройках. Если не можете найти настройку, сначала загляните туда."
-          }
-        }
-      }
-    },
-    "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set Floating Window Text Size and Layout in Settings, under Teleprompter, and its rotation after tapping Show Advanced Settings below that group." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el botón de ventana flotante junto a Reproducir, o sal de CueCard con el teleprompter abierto, y tu guion seguirá sobre otras apps, muy útil en videollamadas. No se abre mientras la cámara está activa. Ajusta el tamaño del texto y el diseño de la ventana flotante en Ajustes, en Teleprompter, y su rotación tras tocar Mostrar ajustes avanzados debajo de ese grupo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez le bouton de fenêtre flottante à côté de Lire, ou quittez CueCard pendant que le prompteur est ouvert : votre script continue par-dessus les autres apps, pratique en visioconférence. Elle ne s'ouvre pas tant que l'appareil photo est allumé. Réglez la taille du texte et la disposition de la fenêtre flottante dans Réglages, sous Prompteur, et sa rotation après avoir touché Afficher les réglages avancés sous ce groupe."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no botão de janela flutuante ao lado de Reproduzir, ou saia do CueCard com o teleprompter aberto, e o roteiro continua sobre outros apps, útil em videochamadas. Ela não abre enquanto a câmera estiver ligada. Defina o tamanho do texto e o layout da janela flutuante nos Ajustes, em Teleprompter, e a rotação depois de tocar em Mostrar ajustes avançados abaixo desse grupo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь кнопки плавающего окна рядом с «Пуск» или выйдите из CueCard при открытом телесуфлёре — сценарий продолжит идти поверх других приложений. Удобно во время видеозвонков. Пока камера включена, окно не открывается. Размер текста и формат плавающего окна задаются в настройках, в разделе «Телесуфлёр», а поворот — после нажатия «Показать расширенные настройки» под этим разделом."
+            "value" : "Коснитесь кнопки плавающего окна рядом с «Пуск» или выйдите из CueCard при открытом телесуфлёре — сценарий продолжит идти поверх других приложений. Удобно во время видеозвонков. Пока камера включена, окно не открывается. Размер текста, формат и поворот плавающего окна задаются в настройках, в разделе «Телесуфлёр»."
           }
         }
       }
@@ -2015,30 +1959,30 @@
         }
       }
     },
-    "Tap the gear in your library or the editor. Under Teleprompter and Cards, each has its own text size for reading and for the editor, and its own cue color. The teleprompter also has Text Alignment. To type an exact size, tap Show Advanced Settings below the group." : {
+    "Tap the gear in your library or the editor. Under Teleprompter and Cards, each has its own text size for reading and for the editor, and its own cue color. The teleprompter also has Text Alignment. To type an exact size, use Exact Viewer Text Size or Exact Editor Text Size in the same group." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el engranaje en tu biblioteca o en el editor. En Teleprompter y en Tarjetas, cada uno tiene tamaños de texto independientes para leer y para el editor, y su propio color de indicaciones. El teleprompter también tiene Alineación del texto. Para escribir un tamaño exacto, toca Mostrar ajustes avanzados debajo del grupo."
+            "value" : "Toca el engranaje en tu biblioteca o en el editor. En Teleprompter y en Tarjetas, cada uno tiene tamaños de texto independientes para leer y para el editor, y su propio color de indicaciones. El teleprompter también tiene Alineación del texto. Para escribir un tamaño exacto, usa Tamaño exacto del texto al leer o Tamaño exacto del texto del editor en el mismo grupo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'engrenage dans votre bibliothèque ou l'éditeur. Sous Prompteur et Fiches, chacun a des tailles de texte distinctes pour la lecture et pour l'éditeur, et sa propre couleur de repères. Le prompteur a aussi l'Alignement du texte. Pour saisir une taille exacte, touchez Afficher les réglages avancés sous le groupe."
+            "value" : "Touchez l'engrenage dans votre bibliothèque ou l'éditeur. Sous Prompteur et Fiches, chacun a des tailles de texte distinctes pour la lecture et pour l'éditeur, et sa propre couleur de repères. Le prompteur a aussi l'Alignement du texte. Pour saisir une taille exacte, utilisez Taille exacte du texte à la lecture ou Taille exacte du texte de l'éditeur dans le même groupe."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na engrenagem na biblioteca ou no editor. Em Teleprompter e Cartões, cada um tem tamanhos de texto separados para leitura e para o editor, e sua própria cor de deixas. O teleprompter também tem Alinhamento do texto. Para digitar um tamanho exato, toque em Mostrar ajustes avançados abaixo do grupo."
+            "value" : "Toque na engrenagem na biblioteca ou no editor. Em Teleprompter e Cartões, cada um tem tamanhos de texto separados para leitura e para o editor, e sua própria cor de deixas. O teleprompter também tem Alinhamento do texto. Para digitar um tamanho exato, use Tamanho exato do texto na leitura ou Tamanho exato do texto do editor no mesmo grupo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь шестерёнки в библиотеке или редакторе. В разделах «Телесуфлёр» и «Карточки» у каждого отдельные размеры текста для чтения и для редактора и свой цвет подсказок. У телесуфлёра есть ещё «Выравнивание текста». Чтобы ввести точный размер, коснитесь «Показать расширенные настройки» под разделом."
+            "value" : "Коснитесь шестерёнки в библиотеке или редакторе. В разделах «Телесуфлёр» и «Карточки» у каждого отдельные размеры текста для чтения и для редактора и свой цвет подсказок. У телесуфлёра есть ещё «Выравнивание текста». Чтобы ввести точный размер, используйте «Точный размер текста при чтении» или «Точный размер текста редактора» в том же разделе."
           }
         }
       }
@@ -9306,34 +9250,6 @@
         }
       }
     },
-    "Hide Advanced Settings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar ajustes avanzados"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masquer les réglages avancés"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar ajustes avançados"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скрыть расширенные настройки"
-          }
-        }
-      }
-    },
     "Hide keyboard" : {
       "localizations" : {
         "es" : {
@@ -16496,34 +16412,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Короткие видео"
-          }
-        }
-      }
-    },
-    "Show Advanced Settings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar ajustes avanzados"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les réglages avancés"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar ajustes avançados"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показать расширенные настройки"
           }
         }
       }

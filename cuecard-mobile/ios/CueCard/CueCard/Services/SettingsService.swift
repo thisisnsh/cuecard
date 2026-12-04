@@ -337,7 +337,7 @@ struct TeleprompterSettings: Codable, Equatable {
 
     /// The in-app text sizes offered as presets, as a phone sees them and scaled
     /// to this screen. Past 40 pt a phone line holds fewer than three words, so
-    /// the larger sizes are left to Advanced.
+    /// the larger sizes are left to the exact size field.
     static let fontSizePresets = ScreenTextScale.scaled([
         SettingPreset(label: "XS", value: 20),
         SettingPreset(label: "S", value: 24),

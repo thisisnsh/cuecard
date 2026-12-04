@@ -7,9 +7,8 @@ import FirebaseCrashlytics
 
 /// The one Settings screen, opened from the library, the editor and both
 /// readers. It shows the settings in groups: the teleprompter's, the
-/// cards', then the rest, each with a line on what it does. The ones few
-/// readers change show only after the Show Advanced Settings button below
-/// their own group. The teleprompter and the cards each keep their own text sizes
+/// cards', then the rest, each with a line on what it does. Every setting
+/// is always shown. The teleprompter and the cards each keep their own text sizes
 /// and cue color; the theme and the language are the same for both. The
 /// camera's are in `CameraSettingsView`, opened from the camera.
 struct SettingsView: View {
@@ -43,12 +42,11 @@ struct SettingsView: View {
         .environmentObject(notifications)
     }
 
-    /// The teleprompter's reading, editor and floating window settings, then,
-    /// with its advanced settings shown, typed sizes and how the text is
-    /// turned and flipped.
+    /// The teleprompter's reading, editor and floating window settings, then
+    /// typed sizes and how the text is turned and flipped.
     private var teleprompterSection: some View {
-        SettingsGroup("Teleprompter", id: "teleprompter", screen: Self.screen) {
-            AdvancedNumberRow(
+        Section("Teleprompter") {
+            NumberRow(
                 title: "Scroll Speed",
                 detail: "Lines that pass each minute.",
                 value: $settingsService.settings.linesPerMinute,
@@ -97,20 +95,19 @@ struct SettingsView: View {
             Toggle(isOn: $settingsService.settings.showsTimer.loggingClicks("settings_show_timer", screen: Self.screen)) {
                 SettingLabel("Show Timer", detail: "While you read, and its button in the editor.")
             }
-        } advanced: {
-            AdvancedNumberRow(
+            NumberRow(
                 title: "Exact Viewer Text Size",
                 showsRange: true,
                 value: $settingsService.settings.fontSize,
                 range: TeleprompterSettings.fontSizeRange
             )
-            AdvancedNumberRow(
+            NumberRow(
                 title: "Exact Editor Text Size",
                 showsRange: true,
                 value: $settingsService.settings.editorFontSize,
                 range: TeleprompterSettings.editorFontSizeRange
             )
-            AdvancedNumberRow(
+            NumberRow(
                 title: "Exact Floating Window Text Size",
                 showsRange: true,
                 value: $settingsService.settings.pipFontSize,
@@ -137,10 +134,9 @@ struct SettingsView: View {
 
     /// The cards' reading and editor settings, and the Lock Screen, which
     /// cuts long cards short. Turning it on asks first, since anyone who can
-    /// see the phone can read the card there. With its advanced settings
-    /// shown, typed sizes.
+    /// see the phone can read the card there. Then typed sizes.
     private var cardsSection: some View {
-        SettingsGroup("Cards", id: "cards", screen: Self.screen) {
+        Section("Cards") {
             SizePresetPicker(
                 title: "Viewer Text Size",
                 detail: "Each card as you read it.",
@@ -187,14 +183,13 @@ struct SettingsView: View {
             } message: {
                 Text("While you read a deck, its title and the current card are shown on the Lock Screen, where anyone who can see your iPhone can read them, even while it's locked.")
             }
-        } advanced: {
-            AdvancedNumberRow(
+            NumberRow(
                 title: "Exact Viewer Text Size",
                 showsRange: true,
                 value: $settingsService.settings.cards.fontSize,
                 range: TeleprompterSettings.fontSizeRange
             )
-            AdvancedNumberRow(
+            NumberRow(
                 title: "Exact Editor Text Size",
                 showsRange: true,
                 value: $settingsService.settings.cards.editorFontSize,
@@ -669,62 +664,6 @@ struct ColorSwatchRow: View {
     }
 }
 
-/// Where each group of Settings remembers whether its advanced settings
-/// are shown.
-enum AdvancedSettings {
-    static func key(forGroup id: String) -> String {
-        "settings.showAdvancedSettings.\(id)"
-    }
-}
-
-/// A group of settings whose advanced ones, the rows few readers change, show
-/// at its end only after its own small Show Advanced Settings button, below
-/// the group. Each group remembers whether they're shown.
-private struct SettingsGroup<Basic: View, Advanced: View>: View {
-    let title: LocalizedStringKey
-    /// Names the group in analytics and where it remembers its choice.
-    let id: String
-    let screen: String
-    @ViewBuilder let basic: Basic
-    @ViewBuilder let advanced: Advanced
-
-    @AppStorage private var showsAdvanced: Bool
-
-    init(_ title: LocalizedStringKey, id: String, screen: String,
-         @ViewBuilder basic: () -> Basic, @ViewBuilder advanced: () -> Advanced) {
-        self.title = title
-        self.id = id
-        self.screen = screen
-        self.basic = basic()
-        self.advanced = advanced()
-        _showsAdvanced = AppStorage(wrappedValue: false, AdvancedSettings.key(forGroup: id))
-    }
-
-    var body: some View {
-        Section {
-            basic
-            if showsAdvanced {
-                advanced
-            }
-        } header: {
-            Text(title)
-        } footer: {
-            Button(showsAdvanced ? "Hide Advanced Settings" : "Show Advanced Settings") {
-                AnalyticsEvents.logButtonClick(showsAdvanced ? "hide_advanced" : "show_advanced", screen: screen,
-                                               parameters: ["group": id])
-                // Leave the field being typed in first, so its figure is
-                // committed before hiding takes the field away.
-                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                DispatchQueue.main.async {
-                    withAnimation { showsAdvanced.toggle() }
-                }
-            }
-            .font(.footnote.weight(.medium))
-            .buttonStyle(.borderless)
-        }
-    }
-}
-
 /// The last group: Reset to Defaults.
 private struct ResetSection: View {
     @EnvironmentObject var settingsService: SettingsService
@@ -822,7 +761,7 @@ private struct AboutSection: View {
 // MARK: - Number Controls
 
 /// A text size picked from a menu of presets, the same kind of row as Theme.
-/// A size typed in advanced settings that matches no preset shows as its own entry, so
+/// A size typed as an exact size that matches no preset shows as its own entry, so
 /// the row never reads blank.
 struct SizePresetPicker: View {
     let title: LocalizedStringKey
@@ -865,7 +804,7 @@ struct AspectRatioPicker: View {
 }
 
 /// A title with its typed number field at the trailing edge.
-struct AdvancedNumberRow: View {
+struct NumberRow: View {
     let title: LocalizedStringKey
     /// A line below the title on what it does.
     var detail: LocalizedStringKey? = nil
