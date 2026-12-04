@@ -55,11 +55,11 @@ const teleprompter = {
     },
     {
       h: "Or record right in CueCard",
-      p: "Open the camera in a small window over the script. Play starts recording and Pause pauses it, and the video saves to Photos without your script in it.",
+      p: "Open the camera full screen with the script over it. Play starts recording and Pause pauses it, and the video saves to Photos without your script in it.",
     },
     {
       h: "A window shaped to fit your shot",
-      p: "Rectangular or square, with its own text size, and it goes wherever you drag it.",
+      p: "Rectangular or square, with its own text size. It goes wherever you drag it and turns when you hold the phone sideways.",
     },
     {
       h: "A countdown and a timer that warns you",
@@ -127,7 +127,7 @@ const teleprompter = {
     {
       question: "Can I record video in CueCard?",
       answer:
-        "Yes. Tap the camera next to Help and it opens in a small window over your script. Tap the red button to record, or press Play and the recording starts with the script. Tap stop to save the video to Photos. Your script stays out of the video, and each take is kept with its script, where you can play it and add tags and notes.",
+        "Yes. Tap the camera at the top of the teleprompter and it fills the screen, with your script over it. Tap the red button to record, or press Play and the recording starts with the script. Tap stop to save the video to Photos. Your script stays out of the video, and each take is kept with its script, where you can play it and add tags and notes.",
     },
     {
       question: "Can I control the teleprompter without touching my phone?",
@@ -183,7 +183,7 @@ const cards = {
     },
     {
       h: "Record while you speak",
-      p: "Open the camera in a small window over your cards and keep turning them while you record. The video saves to Photos.",
+      p: "Open the camera full screen behind your cards and keep turning them while you record. The video saves to Photos.",
     },
     {
       h: "On your Lock Screen",

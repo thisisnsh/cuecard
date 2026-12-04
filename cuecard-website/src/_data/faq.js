@@ -95,17 +95,17 @@ const mobile = [
   {
     question: "Is there a timer?",
     answer:
-      "Yes, in both modes. Tap the timer beside the play button, set a Duration, and choose when to be warned with Warn in Last. The timer changes color at the warning and again once you run over, in colors you pick. With no timer set, it counts up from when you started."
+      "Yes, in both modes. Tap the timer beside the play button, set a Duration, and choose when to be warned with Warn in Last. The timer changes color at the warning and again once you run over, in colors you pick. With no timer set, it counts up from when you started. To hide it, turn off Show Timer in Settings, under Teleprompter or Cards."
   },
   {
     question: "Can I change the size of the floating window?",
     answer:
-      "Yes. You can make it rectangular or square, set its own text size, and drag it anywhere on screen. Make it big enough to read at arm's length and small enough to leave your face and the rest of your shot clear."
+      "Yes. You can make it rectangular or square, set its own text size, and drag it anywhere on screen. It turns when you hold the phone sideways, or you can lock it to portrait or landscape with Floating Window Rotation in Settings. Make it big enough to read at arm's length and small enough to leave your face and the rest of your shot clear."
   },
   {
     question: "Can I change the text size on mobile?",
     answer:
-      "Yes. The teleprompter, the floating window, cards and the editor each have their own text size, from presets in Settings. Tap Show Advanced Settings to type an exact size."
+      "Yes. The teleprompter, the floating window, cards and the editor each have their own text size, from presets in Settings. To type an exact size, use the Exact Text Size rows in the same group."
   },
   {
     question: "How do I keep my eyes on the camera while reading?",

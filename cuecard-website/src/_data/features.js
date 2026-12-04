@@ -40,7 +40,7 @@ const mobile = [
   },
   {
     h: "Record video right in CueCard",
-    p: "Open the camera in a small window over your script or cards and record, with your script kept out of the video. Takes save to Photos and stay with their script, with tags and notes.",
+    p: "Open the camera full screen with your script or cards over it, and record with your words kept out of the video. Takes save to Photos and stay with their script, with tags and notes.",
     appleOnly: true,
   },
   {
@@ -55,12 +55,12 @@ const mobile = [
   },
   {
     h: "Your camera, set for the next take",
-    p: 'Choose resolution, frame rate, dynamic range, codec, stabilization and front-camera mirroring. Options depend on the camera. <a href="/help/camera-settings/">See camera settings</a>.',
+    p: 'Choose resolution, frame rate, dynamic range, codec and stabilization from the camera itself, or turn on Cinematic Mode to blur the background on supported iPhones. Tap to focus and pinch to zoom. <a href="/help/camera-settings/">See camera settings</a>.',
     appleOnly: true,
   },
   {
     h: "Read through teleprompter glass",
-    p: 'Flip text horizontally or vertically and drag the reading guide to a comfortable line. <a href="/teleprompter-mirror/">Set up your mirror</a>.',
+    p: 'Flip text horizontally or vertically, align it left, center or right, and drag the reading guide to a comfortable line. <a href="/teleprompter-mirror/">Set up your mirror</a>.',
     appleOnly: true,
   },
   {
