@@ -3,6 +3,7 @@
     "features": [
         "Record videos in Cinematic Mode with the in-app camera.",
         "Updated in-app camera design and settings.",
+        "Added settings to hide the timer when not needed.",
         "Improved Settings, Help and Follow Me AI, with minor fixes."
     ]
   }
