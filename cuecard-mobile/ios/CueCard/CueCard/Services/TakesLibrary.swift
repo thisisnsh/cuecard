@@ -302,6 +302,10 @@ extension PHAsset {
     /// The video ready to play, once enough of it is on the device.
     func playerItem() async -> AVPlayerItem? {
         let options = PHVideoRequestOptions()
+        // Photos supplies the current rendered version, including Cinematic
+        // adjustments. Automatic delivery may stream a 720p iCloud rendition.
+        options.version = .current
+        options.deliveryMode = .highQualityFormat
         // A take kept only in iCloud comes down to play.
         options.isNetworkAccessAllowed = true
         return await withCheckedContinuation { continuation in

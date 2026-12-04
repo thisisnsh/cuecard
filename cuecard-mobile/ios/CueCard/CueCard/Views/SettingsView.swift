@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 import FirebaseAnalytics
@@ -343,13 +344,14 @@ private struct SettingsScreen<Content: View>: View {
 /// again.
 struct CameraSettingsView: View {
     @EnvironmentObject var settingsService: SettingsService
+    var cameraPosition: AVCaptureDevice.Position? = nil
 
     private let screen = "camera_settings"
 
     @State private var preferred = CameraSettings.saved
 
     var body: some View {
-        let offered = CameraCapture.offered(for: preferred)
+        let offered = CameraCapture.offered(for: preferred, position: cameraPosition)
         let settings = offered.settings
         let options = offered.options
         SettingsScreen(screen: screen, title: "Camera") {
@@ -365,6 +367,17 @@ struct CameraSettingsView: View {
                         SettingLabel("Cinematic Mode", detail: "Keeps you in focus and blurs the background.")
                     }
                 }
+                if settings.cinematic, !options.apertures.isEmpty {
+                    Picker(selection: setting(\.cinematicAperture, "cinematic_aperture", shown: settings)) {
+                        Text("Automatic").tag(Float?.none)
+                        ForEach(options.apertures, id: \.self) { aperture in
+                            Text(verbatim: "f/" + aperture.formatted(.number.precision(.fractionLength(0...1))))
+                                .tag(Optional(aperture))
+                        }
+                    } label: {
+                        SettingLabel("Depth", detail: "Lower f-numbers blur the background more.")
+                    }
+                }
                 Picker(selection: setting(\.resolution, "resolution", shown: settings)) {
                     ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
                 } label: {
@@ -374,6 +387,11 @@ struct CameraSettingsView: View {
                     ForEach(options.frameRates, id: \.self) { Text("\($0) fps").tag($0) }
                 } label: {
                     SettingLabel("Frame Rate", detail: "Frames recorded each second.")
+                }
+                if options.autoFrameRate {
+                    Toggle(isOn: setting(\.autoFrameRate, "auto_frame_rate", shown: settings)) {
+                        SettingLabel("Auto FPS", detail: "Can lower the frame rate to 24 fps for brighter video in low light.")
+                    }
                 }
             } header: {
                 Text("Video")
@@ -394,7 +412,7 @@ struct CameraSettingsView: View {
             Picker(selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
                 ForEach(options.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag($0) }
             } label: {
-                SettingLabel("Dynamic Range", detail: "HDR and Log keep more light and color.")
+                SettingLabel("Dynamic Range", detail: "HDR preserves bright highlights. Log looks flat until color graded.")
             }
         }
         if options.codecs.count > 1 {
@@ -472,6 +490,8 @@ private extension CameraSettings.Stabilization {
         case .standard: "Standard"
         case .cinematic: "Cinematic"
         case .extended: "Extended"
+        case .enhanced: "Enhanced"
+        case .automatic: "Automatic"
         }
     }
 }

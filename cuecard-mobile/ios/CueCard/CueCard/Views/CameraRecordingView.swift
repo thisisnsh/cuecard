@@ -435,9 +435,10 @@ private struct FullScreenCameraControls: View {
         .onAppear { camera.resetFocus() }
         .onDisappear { camera.resetFocus() }
         .onChange(of: recorder.device) { camera.clearMark() }
+        .onChange(of: recorder.activeSettings) { camera.clearMark() }
         // Over the live picture, so a change shows as it's made.
         .sheet(isPresented: $showingSettings) {
-            CameraSettingsView()
+            CameraSettingsView(cameraPosition: recorder.device?.position)
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showingTakes) {
@@ -449,6 +450,16 @@ private struct FullScreenCameraControls: View {
     /// across the top. They never take touches.
     private var status: some View {
         VStack(spacing: 6) {
+            if recorder.isReady, !recorder.isRecording {
+                let settings = recorder.activeSettings
+                let resolution = settings.resolution == .uhd4K ? "4K" : "\(settings.resolution.rawValue)p"
+                let range = settings.dynamicRange.rawValue.uppercased()
+                Text(verbatim: "\(resolution) · \(settings.frameRate) fps · \(range)" + (settings.cinematic ? " · Cinematic" : ""))
+                    .font(.caption2.monospacedDigit())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .glassedEffect(in: Capsule())
+            }
             if recorder.isRecording {
                 CameraButtons(recorder: recorder, onControl: onControl).duration()
             }
@@ -465,6 +476,10 @@ private struct FullScreenCameraControls: View {
                 CameraButtons.message(message, lineLimit: 4)
                     .frame(maxWidth: 320)
                     .transition(.opacity)
+            }
+            if recorder.cinematicNeedsMoreLight {
+                CameraButtons.message(String(localized: "More light is needed for the Cinematic depth effect."), lineLimit: 3)
+                    .frame(maxWidth: 320)
             }
         }
         .animation(.easeInOut(duration: 0.3), value: recorder.message)
@@ -615,7 +630,7 @@ private struct CameraButtons {
         let next = steps.first { $0 > recorder.zoom + 0.05 } ?? steps[0]
         return Button {
             AnalyticsEvents.logButtonClick("camera_zoom", screen: "camera")
-            recorder.setZoom(next)
+            recorder.setZoom(next, smoothly: true)
         } label: {
             Text(verbatim: recorder.zoom.formatted(.number.precision(.fractionLength(0...1))) + "×")
                 .font(.caption.monospacedDigit().weight(.bold))
