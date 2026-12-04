@@ -770,7 +770,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Фокусируйте и приближайте камеру"
+            "value" : "Настройка фокуса и масштаба камеры"
           }
         }
       }
@@ -1992,25 +1992,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el engranaje en tu biblioteca o en el editor. En Teleprompter y en Tarjetas, cada uno tiene su propio tamaño de texto para leer y para el editor, y su propio color de indicaciones. El teleprompter también tiene Alineación del texto. Para escribir un tamaño exacto, toca Mostrar ajustes avanzados debajo del grupo."
+            "value" : "Toca el engranaje en tu biblioteca o en el editor. En Teleprompter y en Tarjetas, cada uno tiene tamaños de texto independientes para leer y para el editor, y su propio color de indicaciones. El teleprompter también tiene Alineación del texto. Para escribir un tamaño exacto, toca Mostrar ajustes avanzados debajo del grupo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'engrenage dans votre bibliothèque ou l'éditeur. Sous Prompteur et Fiches, chacun a sa propre taille de texte pour la lecture et pour l'éditeur, et sa propre couleur de repères. Le prompteur a aussi l'Alignement du texte. Pour saisir une taille exacte, touchez Afficher les réglages avancés sous le groupe."
+            "value" : "Touchez l'engrenage dans votre bibliothèque ou l'éditeur. Sous Prompteur et Fiches, chacun a des tailles de texte distinctes pour la lecture et pour l'éditeur, et sa propre couleur de repères. Le prompteur a aussi l'Alignement du texte. Pour saisir une taille exacte, touchez Afficher les réglages avancés sous le groupe."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na engrenagem na biblioteca ou no editor. Em Teleprompter e Cartões, cada um tem seu próprio tamanho de texto para leitura e para o editor, e sua própria cor de deixas. O teleprompter também tem Alinhamento do texto. Para digitar um tamanho exato, toque em Mostrar ajustes avançados abaixo do grupo."
+            "value" : "Toque na engrenagem na biblioteca ou no editor. Em Teleprompter e Cartões, cada um tem tamanhos de texto separados para leitura e para o editor, e sua própria cor de deixas. O teleprompter também tem Alinhamento do texto. Para digitar um tamanho exato, toque em Mostrar ajustes avançados abaixo do grupo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь шестерёнки в библиотеке или редакторе. В разделах «Телесуфлёр» и «Карточки» у каждого свой размер текста для чтения и для редактора и свой цвет подсказок. У телесуфлёра есть ещё «Выравнивание текста». Чтобы ввести точный размер, коснитесь «Показать расширенные настройки» под разделом."
+            "value" : "Коснитесь шестерёнки в библиотеке или редакторе. В разделах «Телесуфлёр» и «Карточки» у каждого отдельные размеры текста для чтения и для редактора и свой цвет подсказок. У телесуфлёра есть ещё «Выравнивание текста». Чтобы ввести точный размер, коснитесь «Показать расширенные настройки» под разделом."
           }
         }
       }
