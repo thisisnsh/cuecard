@@ -256,6 +256,9 @@ struct TeleprompterSettings: Codable, Equatable {
     /// Play and pause on the teleprompter start and pause the camera's
     /// recording, and the camera's buttons play and pause the teleprompter.
     var syncsCamera: Bool
+    /// How strongly the camera's picture shows behind the script, from 0
+    /// (not at all: the plain background) to 1 (the picture as it is).
+    var cameraVisibility: Double
     /// The teleprompter and floating window draw the text flipped left to
     /// right, for reading off a teleprompter's glass.
     var mirrorsText: Bool
@@ -295,6 +298,7 @@ struct TeleprompterSettings: Codable, Equatable {
             timerSeconds: 0
         ),
         syncsCamera: true,
+        cameraVisibility: 1,
         mirrorsText: false,
         flipsTextVertically: false,
         showsReadingGuide: true,
@@ -425,6 +429,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case watch
         case cards
         case syncsCamera
+        case cameraVisibility
         case mirrorsText
         case flipsTextVertically
         case showsReadingGuide
@@ -451,6 +456,7 @@ struct TeleprompterSettings: Codable, Equatable {
         watch: WatchSettings,
         cards: CardsSettings,
         syncsCamera: Bool,
+        cameraVisibility: Double,
         mirrorsText: Bool,
         flipsTextVertically: Bool,
         showsReadingGuide: Bool,
@@ -475,6 +481,7 @@ struct TeleprompterSettings: Codable, Equatable {
         self.watch = watch
         self.cards = cards
         self.syncsCamera = syncsCamera
+        self.cameraVisibility = cameraVisibility
         self.mirrorsText = mirrorsText
         self.flipsTextVertically = flipsTextVertically
         self.showsReadingGuide = showsReadingGuide
@@ -539,6 +546,8 @@ struct TeleprompterSettings: Codable, Equatable {
         }
         syncsCamera = try container.decodeIfPresent(Bool.self, forKey: .syncsCamera)
             ?? TeleprompterSettings.default.syncsCamera
+        cameraVisibility = min(max(try container.decodeIfPresent(Double.self, forKey: .cameraVisibility)
+            ?? TeleprompterSettings.default.cameraVisibility, 0), 1)
         mirrorsText = try container.decodeIfPresent(Bool.self, forKey: .mirrorsText)
             ?? TeleprompterSettings.default.mirrorsText
         flipsTextVertically = try container.decodeIfPresent(Bool.self, forKey: .flipsTextVertically)
@@ -575,6 +584,7 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(watch, forKey: .watch)
         try container.encode(cards, forKey: .cards)
         try container.encode(syncsCamera, forKey: .syncsCamera)
+        try container.encode(cameraVisibility, forKey: .cameraVisibility)
         try container.encode(mirrorsText, forKey: .mirrorsText)
         try container.encode(flipsTextVertically, forKey: .flipsTextVertically)
         try container.encode(showsReadingGuide, forKey: .showsReadingGuide)

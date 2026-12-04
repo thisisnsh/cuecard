@@ -263,11 +263,15 @@ struct CameraBackground: View {
 private struct FullScreenCameraPicture: View {
     @ObservedObject var recorder: CameraRecorder
     let camera: FullScreenCamera
+    @EnvironmentObject private var settingsService: SettingsService
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let background = AppColors.background(for: colorScheme)
         CameraPreview(session: recorder.capture.session, device: recorder.device) { [camera] in camera.preview = $0 }
+            // Faded into the reader's background as far as the reader chose
+            // in the camera's settings.
+            .overlay(background.opacity(1 - settingsService.settings.cameraVisibility))
             // Around the picture, the reader's own background, so its words
             // stay readable there in either appearance.
             .background(background)

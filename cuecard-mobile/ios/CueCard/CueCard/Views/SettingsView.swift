@@ -336,7 +336,8 @@ private struct SettingsScreen<Content: View>: View {
 }
 
 /// The camera's settings, opened from its own column of buttons, over the
-/// live picture: whether the teleprompter plays and pauses with it, then how
+/// live picture: whether the teleprompter plays and pauses with it and how
+/// strongly the picture shows behind the script, then how
 /// it records, as in the Camera app's video settings. A change shows in the
 /// picture at once. It offers what either of this iPhone's cameras has,
 /// given the other choices, and each camera records the nearest it can. The
@@ -370,6 +371,22 @@ struct CameraSettingsView: View {
             Section {
                 Toggle(isOn: $settingsService.settings.syncsCamera.loggingClicks("settings_sync_camera", screen: screen)) {
                     SettingLabel("Sync with Teleprompter", detail: "Plays and pauses with the camera.", wraps: true)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        SettingLabel("Camera Visibility", detail: "How much the camera shows behind your script.", wraps: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(settingsService.settings.cameraVisibility, format: .percent.precision(.fractionLength(0)))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: $settingsService.settings.cameraVisibility, in: 0...1, step: 0.05) {
+                        Text("Camera Visibility")
+                    } onEditingChanged: { editing in
+                        guard !editing else { return }
+                        AnalyticsEvents.logButtonClick("settings_camera_visibility", screen: screen,
+                                                       parameters: ["value": "\(Int((settingsService.settings.cameraVisibility * 100).rounded()))"])
+                    }
                 }
             }
 
