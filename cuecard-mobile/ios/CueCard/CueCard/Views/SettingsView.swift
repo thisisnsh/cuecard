@@ -369,40 +369,37 @@ struct CameraSettingsView: View {
 
             Section {
                 Toggle(isOn: $settingsService.settings.syncsCamera.loggingClicks("settings_sync_camera", screen: screen)) {
-                    SettingLabel("Sync with Teleprompter", detail: "Plays and pauses with the camera.")
+                    SettingLabel("Sync with Teleprompter", detail: "Plays and pauses with the camera.", wraps: true)
                 }
             }
 
             Section {
                 if options.cinematic {
                     Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
-                        SettingLabel("Cinematic Mode", detail: "Keeps you in focus and blurs the background.")
+                        SettingLabel("Cinematic Mode", detail: "Keeps you in focus and blurs the background.", wraps: true)
                     }
                 }
                 if settings.cinematic, !options.apertures.isEmpty {
-                    Picker(selection: setting(\.cinematicAperture, "cinematic_aperture", shown: settings)) {
+                    SettingPicker("Depth", detail: "Lower f-numbers blur the background more.",
+                                  selection: setting(\.cinematicAperture, "cinematic_aperture", shown: settings)) {
                         Text("Automatic").tag(Float?.none)
                         ForEach(options.apertures, id: \.self) { aperture in
                             Text(verbatim: "f/" + aperture.formatted(.number.precision(.fractionLength(0...1))))
                                 .tag(Optional(aperture))
                         }
-                    } label: {
-                        SettingLabel("Depth", detail: "Lower f-numbers blur the background more.")
                     }
                 }
-                Picker(selection: setting(\.resolution, "resolution", shown: settings)) {
+                SettingPicker("Resolution", detail: "The size of each video.",
+                              selection: setting(\.resolution, "resolution", shown: settings)) {
                     ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
-                } label: {
-                    SettingLabel("Resolution", detail: "The size of each video.")
                 }
-                Picker(selection: setting(\.frameRate, "frame_rate", shown: settings)) {
+                SettingPicker("Frame Rate", detail: "Frames recorded each second.",
+                              selection: setting(\.frameRate, "frame_rate", shown: settings)) {
                     ForEach(options.frameRates, id: \.self) { Text("\($0) fps").tag($0) }
-                } label: {
-                    SettingLabel("Frame Rate", detail: "Frames recorded each second.")
                 }
                 if options.autoFrameRate {
                     Toggle(isOn: setting(\.autoFrameRate, "auto_frame_rate", shown: settings)) {
-                        SettingLabel("Auto FPS", detail: "Can lower the frame rate to 24 fps for brighter video in low light.")
+                        SettingLabel("Auto FPS", detail: "Can lower the frame rate to 24 fps for brighter video in low light.", wraps: true)
                     }
                 }
             } header: {
@@ -421,29 +418,26 @@ struct CameraSettingsView: View {
     @ViewBuilder
     private func moreRows(settings: CameraSettings, options: CameraOptions) -> some View {
         if options.dynamicRanges.count > 1 {
-            Picker(selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
+            SettingPicker("Dynamic Range", detail: "HDR preserves bright highlights. Log looks flat until color graded.",
+                          selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
                 ForEach(options.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag($0) }
-            } label: {
-                SettingLabel("Dynamic Range", detail: "HDR preserves bright highlights. Log looks flat until color graded.")
             }
         }
         if options.codecs.count > 1 {
-            Picker(selection: setting(\.codec, "codec", shown: settings)) {
+            SettingPicker("Codec", detail: "How each video is compressed.",
+                          selection: setting(\.codec, "codec", shown: settings)) {
                 ForEach(options.codecs, id: \.self) { Text(verbatim: $0.label).tag($0) }
-            } label: {
-                SettingLabel("Codec", detail: "How each video is compressed.")
             }
         }
         if options.stabilizations.count > 1 {
-            Picker(selection: setting(\.stabilization, "stabilization", shown: settings)) {
+            SettingPicker("Stabilization", detail: "Steadies a shaky picture.",
+                          selection: setting(\.stabilization, "stabilization", shown: settings)) {
                 ForEach(options.stabilizations, id: \.self) { Text($0.label).tag($0) }
-            } label: {
-                SettingLabel("Stabilization", detail: "Steadies a shaky picture.")
             }
         }
         if options.isFrontCamera {
             Toggle(isOn: setting(\.mirrorsFrontCamera, "mirror_front_camera", shown: settings)) {
-                SettingLabel("Mirror Front Camera", detail: "Records it as you see it.")
+                SettingLabel("Mirror Front Camera", detail: "Records it as you see it.", wraps: true)
             }
         }
     }
@@ -594,14 +588,17 @@ private struct LanguageSection: View {
     }
 }
 
-/// A setting's name, with one short line below it on what it does.
+/// A setting's name, with one short line below it on what it does, or as
+/// many lines as it takes when it wraps.
 private struct SettingLabel: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
+    var wraps = false
 
-    init(_ title: LocalizedStringKey, detail: LocalizedStringKey) {
+    init(_ title: LocalizedStringKey, detail: LocalizedStringKey, wraps: Bool = false) {
         self.title = title
         self.detail = detail
+        self.wraps = wraps
     }
 
     var body: some View {
@@ -610,7 +607,43 @@ private struct SettingLabel: View {
             Text(detail)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
+                .fixedSize(horizontal: false, vertical: wraps)
+        }
+    }
+}
+
+/// A menu of choices whose value always stays beside its name, however
+/// narrow the phone: the description wraps under the name instead. A plain
+/// Picker in a Form moves its value to a row of its own once the name and
+/// description don't fit beside it.
+private struct SettingPicker<Value: Hashable, Options: View>: View {
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
+    @Binding var selection: Value
+    let options: Options
+
+    init(_ title: LocalizedStringKey, detail: LocalizedStringKey,
+         selection: Binding<Value>, @ViewBuilder options: () -> Options) {
+        self.title = title
+        self.detail = detail
+        self._selection = selection
+        self.options = options()
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingLabel(title, detail: detail, wraps: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Picker(selection: $selection) {
+                options
+            } label: {
+                Text(title)
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(.secondary)
+            .fixedSize()
         }
     }
 }
