@@ -63,7 +63,11 @@ struct CueCardsView: View {
                             PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
                                 .padding(.horizontal, 24)
                                 .padding(.top, 12)
-                                .accessibilityHidden(true)
+                                // The timer reads out where the deck is,
+                                // while it's shown.
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(progress)
+                                .accessibilityHidden(settings.cards.showsTimer)
 
                             deck(width: geometry.size.width)
                                 .padding(.horizontal, 20)
@@ -109,20 +113,22 @@ struct CueCardsView: View {
                             .accessibilityLabel("Close")
                         }
                     }
-                    ToolbarItem(placement: .principal) {
-                        // The dots show where the deck is, so the title
-                        // bar is the timer's.
-                        TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
-                            timerText(at: context.date)
+                    if settings.cards.showsTimer {
+                        ToolbarItem(placement: .principal) {
+                            // The dots show where the deck is, so the title
+                            // bar is the timer's.
+                            TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
+                                timerText(at: context.date)
+                            }
+                            // On glass over the camera, as in the teleprompter.
+                            .padding(.horizontal, showingCamera ? 6 : 0)
+                            .frame(height: showingCamera ? 44 : nil)
+                            .background {
+                                if showingCamera { Color.clear.glassedEffect(in: Capsule()) }
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityValue(progress)
                         }
-                        // On glass over the camera, as in the teleprompter.
-                        .padding(.horizontal, showingCamera ? 6 : 0)
-                        .frame(height: showingCamera ? 44 : nil)
-                        .background {
-                            if showingCamera { Color.clear.glassedEffect(in: Capsule()) }
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityValue(progress)
                     }
                     if !cameraRecording {
                         ToolbarItem(placement: .topBarTrailing) {

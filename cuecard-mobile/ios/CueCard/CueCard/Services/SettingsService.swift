@@ -175,6 +175,8 @@ struct CardsSettings: Codable, Equatable {
     var timerSeconds: Int
     /// When and how the cards timer changes color.
     var timerStyle: TimerStyle
+    /// The timer shows while a deck is read, and its button in the editor.
+    var showsTimer: Bool
     /// A deck being read is on the Lock Screen too, as a Live Activity. It
     /// keeps cards short enough to read there. Off unless turned on, since
     /// anyone who can see the phone can read the card there.
@@ -191,18 +193,19 @@ struct CardsSettings: Codable, Equatable {
 
     init(editorFontSize: Int, fontSize: Int, cueColor: CueColor,
          timerMinutes: Int, timerSeconds: Int, timerStyle: TimerStyle = .default,
-         showOnLockScreen: Bool = false) {
+         showsTimer: Bool = true, showOnLockScreen: Bool = false) {
         self.editorFontSize = editorFontSize
         self.fontSize = fontSize
         self.cueColor = cueColor
         self.timerMinutes = timerMinutes
         self.timerSeconds = timerSeconds
         self.timerStyle = timerStyle
+        self.showsTimer = showsTimer
         self.showOnLockScreen = showOnLockScreen
     }
 
     private enum CodingKeys: String, CodingKey {
-        case editorFontSize, fontSize, cueColor, timerMinutes, timerSeconds, timerStyle, showOnLockScreen
+        case editorFontSize, fontSize, cueColor, timerMinutes, timerSeconds, timerStyle, showsTimer, showOnLockScreen
     }
 
     init(from decoder: Decoder) throws {
@@ -213,6 +216,7 @@ struct CardsSettings: Codable, Equatable {
         timerMinutes = try container.decode(Int.self, forKey: .timerMinutes)
         timerSeconds = try container.decode(Int.self, forKey: .timerSeconds)
         timerStyle = try container.decodeIfPresent(TimerStyle.self, forKey: .timerStyle) ?? .default
+        showsTimer = try container.decodeIfPresent(Bool.self, forKey: .showsTimer) ?? true
         showOnLockScreen = try container.decodeIfPresent(Bool.self, forKey: .showOnLockScreen) ?? false
     }
 }
@@ -235,6 +239,9 @@ struct TeleprompterSettings: Codable, Equatable {
     var timerSeconds: Int
     /// When and how the teleprompter's timer changes color.
     var timerStyle: TimerStyle
+    /// The timer shows in the teleprompter and floating window, and its
+    /// button in the editor.
+    var showsTimer: Bool
     var themePreference: ThemePreference
     var countdownSeconds: Int
     /// The color every cue in every script is drawn in.
@@ -274,6 +281,7 @@ struct TeleprompterSettings: Codable, Equatable {
         timerMinutes: 1,
         timerSeconds: 0,
         timerStyle: .default,
+        showsTimer: true,
         themePreference: .system,
         countdownSeconds: 5,
         cueColor: .default,
@@ -379,6 +387,11 @@ struct TeleprompterSettings: Codable, Equatable {
         set { if scriptMode == .cards { cards.timerSeconds = newValue } else { timerSeconds = newValue } }
     }
 
+    /// Whether the mode being written in shows its timer.
+    var activeShowsTimer: Bool {
+        scriptMode == .cards ? cards.showsTimer : showsTimer
+    }
+
     /// The timer colors for the mode being written in.
     var activeTimerStyle: TimerStyle {
         get { scriptMode == .cards ? cards.timerStyle : timerStyle }
@@ -401,6 +414,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case timerMinutes
         case timerSeconds
         case timerStyle
+        case showsTimer
         case themePreference
         case countdownSeconds
         case cueColor
@@ -429,6 +443,7 @@ struct TeleprompterSettings: Codable, Equatable {
         timerMinutes: Int,
         timerSeconds: Int,
         timerStyle: TimerStyle,
+        showsTimer: Bool,
         themePreference: ThemePreference,
         countdownSeconds: Int,
         cueColor: CueColor,
@@ -452,6 +467,7 @@ struct TeleprompterSettings: Codable, Equatable {
         self.timerMinutes = timerMinutes
         self.timerSeconds = timerSeconds
         self.timerStyle = timerStyle
+        self.showsTimer = showsTimer
         self.themePreference = themePreference
         self.countdownSeconds = countdownSeconds
         self.cueColor = cueColor
@@ -502,6 +518,8 @@ struct TeleprompterSettings: Codable, Equatable {
         timerMinutes = try container.decode(Int.self, forKey: .timerMinutes)
         timerSeconds = try container.decode(Int.self, forKey: .timerSeconds)
         timerStyle = try container.decodeIfPresent(TimerStyle.self, forKey: .timerStyle) ?? .default
+        showsTimer = try container.decodeIfPresent(Bool.self, forKey: .showsTimer)
+            ?? TeleprompterSettings.default.showsTimer
         themePreference = try container.decode(ThemePreference.self, forKey: .themePreference)
         countdownSeconds = try container.decodeIfPresent(Int.self, forKey: .countdownSeconds) ?? 5
         cueColor = try container.decodeIfPresent(CueColor.self, forKey: .cueColor) ?? .default
@@ -549,6 +567,7 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(timerMinutes, forKey: .timerMinutes)
         try container.encode(timerSeconds, forKey: .timerSeconds)
         try container.encode(timerStyle, forKey: .timerStyle)
+        try container.encode(showsTimer, forKey: .showsTimer)
         try container.encode(themePreference, forKey: .themePreference)
         try container.encode(countdownSeconds, forKey: .countdownSeconds)
         try container.encode(cueColor, forKey: .cueColor)

@@ -155,6 +155,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             || newSettings.cueColor != settings.cueColor
             || newSettings.timerDurationSeconds != settings.timerDurationSeconds
             || newSettings.timerStyle != settings.timerStyle
+            || newSettings.showsTimer != settings.showsTimer
             || newSettings.mirrorsText != settings.mirrorsText
             || newSettings.flipsTextVertically != settings.flipsTextVertically
             || newSettings.textAlignment != settings.textAlignment
@@ -1202,6 +1203,9 @@ private final class TeleprompterOverlayRenderer {
     private let timerDuration: Int
     private let timerStyle: TimerStyle
     private let timerFont: UIFont
+    /// The timer is drawn above the script. Turned off, the script has the
+    /// whole window, and only a countdown is drawn, over its top fade.
+    private let showsTimer: Bool
     private let isDarkMode: Bool
     /// The in-app timer is 16 pt over 28 pt text by default. The overlay keeps
     /// that proportion to its own text size, so the timer never outgrows it.
@@ -1210,6 +1214,7 @@ private final class TeleprompterOverlayRenderer {
     init(text: String, settings: TeleprompterSettings, timerDuration: Int, isDarkMode: Bool) {
         self.timerDuration = timerDuration
         timerStyle = settings.timerStyle
+        showsTimer = settings.showsTimer
         // The same face as the in-app timer: SF Mono, bold.
         timerFont = UIFont.monospacedSystemFont(
             ofSize: CGFloat(settings.pipFontSize) * Self.timerToTextRatio, weight: .bold
@@ -1230,7 +1235,7 @@ private final class TeleprompterOverlayRenderer {
             }
         }
         // An image fits the space under the timer, as `draw` lays it out.
-        let viewportHeight = logicalSize.height - (6 + ceil(timerFont.lineHeight) + 6) - 8
+        let viewportHeight = logicalSize.height - Self.viewportTop(timerFont: timerFont, showsTimer: showsTimer) - 8
         let script = TeleprompterTextLayout.attributedString(
             text: text, fontSize: CGFloat(settings.pipFontSize), cueColor: settings.cueColor, isDarkMode: isDarkMode,
             alignment: settings.textAlignment, maxImageHeight: floor(viewportHeight * 0.8)
@@ -1263,6 +1268,11 @@ private final class TeleprompterOverlayRenderer {
     /// How tall the fade is at each end of the script.
     private static let edgeFadeHeight: CGFloat = 18
 
+    /// Where the script starts: under the timer, or near the top without it.
+    private static func viewportTop(timerFont: UIFont, showsTimer: Bool) -> CGFloat {
+        showsTimer ? 6 + ceil(timerFont.lineHeight) + 6 : 8
+    }
+
     /// Draw the script with `linePosition` (fractional, in this layout's lines)
     /// on the reading line, into a context already scaled to `logicalSize`.
     /// The reading line is a little above the middle, or with `readsFromTop`,
@@ -1278,14 +1288,17 @@ private final class TeleprompterOverlayRenderer {
             : timerStyle.tint(remaining: remaining, duration: timerDuration).uiColor(isDarkMode: isDarkMode)
         let style = NSMutableParagraphStyle()
         style.alignment = .center
-        let timerHeight = ceil(timerFont.lineHeight)
-        (time as NSString).draw(in: CGRect(x: 12, y: 6, width: 296, height: timerHeight), withAttributes: [
+        let timerRect = CGRect(x: 12, y: 6, width: 296, height: ceil(timerFont.lineHeight))
+        let timerAttributes: [NSAttributedString.Key: Any] = [
             .font: timerFont,
             .foregroundColor: color,
             .paragraphStyle: style
-        ])
+        ]
+        if showsTimer {
+            (time as NSString).draw(in: timerRect, withAttributes: timerAttributes)
+        }
 
-        let viewportTop = 6 + timerHeight + 6
+        let viewportTop = Self.viewportTop(timerFont: timerFont, showsTimer: showsTimer)
         let viewport = CGRect(x: 12, y: viewportTop, width: 296, height: logicalSize.height - viewportTop - 8)
         let readingY = readsFromTop ? Self.edgeFadeHeight : viewport.height * 0.45
         let position = min(max(linePosition, 0), Double(max(lineOffsets.count - 1, 0)))
@@ -1323,6 +1336,12 @@ private final class TeleprompterOverlayRenderer {
         context.scaleBy(x: 1, y: -1)
         edgeFade.draw(in: CGRect(x: 0, y: 0, width: viewport.width, height: Self.edgeFadeHeight))
         context.restoreGState()
+
+        // There's no Play button in here to count down on, so the countdown
+        // shows even with the timer turned off.
+        if !showsTimer && state.isCountingDown {
+            (time as NSString).draw(in: timerRect, withAttributes: timerAttributes)
+        }
     }
 }
 

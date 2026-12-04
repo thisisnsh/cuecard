@@ -131,10 +131,11 @@ struct HomeView: View {
     }
 
     /// The timer's length, or that none is set, with its clock drawn in the
-    /// color it starts in. Opens the timer sheet.
+    /// color it starts in. Opens the timer sheet. Gone while the mode's timer
+    /// is turned off in Settings.
     @ViewBuilder
     private var timerControl: some View {
-        if hasNotes {
+        if hasNotes && settingsService.settings.activeShowsTimer {
             let settings = settingsService.settings
             let duration = settings.activeTimerMinutes * 60 + settings.activeTimerSeconds
             Button {
@@ -160,7 +161,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(duration > 0 ? "Timer, \(TimerSheet.format(duration))" : "Timer, not set")
-        } else {
+        } else if !hasNotes {
             Button(action: {
                 AnalyticsEvents.logButtonClick("add_sample_text", screen: "home")
                 settingsService.addSampleText()

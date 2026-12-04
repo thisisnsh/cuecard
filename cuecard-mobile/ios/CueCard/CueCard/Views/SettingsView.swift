@@ -93,6 +93,10 @@ struct SettingsView: View {
             Toggle(isOn: $settingsService.settings.showsReadingGuide.loggingClicks("settings_reading_guide", screen: Self.screen)) {
                 SettingLabel("Reading Guide Line", detail: "Marks the line to read.")
             }
+
+            Toggle(isOn: $settingsService.settings.showsTimer.loggingClicks("settings_show_timer", screen: Self.screen)) {
+                SettingLabel("Show Timer", detail: "While you read, and its button in the editor.")
+            }
         } advanced: {
             AdvancedNumberRow(
                 title: "Exact Viewer Text Size",
@@ -153,6 +157,10 @@ struct SettingsView: View {
 
             CueColorPicker(detail: "Cues on your cards.",
                            selection: $settingsService.settings.cards.cueColor.loggingClicks("settings_cards_cue_color", screen: Self.screen))
+
+            Toggle(isOn: $settingsService.settings.cards.showsTimer.loggingClicks("settings_cards_show_timer", screen: Self.screen)) {
+                SettingLabel("Show Timer", detail: "While you read, and its button in the editor.")
+            }
 
             Toggle(isOn: Binding(
                 get: { settingsService.settings.cards.showOnLockScreen },

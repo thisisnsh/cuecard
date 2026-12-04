@@ -1088,6 +1088,34 @@
         }
       }
     },
+    "Show Timer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar temporizador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le minuteur"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar timer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывать таймер"
+          }
+        }
+      }
+    },
     "Some settings, like exact text sizes and flipping the text, are hidden until you tap Show Advanced Settings, below the Teleprompter or Cards group in Settings. If you can't find a setting, look there first." : {
       "localizations" : {
         "es" : {
@@ -2601,6 +2629,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Когда есть изменения, внизу редактора написано «Не сохранено», а вверху появляется «Сохранить». Коснитесь его, чтобы сохранить. Чтобы сохранить их как отдельный сценарий, коснитесь ••• › «Сохранить как новый» вверху редактора. Несохранённый новый сценарий показывается в библиотеке как черновик."
+          }
+        }
+      }
+    },
+    "While you read, and its button in the editor." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras lees, y su botón en el editor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant la lecture, et son bouton dans l’éditeur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enquanto você lê, e o botão dele no editor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Во время чтения и его кнопка в редакторе."
           }
         }
       }

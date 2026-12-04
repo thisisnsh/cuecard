@@ -292,21 +292,24 @@ struct TeleprompterView: View {
         }
         .overlay {
             // Over the row rather than in it, so it can slide from beside
-            // Close to the middle.
-            Text(timeDisplay)
-                .font(.system(size: 16, weight: .bold, design: .monospaced))
-                .foregroundStyle(timerColor)
-                .lineLimit(1)
-                .fixedSize()
-                // On glass over the camera, like the buttons beside it.
-                .padding(.horizontal, showingCamera ? 6 : 0)
-                .frame(height: showingCamera ? Self.headerButtonSize : nil)
-                .background {
-                    if showingCamera { Color.clear.glassedEffect(in: Capsule()) }
-                }
-                .padding(.leading, buttonsHidden ? 0 : Self.headerButtonSize + 8)
-                .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
-                .animation(controlsFade, value: buttonsHidden)
+            // Close to the middle. Play shows the countdown too, so with the
+            // timer turned off nothing goes missing.
+            if settings.showsTimer {
+                Text(timeDisplay)
+                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .foregroundStyle(timerColor)
+                    .lineLimit(1)
+                    .fixedSize()
+                    // On glass over the camera, like the buttons beside it.
+                    .padding(.horizontal, showingCamera ? 6 : 0)
+                    .frame(height: showingCamera ? Self.headerButtonSize : nil)
+                    .background {
+                        if showingCamera { Color.clear.glassedEffect(in: Capsule()) }
+                    }
+                    .padding(.leading, buttonsHidden ? 0 : Self.headerButtonSize + 8)
+                    .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
+                    .animation(controlsFade, value: buttonsHidden)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 4)
