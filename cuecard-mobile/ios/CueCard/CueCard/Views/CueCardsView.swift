@@ -115,6 +115,12 @@ struct CueCardsView: View {
                         TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
                             timerText(at: context.date)
                         }
+                        // On glass over the camera, as in the teleprompter.
+                        .padding(.horizontal, showingCamera ? 6 : 0)
+                        .frame(height: showingCamera ? 44 : nil)
+                        .background {
+                            if showingCamera { Color.clear.glassedEffect(in: Capsule()) }
+                        }
                         .accessibilityElement(children: .combine)
                         .accessibilityValue(progress)
                     }

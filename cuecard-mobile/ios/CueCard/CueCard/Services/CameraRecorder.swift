@@ -23,11 +23,11 @@ struct CameraSettings: Codable, Equatable, Sendable {
         case off, standard, cinematic, extended
     }
 
-    // As the Camera app starts: HDR and steadied. A camera without either
-    // records the nearest it has.
+    // SDR, which looks the same wherever it's shared, and steadied, as the
+    // Camera app starts. A camera without stabilization records without it.
     var resolution = Resolution.hd1080
     var frameRate = 30
-    var dynamicRange = DynamicRange.hdr
+    var dynamicRange = DynamicRange.sdr
     var codec = Codec.hevc
     var stabilization = Stabilization.standard
     /// Records the front camera as the preview shows it, like a mirror.

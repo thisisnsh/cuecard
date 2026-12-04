@@ -256,13 +256,65 @@ private struct FullScreenCameraPicture: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let background = AppColors.background(for: colorScheme)
         CameraPreview(session: recorder.capture.session, device: recorder.device) { [camera] in camera.preview = $0 }
             // Around the picture, the reader's own background, so its words
             // stay readable there in either appearance.
-            .background(AppColors.background(for: colorScheme))
+            .background(background)
+            .overlay {
+                GeometryReader { geometry in
+                    PictureEdges(size: geometry.size, color: background)
+                }
+            }
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// Softens where the picture meets the space around it: the picture fades
+/// into the background over its first stretch, rather than stopping at a
+/// line. The picture is 16:9, level with the horizon, so it's wide when the
+/// screen is.
+private struct PictureEdges: View {
+    let size: CGSize
+    let color: Color
+
+    private static let fade: CGFloat = 56
+
+    var body: some View {
+        let landscape = size.width > size.height
+        // Width over height.
+        let aspect: CGFloat = landscape ? 16 / 9 : 9 / 16
+        let picture = size.width / max(size.height, 1) > aspect
+            ? CGSize(width: size.height * aspect, height: size.height)
+            : CGSize(width: size.width, height: size.width / aspect)
+        let fade = min(Self.fade, (landscape ? picture.width : picture.height) / 4)
+        let solid = color
+        let clear = color.opacity(0)
+        Group {
+            if landscape, size.width - picture.width > 1 {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [solid, clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: fade)
+                    Spacer(minLength: 0)
+                    LinearGradient(colors: [clear, solid], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: fade)
+                }
+                .frame(width: picture.width)
+            } else if !landscape, size.height - picture.height > 1 {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [solid, clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: fade)
+                    Spacer(minLength: 0)
+                    LinearGradient(colors: [clear, solid], startPoint: .top, endPoint: .bottom)
+                        .frame(height: fade)
+                }
+                .frame(height: picture.height)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .allowsHitTesting(false)
     }
 }
 
@@ -341,38 +393,36 @@ private struct FullScreenCameraControls: View {
                 .frame(width: max(area.width - 2 * Self.margin, 0))
                 .offset(x: area.minX + Self.margin, y: area.minY + 8)
 
-            // Record sits where the whole column, pause included, is centered
-            // on the area's side, and stays there: what can't be used while
-            // recording goes, and pause comes, without moving it.
+            // Record in the middle, with as many buttons above it as below, so
+            // it stays put as they change. Not recording: settings and flip
+            // above, zoom and takes below. Recording, only what works then:
+            // pause above, in flip's place, and zoom below, where it was.
             let gap: CGFloat = compact ? 8 : 16
-            buttons.recordOrStop(diameter: size + 8)
-                .overlay(alignment: .top) {
-                    VStack(spacing: gap) {
-                        if !recorder.isRecording {
-                            settingsButton(size: size)
-                            takesButton(size: size)
-                            buttons.flip(size: size)
-                        }
-                        buttons.zoom(size: size)
-                    }
-                    .fixedSize()
-                    .alignmentGuide(.top) { $0[.bottom] + gap }
+            VStack(spacing: gap) {
+                if recorder.isRecording {
+                    buttons.pause(size: size)
+                        .transition(.opacity)
+                } else {
+                    settingsButton(size: size)
+                        .transition(.opacity)
+                    buttons.flip(size: size)
+                        .transition(.opacity)
                 }
-                .overlay(alignment: .bottom) {
-                    if recorder.isRecording {
-                        buttons.pause(size: size)
-                            .alignmentGuide(.bottom) { $0[.top] - gap }
-                    }
+                buttons.recordOrStop(diameter: size + 8, colorScheme: colorScheme)
+                buttons.zoom(size: size)
+                if !recorder.isRecording {
+                    takesButton(size: size)
+                        .transition(.opacity)
                 }
-                .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
-                .font(.system(size: compact ? 16 : 18, weight: .semibold))
-                // On glass, like the reader's own buttons.
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                .tint(AppColors.textPrimary(for: colorScheme))
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .fixedSize()
-                .position(x: area.maxX - Self.margin - (size + 8) / 2 - 3,
-                          y: area.midY + 1.5 * (size + gap))
+            }
+            .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
+            .font(.system(size: compact ? 16 : 18, weight: .semibold))
+            // On glass, like the reader's own buttons.
+            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+            .tint(AppColors.textPrimary(for: colorScheme))
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .fixedSize()
+            .position(x: area.maxX - Self.margin - (size + 8) / 2, y: area.midY)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task(id: camera.mark?.id) {
@@ -501,8 +551,9 @@ private struct CameraButtons {
         .disabled(!recorder.isReady || recorder.isBusy || recorder.isRecording)
     }
 
-    /// Starts a recording; while one runs, paused or not, ends it.
-    func recordOrStop(diameter: CGFloat) -> some View {
+    /// Starts a recording; while one runs, paused or not, ends it. Solid,
+    /// like the reader's Play button.
+    func recordOrStop(diameter: CGFloat, colorScheme: ColorScheme) -> some View {
         Button {
             if recorder.isRecording {
                 AnalyticsEvents.logButtonClick("camera_stop", screen: "camera")
@@ -515,12 +566,13 @@ private struct CameraButtons {
             }
         } label: {
             ZStack {
-                Circle().fill(.red).frame(width: diameter, height: diameter)
-                if recorder.isBusy { ProgressView().tint(.white) }
-                else { Image(systemName: recorder.isRecording ? "stop.fill" : "play.fill").foregroundStyle(.white) }
+                if recorder.isBusy { ProgressView() }
+                else { Image(systemName: recorder.isRecording ? "stop.fill" : "play.fill") }
             }
-            // A red disc in a ring of glass.
-            .padding(4)
+            .foregroundStyle(colorScheme == .dark ? .black : .white)
+            .tint(colorScheme == .dark ? .black : .white)
+            .frame(width: diameter, height: diameter)
+            .background(Circle().fill(AppColors.red(for: colorScheme)))
             .glassedEffect(in: Circle())
         }
         .accessibilityLabel(recorder.isRecording ? "Stop Recording" : "Record Video")
