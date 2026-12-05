@@ -147,7 +147,7 @@ private enum AllHelp {
     ])
 
     private static let followVoiceTopic = HelpTopic("Follow Me AI (Beta)",
-                  detail: "Tap the waveform at the top of the teleprompter, each time it opens. If it isn't there, turn on Follow Me AI in Settings, under AI Features. The script moves as you read it aloud, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone.")
+                  detail: "Tap the waveform at the top of the teleprompter or your cards, each time they open. If it isn't there, turn on Follow Me AI in Settings, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone.")
 
     /// The Play or Pause control needs iOS 18. The Action button is only
     /// named on an iPhone that has one.
@@ -192,6 +192,8 @@ private enum AllHelp {
                                     systemImage: "rectangle.on.rectangle", topics: [
         HelpTopic("Turn Cards",
                   detail: "Swipe, or tap Back and Next. The dots at the top show which card you're on."),
+        HelpTopic("Turn Cards with Your Voice",
+                  detail: "Tap the waveform at the top, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If the waveform isn't there, turn on Follow Me AI in Settings, under AI Features."),
         HelpTopic("Read from the Lock Screen",
                   detail: "Turn on Show on Lock Screen in Settings, under Cards. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. Cards over 120 characters are cut short there."),
         HelpTopic("Count Up Without a Timer",
@@ -238,7 +240,7 @@ private enum AllHelp {
         HelpTopic("Control the Teleprompter",
                   detail: "Open a script on your iPhone. The watch shows its timer and can play, pause or go back 10 seconds."),
         HelpTopic("Read Cards on Your Wrist",
-                  detail: "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both. Set Card Text Size in Settings, under Apple Watch."),
+                  detail: "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Follow Me AI on your iPhone. Set Card Text Size in Settings, under Apple Watch."),
         HelpTopic("Keep Decks on the Watch",
                   detail: "Touch and hold a saved deck in your library and tap Keep on Apple Watch. Then you can read it without your iPhone."),
         HelpTopic("Stay on Screen",

@@ -1570,30 +1570,30 @@
         }
       }
     },
-    "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both. Set Card Text Size in Settings, under Apple Watch." : {
+    "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Follow Me AI on your iPhone. Set Card Text Size in Settings, under Apple Watch." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre un mazo en tu iPhone y también aparecerá en el reloj. Al pasar una tarjeta en uno, se pasa en ambos. Ajusta Tamaño del texto de tarjeta en Ajustes, en Apple Watch."
+            "value" : "Abre un mazo en tu iPhone y también aparecerá en el reloj. Al pasar una tarjeta en uno, se pasa en ambos, y lo mismo ocurre con Sígueme IA en tu iPhone. Ajusta Tamaño del texto de tarjeta en Ajustes, en Apple Watch."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez un jeu sur votre iPhone et il s'affiche aussi sur la montre. Tourner une fiche sur l'un fait avancer les deux. Réglez Taille du texte des fiches dans Réglages, sous Apple Watch."
+            "value" : "Ouvrez un jeu sur votre iPhone et il s'affiche aussi sur la montre. Tourner une fiche sur l'un fait avancer les deux, tout comme Suis-moi IA sur votre iPhone. Réglez Taille du texte des fiches dans Réglages, sous Apple Watch."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra um conjunto no iPhone e ele aparece também no relógio. Virar um cartão em um deles move os dois. Defina Tamanho do texto do cartão nos Ajustes, em Apple Watch."
+            "value" : "Abra um conjunto no iPhone e ele aparece também no relógio. Virar um cartão em um deles move os dois, assim como o Siga-me IA no iPhone. Defina Tamanho do texto do cartão nos Ajustes, em Apple Watch."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте набор на iPhone — он появится и на часах. Если перелистнуть карточку на одном устройстве, она перелистнётся на обоих. Размер задаётся параметром «Размер текста карточек» в настройках, в разделе Apple Watch."
+            "value" : "Откройте набор на iPhone — он появится и на часах. Если перелистнуть карточку на одном устройстве, она перелистнётся на обоих, как и при «Следуй за мной ИИ» на iPhone. Размер задаётся параметром «Размер текста карточек» в настройках, в разделе Apple Watch."
           }
         }
       }
@@ -2132,30 +2132,58 @@
         }
       }
     },
-    "Tap the waveform at the top of the teleprompter, each time it opens. If it isn't there, turn on Follow Me AI in Settings, under AI Features. The script moves as you read it aloud, and the timer starts with your first words. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone." : {
+    "Tap the waveform at the top of the teleprompter or your cards, each time they open. If it isn't there, turn on Follow Me AI in Settings, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el icono de onda en la parte superior del teleprompter cada vez que lo abras. Si no aparece, activa Sígueme IA en Ajustes, en Funciones de IA. El guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz nunca sale de este iPhone."
+            "value" : "Toca el icono de onda en la parte superior del teleprompter o de tus tarjetas cada vez que los abras. Si no aparece, activa Sígueme IA en Ajustes, en Funciones de IA. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz nunca sale de este iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'icône d'onde en haut du prompteur, à chaque ouverture. Si elle n'apparaît pas, activez Suis-moi IA dans Réglages, sous Fonctions d'IA. Le script avance à mesure que vous le lisez à voix haute, et le minuteur démarre dès vos premiers mots. Touchez Pause pour arrêter l'écoute et Lire pour la reprendre. Votre voix ne quitte jamais cet iPhone."
+            "value" : "Touchez l'icône d'onde en haut du prompteur ou de vos fiches, à chaque ouverture. Si elle n'apparaît pas, activez Suis-moi IA dans Réglages, sous Fonctions d'IA. Dans le prompteur, le script avance à mesure que vous le lisez à voix haute, et le minuteur démarre dès vos premiers mots. Avec les fiches, chaque fiche se tourne dès que vous l'avez lue. Touchez Pause pour arrêter l'écoute et Lire pour la reprendre. Votre voix ne quitte jamais cet iPhone."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no ícone de onda no topo do teleprompter sempre que ele abrir. Se ele não aparecer, ative Siga-me IA nos Ajustes, em Recursos de IA. O roteiro avança conforme você lê em voz alta, e o timer começa com suas primeiras palavras. Toque em Pausar para parar de ouvir e em Reproduzir para voltar a ouvir. Sua voz nunca sai deste iPhone."
+            "value" : "Toque no ícone de onda no topo do teleprompter ou dos seus cartões sempre que eles abrirem. Se ele não aparecer, ative Siga-me IA nos Ajustes, em Recursos de IA. No teleprompter, o roteiro avança conforme você lê em voz alta, e o timer começa com suas primeiras palavras. Nos cartões, cada cartão vira assim que você termina de lê-lo. Toque em Pausar para parar de ouvir e em Reproduzir para voltar a ouvir. Sua voz nunca sai deste iPhone."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Касайтесь значка звуковой волны вверху телесуфлёра при каждом его открытии. Если его нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ». Сценарий движется по мере чтения вслух, а таймер запускается с первых слов. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить. Ваш голос никогда не покидает этот iPhone."
+            "value" : "Касайтесь значка звуковой волны вверху телесуфлёра или карточек при каждом их открытии. Если его нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ». В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить. Ваш голос никогда не покидает этот iPhone."
+          }
+        }
+      }
+    },
+    "Tap the waveform at the top, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If the waveform isn't there, turn on Follow Me AI in Settings, under AI Features." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el icono de onda en la parte superior cada vez que abras un mazo y lee tus tarjetas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras, y tu Apple Watch y la pantalla bloqueada pasan con ella. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Sígueme IA escuchará desde la tarjeta en la que estés. Si no aparece el icono de onda, activa Sígueme IA en Ajustes, en Funciones de IA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'icône d'onde en haut, à chaque ouverture d'un jeu, et lisez vos fiches à voix haute. Chaque fiche se tourne dès que vous avez dit ses derniers mots, et votre Apple Watch et l'écran verrouillé suivent. Une fiche qui n'a qu'une image reste affichée jusqu'à ce que vous commenciez la suivante. Balayez quand vous voulez, et Suis-moi IA écoute à partir de la fiche affichée. Si l'icône d'onde n'apparaît pas, activez Suis-moi IA dans Réglages, sous Fonctions d'IA."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no ícone de onda no topo sempre que abrir um conjunto e leia seus cartões em voz alta. Cada cartão vira assim que você diz as últimas palavras dele, e o Apple Watch e a Tela Bloqueada viram junto. Um cartão só com uma imagem fica na tela até você começar o próximo. Deslize quando quiser, e o Siga-me IA passa a ouvir a partir do cartão em que você está. Se o ícone de onda não aparecer, ative Siga-me IA nos Ajustes, em Recursos de IA."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Касайтесь значка звуковой волны вверху при каждом открытии набора и читайте карточки вслух. Каждая карточка перелистывается, как только вы скажете её последние слова, а вместе с ней — Apple Watch и экран блокировки. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Следуй за мной ИИ» продолжит слушать с текущей карточки. Если значка звуковой волны нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ»."
           }
         }
       }
@@ -2410,6 +2438,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включение и выключение функций ИИ"
+          }
+        }
+      }
+    },
+    "Turn Cards with Your Voice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasa las tarjetas con la voz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tourner les fiches à la voix"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virar cartões com a voz"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Листайте карточки голосом"
           }
         }
       }
