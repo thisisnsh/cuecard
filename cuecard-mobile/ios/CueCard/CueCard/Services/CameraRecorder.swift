@@ -429,15 +429,18 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     var onEvent: ((Event) -> Void)?
     private let queue = DispatchQueue(label: "com.thisisnsh.cuecard.camera")
     private let output = AVCaptureMovieFileOutput()
-    /// The faces and bodies Cinematic mode needs to find its subject. In the
-    /// session only while Cinematic mode is on.
+    /// The faces the focus follows, and in Cinematic mode the faces and
+    /// bodies it needs to find its subject.
     private let metadataOutput = AVCaptureMetadataOutput()
-    /// Cinematic mode holds focus on the nearest face, so hands moved in
-    /// front of it don't take the focus. Off once the reader taps a subject
-    /// of their own, until focus starts over.
+    /// The camera holds focus and brightness on the biggest face, as the
+    /// Camera app does, so hands moved in front of it don't take the focus.
+    /// Off once the reader taps a subject of their own, until focus starts over.
     private var followsFace = true
-    /// The face Cinematic mode is holding focus on.
+    /// The face the focus is held on.
     private var followedFaceID: Int?
+    /// Where the followed face was when focus last moved to it, outside
+    /// Cinematic mode: small moves don't send the lens hunting again.
+    private var followedFacePoint: CGPoint?
     private var videoInput: AVCaptureDeviceInput?
     private var recordingRequested = false
     private var stopRequested = false
@@ -672,6 +675,8 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
             if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
             if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { device.whiteBalanceMode = .continuousAutoWhiteBalance }
+            // Brighter in dim rooms, on the cameras that can, as in the Camera app.
+            if device.isLowLightBoostSupported { device.automaticallyEnablesLowLightBoostWhenAvailable = true }
         }
         // After the format: whether the camera can record Cinematic depends on it.
         setCinematic(settings.cinematic, on: input)
@@ -758,51 +763,94 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     /// Turns Cinematic mode on where the camera, in its format now, has it,
     /// and off everywhere else.
     private func setCinematic(_ enabled: Bool, on input: AVCaptureDeviceInput) {
-        guard #available(iOS 26.0, *) else { return }
-        let enabled = enabled && input.isCinematicVideoCaptureSupported
-        if input.isCinematicVideoCaptureEnabled != enabled {
-            input.isCinematicVideoCaptureEnabled = enabled
-        }
-        // Cinematic mode finds its subjects in this output's faces and bodies,
-        // and needs exactly the kinds it asks for.
-        let added = session.outputs.contains(metadataOutput)
-        if enabled {
-            if !added {
-                guard session.canAddOutput(metadataOutput) else { return }
-                session.addOutput(metadataOutput)
-                metadataOutput.setMetadataObjectsDelegate(self, queue: queue)
+        var cinematic = false
+        if #available(iOS 26.0, *) {
+            cinematic = enabled && input.isCinematicVideoCaptureSupported
+            if input.isCinematicVideoCaptureEnabled != cinematic {
+                input.isCinematicVideoCaptureEnabled = cinematic
             }
-            metadataOutput.metadataObjectTypes = metadataOutput.requiredMetadataObjectTypesForCinematicVideoCapture
-        } else if added {
-            removeMetadataOutput()
         }
-        followedFaceID = nil
+        watchFaces(cinematic: cinematic)
+    }
+
+    /// Finds faces for the focus to follow. Cinematic mode finds its subjects
+    /// in this output's faces and bodies, and needs exactly the kinds it asks for.
+    private func watchFaces(cinematic: Bool) {
+        if !session.outputs.contains(metadataOutput) {
+            guard session.canAddOutput(metadataOutput) else { return }
+            session.addOutput(metadataOutput)
+            metadataOutput.setMetadataObjectsDelegate(self, queue: queue)
+        }
+        if #available(iOS 26.0, *), cinematic {
+            metadataOutput.metadataObjectTypes = metadataOutput.requiredMetadataObjectTypesForCinematicVideoCapture
+        } else {
+            metadataOutput.metadataObjectTypes = metadataOutput.availableMetadataObjectTypes.contains(.face) ? [.face] : []
+        }
+        forgetFace()
     }
 
     private func removeMetadataOutput() {
         guard session.outputs.contains(metadataOutput) else { return }
         metadataOutput.metadataObjectTypes = []
         session.removeOutput(metadataOutput)
-        followedFaceID = nil
+        forgetFace()
     }
 
-    /// In Cinematic mode, holds focus on the biggest face in the picture,
-    /// as the Camera app does, until it leaves; then the next one found.
+    private func forgetFace() {
+        followedFaceID = nil
+        followedFacePoint = nil
+    }
+
+    /// Holds focus on the biggest face in the picture, as the Camera app
+    /// does, until it leaves; then the next one found.
     func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject],
                         from connection: AVCaptureConnection) {
-        guard #available(iOS 26.0, *), followsFace, let input = videoInput,
-              input.isCinematicVideoCaptureEnabled else { return }
-        let faces = objects.filter { $0.type == .face && $0.objectID >= 0 }
-        if let followedFaceID, faces.contains(where: { $0.objectID == followedFaceID }) { return }
-        guard let face = faces.max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }) else {
-            followedFaceID = nil
+        guard followsFace, let input = videoInput else { return }
+        if #available(iOS 26.0, *), input.isCinematicVideoCaptureEnabled {
+            let faces = objects.filter { $0.type == .face && $0.objectID >= 0 }
+            if let followedFaceID, faces.contains(where: { $0.objectID == followedFaceID }) { return }
+            guard let face = faces.max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }) else {
+                followedFaceID = nil
+                return
+            }
+            let device = input.device
+            guard (try? device.lockForConfiguration()) != nil else { return }
+            defer { device.unlockForConfiguration() }
+            device.setCinematicVideoTrackingFocus(detectedObjectID: face.objectID, focusMode: .strong)
+            followedFaceID = face.objectID
             return
         }
-        let device = input.device
+        followFace(in: objects.compactMap { $0 as? AVMetadataFaceObject }, on: input.device)
+    }
+
+    /// Outside Cinematic mode, focuses and exposes on the face being followed,
+    /// or else the biggest. While no face is found, focus stays where it was:
+    /// a face turned away for a moment doesn't pull focus to the background.
+    private func followFace(in faces: [AVMetadataFaceObject], on device: AVCaptureDevice) {
+        let face = faces.first { $0.faceID == followedFaceID }
+            ?? faces.max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }
+        guard let face else {
+            forgetFace()
+            return
+        }
+        // Face bounds share the focus point's coordinates: the camera's own.
+        let point = CGPoint(x: face.bounds.midX, y: face.bounds.midY)
+        if face.faceID == followedFaceID, let last = followedFacePoint,
+           abs(point.x - last.x) < 0.04, abs(point.y - last.y) < 0.04 { return }
         guard (try? device.lockForConfiguration()) != nil else { return }
         defer { device.unlockForConfiguration() }
-        device.setCinematicVideoTrackingFocus(detectedObjectID: face.objectID, focusMode: .strong)
-        followedFaceID = face.objectID
+        Self.meter(device, at: point)
+        followedFaceID = face.faceID
+        followedFacePoint = point
+    }
+
+    /// Focuses and exposes on this point, and keeps doing so as the picture changes.
+    private static func meter(_ device: AVCaptureDevice, at point: CGPoint) {
+        _ = expose(device, at: point, locks: false)
+        if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.continuousAutoFocus) {
+            device.focusPointOfInterest = point
+            device.focusMode = .continuousAutoFocus
+        }
     }
 
     /// Moves to this side's camera for the settings: in Cinematic mode, the
@@ -978,6 +1026,12 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
               let microphone = AVCaptureDevice.default(for: .audio) else { throw CameraError.unavailable }
         let video = try AVCaptureDeviceInput(device: camera)
         let audio = try AVCaptureDeviceInput(device: microphone)
+        // Stereo with wind noise removed, as the Camera app records. Only the
+        // iPhone's own microphones; an external or Bluetooth mic records as before.
+        if #available(iOS 18.0, *), audio.isMultichannelAudioModeSupported(.stereo) {
+            audio.multichannelAudioMode = .stereo
+            if audio.isWindNoiseRemovalSupported { audio.isWindNoiseRemovalEnabled = true }
+        }
         guard session.canAddInput(video) else { throw CameraError.unavailable }
         session.addInput(video)
         guard session.canAddInput(audio) else { throw CameraError.unavailable }
@@ -1067,11 +1121,11 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         defer { device.unlockForConfiguration() }
         let exposed = Self.expose(device, at: point, locks: locks)
         device.isSubjectAreaChangeMonitoringEnabled = !locks
+        // The reader's subject, not the face, until focus starts over.
+        followsFace = false
+        forgetFace()
         if #available(iOS 26.0, *), input.isCinematicVideoCaptureEnabled {
             // Cinematic mode owns the focus mode; it takes subjects instead.
-            // The reader's subject, not the face, from now on.
-            followsFace = false
-            followedFaceID = nil
             device.isSubjectAreaChangeMonitoringEnabled = false
             if locks {
                 device.setCinematicVideoFixedFocus(at: point, focusMode: .strong)
@@ -1137,17 +1191,20 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         guard (try? device.lockForConfiguration()) != nil else { return }
         defer { device.unlockForConfiguration() }
         let center = CGPoint(x: 0.5, y: 0.5)
-        _ = Self.expose(device, at: center, locks: false)
+        // Outside Cinematic mode, focus already on a face stays there: the
+        // reader moving changes the picture, and shouldn't send the focus to
+        // the middle and back.
+        let onFace = followsFace && followedFacePoint != nil
         device.isSubjectAreaChangeMonitoringEnabled = true
         followsFace = true
-        followedFaceID = nil
         if #available(iOS 26.0, *), input.isCinematicVideoCaptureEnabled {
             // Until a face is found, which then holds the focus.
+            forgetFace()
+            _ = Self.expose(device, at: center, locks: false)
             device.isSubjectAreaChangeMonitoringEnabled = false
             device.setCinematicVideoTrackingFocus(at: center, focusMode: .weak)
-        } else if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.continuousAutoFocus) {
-            device.focusPointOfInterest = center
-            device.focusMode = .continuousAutoFocus
+        } else if !onFace {
+            Self.meter(device, at: center)
         }
     }
 
