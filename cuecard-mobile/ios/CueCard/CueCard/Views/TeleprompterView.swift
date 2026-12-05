@@ -8,7 +8,8 @@ struct TeleprompterView: View {
 
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.dismiss) var dismiss
-    @Environment(\.colorScheme) var colorScheme
+    @Environment(\.colorScheme) private var deviceColorScheme
+    private var colorScheme: ColorScheme { showingCamera ? .dark : deviceColorScheme }
     @StateObject private var pipManager = TeleprompterPiPManager.shared
     /// Listens for Follow Me AI, which moves the script with the reader's words.
     @StateObject private var voice = VoiceFollower()
@@ -156,6 +157,9 @@ struct TeleprompterView: View {
                             onTap: toggleControls
                         )
                         .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
+                        // Leave a dedicated lane for camera controls, even
+                        // when the script itself is mirrored.
+                        .padding(.trailing, showingCamera ? 64 : 0)
                         // Lines arrive and leave through a fade rather than being cut
                         // off flat against the header and the controls. A mask,
                         // not a painted fade, so the camera behind stays clear.
@@ -167,6 +171,7 @@ struct TeleprompterView: View {
                         readingGuide(in: geometry.size.height)
                             // Flipped with the script, so it stays beside the same line.
                             .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
+                            .padding(.trailing, showingCamera ? 64 : 0)
                     }
 
                     // Controls overlay. Always laid out and faded rather than
@@ -214,6 +219,7 @@ struct TeleprompterView: View {
             // taps from reaching the reader.
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
+        .environment(\.colorScheme, colorScheme)
         .onChange(of: showingCamera) { _, presented in
             pipManager.setCameraPresented(presented)
             showControls = true
@@ -304,11 +310,11 @@ struct TeleprompterView: View {
                     .foregroundStyle(timerColor)
                     .lineLimit(1)
                     .fixedSize()
-                    // On glass over the camera, like the buttons beside it.
+                    // Match the quiet surface of the buttons beside it.
                     .padding(.horizontal, showingCamera ? 6 : 0)
                     .frame(height: showingCamera ? Self.headerButtonSize : nil)
                     .background {
-                        if showingCamera { Color.clear.glassedEffect(in: Capsule()) }
+                        if showingCamera { Color.clear.cameraControlSurface(in: Capsule()) }
                     }
                     .padding(.leading, buttonsHidden ? 0 : Self.headerButtonSize + 8)
                     .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
@@ -334,7 +340,7 @@ struct TeleprompterView: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(tint ?? AppColors.textPrimary(for: colorScheme))
                 .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
-                .glassedEffect(in: Circle())
+                .readerControlSurface(in: Circle(), camera: showingCamera)
         }
     }
 
@@ -367,7 +373,7 @@ struct TeleprompterView: View {
                     Image(systemName: pipManager.isPiPActive ? "pip.exit" : "pip.enter")
                         .font(.system(size: 18, weight: .semibold))
                         .frame(width: 44, height: 44)
-                        .glassedEffect(in: Circle())
+                        .readerControlSurface(in: Circle(), camera: showingCamera)
                 }
                 .accessibilityLabel(pipManager.isPiPActive ? "Close Overlay" : "Start Overlay")
                 .hiddenUnless(pipManager.isPiPPossible && !showingCamera)
@@ -382,7 +388,7 @@ struct TeleprompterView: View {
                     Image(systemName: "arrow.counterclockwise")
                         .font(.system(size: 18, weight: .semibold))
                         .frame(width: 44, height: 44)
-                        .glassedEffect(in: Circle())
+                        .readerControlSurface(in: Circle(), camera: showingCamera)
                 }
                 .accessibilityLabel("Restart")
             }
@@ -422,9 +428,9 @@ struct TeleprompterView: View {
                 Circle()
                     .fill(showsCountdownNumber
                           ? settings.timerStyle.countdownColor.color(for: colorScheme)
-                          : AppColors.green(for: colorScheme))
+                          : (showingCamera ? .white : AppColors.green(for: colorScheme)))
             )
-            .glassedEffect(in: Circle())
+            .readerControlSurface(in: Circle(), camera: showingCamera, filled: true)
             .animation(.easeInOut(duration: 0.12), value: showsCountdownNumber)
         }
         .accessibilityLabel(isCountingDown
@@ -452,7 +458,7 @@ struct TeleprompterView: View {
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(AppColors.purple(for: colorScheme))
                 .frame(width: 64, height: 64)
-                .glassedEffect(in: Circle())
+                .readerControlSurface(in: Circle(), camera: showingCamera)
                 .aiGlow()
                 .contentShape(Circle())
         }
@@ -553,7 +559,7 @@ struct TeleprompterView: View {
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 .frame(width: 44, height: 44)
-                .glassedEffect(in: Circle())
+                .readerControlSurface(in: Circle(), camera: showingCamera)
         }
         .opacity(isEnabled ? 1 : 0.4)
         .disabled(!isEnabled)
@@ -1082,19 +1088,6 @@ struct AttributedTextView: UIViewRepresentable {
         colorScheme == .dark ? AppColors.UIColors.Dark.background : AppColors.UIColors.Light.background
     }
 
-    /// A shadow in the background color around every line, so the script
-    /// stays readable over the camera drawn behind it. Over the background
-    /// itself it doesn't show.
-    private func withHalo(_ text: NSAttributedString) -> NSAttributedString {
-        let shadow = NSShadow()
-        shadow.shadowColor = backgroundColor
-        shadow.shadowBlurRadius = 6
-        shadow.shadowOffset = .zero
-        let result = NSMutableAttributedString(attributedString: text)
-        result.addAttribute(.shadow, value: shadow, range: NSRange(location: 0, length: result.length))
-        return result
-    }
-
     func makeUIView(context: Context) -> TeleprompterReaderHostView {
         let host = TeleprompterReaderHostView()
         let textView = host.textView
@@ -1191,10 +1184,10 @@ struct AttributedTextView: UIViewRepresentable {
             || coordinator.lastImageHeight != imageHeight
 
         if needsFullRebuild {
-            textView.attributedText = withHalo(TeleprompterTextLayout.attributedString(
+            textView.attributedText = TeleprompterTextLayout.attributedString(
                 text: content.fullText, fontSize: fontSize, cueColor: cueColor, isDarkMode: colorScheme == .dark,
                 alignment: alignment, maxImageHeight: imageHeight
-            ))
+            )
             textView.layoutIfNeeded()
 
             coordinator.lastContentId = contentId

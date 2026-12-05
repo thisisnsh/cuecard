@@ -13,7 +13,9 @@ struct CueCardsView: View {
 
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme) private var deviceColorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private var colorScheme: ColorScheme { showingCamera ? .dark : deviceColorScheme }
     @ObservedObject private var session = CueCardsSession.shared
     @State private var hasOpenedDeck = false
     @State private var dragOffset: CGFloat = 0
@@ -76,6 +78,7 @@ struct CueCardsView: View {
                         VStack(spacing: 0) {
                             PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
                                 .padding(.horizontal, 24)
+                                .padding(.trailing, showingCamera ? 64 : 0)
                                 .padding(.top, 12)
                                 // The timer reads out where the deck is,
                                 // while it's shown.
@@ -84,8 +87,9 @@ struct CueCardsView: View {
                                 .accessibilityHidden(settings.cards.showsTimer)
 
                             deck(width: geometry.size.width)
-                                .padding(.horizontal, 20)
-                                .padding(.top, 12)
+                                .padding(.leading, 20)
+                                .padding(.trailing, showingCamera ? 84 : 20)
+                                .padding(.top, 20)
                                 .padding(.bottom, Self.peek * 2)
                                 .frame(maxHeight: .infinity)
 
@@ -139,11 +143,11 @@ struct CueCardsView: View {
                             TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
                                 timerText(at: context.date)
                             }
-                            // On glass over the camera, as in the teleprompter.
+                            // Match the teleprompter's camera controls.
                             .padding(.horizontal, showingCamera ? 6 : 0)
                             .frame(height: showingCamera ? 44 : nil)
                             .background {
-                                if showingCamera { Color.clear.glassedEffect(in: Capsule()) }
+                                if showingCamera { Color.clear.cameraControlSurface(in: Capsule()) }
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityValue(progress)
@@ -216,6 +220,7 @@ struct CueCardsView: View {
                 }
             }
         }
+        .environment(\.colorScheme, colorScheme)
         .onAppear {
             Analytics.logEvent(AnalyticsEventScreenView, parameters: [
                 AnalyticsParameterScreenName: "cards",
@@ -281,8 +286,8 @@ struct CueCardsView: View {
     /// Every card keeps its identity as it moves between those places, so a
     /// swipe, a button and the Lock Screen all animate the deck the same way.
     ///
-    /// The cards and their words are drawn apart, for the camera to sit
-    /// between them: over the cards, under the words.
+    /// Composite the surfaces separately so stacked cards have one consistent
+    /// opacity over the camera, without dark bands where they overlap.
     private func deck(width: CGFloat) -> some View {
         let lower = max(session.index - 1, 0)
         let upper = min(session.index + 3, session.cards.count)
@@ -299,14 +304,14 @@ struct CueCardsView: View {
                 ZStack {
                     ForEach(lower..<upper, id: \.self) { cardIndex in
                         let placement = placement(of: cardIndex - session.index, width: width)
-                        place(CueCardBack(colorScheme: colorScheme), at: placement)
+                        place(CueCardBack(colorScheme: colorScheme, camera: showingCamera), at: placement)
                             .zIndex(placement.zIndex)
                             .accessibilityHidden(true)
                             .allowsHitTesting(false)
                     }
                 }
                 .compositingGroup()
-                .opacity(showingCamera ? 0.4 : 1)
+                .opacity(showingCamera && !reduceTransparency ? 0.72 : 1)
                 .animation(.easeInOut(duration: 0.2), value: showingCamera)
             }
 
@@ -444,11 +449,7 @@ struct CueCardsView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: CueCardFace.cornerRadius, style: .continuous)
-                .stroke(AppColors.textSecondary(for: colorScheme).opacity(0.3),
-                        style: StrokeStyle(lineWidth: 1, dash: [6, 6]))
-        )
+        .background(CueCardBack(colorScheme: colorScheme, camera: showingCamera))
     }
 
     // MARK: - Hint
@@ -574,7 +575,7 @@ struct CueCardsView: View {
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     .padding(.horizontal, 16)
                     .frame(height: 52)
-                    .glassedEffect(in: Capsule())
+                    .readerControlSurface(in: Capsule(), camera: showingCamera)
             }
             .disabled(session.index == 0)
             .opacity(session.index == 0 ? 0.4 : 1)
@@ -596,11 +597,10 @@ struct CueCardsView: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
-                .foregroundStyle(colorScheme == .dark ? .black : .white)
+                .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Capsule().fill(AppColors.green(for: colorScheme)))
-                .glassedEffect(in: Capsule())
+                .background(Capsule().fill(AppColors.textPrimary(for: colorScheme)))
             }
             .accessibilityLabel(nextLabel)
         }
@@ -621,9 +621,9 @@ private struct PageDots: View {
         let window = visibleRange
         HStack(spacing: 8) {
             ForEach(window, id: \.self) { dot in
-                Circle()
+                Capsule()
                     .fill(color(for: dot))
-                    .frame(width: Self.size, height: Self.size)
+                    .frame(width: dot == index ? 20 : Self.size, height: Self.size)
                     .scaleEffect(scale(for: dot, in: window))
             }
         }
@@ -637,10 +637,10 @@ private struct PageDots: View {
         return start..<(start + Self.maxVisible)
     }
 
-    /// The card on top in green, and every card once the deck is done.
+    /// The active position has both a distinct shape and stronger contrast.
     private func color(for dot: Int) -> Color {
         dot == index || index >= count
-            ? AppColors.green(for: colorScheme)
+            ? AppColors.textPrimary(for: colorScheme)
             : AppColors.textSecondary(for: colorScheme).opacity(0.35)
     }
 
@@ -654,6 +654,7 @@ private struct PageDots: View {
 /// One card of the deck, without its words.
 private struct CueCardBack: View {
     let colorScheme: ColorScheme
+    var camera = false
 
     static func color(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? Color(white: 0.11) : Color.white
@@ -663,8 +664,8 @@ private struct CueCardBack: View {
         let shape = RoundedRectangle(cornerRadius: CueCardFace.cornerRadius, style: .continuous)
         shape
             .fill(Self.color(for: colorScheme))
-            .overlay(shape.stroke(AppColors.textSecondary(for: colorScheme).opacity(0.2), lineWidth: 0.7))
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.5 : 0.1), radius: 16, y: 6)
+            .overlay(shape.stroke(AppColors.textPrimary(for: colorScheme).opacity(camera ? 0.18 : 0.08), lineWidth: 0.5))
+            .shadow(color: .black.opacity(camera ? 0 : (colorScheme == .dark ? 0.16 : 0.04)), radius: 12, y: 4)
     }
 }
 
@@ -676,7 +677,7 @@ private struct CueCardFace: View {
     let fontSize: CGFloat
     let colorScheme: ColorScheme
 
-    static let cornerRadius: CGFloat = 28
+    static let cornerRadius: CGFloat = 22
     private static let padding: CGFloat = 24
 
     var body: some View {
@@ -707,11 +708,8 @@ private struct CueCardFace: View {
     private func text(_ runs: [CueCardRun]) -> some View {
         runs.text(primary: AppColors.textPrimary(for: colorScheme), cue: cueColor.color(for: colorScheme),
                   cueFont: .system(size: fontSize * 0.82, weight: .semibold))
-            .font(.system(size: fontSize, weight: .semibold))
-            .lineSpacing(runs.hasWideScript ? WideScript.lineSpacing(ofSize: fontSize) : 4)
-            // In the card's color, so the words stay readable over the
-            // camera drawn behind them. Over the card itself it doesn't show.
-            .shadow(color: CueCardBack.color(for: colorScheme), radius: 4)
+            .font(.system(size: fontSize, weight: .medium))
+            .lineSpacing(runs.hasWideScript ? WideScript.lineSpacing(ofSize: fontSize) : 6)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -133,6 +133,20 @@ final class CameraLink {
 }
 
 extension View {
+    /// A quiet, shared surface for controls over a live camera image.
+    func cameraControlSurface<S: Shape>(in shape: S) -> some View {
+        modifier(CameraControlSurface(shape: shape))
+    }
+
+    @ViewBuilder
+    func readerControlSurface<S: Shape>(in shape: S, camera: Bool, filled: Bool = false) -> some View {
+        if camera {
+            if filled { self } else { cameraControlSurface(in: shape) }
+        } else {
+            glassedEffect(in: shape)
+        }
+    }
+
     /// Marks the reader below its navigation bar: where the camera's buttons
     /// and notes go.
     func cameraArea() -> some View { modifier(CameraAreaMarker(isFooter: false)) }
@@ -140,6 +154,18 @@ extension View {
     /// Marks the reader's own controls at the bottom: the camera's notes and
     /// recording time sit just above them.
     func cameraFooter() -> some View { modifier(CameraAreaMarker(isFooter: true)) }
+}
+
+private struct CameraControlSurface<S: Shape>: ViewModifier {
+    let shape: S
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        content.background {
+            shape.fill(.black.opacity(reduceTransparency ? 1 : 0.56))
+                .overlay(shape.stroke(.white.opacity(0.12), lineWidth: 0.5))
+        }
+    }
 }
 
 private struct CameraAreaMarker: ViewModifier {
@@ -265,71 +291,24 @@ private struct FullScreenCameraPicture: View {
     @ObservedObject var recorder: CameraRecorder
     let camera: FullScreenCamera
     @EnvironmentObject private var settingsService: SettingsService
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let background = AppColors.background(for: colorScheme)
         CameraPreview(session: recorder.capture.session, device: recorder.device) { [camera] in camera.preview = $0 }
-            // Faded into the reader's background as far as the reader chose
-            // in the camera's settings.
-            .overlay(background.opacity(1 - settingsService.settings.cameraVisibility))
-            // Around the picture, the reader's own background, so its words
-            // stay readable there in either appearance.
-            .background(background)
+            .background(.black)
+            // One continuous scrim keeps white type legible without a halo
+            // around each glyph. This affects only the preview, not the take.
             .overlay {
-                GeometryReader { geometry in
-                    PictureEdges(size: geometry.size, color: background)
-                }
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.64), location: 0),
+                    .init(color: .black.opacity(0.46), location: 0.25),
+                    .init(color: .black.opacity(0.46), location: 0.65),
+                    .init(color: .black.opacity(0.72), location: 1)
+                ], startPoint: .top, endPoint: .bottom)
             }
+            .overlay(.black.opacity(1 - settingsService.settings.cameraVisibility))
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-}
-
-/// Softens where the picture meets the space around it: the picture fades
-/// into the background over its first stretch, rather than stopping at a
-/// line. The picture is 16:9, level with the horizon, so it's wide when the
-/// screen is.
-private struct PictureEdges: View {
-    let size: CGSize
-    let color: Color
-
-    private static let fade: CGFloat = 56
-
-    var body: some View {
-        let landscape = size.width > size.height
-        // Width over height.
-        let aspect: CGFloat = landscape ? 16 / 9 : 9 / 16
-        let picture = size.width / max(size.height, 1) > aspect
-            ? CGSize(width: size.height * aspect, height: size.height)
-            : CGSize(width: size.width, height: size.width / aspect)
-        let fade = min(Self.fade, (landscape ? picture.width : picture.height) / 4)
-        let solid = color
-        let clear = color.opacity(0)
-        Group {
-            if landscape, size.width - picture.width > 1 {
-                HStack(spacing: 0) {
-                    LinearGradient(colors: [solid, clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: fade)
-                    Spacer(minLength: 0)
-                    LinearGradient(colors: [clear, solid], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: fade)
-                }
-                .frame(width: picture.width)
-            } else if !landscape, size.height - picture.height > 1 {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [solid, clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: fade)
-                    Spacer(minLength: 0)
-                    LinearGradient(colors: [clear, solid], startPoint: .top, endPoint: .bottom)
-                        .frame(height: fade)
-                }
-                .frame(height: picture.height)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .allowsHitTesting(false)
     }
 }
 
@@ -387,6 +366,7 @@ private struct FullScreenCameraControls: View {
     @Binding var showingTakes: Bool
     let onControl: (CameraLink.Control) -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var showingSettings = false
 
     private static let margin: CGFloat = 12
@@ -398,7 +378,7 @@ private struct FullScreenCameraControls: View {
         let bottom = footer.isEmpty ? area.maxY : min(area.maxY, footer.minY)
         // Closer together when the phone lies on its side, to fit.
         let compact = area.height < 420
-        let size: CGFloat = compact ? 40 : 44
+        let size: CGFloat = 44
         let buttons = CameraButtons(recorder: recorder, onControl: onControl)
         ZStack(alignment: .topLeading) {
             if let mark = camera.mark, mark.focus != .automatic {
@@ -417,7 +397,7 @@ private struct FullScreenCameraControls: View {
             // below. Recording, only what works then: pause above and zoom
             // below. Zoom is there only for a camera
             // that has stops, and the rest close up around it.
-            let gap: CGFloat = compact ? 8 : 16
+            let gap: CGFloat = compact ? 2 : 8
             VStack(spacing: gap) {
                 if recorder.isRecording {
                     buttons.pause(size: size)
@@ -428,7 +408,7 @@ private struct FullScreenCameraControls: View {
                     buttons.flip(size: size)
                         .transition(.opacity)
                 }
-                buttons.recordOrStop(diameter: size + 8, colorScheme: colorScheme)
+                buttons.recordOrStop(diameter: size + 8)
                 if recorder.isReady, recorder.zoomSteps.count > 1 {
                     buttons.zoom(size: size)
                         .transition(.opacity)
@@ -441,12 +421,17 @@ private struct FullScreenCameraControls: View {
             .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
             .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.zoomSteps.count > 1)
             .font(.system(size: compact ? 16 : 18, weight: .semibold))
-            // On glass, like the reader's own buttons.
-            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-            .tint(AppColors.textPrimary(for: colorScheme))
+            .foregroundStyle(.white)
+            .tint(.white)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 6)
+            .cameraControlSurface(in: Capsule())
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .fixedSize()
-            .position(x: area.maxX - Self.margin - (size + 8) / 2, y: area.midY)
+            .position(x: layoutDirection == .rightToLeft
+                      ? area.minX + 8 + (size + 20) / 2
+                      : area.maxX - 8 - (size + 20) / 2,
+                      y: area.midY)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Not over Settings or Takes, where a press would act out of sight.
@@ -612,11 +597,11 @@ private struct CameraButtons {
     let recorder: CameraRecorder
     let onControl: (CameraLink.Control) -> Void
 
-    /// A glyph on glass, like the reader's own buttons.
+    /// The shared rail supplies the surface; each glyph keeps a full tap target.
     static func circledIcon(_ name: String, size: CGFloat) -> some View {
         Image(systemName: name)
             .frame(width: size, height: size)
-            .glassedEffect(in: Circle())
+            .contentShape(Circle())
     }
 
     static func message(_ message: String, lineLimit: Int) -> some View {
@@ -627,7 +612,7 @@ private struct CameraButtons {
             .minimumScaleFactor(0.8)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .glassedEffect(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .cameraControlSurface(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .accessibilityAddTraits(.updatesFrequently)
     }
 
@@ -642,9 +627,8 @@ private struct CameraButtons {
         .disabled(!recorder.isReady || recorder.isBusy || recorder.isRecording)
     }
 
-    /// Starts a recording; while one runs, paused or not, ends it. Solid,
-    /// like the reader's Play button.
-    func recordOrStop(diameter: CGFloat, colorScheme: ColorScheme) -> some View {
+    /// A familiar red shutter becomes a stop square during a take.
+    func recordOrStop(diameter: CGFloat) -> some View {
         Button {
             if recorder.isRecording {
                 AnalyticsEvents.logButtonClick("camera_stop", screen: "camera")
@@ -655,14 +639,18 @@ private struct CameraButtons {
             }
         } label: {
             ZStack {
-                if recorder.isBusy { ProgressView() }
-                else { Image(systemName: recorder.isRecording ? "stop.fill" : "play.fill") }
+                Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2)
+                if recorder.isBusy {
+                    ProgressView().tint(.white)
+                } else {
+                    RoundedRectangle(cornerRadius: recorder.isRecording ? 5 : diameter / 2)
+                        .fill(Color(red: 0.96, green: 0.28, blue: 0.28))
+                        .frame(width: recorder.isRecording ? diameter * 0.38 : diameter - 10,
+                               height: recorder.isRecording ? diameter * 0.38 : diameter - 10)
+                }
             }
-            .foregroundStyle(colorScheme == .dark ? .black : .white)
-            .tint(colorScheme == .dark ? .black : .white)
             .frame(width: diameter, height: diameter)
-            .background(Circle().fill(AppColors.red(for: colorScheme)))
-            .glassedEffect(in: Circle())
+            .contentShape(Circle())
         }
         .accessibilityLabel(recorder.isRecording ? "Stop Recording" : "Record Video")
         .disabled(recorder.isBusy || (!recorder.isRecording && !recorder.isReady))
@@ -710,14 +698,14 @@ private struct CameraButtons {
 
     func duration() -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { [recorder] context in
-            HStack(spacing: 4) {
+            HStack(spacing: 7) {
                 Circle().fill(recorder.isPaused ? .yellow : .red).frame(width: 6, height: 6)
                 Text(TeleprompterParser.formatTime(Int(recorder.recordedDuration(at: context.date))))
                     .font(Font.caption.monospacedDigit().weight(.semibold))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .glassedEffect(in: Capsule())
+            .cameraControlSurface(in: Capsule())
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(recorder.isPaused ? "Recording paused" : "Recording duration")
@@ -735,7 +723,7 @@ private struct CameraButtons {
             Text(verbatim: recorder.zoom.formatted(.number.precision(.fractionLength(0...1))) + "×")
                 .font(.caption.monospacedDigit().weight(.bold))
                 .frame(width: size, height: size)
-                .glassedEffect(in: Circle())
+                .contentShape(Circle())
         }
         .accessibilityLabel("Camera Zoom")
         .accessibilityValue(String(format: "%.1f×", recorder.zoom))
