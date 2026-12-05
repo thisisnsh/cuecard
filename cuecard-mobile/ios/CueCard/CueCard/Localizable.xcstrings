@@ -1344,36 +1344,6 @@
         }
       }
     },
-    "Added settings to hide the timer when not needed." : {
-      "comment" : "What's New for 1.17.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se añadieron ajustes para ocultar el temporizador cuando no lo necesites."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajout de réglages pour masquer le minuteur lorsque vous n’en avez pas besoin."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicionamos ajustes para ocultar o timer quando você não precisar dele."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавлены настройки, позволяющие скрыть таймер, когда он не нужен."
-          }
-        }
-      }
-    },
     "AI Features" : {
       "comment" : "The section header for AI feature settings.",
       "localizations" : {
@@ -6365,36 +6335,6 @@
         }
       }
     },
-    "Improved Settings, Help and Follow Me AI, with minor fixes." : {
-      "comment" : "What's New for 1.17.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se mejoraron Ajustes, Ayuda y Sígueme IA, con pequeñas correcciones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amélioration de Réglages, Aide et Suis-moi IA, avec des corrections mineures."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melhoramos Ajustes, Ajuda e Siga-me IA, com pequenas correções."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Улучшены «Настройки», «Справка» и «Следуй за мной ИИ», внесены небольшие исправления."
-          }
-        }
-      }
-    },
     "In Settings, set Theme to Dark or Light, or to System to match your iPhone." : {
       "localizations" : {
         "es" : {
@@ -10016,36 +9956,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записать видео"
-          }
-        }
-      }
-    },
-    "Record videos in Cinematic Mode with the in-app camera." : {
-      "comment" : "What's New for 1.17.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Graba vídeos en modo Cine con la cámara integrada en la app."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrez des vidéos en mode Cinématique avec la caméra intégrée à l’app."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grave vídeos no modo Cinema com a câmera integrada ao app."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Записывайте видео в режиме «Киноэффект» с помощью встроенной камеры приложения."
           }
         }
       }
@@ -15551,36 +15461,6 @@
         }
       }
     },
-    "Updated in-app camera design and settings." : {
-      "comment" : "What's New for 1.17.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se actualizaron el diseño y los ajustes de la cámara integrada en la app."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mise à jour de l’interface et des réglages de la caméra intégrée à l’app."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atualizamos o visual e os ajustes da câmera integrada ao app."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обновлены интерфейс и настройки встроенной камеры приложения."
-          }
-        }
-      }
-    },
     "Use Back and Next on the Live Activity to turn cards." : {
       "localizations" : {
         "es" : {
@@ -16998,6 +16878,156 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Без таймера"
+          }
+        }
+      }
+    },
+    "Follow Me AI now turns your cards as you read them aloud." : {
+      "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sígueme IA ahora pasa tus tarjetas mientras las lees en voz alta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suis-moi IA tourne désormais vos fiches pendant que vous les lisez à voix haute."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Siga-me IA agora vira seus cartões enquanto você os lê em voz alta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Следуй за мной ИИ» теперь перелистывает карточки, пока вы читаете их вслух."
+          }
+        }
+      }
+    },
+    "The in-app camera keeps your face in focus as you move, and records in stereo." : {
+      "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cámara integrada en la app mantiene tu rostro enfocado mientras te mueves y graba en estéreo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La caméra intégrée à l'app garde votre visage net pendant que vous bougez et enregistre en stéréo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A câmera integrada ao app mantém seu rosto em foco enquanto você se move e grava em estéreo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встроенная камера приложения удерживает ваше лицо в фокусе при движении и записывает стереозвук."
+          }
+        }
+      }
+    },
+    "Start and stop recording with the volume buttons or AirPods." : {
+      "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia y detén la grabación con los botones de volumen o los AirPods."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrez et arrêtez l'enregistrement avec les boutons de volume ou les AirPods."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicie e pare a gravação com os botões de volume ou os AirPods."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начинайте и останавливайте запись кнопками громкости или с помощью AirPods."
+          }
+        }
+      }
+    },
+    "Added an exposure setting to make your videos brighter or darker." : {
+      "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha añadido un ajuste de exposición para aclarar u oscurecer tus vídeos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajout d'un réglage d'exposition pour éclaircir ou assombrir vos vidéos."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionado um ajuste de exposição para deixar seus vídeos mais claros ou mais escuros."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлена настройка экспозиции, чтобы делать видео светлее или темнее."
+          }
+        }
+      }
+    },
+    "Improved camera and cue card design, Help and translations, with minor fixes." : {
+      "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se han mejorado el diseño de la cámara y las tarjetas, la Ayuda y las traducciones, con pequeñas correcciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amélioration de l'interface de la caméra et des fiches, de l'Aide et des traductions, avec des corrections mineures."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprimorados o design da câmera e dos cartões, a Ajuda e as traduções, com pequenas correções."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Улучшены оформление камеры и карточек, справка и переводы, внесены небольшие исправления."
           }
         }
       }
