@@ -68,9 +68,6 @@ final class CameraRecorder: ObservableObject {
     @Published private(set) var maxZoom: Double = 1
     @Published private(set) var activeSettings = CameraSettings()
     @Published private(set) var cinematicNeedsMoreLight = false
-    /// This side's camera can record in Cinematic mode, so the camera shows
-    /// its button.
-    @Published private(set) var offersCinematic = false
     /// The reader's choice in Settings; each camera records the nearest it can.
     private var preferredSettings = CameraSettings.saved
     /// The device zoom factor that shows as 1×.
@@ -249,7 +246,6 @@ final class CameraRecorder: ObservableObject {
         let device = state.device
         self.device = device
         activeSettings = state.settings
-        offersCinematic = CameraCapture.offersCinematic(at: device.position)
         rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
         zoomBase = Double(CameraCapture.mainLensZoomFactor(of: device))
         let minZoom = Double(state.zoomRange.lowerBound) / zoomBase
@@ -278,18 +274,6 @@ final class CameraRecorder: ObservableObject {
         isReady = false
         if isRecording || isStartingRecording { beginBackgroundTask() }
         capture.suspend()
-    }
-
-    /// Turns Cinematic mode on or off from the camera, as Settings would,
-    /// and says what it does.
-    func setCinematic(_ enabled: Bool) {
-        guard isReady, !isBusy, !isRecording, offersCinematic else { return }
-        var settings = CameraSettings.saved
-        guard settings.cinematic != enabled else { return }
-        settings.cinematic = enabled
-        settings.save()
-        show(enabled ? String(localized: "Cinematic Mode on: the camera follows your face, keeps you in focus and blurs the background.")
-                     : String(localized: "Cinematic Mode off."))
     }
 
     func switchCamera() async {
@@ -626,11 +610,6 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         .compactMap { camera(at: $0, cinematic: false) }
     private static let cinematicCameras: [AVCaptureDevice] = [AVCaptureDevice.Position.front, .back]
         .compactMap { camera(at: $0, cinematic: true) }
-
-    /// Whether one of this side's cameras records in Cinematic mode.
-    static func offersCinematic(at position: AVCaptureDevice.Position) -> Bool {
-        cinematicCameras.contains { $0.position == position && recordsCinematic($0) }
-    }
 
     /// Whether the camera records in Cinematic mode, which needs iOS 26 and
     /// an iPhone that has it.

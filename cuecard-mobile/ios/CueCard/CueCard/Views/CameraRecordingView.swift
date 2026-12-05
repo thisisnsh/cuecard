@@ -413,11 +413,10 @@ private struct FullScreenCameraControls: View {
                        height: max(bottom - area.minY - 20, 0), alignment: .bottom)
                 .offset(x: area.minX + Self.margin, y: area.minY + 8)
 
-            // Not recording: settings, Cinematic and flip above record, zoom
-            // and takes below. Recording, only what works then: pause above
-            // and zoom below. Cinematic is there only for a camera that has
-            // it, and zoom only for one that has stops; the rest close up
-            // around them.
+            // Not recording: settings and flip above record, zoom and takes
+            // below. Recording, only what works then: pause above and zoom
+            // below. Zoom is there only for a camera
+            // that has stops, and the rest close up around it.
             let gap: CGFloat = compact ? 8 : 16
             VStack(spacing: gap) {
                 if recorder.isRecording {
@@ -426,10 +425,6 @@ private struct FullScreenCameraControls: View {
                 } else {
                     settingsButton(size: size)
                         .transition(.opacity)
-                    if recorder.offersCinematic {
-                        buttons.cinematic(size: size)
-                            .transition(.opacity)
-                    }
                     buttons.flip(size: size)
                         .transition(.opacity)
                 }
@@ -445,7 +440,6 @@ private struct FullScreenCameraControls: View {
             }
             .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
             .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.zoomSteps.count > 1)
-            .animation(.easeInOut(duration: 0.2), value: recorder.offersCinematic)
             .font(.system(size: compact ? 16 : 18, weight: .semibold))
             // On glass, like the reader's own buttons.
             .foregroundStyle(AppColors.textPrimary(for: colorScheme))
@@ -635,28 +629,6 @@ private struct CameraButtons {
             .padding(.vertical, 6)
             .glassedEffect(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .accessibilityAddTraits(.updatesFrequently)
-    }
-
-    /// Turns Cinematic mode on and off: the camera follows the reader's face,
-    /// keeps them in focus and blurs the background. Filled yellow while
-    /// it's on, so it shows at a glance.
-    func cinematic(size: CGFloat) -> some View {
-        let isOn = recorder.activeSettings.cinematic
-        return Button {
-            AnalyticsEvents.logButtonClick("camera_cinematic", screen: "camera",
-                                           parameters: ["value": "\(!isOn)"])
-            recorder.setCinematic(!isOn)
-        } label: {
-            Image(systemName: "person.and.background.dotted")
-                .foregroundStyle(isOn ? AnyShapeStyle(.black) : AnyShapeStyle(HierarchicalShapeStyle.primary))
-                .frame(width: size, height: size)
-                .background(Circle().fill(isOn ? Color.yellow : .clear))
-                .glassedEffect(in: Circle())
-        }
-        .accessibilityLabel("Cinematic Mode")
-        .accessibilityValue(isOn ? Text("On") : Text("Off"))
-        .accessibilityHint("Follows your face, keeps you in focus and blurs the background.")
-        .disabled(!recorder.isReady || recorder.isBusy || recorder.isRecording)
     }
 
     func flip(size: CGFloat) -> some View {

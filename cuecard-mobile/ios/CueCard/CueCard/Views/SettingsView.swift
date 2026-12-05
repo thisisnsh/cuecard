@@ -362,7 +362,7 @@ struct CameraSettingsView: View {
                 let resolution = recording.resolution == .uhd4K ? "4K" : "\(recording.resolution.rawValue)p"
                 let range = recording.dynamicRange.rawValue.uppercased()
                 Section {
-                    Text(verbatim: "\(resolution) · \(recording.frameRate) fps · \(range)" + (recording.cinematic ? " · Cinematic" : ""))
+                    Text(verbatim: "\(resolution) · \(recording.frameRate) fps · \(range)" + (recording.cinematic ? " · Face Tracking" : ""))
                         .font(.subheadline.monospacedDigit().weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -393,7 +393,7 @@ struct CameraSettingsView: View {
             Section {
                 if options.cinematic {
                     Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
-                        SettingLabel("Cinematic Mode", detail: "Follows your face, keeps you in focus and blurs the background. The person button at the side of the camera turns it on and off too.", wraps: true)
+                        SettingLabel("Face Tracking", detail: "Keeps your face in focus as you move and talk with your hands, and blurs the background, as Cinematic mode does in the Camera app.", wraps: true)
                     }
                 }
                 if settings.cinematic, !options.apertures.isEmpty {
