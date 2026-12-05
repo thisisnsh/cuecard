@@ -1,10 +1,11 @@
 {
-  "1.17.0": {
+  "1.18.0": {
     "features": [
-        "Record videos in Cinematic Mode with the in-app camera.",
-        "Updated in-app camera design and settings.",
-        "Added settings to hide the timer when not needed.",
-        "Improved Settings, Help and Follow Me AI, with minor fixes."
+        "Follow Me AI now turns your cards as you read them aloud.",
+        "The in-app camera keeps your face in focus as you move, and records in stereo.",
+        "Start and stop recording with the volume buttons or AirPods.",
+        "Added an exposure setting to make your videos brighter or darker.",
+        "Improved camera and cue card design, Help and translations, with minor fixes."
     ]
   }
 }
