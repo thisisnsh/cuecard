@@ -1,4 +1,5 @@
 import AVFoundation
+import AVKit
 import Observation
 import SwiftUI
 
@@ -448,6 +449,11 @@ private struct FullScreenCameraControls: View {
             .position(x: area.maxX - Self.margin - (size + 8) / 2, y: area.midY)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Not over Settings or Takes, where a press would act out of sight.
+        .background {
+            CaptureButtons(isEnabled: recorder.isReady && !showingSettings && !showingTakes,
+                           onPress: buttons.pressedCaptureButton)
+        }
         .task(id: camera.mark?.id) {
             // A square fades once it has shown where; a lock stays.
             guard let mark = camera.mark, mark.focus != .locked else { return }
@@ -530,6 +536,58 @@ private struct FullScreenCameraControls: View {
     }
 }
 
+/// Starts and stops a take when a volume button is pressed, or the remote on
+/// AirPods, wired headphones or a Bluetooth mic, as the Camera app does.
+/// While it's off, those buttons do what they usually do.
+private struct CaptureButtons: UIViewRepresentable {
+    let isEnabled: Bool
+    /// True when a take started, false when one ended, nil for neither.
+    let onPress: () -> Bool?
+
+    final class Coordinator {
+        var onPress: () -> Bool? = { nil }
+        var interaction: UIInteraction?
+    }
+
+    /// Lets every touch through to the camera and the reader below.
+    final class PassThroughView: UIView {
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = PassThroughView()
+        view.isAccessibilityElement = false
+        guard #available(iOS 17.2, *) else { return view }
+        // AirPods would sound a photo's shutter; a video starts and ends with
+        // its own sounds instead.
+        if #available(iOS 26.0, *) { AVCaptureEventInteraction.defaultCaptureSoundDisabled = true }
+        let coordinator = context.coordinator
+        let interaction = AVCaptureEventInteraction { event in
+            guard event.phase == .ended, let started = coordinator.onPress() else { return }
+            if #available(iOS 26.0, *), event.shouldPlaySound {
+                event.play(started ? .beginVideoRecording : .endVideoRecording)
+            }
+        }
+        view.addInteraction(interaction)
+        coordinator.interaction = interaction
+        update(context.coordinator)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        update(context.coordinator)
+    }
+
+    private func update(_ coordinator: Coordinator) {
+        coordinator.onPress = onPress
+        if #available(iOS 17.2, *), let interaction = coordinator.interaction as? AVCaptureEventInteraction {
+            interaction.isEnabled = isEnabled
+        }
+    }
+}
+
 /// Where the camera focused, as in the Camera app.
 private struct FocusSquare: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -590,12 +648,10 @@ private struct CameraButtons {
         Button {
             if recorder.isRecording {
                 AnalyticsEvents.logButtonClick("camera_stop", screen: "camera")
-                recorder.stop()
-                onControl(.stop)
+                stopRecording()
             } else {
                 AnalyticsEvents.logButtonClick("camera_record", screen: "camera")
-                recorder.start()
-                onControl(.record)
+                startRecording()
             }
         } label: {
             ZStack {
@@ -610,6 +666,32 @@ private struct CameraButtons {
         }
         .accessibilityLabel(recorder.isRecording ? "Stop Recording" : "Record Video")
         .disabled(recorder.isBusy || (!recorder.isRecording && !recorder.isReady))
+    }
+
+    private func startRecording() {
+        recorder.start()
+        onControl(.record)
+    }
+
+    private func stopRecording() {
+        recorder.stop()
+        onControl(.stop)
+    }
+
+    /// What the record button does, from a volume button or a remote:
+    /// true when a take started, false when one ended, nil when neither
+    /// could.
+    func pressedCaptureButton() -> Bool? {
+        guard !recorder.isBusy else { return nil }
+        if recorder.isRecording {
+            AnalyticsEvents.logButtonClick("camera_stop_hardware", screen: "camera")
+            stopRecording()
+            return false
+        }
+        guard recorder.isReady else { return nil }
+        AnalyticsEvents.logButtonClick("camera_record_hardware", screen: "camera")
+        startRecording()
+        return true
     }
 
     /// Pauses the recording under way, or picks it up again.
