@@ -222,3 +222,72 @@ enum CueCards {
         return runs
     }
 }
+
+/// A deck as Follow Me AI listens for it: the words of every card one after
+/// another, without cues or images, which aren't said, and the card each
+/// stretch of them came from.
+struct SpokenDeck: Equatable {
+    /// Every card's words, a blank line between cards.
+    let text: String
+    /// Where each card's words start in `text`, in UTF-16 units. A card with
+    /// none starts where the next one does.
+    private let starts: [Int]
+    /// Where each card's last word ends, as Follow Me AI finds words, the
+    /// same as its start when it has none.
+    private let ends: [Int]
+
+    init(cards: [String]) {
+        var text = ""
+        var starts: [Int] = []
+        var ends: [Int] = []
+        for (index, card) in cards.enumerated() {
+            if index > 0 { text += "\n\n" }
+            let words = CueCards.runs(for: card)
+                .filter { !$0.isCue && !$0.isImage }
+                .map(\.text)
+                .joined()
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let start = (text as NSString).length
+            starts.append(start)
+            text += words
+            ends.append(start + Self.endOfLastWord(in: words))
+        }
+        self.text = text
+        self.starts = starts
+        self.ends = ends
+    }
+
+    var count: Int { starts.count }
+
+    /// Where the last word with a letter or number in it ends, or 0.
+    private static func endOfLastWord(in text: String) -> Int {
+        let string = text as NSString
+        var end = 0
+        string.enumerateSubstrings(in: NSRange(location: 0, length: string.length),
+                                   options: [.byWords, .reverse]) { word, range, _, stop in
+            guard let word, word.contains(where: { $0.isLetter || $0.isNumber }) else { return }
+            end = NSMaxRange(range)
+            stop.pointee = true
+        }
+        return end
+    }
+
+    /// Where reading picks up on a card: its first word. Past the last card,
+    /// the end of the deck.
+    func start(ofCard index: Int) -> Double {
+        index < count ? Double(starts[index]) : Double((text as NSString).length)
+    }
+
+    /// The card to show once the voice reaches `character`, the start of the
+    /// word it expects next. When every word of a card has been said, that's
+    /// the card after it, even one with nothing to say, such as a picture:
+    /// it stays up until the reader goes on. After the last word, it's the
+    /// number of cards, which puts them all away.
+    func card(at character: Double) -> Int {
+        // The last card with any of its words before this character.
+        guard let reached = ends.indices.last(where: { ends[$0] > starts[$0] && Double(starts[$0]) < character })
+        else { return 0 }
+        // Still on its words, or past their last one.
+        return character < Double(ends[reached]) ? reached : reached + 1
+    }
+}

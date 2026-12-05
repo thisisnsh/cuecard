@@ -461,31 +461,9 @@ struct TeleprompterView: View {
 
     /// What Follow Me AI is doing, or why it can't. Floats centered over
     /// the play button.
-    @ViewBuilder
     private var voiceStatus: some View {
-        let label: (text: String, icon: String) = switch voice.status {
-        case .unavailable(let reason): (reason, "exclamationmark.triangle")
-        case .listening where !pipManager.playback.hasStarted:
-            (String(localized: "Start reading"), "waveform")
-        case .listening: (String(localized: "Listening"), "waveform")
-        case .idle: (String(localized: "Not listening"), "mic.slash")
-        }
-        // One line, however long the reason: it shrinks a little, then
-        // trails off, rather than wrapping.
-        HStack(spacing: 8) {
-            Image(systemName: label.icon)
-                .symbolEffect(.variableColor.iterative, isActive: voice.isListening)
-            Text(label.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-            BetaBadge()
-        }
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .glassedEffect(in: Capsule())
-        .padding(.horizontal, 24)
+        FollowVoiceStatus(voice: voice, isWaiting: !pipManager.playback.hasStarted)
+            .padding(.horizontal, 24)
     }
 
     /// Hand the script's movement to the reader's voice, and start listening.
@@ -1358,4 +1336,38 @@ struct AttributedTextView: UIViewRepresentable {
 #Preview {
     TeleprompterView(content: TeleprompterParser.parseNotes(""))
         .environmentObject(SettingsService.shared)
+}
+
+/// What Follow Me AI is doing, or why it can't, on a capsule of glass.
+struct FollowVoiceStatus: View {
+    @ObservedObject var voice: VoiceFollower
+    /// Listening, with nothing read yet.
+    var isWaiting = false
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let label: (text: String, icon: String) = switch voice.status {
+        case .unavailable(let reason): (reason, "exclamationmark.triangle")
+        case .listening where isWaiting:
+            (String(localized: "Start reading"), "waveform")
+        case .listening: (String(localized: "Listening"), "waveform")
+        case .idle: (String(localized: "Not listening"), "mic.slash")
+        }
+        // One line, however long the reason: it shrinks a little, then
+        // trails off, rather than wrapping.
+        HStack(spacing: 8) {
+            Image(systemName: label.icon)
+                .symbolEffect(.variableColor.iterative, isActive: voice.isListening)
+            Text(label.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            BetaBadge()
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassedEffect(in: Capsule())
+    }
 }

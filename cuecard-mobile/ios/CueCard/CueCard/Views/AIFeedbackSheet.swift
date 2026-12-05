@@ -17,7 +17,7 @@ final class VoiceFeedback: ObservableObject {
     /// The session as numbers, sent with every rating and report.
     nonisolated static func parameters(for metrics: VoiceSessionMetrics) -> [String: Any] {
         [
-            "mode": "teleprompter",
+            "mode": metrics.mode.rawValue,
             "listened_seconds": Int(metrics.listenedSeconds),
             "words_heard": metrics.wordsHeard,
             "moves": metrics.moves,

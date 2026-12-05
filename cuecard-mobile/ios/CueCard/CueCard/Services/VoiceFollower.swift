@@ -4,7 +4,8 @@ import Speech
 
 /// Follow Me AI (beta): the teleprompter listens to the reader and keeps
 /// the words being said on the reading line, instead of scrolling at a set
-/// speed. Speech is recognized on the iPhone and never leaves it.
+/// speed, and cards turn as each one's words are said. Speech is recognized
+/// on the iPhone and never leaves it.
 @MainActor
 final class VoiceFollower: ObservableObject {
     enum Status: Equatable {
@@ -19,7 +20,12 @@ final class VoiceFollower: ObservableObject {
     var isListening: Bool { status == .listening }
 
     /// How the session went, to report alongside the reader's rating.
-    private(set) var metrics = VoiceSessionMetrics()
+    private(set) var metrics: VoiceSessionMetrics
+
+    /// Listening for the teleprompter, or for cards.
+    init(mode: ScriptMode = .teleprompter) {
+        metrics = VoiceSessionMetrics(mode: mode)
+    }
 
     private let microphone = Microphone()
     private var recognizer: SFSpeechRecognizer?
@@ -225,7 +231,7 @@ final class VoiceFollower: ObservableObject {
     }
 
     private func log(_ problem: String) {
-        AnalyticsEvents.logButtonClick("follow_voice_unavailable", screen: "teleprompter", parameters: ["reason": problem])
+        AnalyticsEvents.logButtonClick("follow_voice_unavailable", screen: metrics.mode.rawValue, parameters: ["reason": problem])
     }
 
     // MARK: Setup
@@ -283,6 +289,8 @@ final class VoiceFollower: ObservableObject {
 
 /// What a Follow Me AI session amounted to, for the rating sent after it.
 struct VoiceSessionMetrics {
+    /// Read in the teleprompter, or as cards.
+    var mode: ScriptMode
     var listenedSeconds: Double = 0
     /// The most words heard in one stretch of recognition.
     var wordsHeard = 0

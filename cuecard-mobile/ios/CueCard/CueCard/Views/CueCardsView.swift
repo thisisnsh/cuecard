@@ -24,6 +24,20 @@ struct CueCardsView: View {
     @State private var cameraRecording = false
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Listens for Follow Me AI, which turns the cards as the reader says
+    /// their words. The watch and the Lock Screen turn with them.
+    @StateObject private var voice = VoiceFollower(mode: .cards)
+    /// Follow Me AI is on for this deck. Off every time a deck opens: it's
+    /// turned on with the waveform at the top.
+    @State private var followsVoice = false
+    /// Follow Me AI is turned on in Settings, under AI Features.
+    @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
+    /// The deck's words, as Follow Me AI listens for them.
+    @State private var spokenDeck: SpokenDeck?
+    /// Where the voice last reached, and the card it showed then.
+    @State private var voicePlace: VoicePlace?
+    /// Some of the deck has been read aloud since listening began.
+    @State private var hasHeardReader = false
 
     private var settings: TeleprompterSettings { settingsService.settings }
     /// What the deck's takes are filed under: its saved note, or the ID it
@@ -106,6 +120,7 @@ struct CueCardsView: View {
                         ToolbarItem(placement: .topBarLeading) {
                             Button(action: {
                                 AnalyticsEvents.logButtonClick("cards_close", screen: "cards")
+                                finishFollowingVoice()
                                 session.end()
                                 TakeStore.shared.end()
                                 dismiss()
@@ -135,7 +150,19 @@ struct CueCardsView: View {
                         }
                     }
                     if !cameraRecording {
-                        ToolbarItem(placement: .topBarTrailing) {
+                        ToolbarItemGroup(placement: .topBarTrailing) {
+                            if isFollowVoiceEnabled {
+                                Button {
+                                    AnalyticsEvents.logButtonClick(followsVoice ? "cards_follow_voice_off" : "cards_follow_voice_on",
+                                                                   screen: "cards")
+                                    followsVoice.toggle()
+                                } label: {
+                                    Image(systemName: "waveform")
+                                        .foregroundStyle(followsVoice ? AppColors.purple(for: colorScheme)
+                                                         : AppColors.textPrimary(for: colorScheme))
+                                }
+                                .accessibilityLabel(followsVoice ? "Turn Off Follow Me AI" : "Follow Me AI")
+                            }
                             Button {
                                 AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
                                 showingCamera.toggle()
@@ -208,7 +235,27 @@ struct CueCardsView: View {
             ])
         }
         .onDisappear {
+            voice.stop()
+            if followsVoice { UIApplication.shared.isIdleTimerDisabled = false }
             TakeStore.shared.end()
+        }
+        .onChange(of: followsVoice) { _, follows in
+            // The reader isn't touching the screen while their voice turns
+            // the cards, which the idle timer would take for absence.
+            UIApplication.shared.isIdleTimerDisabled = follows
+            if follows {
+                startFollowingVoice()
+            } else {
+                voice.stop()
+            }
+        }
+        .onChange(of: session.sessionID) {
+            // Another deck opened from the watch: listen for its words.
+            voicePlace = nil
+            if voice.isListening {
+                voice.stop()
+                listen()
+            }
         }
     }
 
@@ -414,7 +461,9 @@ struct CueCardsView: View {
         let secondary = AppColors.textSecondary(for: colorScheme)
         let unavailable = session.lockScreenUnavailable && !session.isOnLockScreen
 
-        if session.isOnLockScreen || settings.cards.showOnLockScreen {
+        if followsVoice {
+            voiceControls
+        } else if session.isOnLockScreen || settings.cards.showOnLockScreen {
             Button {
                 AnalyticsEvents.logButtonClick("cards_lock_screen_help", screen: "cards")
                 showingLockScreenHelp = true
@@ -432,6 +481,82 @@ struct CueCardsView: View {
                 .font(.footnote)
                 .foregroundStyle(secondary)
                 .frame(minHeight: 44)
+        }
+    }
+
+    // MARK: - Follow Me AI
+
+    /// Where the voice reached in the deck's words, and the card it showed.
+    private struct VoicePlace {
+        var character: Double
+        var card: Int
+    }
+
+    /// What Follow Me AI is doing, beside Pause and Play, which stop and
+    /// start listening.
+    private var voiceControls: some View {
+        HStack(spacing: 10) {
+            FollowVoiceStatus(voice: voice, isWaiting: !hasHeardReader)
+
+            Button {
+                AnalyticsEvents.logButtonClick(voice.isListening ? "cards_follow_voice_stop" : "cards_follow_voice_listen",
+                                               screen: "cards")
+                if voice.isListening { voice.stop() } else { listen() }
+            } label: {
+                Image(systemName: voice.isListening ? "pause.fill" : "play.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(AppColors.purple(for: colorScheme))
+                    .frame(width: 44, height: 44)
+                    .glassedEffect(in: Circle())
+                    .aiGlow()
+                    .contentShape(Circle())
+            }
+            .accessibilityLabel(voice.isListening ? "Pause" : "Play")
+        }
+    }
+
+    /// Hand the turning of cards to the reader's voice, and start listening.
+    private func startFollowingVoice() {
+        hasHeardReader = false
+        voicePlace = nil
+        voice.readingCharacter = { readingCharacter }
+        voice.onProgress = { character in voiceReached(character) }
+        listen()
+    }
+
+    private func listen() {
+        let deck = SpokenDeck(cards: session.cards)
+        spokenDeck = deck
+        Task { await voice.start(text: deck.text) }
+    }
+
+    /// Where the reader is in the deck's words: where the voice last was, on
+    /// the card it turned to, or else the start of the card turned to by hand.
+    private var readingCharacter: Double {
+        guard let spokenDeck else { return 0 }
+        if let voicePlace, voicePlace.card == session.index { return voicePlace.character }
+        return spokenDeck.start(ofCard: session.index)
+    }
+
+    /// The voice moved on to `character` in the deck's words: show its card.
+    private func voiceReached(_ character: Double) {
+        guard let spokenDeck, spokenDeck.count == session.cards.count else { return }
+        hasHeardReader = true
+        let card = spokenDeck.card(at: character)
+        voicePlace = VoicePlace(character: character, card: card)
+        guard card != session.index else { return }
+        Analytics.logEvent(card > session.index ? "cards_next" : "cards_previous", parameters: ["source": "voice"])
+        withAnimation(animation) { session.show(cardAt: card) }
+    }
+
+    /// After a session long enough to judge, ask how it went.
+    private func finishFollowingVoice() {
+        guard followsVoice else { return }
+        voice.stop()
+        let metrics = voice.metrics
+        Analytics.logEvent("follow_voice_session", parameters: VoiceFeedback.parameters(for: metrics))
+        if metrics.listenedSeconds >= VoiceFeedback.minimumSeconds {
+            VoiceFeedback.shared.pending = metrics
         }
     }
 

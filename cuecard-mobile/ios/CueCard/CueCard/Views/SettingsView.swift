@@ -260,7 +260,7 @@ private struct AppleIntelligenceSection: View {
         if OnDeviceModelAvailability.onDevice != .unsupported {
             Section {
                 feature("Follow Me AI",
-                        detail: "Scrolls the script as you read it aloud.",
+                        detail: "Scrolls the script or turns cards as you read aloud.",
                         isOn: $isFollowVoiceEnabled, button: "settings_follow_voice")
                 feature("Suggestions AI",
                         detail: "Suggests fixes, cues and formatting.",

@@ -189,9 +189,14 @@ struct HomeView: View {
         }
     }
 
-    /// Back from the cards: anything recorded is a take now.
+    /// Back from the cards: anything recorded is a take now. After Follow
+    /// Me AI, the reader is asked how it went.
     private func cardsDidClose() {
         takes.reload()
+        if let metrics = VoiceFeedback.shared.pending {
+            VoiceFeedback.shared.pending = nil
+            aiExperience = .voice(metrics)
+        }
     }
 
     /// Suggestions from Apple's on-device model, for a script being written for

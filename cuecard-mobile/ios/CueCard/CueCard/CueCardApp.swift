@@ -134,7 +134,7 @@ enum AppLinks {
 
     /// An email to support about Follow Me AI, with how the session went.
     static func followVoiceReport(metrics: VoiceSessionMetrics, stars: Int) -> URL {
-        let session = "Follow Me AI (beta) · \(Int(metrics.listenedSeconds))s listened · "
+        let session = "Follow Me AI (beta) · \(metrics.mode.rawValue) · \(Int(metrics.listenedSeconds))s listened · "
             + "\(Int((metrics.progress * 100).rounded()))% of script" + (stars > 0 ? " · \(stars)/5" : "")
         return supportEmail(
             subject: "CueCard Follow Me AI Issue",
