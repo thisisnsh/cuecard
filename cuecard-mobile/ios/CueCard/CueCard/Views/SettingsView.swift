@@ -393,7 +393,7 @@ struct CameraSettingsView: View {
             Section {
                 if options.cinematic {
                     Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
-                        SettingLabel("Cinematic Mode", detail: "Keeps you in focus and blurs the background.", wraps: true)
+                        SettingLabel("Cinematic Mode", detail: "Follows your face, keeps you in focus and blurs the background. The person button at the side of the camera turns it on and off too.", wraps: true)
                     }
                 }
                 if settings.cinematic, !options.apertures.isEmpty {
