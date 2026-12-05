@@ -208,7 +208,7 @@ private enum AllHelp {
         HelpTopic("Record in Step with the Script",
                   detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),
         HelpTopic("Choose How Videos Record",
-                  detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, to keep you in focus with the background blurred, or Mirror Front Camera. Each change shows in the camera right away."),
+                  detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, to keep you in focus with the background blurred, or Mirror Front Camera. Drag Exposure to make the video brighter or darker, in any mode. Each change shows in the camera right away."),
         HelpTopic("Focus and Zoom the Camera",
                   detail: "With the camera on, tap the screen to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose."),
         HelpTopic("Read Over the Camera",
