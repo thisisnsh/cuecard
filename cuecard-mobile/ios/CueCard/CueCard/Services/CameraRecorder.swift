@@ -116,8 +116,16 @@ final class CameraRecorder: ObservableObject {
     /// Records with the choices saved in Settings: right away, or once the
     /// take under way has finished.
     private func applySavedSettings() {
-        guard isReady, !isRecording, !isStartingRecording else { return }
+        guard isReady else { return }
         let saved = CameraSettings.saved
+        // Exposure follows the slider as it moves, even mid-take, without
+        // starting the camera over.
+        if saved.differsOnlyInExposure(from: preferredSettings) {
+            preferredSettings = saved
+            capture.setExposure(saved.exposure)
+            return
+        }
+        guard !isRecording, !isStartingRecording else { return }
         guard saved != preferredSettings else { return }
         let previous = preferredSettings
         preferredSettings = saved
@@ -675,6 +683,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             device.videoZoomFactor = min(max(zoom, range.lowerBound), range.upperBound)
             device.unlockForConfiguration()
         }
+        settings.exposure = Self.expose(device, by: settings.exposure)
         // What the encoder offers depends on the format now in use.
         let available = output.availableVideoCodecTypes
         var codecs: [CameraSettings.Codec] = []
@@ -1041,6 +1050,30 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
 
     func resetFocus() {
         queue.async { self.resetFocusOnQueue() }
+    }
+
+    /// Makes the picture brighter or darker by this many stops, at once and
+    /// mid-take too, in Cinematic mode or not.
+    func setExposure(_ stops: Float) {
+        queue.async {
+            self.preferred.exposure = stops
+            guard let device = self.videoInput?.device else { return }
+            self.effective.exposure = Self.expose(device, by: stops)
+        }
+    }
+
+    /// Biases the camera's automatic exposure by `stops`, within what it and
+    /// the setting allow, and says what it set. It holds through a focus
+    /// lock, and the camera keeps it until it's changed.
+    private static func expose(_ device: AVCaptureDevice, by stops: Float) -> Float {
+        let range = CameraSettings.exposureRange
+        let low = max(range.lowerBound, device.minExposureTargetBias)
+        let high = min(range.upperBound, device.maxExposureTargetBias)
+        let bias = stops.isFinite && low <= high ? min(max(stops, low), high) : 0
+        guard (try? device.lockForConfiguration()) != nil else { return device.exposureTargetBias }
+        defer { device.unlockForConfiguration() }
+        if device.exposureTargetBias != bias { device.setExposureTargetBias(bias, completionHandler: nil) }
+        return bias
     }
 
     private func resetFocusOnQueue() {

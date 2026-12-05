@@ -406,6 +406,7 @@ struct CameraSettingsView: View {
                         }
                     }
                 }
+                exposureRow(settings: settings)
                 SettingPicker("Resolution", detail: "The size of each video.",
                               selection: setting(\.resolution, "resolution", shown: settings)) {
                     ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
@@ -428,6 +429,42 @@ struct CameraSettingsView: View {
             } header: {
                 Text("More")
             }
+        }
+    }
+
+    /// Brighter or darker than the camera chooses, in stops. The picture
+    /// follows as the slider moves.
+    private func exposureRow(settings: CameraSettings) -> some View {
+        let exposure = Binding {
+            settings.exposure
+        } set: { new in
+            // Exactly zero in the middle, not a rounding error beside it.
+            let stops = (new * 10).rounded() / 10
+            guard stops != preferred.exposure else { return }
+            preferred.exposure = stops
+            preferred.save()
+        }
+        let value = settings.exposure.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                SettingLabel("Exposure", detail: "Brighter or darker than the camera chooses.", wraps: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: value)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Slider(value: exposure, in: CameraSettings.exposureRange, step: 0.1) {
+                Text("Exposure")
+            } minimumValueLabel: {
+                Image(systemName: "sun.min")
+            } maximumValueLabel: {
+                Image(systemName: "sun.max")
+            } onEditingChanged: { editing in
+                guard !editing else { return }
+                AnalyticsEvents.logButtonClick("camera_setting", screen: screen,
+                                               parameters: ["setting": "exposure", "value": "\(preferred.exposure)"])
+            }
+            .accessibilityValue(Text(verbatim: value))
         }
     }
 

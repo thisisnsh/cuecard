@@ -48,6 +48,13 @@ struct CameraSettings: Codable, Equatable, Sendable {
     /// background blurs, following whoever is in frame. It records only some
     /// sizes and frame rates, so the other choices move to the nearest of those.
     var cinematic = false
+    /// Brighter or darker than the camera would choose, in stops, like the
+    /// Camera app's exposure control. Zero leaves it to the camera. It works
+    /// in Cinematic mode too, and changes without starting the camera over.
+    var exposure: Float = 0
+
+    /// The stops the exposure can move, as in the Camera app.
+    static let exposureRange: ClosedRange<Float> = -2...2
 
     init() {}
 
@@ -67,6 +74,14 @@ struct CameraSettings: Codable, Equatable, Sendable {
         cinematic = value(.cinematic, or: cinematic)
         autoFrameRate = value(.autoFrameRate, or: autoFrameRate)
         cinematicAperture = value(.cinematicAperture, or: cinematicAperture)
+        exposure = value(.exposure, or: exposure)
+    }
+
+    /// Everything but the exposure matches, so only the exposure needs to change.
+    func differsOnlyInExposure(from other: CameraSettings) -> Bool {
+        var same = self
+        same.exposure = other.exposure
+        return same == other && exposure != other.exposure
     }
 
     /// Capture frame rates. High frame rates play at real speed unless retimed later.
