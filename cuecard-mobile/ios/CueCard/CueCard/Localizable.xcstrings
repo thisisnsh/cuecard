@@ -3902,31 +3902,30 @@
         }
       }
     },
-    "Cinematic Mode" : {
-      "comment" : "The camera's Cinematic mode, as in the Camera app: the subject in focus, the background blurred.",
+    "Face Tracking" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modo Cine"
+            "value" : "Seguimiento facial"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mode Cinématique"
+            "value" : "Suivi du visage"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modo Cinema"
+            "value" : "Rastreamento facial"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Киноэффект"
+            "value" : "Отслеживание лица"
           }
         }
       }
@@ -9345,34 +9344,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не теряйте строку"
-          }
-        }
-      }
-    },
-    "Keeps you in focus and blurs the background." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantiene el enfoque en ti y desenfoca el fondo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garde la mise au point sur vous et floute l'arrière-plan."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantém o foco em você e desfoca o fundo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Держит фокус на вас и размывает фон."
           }
         }
       }
@@ -18199,34 +18170,6 @@
         }
       }
     },
-    "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, to keep you in focus with the background blurred, or Mirror Front Camera. Each change shows in the camera right away." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Modo Cine, para mantener el enfoque en ti con el fondo desenfocado, o Reflejar cámara frontal. Cada cambio se ve en la cámara al instante."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage sur le côté de l'appareil photo pour choisir la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Mode Cinématique, pour garder la mise au point sur vous et flouter l'arrière-plan, ou Effet miroir caméra avant. Chaque changement s'affiche aussitôt dans l'appareil photo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Modo Cinema, para manter o foco em você com o fundo desfocado, ou Espelhar câmera frontal. Cada mudança aparece na câmera na hora."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Киноэффект», чтобы держать фокус на вас и размывать фон, или «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере."
-          }
-        }
-      }
-    },
     "Tap the gear at the top, then Language. CueCard is in English, French, Portuguese, Russian and Spanish." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -22128,30 +22071,30 @@
         }
       }
     },
-    "With the camera on, tap the screen to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose." : {
+    "With the camera on, tap the screen to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. With Face Tracking on, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con la cámara encendida, toca la pantalla para enfocar ahí y mantén pulsado para bloquear el enfoque y el brillo. Pellizca para hacer zoom. En Modo Cine, un toque mantiene enfocado a quien esté ahí aunque se mueva; toca de nuevo el mismo punto para que la cámara elija."
+            "value" : "Con la cámara encendida, toca la pantalla para enfocar ahí y mantén pulsado para bloquear el enfoque y el brillo. Pellizca para hacer zoom. Con Seguimiento facial activado, un toque mantiene enfocado a quien esté ahí aunque se mueva; toca de nuevo el mismo punto para que la cámara elija."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand la caméra est activée, touchez l'écran pour faire la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Pincez pour zoomer. En Mode Cinématique, un toucher garde net le sujet à cet endroit même s'il bouge ; touchez à nouveau le même endroit pour laisser la caméra choisir."
+            "value" : "Quand la caméra est activée, touchez l'écran pour faire la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Pincez pour zoomer. Avec Suivi du visage activé, un toucher garde net le sujet à cet endroit même s'il bouge ; touchez à nouveau le même endroit pour laisser la caméra choisir."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a câmera ligada, toque na tela para focar ali e mantenha pressionado para bloquear o foco e o brilho. Faça o gesto de pinça para dar zoom. No Modo Cinema, um toque mantém em foco quem estiver ali, mesmo em movimento; toque de novo no mesmo ponto para a câmera escolher."
+            "value" : "Com a câmera ligada, toque na tela para focar ali e mantenha pressionado para bloquear o foco e o brilho. Faça o gesto de pinça para dar zoom. Com o Rastreamento facial ativado, um toque mantém em foco quem estiver ali, mesmo em movimento; toque de novo no mesmo ponto para a câmera escolher."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда камера включена, коснитесь экрана, чтобы сфокусироваться в этой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Сведите или разведите пальцы, чтобы изменить масштаб. В режиме «Киноэффект» касание удерживает в фокусе того, кто там находится, даже когда он двигается; коснитесь того же места ещё раз, чтобы камера выбирала сама."
+            "value" : "Когда камера включена, коснитесь экрана, чтобы сфокусироваться в этой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Сведите или разведите пальцы, чтобы изменить масштаб. Когда включено «Отслеживание лица», касание удерживает в фокусе того, кто там находится, даже когда он двигается; коснитесь того же места ещё раз, чтобы камера выбирала сама."
           }
         }
       }
@@ -22944,198 +22887,114 @@
         }
       }
     },
-    "Cinematic Mode on: the camera follows your face, keeps you in focus and blurs the background." : {
+    "Keeps your face in focus as you move and talk with your hands, and blurs the background, as Cinematic mode does in the Camera app." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modo Cine activado: la cámara sigue tu rostro, mantiene el enfoque en ti y desenfoca el fondo."
+            "value" : "Mantiene tu rostro enfocado mientras te mueves y hablas con las manos, y desenfoca el fondo, como el modo Cine de la app Cámara."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mode Cinématique activé : la caméra suit votre visage, garde la mise au point sur vous et floute l'arrière-plan."
+            "value" : "Garde votre visage net pendant que vous bougez et parlez avec les mains, et floute l'arrière-plan, comme le mode Cinématique de l'app Appareil photo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modo Cinema ativado: a câmera acompanha seu rosto, mantém o foco em você e desfoca o fundo."
+            "value" : "Mantém seu rosto em foco enquanto você se move e gesticula ao falar, e desfoca o fundo, como o modo Cinema do app Câmera."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Режим «Киноэффект» включён: камера следит за вашим лицом, держит фокус на вас и размывает фон."
+            "value" : "Удерживает ваше лицо в фокусе, пока вы двигаетесь и жестикулируете, и размывает фон, как режим «Киноэффект» в приложении «Камера»."
           }
         }
       }
     },
-    "Cinematic Mode off." : {
+    "Keep Your Face in Focus" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modo Cine desactivado."
+            "value" : "Mantén tu rostro enfocado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mode Cinématique désactivé."
+            "value" : "Garder votre visage net"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modo Cinema desativado."
+            "value" : "Manter seu rosto em foco"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Режим «Киноэффект» выключен."
+            "value" : "Лицо всегда в фокусе"
           }
         }
       }
     },
-    "Follows your face, keeps you in focus and blurs the background." : {
+    "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Face Tracking or Mirror Front Camera. Drag Exposure to make the video brighter or darker, in any mode. Each change shows in the camera right away." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sigue tu rostro, mantiene el enfoque en ti y desenfoca el fondo."
+            "value" : "Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Seguimiento facial o Reflejar cámara frontal. Arrastra el control de Exposición para aclarar u oscurecer el vídeo en cualquier modo. Cada cambio se ve en la cámara al instante."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suit votre visage, garde la mise au point sur vous et floute l'arrière-plan."
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo pour choisir la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Suivi du visage ou Effet miroir caméra avant. Faites glisser le curseur Exposition pour éclaircir ou assombrir la vidéo, dans n'importe quel mode. Chaque changement s'affiche aussitôt dans l'appareil photo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acompanha seu rosto, mantém o foco em você e desfoca o fundo."
+            "value" : "Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Rastreamento facial ou Espelhar câmera frontal. Arraste o controle de Exposição para deixar o vídeo mais claro ou mais escuro, em qualquer modo. Cada mudança aparece na câmera na hora."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Следит за вашим лицом, держит фокус на вас и размывает фон."
+            "value" : "Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Отслеживание лица» или «Отражать видео с фронтальной камеры». Передвиньте ползунок «Экспозиция», чтобы сделать видео светлее или темнее в любом режиме. Каждое изменение сразу видно в камере."
           }
         }
       }
     },
-    "Follows your face, keeps you in focus and blurs the background. The person button at the side of the camera turns it on and off too." : {
+    "Tap the gear at the side of the camera and turn on Face Tracking. The camera keeps your face in focus as you move, even when your hands move in front of you, and blurs the background. It's there on iPhones that record Cinematic video, with iOS 26 or later. Afterward, change the focus or the blur in Photos by tapping Edit." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sigue tu rostro, mantiene el enfoque en ti y desenfoca el fondo. El botón con la silueta de una persona en el lateral de la cámara también activa y desactiva este modo."
+            "value" : "Toca el engranaje del lateral de la cámara y activa Seguimiento facial. La cámara mantiene tu rostro enfocado mientras te mueves, incluso cuando mueves las manos delante de ti, y desenfoca el fondo. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suit votre visage, garde la mise au point sur vous et floute l'arrière-plan. Le bouton avec une silhouette sur le côté de la caméra permet aussi d'activer et de désactiver ce mode."
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo et activez Suivi du visage. La caméra garde votre visage net pendant que vous bougez, même lorsque vous bougez les mains devant vous, et floute l'arrière-plan. Cette option est disponible sur les iPhone qui enregistrent des vidéos en mode Cinématique, avec iOS 26 ou version ultérieure. Ensuite, modifiez la mise au point ou le flou dans Photos en touchant Modifier."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acompanha seu rosto, mantém o foco em você e desfoca o fundo. O botão com a silhueta de uma pessoa na lateral da câmera também ativa e desativa esse modo."
+            "value" : "Toque na engrenagem na lateral da câmera e ative Rastreamento facial. A câmera mantém seu rosto em foco enquanto você se move, mesmo quando você move as mãos na sua frente, e desfoca o fundo. Está disponível nos iPhones que gravam vídeo no modo Cinema, com iOS 26 ou posterior. Depois, altere o foco ou o desfoque no Fotos tocando em Editar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Следит за вашим лицом, держит фокус на вас и размывает фон. Кнопка с силуэтом человека сбоку от камеры тоже включает и выключает этот режим."
-          }
-        }
-      }
-    },
-    "Blur the Background with Cinematic Mode" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desenfoca el fondo con el modo Cine"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flouter l'arrière-plan avec le mode Cinématique"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desfocar o fundo com o modo Cinema"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Размытие фона в режиме «Киноэффект»"
-          }
-        }
-      }
-    },
-    "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Mirror Front Camera. Drag Exposure to make the video brighter or darker, in any mode. Each change shows in the camera right away." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Reflejar cámara frontal. Arrastra el control de Exposición para aclarar u oscurecer el vídeo en cualquier modo. Cada cambio se ve en la cámara al instante."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage sur le côté de l'appareil photo pour choisir la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Effet miroir caméra avant. Faites glisser le curseur Exposition pour éclaircir ou assombrir la vidéo, dans n'importe quel mode. Chaque changement s'affiche aussitôt dans l'appareil photo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Espelhar câmera frontal. Arraste o controle de Exposição para deixar o vídeo mais claro ou mais escuro, em qualquer modo. Cada mudança aparece na câmera na hora."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Отражать видео с фронтальной камеры». Передвиньте ползунок «Экспозиция», чтобы сделать видео светлее или темнее в любом режиме. Каждое изменение сразу видно в камере."
-          }
-        }
-      }
-    },
-    "Tap the person button below the gear at the side of the camera. It turns yellow, and the camera follows your face and keeps it in focus, even when your hands move in front of you, with the background blurred. Tap it again to turn it off. It's there on iPhones that record Cinematic video, with iOS 26 or later. Afterward, change the focus or the blur in Photos by tapping Edit." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el botón con la silueta de una persona debajo del engranaje, en el lateral de la cámara. Se vuelve amarillo, y la cámara sigue tu rostro y lo mantiene enfocado, incluso cuando mueves las manos delante de ti, con el fondo desenfocado. Tócalo de nuevo para desactivarlo. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez le bouton avec une silhouette sous l'engrenage, sur le côté de la caméra. Il devient jaune, et la caméra suit votre visage et le garde net, même lorsque vous bougez les mains devant vous, avec l'arrière-plan flouté. Touchez-le à nouveau pour désactiver ce mode. Il est disponible sur les iPhone qui enregistrent des vidéos en mode Cinématique, avec iOS 26 ou version ultérieure. Ensuite, modifiez la mise au point ou le flou dans Photos en touchant Modifier."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no botão com a silhueta de uma pessoa abaixo da engrenagem, na lateral da câmera. Ele fica amarelo, e a câmera acompanha seu rosto e o mantém em foco, mesmo quando você move as mãos na sua frente, com o fundo desfocado. Toque de novo para desativar. Ele está disponível nos iPhones que gravam vídeo no modo Cinema, com iOS 26 ou posterior. Depois, altere o foco ou o desfoque no Fotos tocando em Editar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь кнопки с силуэтом человека под шестерёнкой сбоку от камеры. Она станет жёлтой, а камера будет следить за вашим лицом и удерживать его в фокусе, даже когда вы двигаете руками перед собой, размывая фон. Коснитесь её ещё раз, чтобы выключить режим. Кнопка доступна на iPhone, которые записывают видео в режиме «Киноэффект», с iOS 26 или новее. После записи можно изменить фокус или размытие в «Фото», нажав «Править»."
+            "value" : "Коснитесь шестерёнки сбоку от камеры и включите «Отслеживание лица». Камера удерживает ваше лицо в фокусе, пока вы двигаетесь, даже когда вы двигаете руками перед собой, и размывает фон. Функция доступна на iPhone, которые записывают видео в режиме «Киноэффект», с iOS 26 или новее. После записи можно изменить фокус или размытие в «Фото», нажав «Править»."
           }
         }
       }
