@@ -210,7 +210,7 @@ private enum AllHelp {
         HelpTopic("Choose How Videos Record",
                   detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Mirror Front Camera. Drag Exposure to make the video brighter or darker, in any mode. Each change shows in the camera right away."),
         HelpTopic("Blur the Background with Cinematic Mode",
-                  detail: "Tap the person button below the gear at the side of the camera. It turns yellow, and the camera follows your face, keeps you in focus and blurs the background. Tap it again to turn it off. It's there on iPhones that record Cinematic video, with iOS 26 or later. Afterward, change the focus or the blur in Photos by tapping Edit."),
+                  detail: "Tap the person button below the gear at the side of the camera. It turns yellow, and the camera follows your face and keeps it in focus, even when your hands move in front of you, with the background blurred. Tap it again to turn it off. It's there on iPhones that record Cinematic video, with iOS 26 or later. Afterward, change the focus or the blur in Photos by tapping Edit."),
         HelpTopic("Focus and Zoom the Camera",
                   detail: "With the camera on, tap the screen to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. In Cinematic Mode, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose."),
         HelpTopic("Read Over the Camera",
