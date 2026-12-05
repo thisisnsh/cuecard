@@ -104,7 +104,7 @@ private enum AllHelp {
         HelpTopic("Rename, Duplicate or Delete",
                   detail: "In your library, touch and hold a script, or swipe it. In the editor, tap the title at the bottom to rename it. To delete every script, tap ••• › Delete All Scripts in your library."),
         HelpTopic("Organize in Collections",
-                  detail: "In your library, tap + after your collections, or ••• › New Collection. Tap a collection at the top to show only its scripts, or All to show every one. To add a script to one, swipe it right or touch and hold it, then tap Add to Collection. Touch and hold a collection to rename or delete it. Tap ••• › Sort By to change the order."),
+                  detail: "In your library, tap + after your collections, or ••• › New Collection. Tap a collection at the top to show only its scripts, or All to show every one. To add a script to one, swipe it right or touch and hold it, then tap Add to Collection. To take it out again, tap Add to Collection and remove it from there. Touch and hold a collection to rename or delete it. Tap ••• › Sort By to change the order."),
         HelpTopic("Import a Text File",
                   detail: "In your library, tap ••• › Import File to add a text file or a TextPack as a script."),
         HelpTopic("Go Back to an Older Version",
@@ -138,11 +138,15 @@ private enum AllHelp {
         HelpTopic("Use Dark Mode",
                   detail: "In Settings, set Theme to Dark or Light, or to System to match your iPhone."),
         HelpTopic("Set a Timer",
-                  detail: "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns."),
+                  detail: "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns. If it isn't there, turn on Show Timer in Settings."),
+        HelpTopic("Hide the Timer",
+                  detail: "Turn off Show Timer in Settings, under Teleprompter or Cards. The timer is hidden while you read, and so is its button in the editor."),
         HelpTopic("Count Down Before Scrolling",
                   detail: "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling."),
         HelpTopic("Change the Language",
                   detail: "Tap the gear, then Language, and pick one in the Settings app. It's only offered once your iPhone has a second language, in Settings › General › Language & Region. CueCard is in English, French, Portuguese, Russian and Spanish."),
+        HelpTopic("Reset Settings",
+                  detail: "In Settings, tap Reset to Defaults at the bottom. Your timers, AI features and how videos record stay as they are."),
         aiFeaturesTopic
     ])
 
@@ -191,37 +195,48 @@ private enum AllHelp {
                                     summary: "Turning cards, the timer and the Lock Screen",
                                     systemImage: "rectangle.on.rectangle", topics: [
         HelpTopic("Turn Cards",
-                  detail: "Swipe, or tap Back and Next. The dots at the top show which card you're on."),
+                  detail: "Swipe, or tap Back and Next Card. The dots at the top show which card you're on. After the last card, tap Start Over to read the deck again."),
         HelpTopic("Turn Cards with Your Voice",
                   detail: "Tap the waveform at the top, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If the waveform isn't there, turn on Follow Me AI in Settings, under AI Features."),
         HelpTopic("Read from the Lock Screen",
-                  detail: "Turn on Show on Lock Screen in Settings, under Cards. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. Cards over 120 characters are cut short there."),
+                  detail: "Turn on Show on Lock Screen in Settings, under Cards. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. The buttons ask for Face ID, Touch ID or your passcode. Cards over 120 characters are cut short there. If the deck doesn't show, check that Live Activities are on for CueCard in the Settings app."),
         HelpTopic("Count Up Without a Timer",
                   detail: "The time at the top counts down your timer. With no timer set, it counts up from when you started.")
     ])
 
-    static let camera = HelpSection("camera", title: "Camera & Recording",
-                                    summary: "Recording, video quality, focus and zoom",
-                                    systemImage: "video", topics: [
-        HelpTopic("Record a Video",
-                  detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. While recording, tap the button below it to pause and resume."),
-        HelpTopic("Record in Step with the Script",
-                  detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),
-        HelpTopic("Choose How Videos Record",
-                  detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Face Tracking or Mirror Front Camera. Drag Exposure to make the video brighter or darker, in any mode. Each change shows in the camera right away."),
-        HelpTopic("Keep Your Face in Focus",
-                  detail: "Tap the gear at the side of the camera and turn on Face Tracking. The camera keeps your face in focus as you move, even when your hands move in front of you, and blurs the background. It's there on iPhones that record Cinematic video, with iOS 26 or later. Afterward, change the focus or the blur in Photos by tapping Edit."),
-        HelpTopic("Focus and Zoom the Camera",
-                  detail: "With the camera on, tap the screen to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. With Face Tracking on, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose."),
-        HelpTopic("Read Over the Camera",
-                  detail: "Your words are drawn over the camera, and stay out of the video.")
-    ])
+    /// Volume buttons and headphone remotes start and stop a take from
+    /// iOS 17.2.
+    private static var recordButtonsTopic: HelpTopic? {
+        guard #available(iOS 17.2, *) else { return nil }
+        return HelpTopic("Record Without Touching the Screen",
+                         detail: "With the camera open, press a volume button, or the button on AirPods, wired headphones or a Bluetooth mic, to start recording. Press it again to stop.")
+    }
+
+    static var camera: HelpSection {
+        HelpSection("camera", title: "Camera & Recording",
+                    summary: "Recording, video quality, focus and zoom",
+                    systemImage: "video", topics: [
+            HelpTopic("Record a Video",
+                      detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. The button above it switches between the front and back cameras, and while recording, pauses and resumes."),
+            recordButtonsTopic,
+            HelpTopic("Record in Step with the Script",
+                      detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),
+            HelpTopic("Choose How Videos Record",
+                      detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Face Tracking or Mirror Front Camera. Drag Exposure to make the video brighter or darker, in any mode. Each change shows in the camera right away."),
+            HelpTopic("Blur the Background",
+                      detail: "Tap the gear at the side of the camera and turn on Face Tracking. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit."),
+            HelpTopic("Focus and Zoom the Camera",
+                      detail: "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Pinch to zoom, or tap the zoom button below the red button to switch lenses. With Face Tracking on, a tap picks who to keep in focus."),
+            HelpTopic("Read Over the Camera",
+                      detail: "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera's settings.")
+        ].compactMap { $0 })
+    }
 
     static let takes = HelpSection("takes", title: "Takes",
                                     summary: "The videos you record with a script",
                                     systemImage: "film.stack", topics: [
         HelpTopic("Find Your Takes",
-                  detail: "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes above the reading controls or at the side of the camera, or the takes count beside a script in your library."),
+                  detail: "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes beside Play at the bottom of the editor or at the side of the camera, or the takes count beside a script in your library."),
         HelpTopic("Play a Take",
                   detail: "Tap a take to play it right in CueCard. Below the video, add tags and notes, like what worked and what to change next time."),
         HelpTopic("Favorite a Take",
@@ -231,20 +246,20 @@ private enum AllHelp {
         HelpTopic("Delete a Take",
                   detail: "Swipe left on a take, or play it and tap Delete. It's deleted from Photos too."),
         HelpTopic("Where Takes Are Kept",
-                  detail: "Your videos stay in Photos, and nothing leaves this device.")
+                  detail: "Your videos stay in Photos, and nothing leaves this device. CueCard needs access to Photos to show them, and with access to only some videos, some takes may be missing.")
     ])
 
     static let appleWatch = HelpSection("apple_watch", title: "Apple Watch",
                                     summary: "Control the teleprompter and read cards",
                                     systemImage: "applewatch", topics: [
         HelpTopic("Install on Apple Watch",
-                  detail: "Open the Watch app on your iPhone. Under Available Apps, tap Install next to CueCard."),
+                  detail: "Open the Watch app on your iPhone. Under Available Apps, tap Install next to CueCard. Or tap Install on Apple Watch in CueCard's Settings."),
         HelpTopic("Control the Teleprompter",
                   detail: "Open a script on your iPhone. The watch shows its timer and can play, pause or go back 10 seconds."),
         HelpTopic("Read Cards on Your Wrist",
                   detail: "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Follow Me AI on your iPhone. Set Card Text Size in Settings, under Apple Watch."),
         HelpTopic("Keep Decks on the Watch",
-                  detail: "Touch and hold a saved deck in your library and tap Keep on Apple Watch. Then you can read it without your iPhone."),
+                  detail: "Touch and hold a saved deck in your library, or tap ••• in the editor, then tap Keep on Apple Watch. You can then read it without your iPhone."),
         HelpTopic("Stay on Screen",
                   detail: "The watch goes back to the clock after a while. In the Watch app, go to General › Return to Clock › CueCard and set it to 1 hour.")
     ])

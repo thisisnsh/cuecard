@@ -8501,30 +8501,30 @@
         }
       }
     },
-    "In your library, tap + after your collections, or ••• › New Collection. Tap a collection at the top to show only its scripts, or All to show every one. To add a script to one, swipe it right or touch and hold it, then tap Add to Collection. Touch and hold a collection to rename or delete it. Tap ••• › Sort By to change the order." : {
+    "In your library, tap + after your collections, or ••• › New Collection. Tap a collection at the top to show only its scripts, or All to show every one. To add a script to one, swipe it right or touch and hold it, then tap Add to Collection. To take it out again, tap Add to Collection and remove it from there. Touch and hold a collection to rename or delete it. Tap ••• › Sort By to change the order." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En tu biblioteca, toca + después de tus colecciones o ••• › Nueva colección. Toca una colección arriba para mostrar solo sus guiones, o Todos para mostrarlos todos. Para añadir un guion a una colección, deslízalo hacia la derecha o mantenlo pulsado y luego toca Añadir a colección. Mantén pulsada una colección para renombrarla o eliminarla. Toca ••• › Ordenar por para cambiar el orden."
+            "value" : "En tu biblioteca, toca + después de tus colecciones o ••• › Nueva colección. Toca una colección arriba para mostrar solo sus guiones, o Todos para mostrarlos todos. Para añadir un guion a una colección, deslízalo hacia la derecha o mantenlo pulsado y luego toca Añadir a colección. Para sacarlo, toca Añadir a colección y quítalo desde ahí. Mantén pulsada una colección para renombrarla o eliminarla. Toca ••• › Ordenar por para cambiar el orden."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans votre bibliothèque, touchez + après vos collections, ou ••• › Nouvelle collection. Touchez une collection en haut pour afficher uniquement ses scripts, ou Tous pour les afficher tous. Pour ajouter un script à une collection, balayez-le vers la droite ou touchez-le de façon prolongée, puis touchez Ajouter à une collection. Touchez une collection de façon prolongée pour la renommer ou la supprimer. Touchez ••• › Trier par pour changer l’ordre."
+            "value" : "Dans votre bibliothèque, touchez + après vos collections, ou ••• › Nouvelle collection. Touchez une collection en haut pour afficher uniquement ses scripts, ou Tous pour les afficher tous. Pour ajouter un script à une collection, balayez-le vers la droite ou touchez-le de façon prolongée, puis touchez Ajouter à une collection. Pour l’en retirer, touchez Ajouter à une collection et retirez-le depuis là. Touchez une collection de façon prolongée pour la renommer ou la supprimer. Touchez ••• › Trier par pour changer l’ordre."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na sua biblioteca, toque em + depois das suas coleções ou em ••• › Nova coleção. Toque em uma coleção no topo para mostrar apenas os roteiros dela, ou em Todos para mostrar todos. Para adicionar um roteiro a uma coleção, deslize-o para a direita ou toque e segure nele, depois toque em Adicionar à coleção. Toque e segure em uma coleção para renomeá-la ou apagá-la. Toque em ••• › Ordenar por para mudar a ordem."
+            "value" : "Na sua biblioteca, toque em + depois das suas coleções ou em ••• › Nova coleção. Toque em uma coleção no topo para mostrar apenas os roteiros dela, ou em Todos para mostrar todos. Para adicionar um roteiro a uma coleção, deslize-o para a direita ou toque e segure nele, depois toque em Adicionar à coleção. Para tirá-lo, toque em Adicionar à coleção e remova-o por lá. Toque e segure em uma coleção para renomeá-la ou apagá-la. Toque em ••• › Ordenar por para mudar a ordem."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В библиотеке коснитесь + после коллекций или ••• › «Новая коллекция». Коснитесь коллекции вверху, чтобы показать только её сценарии, или «Все», чтобы показать все сценарии. Чтобы добавить сценарий в коллекцию, смахните его вправо или коснитесь и удерживайте, затем выберите «Добавить в коллекцию». Коснитесь коллекции и удерживайте, чтобы переименовать или удалить её. Коснитесь ••• › «Сортировать по», чтобы изменить порядок."
+            "value" : "В библиотеке коснитесь + после коллекций или ••• › «Новая коллекция». Коснитесь коллекции вверху, чтобы показать только её сценарии, или «Все», чтобы показать все сценарии. Чтобы добавить сценарий в коллекцию, смахните его вправо или коснитесь и удерживайте, затем выберите «Добавить в коллекцию». Чтобы убрать его, коснитесь «Добавить в коллекцию» и уберите его оттуда. Коснитесь коллекции и удерживайте, чтобы переименовать или удалить её. Коснитесь ••• › «Сортировать по», чтобы изменить порядок."
           }
         }
       }
@@ -12207,30 +12207,30 @@
         }
       }
     },
-    "Open the Watch app on your iPhone. Under Available Apps, tap Install next to CueCard." : {
+    "Open the Watch app on your iPhone. Under Available Apps, tap Install next to CueCard. Or tap Install on Apple Watch in CueCard's Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre la app Watch en tu iPhone. En Apps disponibles, toca Instalar junto a CueCard."
+            "value" : "Abre la app Watch en tu iPhone. En Apps disponibles, toca Instalar junto a CueCard. O toca Instalar en el Apple Watch en los Ajustes de CueCard."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez l'app Watch sur votre iPhone. Sous Apps disponibles, touchez Installer à côté de CueCard."
+            "value" : "Ouvrez l'app Watch sur votre iPhone. Sous Apps disponibles, touchez Installer à côté de CueCard. Ou touchez Installer sur l'Apple Watch dans les Réglages de CueCard."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o app Watch no iPhone. Em Apps Disponíveis, toque em Instalar ao lado de CueCard."
+            "value" : "Abra o app Watch no iPhone. Em Apps Disponíveis, toque em Instalar ao lado de CueCard. Ou toque em Instalar no Apple Watch nos Ajustes do CueCard."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте приложение Watch на iPhone. В разделе «Доступные приложения» коснитесь «Установить» рядом с CueCard."
+            "value" : "Откройте приложение Watch на iPhone. В разделе «Доступные приложения» коснитесь «Установить» рядом с CueCard. Или коснитесь «Установить на Apple Watch» в настройках CueCard."
           }
         }
       }
@@ -13499,6 +13499,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запись видео"
+          }
+        }
+      }
+    },
+    "Record Without Touching the Screen" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar sin tocar la pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmer sans toucher l'écran"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gravar sem tocar na tela"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись без касания экрана"
+          }
+        }
+      }
+    },
+    "With the camera open, press a volume button, or the button on AirPods, wired headphones or a Bluetooth mic, to start recording. Press it again to stop." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la cámara abierta, pulsa un botón de volumen, o el botón de los AirPods, de unos auriculares con cable o de un micrófono Bluetooth, para empezar a grabar. Vuelve a pulsarlo para detener."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec l'appareil photo ouvert, appuyez sur un bouton de volume, ou sur le bouton des AirPods, d'écouteurs filaires ou d'un micro Bluetooth, pour commencer à filmer. Appuyez à nouveau pour arrêter."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a câmera aberta, aperte um botão de volume, ou o botão dos AirPods, de fones com fio ou de um microfone Bluetooth, para começar a gravar. Aperte de novo para parar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда камера открыта, нажмите кнопку громкости или кнопку на AirPods, проводных наушниках или Bluetooth-микрофоне, чтобы начать запись. Нажмите ещё раз, чтобы остановить."
           }
         }
       }
@@ -15704,6 +15760,118 @@
         }
       }
     },
+    "Hide the Timer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar el temporizador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer le minuteur"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar o timer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть таймер"
+          }
+        }
+      }
+    },
+    "Turn off Show Timer in Settings, under Teleprompter or Cards. The timer is hidden while you read, and so is its button in the editor." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactiva Mostrar temporizador en Ajustes, en Teleprompter o en Tarjetas. El temporizador se oculta mientras lees, y también su botón en el editor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivez Afficher le minuteur dans Réglages, sous Prompteur ou Fiches. Le minuteur est masqué pendant la lecture, tout comme son bouton dans l'éditeur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desative Mostrar timer nos Ajustes, em Teleprompter ou Cartões. O timer fica oculto enquanto você lê, assim como o botão dele no editor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключите «Показывать таймер» в настройках, в разделе «Телесуфлёр» или «Карточки». Таймер скрывается во время чтения, как и его кнопка в редакторе."
+          }
+        }
+      }
+    },
+    "Reset Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer los ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser les réglages"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir os ajustes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сброс настроек"
+          }
+        }
+      }
+    },
+    "In Settings, tap Reset to Defaults at the bottom. Your timers, AI features and how videos record stay as they are." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes, toca Restablecer valores por omisión al final. Tus temporizadores, las funciones de IA y cómo se graban los vídeos se mantienen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, touchez Réinitialiser les réglages tout en bas. Vos minuteurs, les fonctions d'IA et la façon dont les vidéos sont filmées restent inchangés."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nos Ajustes, toque em Redefinir padrões no final. Seus timers, os recursos de IA e o modo como os vídeos são gravados continuam como estão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках коснитесь «Сбросить настройки» внизу. Таймеры, функции ИИ и параметры записи видео останутся прежними."
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "es" : {
@@ -17446,30 +17614,30 @@
         }
       }
     },
-    "Swipe, or tap Back and Next. The dots at the top show which card you're on." : {
+    "Swipe, or tap Back and Next Card. The dots at the top show which card you're on. After the last card, tap Start Over to read the deck again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desliza o toca Atrás y Siguiente. Los puntos de arriba indican en qué tarjeta estás."
+            "value" : "Desliza o toca Atrás y Siguiente tarjeta. Los puntos de arriba indican en qué tarjeta estás. Después de la última tarjeta, toca Volver a empezar para leer el mazo de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Balayez, ou touchez Retour et Suivante. Les points en haut indiquent la fiche en cours."
+            "value" : "Balayez, ou touchez Retour et Fiche suivante. Les points en haut indiquent la fiche en cours. Après la dernière fiche, touchez Recommencer pour relire le jeu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslize ou toque em Voltar e Próximo. Os pontos no topo mostram em qual cartão você está."
+            "value" : "Deslize ou toque em Voltar e Próximo cartão. Os pontos no topo mostram em qual cartão você está. Depois do último cartão, toque em Recomeçar para ler o conjunto de novo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Смахивайте или касайтесь «Назад» и «Далее». Точки вверху показывают, на какой вы карточке."
+            "value" : "Смахивайте или касайтесь «Назад» и «Следующая карточка». Точки вверху показывают, на какой вы карточке. После последней карточки коснитесь «Начать сначала», чтобы прочитать набор ещё раз."
           }
         }
       }
@@ -18052,30 +18220,30 @@
         }
       }
     },
-    "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. While recording, tap the button below it to pause and resume." : {
+    "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. The button above it switches between the front and back cameras, and while recording, pauses and resumes." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca la cámara en la parte superior del teleprompter o de tus tarjetas; si los botones están ocultos, toca antes la pantalla. Toca el botón rojo del lateral para grabar, y tócalo otra vez para detener y guardar el vídeo en Fotos. Mientras grabas, toca el botón de debajo para pausar y reanudar."
+            "value" : "Toca la cámara en la parte superior del teleprompter o de tus tarjetas; si los botones están ocultos, toca antes la pantalla. Toca el botón rojo del lateral para grabar, y tócalo otra vez para detener y guardar el vídeo en Fotos. El botón de encima cambia entre la cámara frontal y la trasera y, mientras grabas, pausa y reanuda."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'appareil photo en haut du prompteur ou de vos fiches, après avoir touché l'écran si les boutons sont masqués. Touchez le bouton rouge sur le côté pour filmer, puis touchez-le à nouveau pour arrêter et sauvegarder la vidéo dans Photos. Pendant que vous filmez, touchez le bouton en dessous pour mettre en pause et reprendre."
+            "value" : "Touchez l'appareil photo en haut du prompteur ou de vos fiches, après avoir touché l'écran si les boutons sont masqués. Touchez le bouton rouge sur le côté pour filmer, puis touchez-le à nouveau pour arrêter et sauvegarder la vidéo dans Photos. Le bouton au-dessus passe de la caméra avant à la caméra arrière et, pendant que vous filmez, met en pause et reprend."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na câmera no topo do teleprompter ou dos cartões; se os botões estiverem ocultos, toque na tela antes. Toque no botão vermelho na lateral para gravar e toque nele de novo para parar e salvar o vídeo no Fotos. Durante a gravação, toque no botão abaixo dele para pausar e retomar."
+            "value" : "Toque na câmera no topo do teleprompter ou dos cartões; se os botões estiverem ocultos, toque na tela antes. Toque no botão vermelho na lateral para gravar e toque nele de novo para parar e salvar o vídeo no Fotos. O botão acima dele alterna entre a câmera frontal e a traseira e, durante a gravação, pausa e retoma."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь камеры вверху телесуфлёра или карточек — если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки сбоку, чтобы начать запись, и коснитесь её ещё раз, чтобы остановить запись и сохранить видео в «Фото». Во время записи кнопка под ней ставит запись на паузу и возобновляет её."
+            "value" : "Коснитесь камеры вверху телесуфлёра или карточек — если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки сбоку, чтобы начать запись, и коснитесь её ещё раз, чтобы остановить запись и сохранить видео в «Фото». Кнопка над ней переключает фронтальную и основную камеры, а во время записи ставит запись на паузу и возобновляет её."
           }
         }
       }
@@ -18575,32 +18743,30 @@
         }
       }
     },
-    "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns." : {
-      "comment" : "A description of the timer in the settings.",
-      "isCommentAutoGenerated" : true,
+    "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns. If it isn't there, turn on Show Timer in Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el temporizador en la parte inferior del editor para indicar cuánto tiempo tienes, cuándo avisarte y de qué colores se pone."
+            "value" : "Toca el temporizador en la parte inferior del editor para indicar cuánto tiempo tienes, cuándo avisarte y de qué colores se pone. Si no aparece, activa Mostrar temporizador en Ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le minuteur en bas de l'éditeur pour définir votre durée, le moment de l'alerte et les couleurs qu'il prend."
+            "value" : "Touchez le minuteur en bas de l'éditeur pour définir votre durée, le moment de l'alerte et les couleurs qu'il prend. S'il n'apparaît pas, activez Afficher le minuteur dans Réglages."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no timer na parte de baixo do editor para definir quanto tempo você tem, quando ele avisa e as cores que ele assume."
+            "value" : "Toque no timer na parte de baixo do editor para definir quanto tempo você tem, quando ele avisa e as cores que ele assume. Se ele não aparecer, ative Mostrar timer nos Ajustes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь таймера внизу редактора, чтобы задать длительность, время предупреждения и цвета таймера."
+            "value" : "Коснитесь таймера внизу редактора, чтобы задать длительность, время предупреждения и цвета таймера. Если его нет, включите «Показывать таймер» в настройках."
           }
         }
       }
@@ -20605,32 +20771,30 @@
         }
       }
     },
-    "Touch and hold a saved deck in your library and tap Keep on Apple Watch. Then you can read it without your iPhone." : {
-      "comment" : "A description of how to keep a deck on the watch.",
-      "isCommentAutoGenerated" : true,
+    "Touch and hold a saved deck in your library, or tap ••• in the editor, then tap Keep on Apple Watch. You can then read it without your iPhone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantén pulsado un mazo guardado en tu biblioteca y toca Guardar en el Apple Watch. Así podrás leerlo sin tu iPhone."
+            "value" : "Mantén pulsado un mazo guardado en tu biblioteca, o toca ••• en el editor, y luego toca Guardar en el Apple Watch. Así podrás leerlo sin tu iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez un jeu enregistré dans votre bibliothèque de façon prolongée, puis Garder sur l'Apple Watch. Vous pourrez ensuite le lire sans votre iPhone."
+            "value" : "Touchez un jeu enregistré dans votre bibliothèque de façon prolongée, ou touchez ••• dans l'éditeur, puis Garder sur l'Apple Watch. Vous pourrez ensuite le lire sans votre iPhone."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenha um conjunto salvo na sua biblioteca pressionado e toque em Manter no Apple Watch. Assim você pode lê-lo sem o iPhone."
+            "value" : "Mantenha um conjunto salvo na sua biblioteca pressionado, ou toque em ••• no editor, e toque em Manter no Apple Watch. Assim você pode lê-lo sem o iPhone."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите и удерживайте сохранённый набор в библиотеке, затем коснитесь «Хранить на Apple Watch». После этого его можно читать без iPhone."
+            "value" : "Нажмите и удерживайте сохранённый набор в библиотеке или коснитесь ••• в редакторе, затем коснитесь «Хранить на Apple Watch». После этого его можно читать без iPhone."
           }
         }
       }
@@ -20889,30 +21053,30 @@
         }
       }
     },
-    "Turn on Show on Lock Screen in Settings, under Cards. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. Cards over 120 characters are cut short there." : {
+    "Turn on Show on Lock Screen in Settings, under Cards. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. The buttons ask for Face ID, Touch ID or your passcode. Cards over 120 characters are cut short there. If the deck doesn't show, check that Live Activities are on for CueCard in the Settings app." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa Mostrar en pantalla bloqueada en Ajustes, en Tarjetas. Con un mazo abierto, bloquea el iPhone y toca Atrás y Siguiente en la pantalla bloqueada para pasar las tarjetas. Allí, las tarjetas de más de 120 caracteres se recortan."
+            "value" : "Activa Mostrar en pantalla bloqueada en Ajustes, en Tarjetas. Con un mazo abierto, bloquea el iPhone y toca Atrás y Siguiente en la pantalla bloqueada para pasar las tarjetas. Los botones piden Face ID, Touch ID o tu código. Allí, las tarjetas de más de 120 caracteres se recortan. Si el mazo no aparece, comprueba que las actividades en vivo estén activadas para CueCard en la app Ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez Afficher sur l'écran verrouillé dans Réglages, sous Fiches. Avec un jeu ouvert, verrouillez votre iPhone et touchez Retour et Suivante sur l'écran verrouillé pour tourner les fiches. Les fiches de plus de 120 caractères y sont coupées."
+            "value" : "Activez Afficher sur l'écran verrouillé dans Réglages, sous Fiches. Avec un jeu ouvert, verrouillez votre iPhone et touchez Retour et Suivante sur l'écran verrouillé pour tourner les fiches. Les boutons demandent Face ID, Touch ID ou votre code. Les fiches de plus de 120 caractères y sont coupées. Si le jeu n'apparaît pas, vérifiez que les activités en direct sont activées pour CueCard dans l'app Réglages."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative Mostrar na Tela Bloqueada nos Ajustes, em Cartões. Com um conjunto aberto, bloqueie o iPhone e toque em Voltar e Próximo na Tela Bloqueada para passar os cartões. Cartões com mais de 120 caracteres aparecem cortados lá."
+            "value" : "Ative Mostrar na Tela Bloqueada nos Ajustes, em Cartões. Com um conjunto aberto, bloqueie o iPhone e toque em Voltar e Próximo na Tela Bloqueada para passar os cartões. Os botões pedem Face ID, Touch ID ou o seu código. Cartões com mais de 120 caracteres aparecem cortados lá. Se o conjunto não aparecer, verifique se as Atividades ao Vivo estão ativadas para o CueCard no app Ajustes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите «Показывать на экране блокировки» в настройках, в разделе «Карточки». Открыв набор, заблокируйте iPhone и листайте карточки кнопками «Назад» и «Далее» на экране блокировки. Карточки длиннее 120 символов там обрезаются."
+            "value" : "Включите «Показывать на экране блокировки» в настройках, в разделе «Карточки». Открыв набор, заблокируйте iPhone и листайте карточки кнопками «Назад» и «Далее» на экране блокировки. Кнопки запрашивают Face ID, Touch ID или код-пароль. Карточки длиннее 120 символов там обрезаются. Если набор не появился, убедитесь, что для CueCard в приложении «Настройки» включён «Эфир активности»."
           }
         }
       }
@@ -21556,30 +21720,30 @@
         }
       }
     },
-    "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes above the reading controls or at the side of the camera, or the takes count beside a script in your library." : {
+    "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes beside Play at the bottom of the editor or at the side of the camera, or the takes count beside a script in your library." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los vídeos que grabas con un guion o mazo abierto, en CueCard o en otra app bajo la ventana flotante, se guardan como sus tomas. Toca Tomas encima de los controles de lectura o en el lateral de la cámara, o el número de tomas junto a un guion en tu biblioteca."
+            "value" : "Los vídeos que grabas con un guion o mazo abierto, en CueCard o en otra app bajo la ventana flotante, se guardan como sus tomas. Toca Tomas junto a Reproducir en la parte inferior del editor o en el lateral de la cámara, o el número de tomas junto a un guion en tu biblioteca."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les vidéos filmées avec un script ou un jeu ouvert, dans CueCard ou dans une autre app sous la fenêtre flottante, sont conservées comme ses prises. Touchez Prises au-dessus des commandes de lecture ou sur le côté de l'appareil photo, ou le nombre de prises à côté d'un script dans votre bibliothèque."
+            "value" : "Les vidéos filmées avec un script ou un jeu ouvert, dans CueCard ou dans une autre app sous la fenêtre flottante, sont conservées comme ses prises. Touchez Prises à côté de Lire en bas de l'éditeur ou sur le côté de l'appareil photo, ou le nombre de prises à côté d'un script dans votre bibliothèque."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os vídeos gravados com um roteiro ou conjunto aberto, no CueCard ou em outro app sob a janela flutuante, ficam como takes dele. Toque em Takes acima dos controles de leitura ou na lateral da câmera, ou na contagem de takes ao lado de um roteiro na sua biblioteca."
+            "value" : "Os vídeos gravados com um roteiro ou conjunto aberto, no CueCard ou em outro app sob a janela flutuante, ficam como takes dele. Toque em Takes ao lado de Reproduzir na parte de baixo do editor ou na lateral da câmera, ou na contagem de takes ao lado de um roteiro na sua biblioteca."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видео, записанные при открытом сценарии или наборе — в CueCard или в другом приложении под плавающим окном, — сохраняются как его дубли. Коснитесь «Дубли» над элементами управления чтением или сбоку от камеры либо числа дублей рядом со сценарием в библиотеке."
+            "value" : "Видео, записанные при открытом сценарии или наборе — в CueCard или в другом приложении под плавающим окном, — сохраняются как его дубли. Коснитесь «Дубли» рядом с «Пуск» внизу редактора или сбоку от камеры либо числа дублей рядом со сценарием в библиотеке."
           }
         }
       }
@@ -22071,30 +22235,30 @@
         }
       }
     },
-    "With the camera on, tap the screen to focus there, and touch and hold to lock focus and brightness. Pinch to zoom. With Face Tracking on, a tap keeps whoever is there in focus as they move; tap the same spot again to let the camera choose." : {
+    "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Pinch to zoom, or tap the zoom button below the red button to switch lenses. With Face Tracking on, a tap picks who to keep in focus." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con la cámara encendida, toca la pantalla para enfocar ahí y mantén pulsado para bloquear el enfoque y el brillo. Pellizca para hacer zoom. Con Seguimiento facial activado, un toque mantiene enfocado a quien esté ahí aunque se mueva; toca de nuevo el mismo punto para que la cámara elija."
+            "value" : "La cámara mantiene el enfoque y el brillo en tu rostro, incluso cuando mueves las manos delante. Toca la pantalla para enfocar ahí, y mantén pulsado para bloquear el enfoque y el brillo. Pellizca para hacer zoom, o toca el botón de zoom debajo del botón rojo para cambiar de objetivo. Con Seguimiento facial activado, un toque elige a quién mantener enfocado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand la caméra est activée, touchez l'écran pour faire la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Pincez pour zoomer. Avec Suivi du visage activé, un toucher garde net le sujet à cet endroit même s'il bouge ; touchez à nouveau le même endroit pour laisser la caméra choisir."
+            "value" : "La caméra garde la mise au point et la luminosité sur votre visage, même lorsque vos mains passent devant. Touchez l'écran pour faire plutôt la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Pincez pour zoomer, ou touchez le bouton de zoom sous le bouton rouge pour changer d'objectif. Avec Suivi du visage activé, un toucher choisit qui garder net."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a câmera ligada, toque na tela para focar ali e mantenha pressionado para bloquear o foco e o brilho. Faça o gesto de pinça para dar zoom. Com o Rastreamento facial ativado, um toque mantém em foco quem estiver ali, mesmo em movimento; toque de novo no mesmo ponto para a câmera escolher."
+            "value" : "A câmera mantém o foco e o brilho no seu rosto, mesmo quando suas mãos passam na frente dele. Toque na tela para focar ali, e mantenha pressionado para bloquear o foco e o brilho. Faça o gesto de pinça para dar zoom, ou toque no botão de zoom abaixo do botão vermelho para trocar de lente. Com o Rastreamento facial ativado, um toque escolhe quem fica em foco."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда камера включена, коснитесь экрана, чтобы сфокусироваться в этой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Сведите или разведите пальцы, чтобы изменить масштаб. Когда включено «Отслеживание лица», касание удерживает в фокусе того, кто там находится, даже когда он двигается; коснитесь того же места ещё раз, чтобы камера выбирала сама."
+            "value" : "Камера удерживает фокус и яркость на вашем лице, даже когда руки оказываются перед ним. Коснитесь экрана, чтобы сфокусироваться в другой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Сведите или разведите пальцы, чтобы изменить масштаб, или коснитесь кнопки масштаба под красной кнопкой, чтобы сменить объектив. Когда включено «Отслеживание лица», касание выбирает, кого держать в фокусе."
           }
         }
       }
@@ -22744,30 +22908,30 @@
         }
       }
     },
-    "Your videos stay in Photos, and nothing leaves this device." : {
+    "Your videos stay in Photos, and nothing leaves this device. CueCard needs access to Photos to show them, and with access to only some videos, some takes may be missing." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus vídeos se quedan en Fotos y nada sale de este dispositivo."
+            "value" : "Tus vídeos se quedan en Fotos y nada sale de este dispositivo. CueCard necesita acceso a Fotos para mostrarlos y, si solo tiene acceso a algunos vídeos, puede que falten tomas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos vidéos restent dans Photos, et rien ne quitte cet appareil."
+            "value" : "Vos vidéos restent dans Photos, et rien ne quitte cet appareil. CueCard a besoin d'accéder à Photos pour les afficher et, s'il n'a accès qu'à certaines vidéos, des prises peuvent manquer."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seus vídeos ficam no Fotos, e nada sai deste dispositivo."
+            "value" : "Seus vídeos ficam no Fotos, e nada sai deste dispositivo. O CueCard precisa de acesso ao Fotos para mostrá-los e, com acesso a apenas alguns vídeos, alguns takes podem faltar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видео остаются в «Фото», и ничто не покидает это устройство."
+            "value" : "Видео остаются в «Фото», и ничто не покидает это устройство. CueCard нужен доступ к «Фото», чтобы показывать их, а при доступе только к некоторым видео часть дублей может не отображаться."
           }
         }
       }
@@ -22803,30 +22967,30 @@
         }
       }
     },
-    "Your words are drawn over the camera, and stay out of the video." : {
+    "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera's settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus palabras se muestran sobre la cámara y no aparecen en el vídeo."
+            "value" : "Tus palabras se muestran sobre la cámara y no aparecen en el vídeo. Para ver más o menos la cámara detrás de ellas, arrastra Visibilidad de la cámara en los ajustes de la cámara."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos mots s'affichent par-dessus la caméra et n'apparaissent pas dans la vidéo."
+            "value" : "Vos mots s'affichent par-dessus la caméra et n'apparaissent pas dans la vidéo. Pour voir plus ou moins la caméra derrière eux, faites glisser Visibilité de la caméra dans les réglages de l'appareil photo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suas palavras aparecem sobre a câmera e não entram no vídeo."
+            "value" : "Suas palavras aparecem sobre a câmera e não entram no vídeo. Para ver mais ou menos a câmera atrás delas, arraste Visibilidade da câmera nos ajustes da câmera."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст показывается поверх камеры и не попадает в видео."
+            "value" : "Текст показывается поверх камеры и не попадает в видео. Чтобы камера за ним была видна больше или меньше, перетащите «Видимость камеры» в настройках камеры."
           }
         }
       }
@@ -22915,30 +23079,30 @@
         }
       }
     },
-    "Keep Your Face in Focus" : {
+    "Blur the Background" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantén tu rostro enfocado"
+            "value" : "Desenfoca el fondo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garder votre visage net"
+            "value" : "Flouter l'arrière-plan"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manter seu rosto em foco"
+            "value" : "Desfocar o fundo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лицо всегда в фокусе"
+            "value" : "Размытие фона"
           }
         }
       }
@@ -22971,30 +23135,30 @@
         }
       }
     },
-    "Tap the gear at the side of the camera and turn on Face Tracking. The camera keeps your face in focus as you move, even when your hands move in front of you, and blurs the background. It's there on iPhones that record Cinematic video, with iOS 26 or later. Afterward, change the focus or the blur in Photos by tapping Edit." : {
+    "Tap the gear at the side of the camera and turn on Face Tracking. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el engranaje del lateral de la cámara y activa Seguimiento facial. La cámara mantiene tu rostro enfocado mientras te mueves, incluso cuando mueves las manos delante de ti, y desenfoca el fondo. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
+            "value" : "Toca el engranaje del lateral de la cámara y activa Seguimiento facial. La cámara te mantiene enfocado mientras te mueves y desenfoca el fondo, como el modo Cine de la app Cámara. Ajusta cuánto en Profundidad. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior, y necesita buena luz. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'engrenage sur le côté de l'appareil photo et activez Suivi du visage. La caméra garde votre visage net pendant que vous bougez, même lorsque vous bougez les mains devant vous, et floute l'arrière-plan. Cette option est disponible sur les iPhone qui enregistrent des vidéos en mode Cinématique, avec iOS 26 ou version ultérieure. Ensuite, modifiez la mise au point ou le flou dans Photos en touchant Modifier."
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo et activez Suivi du visage. La caméra vous garde net pendant que vous bougez et floute l'arrière-plan, comme le mode Cinématique de l'app Appareil photo. Réglez l'intensité sous Profondeur. Cette option est disponible sur les iPhone qui enregistrent des vidéos en mode Cinématique, avec iOS 26 ou version ultérieure, et demande une bonne lumière. Ensuite, modifiez la mise au point ou le flou dans Photos en touchant Modifier."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na engrenagem na lateral da câmera e ative Rastreamento facial. A câmera mantém seu rosto em foco enquanto você se move, mesmo quando você move as mãos na sua frente, e desfoca o fundo. Está disponível nos iPhones que gravam vídeo no modo Cinema, com iOS 26 ou posterior. Depois, altere o foco ou o desfoque no Fotos tocando em Editar."
+            "value" : "Toque na engrenagem na lateral da câmera e ative Rastreamento facial. A câmera mantém você em foco enquanto se move e desfoca o fundo, como o modo Cinema do app Câmera. Ajuste a intensidade em Profundidade. Está disponível nos iPhones que gravam vídeo no modo Cinema, com iOS 26 ou posterior, e precisa de boa luz. Depois, altere o foco ou o desfoque no Fotos tocando em Editar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь шестерёнки сбоку от камеры и включите «Отслеживание лица». Камера удерживает ваше лицо в фокусе, пока вы двигаетесь, даже когда вы двигаете руками перед собой, и размывает фон. Функция доступна на iPhone, которые записывают видео в режиме «Киноэффект», с iOS 26 или новее. После записи можно изменить фокус или размытие в «Фото», нажав «Править»."
+            "value" : "Коснитесь шестерёнки сбоку от камеры и включите «Отслеживание лица». Камера удерживает вас в фокусе, пока вы двигаетесь, и размывает фон, как режим «Киноэффект» в приложении «Камера». Силу размытия задаёт «Глубина». Функция доступна на iPhone, которые записывают видео в режиме «Киноэффект», с iOS 26 или новее, и ей нужно хорошее освещение. После записи можно изменить фокус или размытие в «Фото», нажав «Править»."
           }
         }
       }
