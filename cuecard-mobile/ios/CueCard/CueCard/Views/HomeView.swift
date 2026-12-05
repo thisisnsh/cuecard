@@ -149,7 +149,7 @@ struct HomeView: View {
                         .foregroundStyle(duration > 0
                             ? settings.activeTimerStyle.normalColor.color(for: colorScheme)
                             : AppColors.textSecondary(for: colorScheme))
-                    Text(duration > 0 ? TimerSheet.format(duration) : "No Timer")
+                    Text(duration > 0 ? TimerSheet.format(duration) : String(localized: "No Timer"))
                         .font(.subheadline.weight(.semibold).monospacedDigit())
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 }

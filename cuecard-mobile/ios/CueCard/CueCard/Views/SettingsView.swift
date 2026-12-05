@@ -361,8 +361,10 @@ struct CameraSettingsView: View {
             if let recording {
                 let resolution = recording.resolution == .uhd4K ? "4K" : "\(recording.resolution.rawValue)p"
                 let range = recording.dynamicRange.rawValue.uppercased()
+                let frameRate = String(localized: "\(recording.frameRate) fps")
+                let faceTracking = recording.cinematic ? " · " + String(localized: "Face Tracking") : ""
                 Section {
-                    Text(verbatim: "\(resolution) · \(recording.frameRate) fps · \(range)" + (recording.cinematic ? " · Face Tracking" : ""))
+                    Text(verbatim: "\(resolution) · \(frameRate) · \(range)" + faceTracking)
                         .font(.subheadline.monospacedDigit().weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
