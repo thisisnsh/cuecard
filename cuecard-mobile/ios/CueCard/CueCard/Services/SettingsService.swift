@@ -270,6 +270,10 @@ struct TeleprompterSettings: Codable, Equatable {
     var showsReadingGuide: Bool
     /// Where the reading line sits, as a fraction of the teleprompter's height.
     var readingGuidePosition: Double
+    /// How far the script sits in from each side of the teleprompter, in
+    /// points. The same on both sides, so the lines stay centred on the
+    /// screen and on a teleprompter's glass.
+    var scriptMargin: Double
     /// How the teleprompter and floating window set the script's lines.
     var textAlignment: TeleprompterTextAlignment
 
@@ -305,8 +309,13 @@ struct TeleprompterSettings: Codable, Equatable {
         // As high as the guide goes — the teleprompter holds it just below the
         // top fade — so the most of the script is in view under it.
         readingGuidePosition: 0,
+        scriptMargin: TeleprompterSettings.scriptMarginRange.lowerBound,
         textAlignment: .left
     )
+
+    /// The margins a dragged margin is held to. The teleprompter also keeps
+    /// the script at least 40% of the screen wide, whatever this allows.
+    static let scriptMarginRange = 24.0...400.0
 
     /// Scroll speed range (multiplier)
     static let scrollSpeedRange = 0.5...3.0
@@ -434,6 +443,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case flipsTextVertically
         case showsReadingGuide
         case readingGuidePosition
+        case scriptMargin
         case textAlignment
     }
 
@@ -461,6 +471,7 @@ struct TeleprompterSettings: Codable, Equatable {
         flipsTextVertically: Bool,
         showsReadingGuide: Bool,
         readingGuidePosition: Double,
+        scriptMargin: Double,
         textAlignment: TeleprompterTextAlignment
     ) {
         self.editorFontSize = editorFontSize
@@ -486,6 +497,7 @@ struct TeleprompterSettings: Codable, Equatable {
         self.flipsTextVertically = flipsTextVertically
         self.showsReadingGuide = showsReadingGuide
         self.readingGuidePosition = readingGuidePosition
+        self.scriptMargin = scriptMargin
         self.textAlignment = textAlignment
     }
 
@@ -556,6 +568,9 @@ struct TeleprompterSettings: Codable, Equatable {
             ?? TeleprompterSettings.default.showsReadingGuide
         readingGuidePosition = min(max(try container.decodeIfPresent(Double.self, forKey: .readingGuidePosition)
             ?? TeleprompterSettings.default.readingGuidePosition, 0), 1)
+        scriptMargin = min(max(try container.decodeIfPresent(Double.self, forKey: .scriptMargin)
+            ?? TeleprompterSettings.default.scriptMargin, TeleprompterSettings.scriptMarginRange.lowerBound),
+            TeleprompterSettings.scriptMarginRange.upperBound)
         textAlignment = try container.decodeIfPresent(TeleprompterTextAlignment.self, forKey: .textAlignment)
             ?? TeleprompterSettings.default.textAlignment
     }
@@ -589,6 +604,7 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(flipsTextVertically, forKey: .flipsTextVertically)
         try container.encode(showsReadingGuide, forKey: .showsReadingGuide)
         try container.encode(readingGuidePosition, forKey: .readingGuidePosition)
+        try container.encode(scriptMargin, forKey: .scriptMargin)
         try container.encode(textAlignment, forKey: .textAlignment)
     }
 }
