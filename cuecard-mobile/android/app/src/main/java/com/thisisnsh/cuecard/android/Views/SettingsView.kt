@@ -90,10 +90,16 @@ import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.models.CueColor
 import com.thisisnsh.cuecard.android.models.ScriptMode
 import com.thisisnsh.cuecard.android.models.RemoteNotification
-import android.content.pm.PackageManager
-import androidx.core.content.edit
 import androidx.compose.ui.text.style.TextOverflow
 import com.thisisnsh.cuecard.android.services.CameraCapabilities
+import com.thisisnsh.cuecard.android.services.CameraRecorder
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.ui.semantics.stateDescription
+import kotlin.math.roundToInt
 import com.thisisnsh.cuecard.android.services.CameraOptions
 import com.thisisnsh.cuecard.android.services.CameraSettings
 import com.thisisnsh.cuecard.android.services.CardsSettings
@@ -114,10 +120,11 @@ private const val SETTINGS_SCREEN = "settings"
 
 /**
  * The one Settings screen, opened from the library and the editor. It shows
- * every setting, in groups: the teleprompter's, the camera, the cards', then
- * the rest, each with a line on what it does. The teleprompter and the cards
- * each keep their own text sizes and cue color; the camera, the theme and the
- * language are the same for both.
+ * the settings in groups: the teleprompter's, the cards', then the rest, each
+ * with a line on what it does. Every setting is always shown. The
+ * teleprompter and the cards each keep their own text sizes and cue color;
+ * the theme and the language are the same for both. The camera's are in
+ * `CameraSettingsSheet`, opened from the camera.
  */
 @Composable
 fun SettingsView(
@@ -157,7 +164,6 @@ fun SettingsView(
         }
 
         TeleprompterSection(settings = settings, isDark = isDark, update = ::update)
-        CameraSection(settings = settings, isDark = isDark, update = ::update)
         CardsSection(settings = settings, isDark = isDark, update = ::update)
         AIFeaturesSection(settings = settings, isDark = isDark, update = ::update)
         LanguageSection(screen = SETTINGS_SCREEN, isDark = isDark)
@@ -178,51 +184,7 @@ fun SettingsView(
             )
         }
 
-        AdvancedSection(settingsService = settingsService, settings = settings, screen = SETTINGS_SCREEN, isDark = isDark) {
-            val prompter = TeleprompterSettings.FONT_SIZE_RANGE
-            val pip = TeleprompterSettings.PIP_FONT_SIZE_RANGE
-            val editor = TeleprompterSettings.EDITOR_FONT_SIZE_RANGE
-            NumberRow(
-                label = stringResource(R.string.teleprompter_text_size),
-                detail = stringResource(R.string.size_range, prompter.first, prompter.last),
-                value = settings.fontSize,
-                range = prompter,
-                isDark = isDark,
-                onCommit = { size -> update { it.copy(fontSize = size) } }
-            )
-            NumberRow(
-                label = stringResource(R.string.teleprompter_editor_text_size),
-                detail = stringResource(R.string.size_range, editor.first, editor.last),
-                value = settings.editorFontSize,
-                range = editor,
-                isDark = isDark,
-                onCommit = { size -> update { it.copy(editorFontSize = size) } }
-            )
-            NumberRow(
-                label = stringResource(R.string.floating_window_text_size),
-                detail = stringResource(R.string.size_range, pip.first, pip.last),
-                value = settings.pipFontSize,
-                range = pip,
-                isDark = isDark,
-                onCommit = { size -> update { it.copy(pipFontSize = size) } }
-            )
-            NumberRow(
-                label = stringResource(R.string.card_text_size),
-                detail = stringResource(R.string.size_range, prompter.first, prompter.last),
-                value = settings.cards.fontSize,
-                range = prompter,
-                isDark = isDark,
-                onCommit = { size -> update { it.copy(cards = it.cards.copy(fontSize = size)) } }
-            )
-            NumberRow(
-                label = stringResource(R.string.cards_editor_text_size),
-                detail = stringResource(R.string.size_range, editor.first, editor.last),
-                value = settings.cards.editorFontSize,
-                range = editor,
-                isDark = isDark,
-                onCommit = { size -> update { it.copy(cards = it.cards.copy(editorFontSize = size)) } }
-            )
-        }
+        ResetSection(settingsService = settingsService, settings = settings, screen = SETTINGS_SCREEN, isDark = isDark)
 
         if (BuildConfig.DIAGNOSTICS) {
             SettingsSection(
@@ -247,7 +209,10 @@ fun SettingsView(
     }
 }
 
-/** The teleprompter's reading, editor and floating window settings, and its mirror. */
+/**
+ * The teleprompter's reading, editor and floating window settings, then typed
+ * sizes and how the text is turned and flipped.
+ */
 @Composable
 private fun TeleprompterSection(
     settings: TeleprompterSettings,
@@ -258,6 +223,10 @@ private fun TeleprompterSection(
         AnalyticsEvents.logButtonClick(button, SETTINGS_SCREEN)
         update(change)
     }
+
+    val prompter = TeleprompterSettings.FONT_SIZE_RANGE
+    val pip = TeleprompterSettings.PIP_FONT_SIZE_RANGE
+    val editor = TeleprompterSettings.EDITOR_FONT_SIZE_RANGE
 
     SettingsSection(title = stringResource(R.string.teleprompter), isDark = isDark) {
         NumberRow(
@@ -279,6 +248,16 @@ private fun TeleprompterSection(
             onSelect = { size -> logged("settings_text_size") { it.copy(fontSize = size) } }
         )
 
+        MenuPickerRow(
+            label = stringResource(R.string.text_alignment),
+            detail = stringResource(R.string.text_alignment_detail),
+            options = TeleprompterTextAlignment.entries,
+            selected = settings.textAlignment,
+            optionLabel = { it.displayName },
+            isDark = isDark,
+            onSelect = { alignment -> logged("settings_text_alignment") { it.copy(textAlignment = alignment) } }
+        )
+
         SizePresetPicker(
             label = stringResource(R.string.editor_text_size),
             detail = stringResource(R.string.editor_text_size_detail),
@@ -298,16 +277,6 @@ private fun TeleprompterSection(
         )
 
         MenuPickerRow(
-            label = stringResource(R.string.text_alignment),
-            detail = stringResource(R.string.text_alignment_detail),
-            options = TeleprompterTextAlignment.entries,
-            selected = settings.textAlignment,
-            optionLabel = { it.displayName },
-            isDark = isDark,
-            onSelect = { alignment -> logged("settings_text_alignment") { it.copy(textAlignment = alignment) } }
-        )
-
-        MenuPickerRow(
             label = stringResource(R.string.floating_window_layout),
             detail = stringResource(R.string.floating_window_layout_detail),
             options = OverlayAspectRatio.entries,
@@ -315,16 +284,6 @@ private fun TeleprompterSection(
             optionLabel = { it.label },
             isDark = isDark,
             onSelect = { ratio -> logged("settings_floating_layout") { it.copy(overlayAspectRatio = ratio) } }
-        )
-
-        MenuPickerRow(
-            label = stringResource(R.string.floating_window_rotation),
-            detail = stringResource(R.string.floating_window_rotation_detail),
-            options = FloatingWindowRotation.entries,
-            selected = settings.pipRotation,
-            optionLabel = { it.displayName },
-            isDark = isDark,
-            onSelect = { rotation -> logged("settings_floating_rotation") { it.copy(pipRotation = rotation) } }
         )
 
         CueColorPicker(
@@ -340,6 +299,49 @@ private fun TeleprompterSection(
             isOn = settings.showsReadingGuide,
             isDark = isDark,
             onChange = { isOn -> logged("settings_reading_guide") { it.copy(showsReadingGuide = isOn) } }
+        )
+
+        ToggleRow(
+            label = stringResource(R.string.show_timer),
+            detail = stringResource(R.string.show_timer_detail),
+            isOn = settings.showsTimer,
+            isDark = isDark,
+            onChange = { isOn -> logged("settings_show_timer") { it.copy(showsTimer = isOn) } }
+        )
+
+        NumberRow(
+            label = stringResource(R.string.exact_viewer_text_size),
+            detail = stringResource(R.string.size_range, prompter.first, prompter.last),
+            value = settings.fontSize,
+            range = prompter,
+            isDark = isDark,
+            onCommit = { size -> update { it.copy(fontSize = size) } }
+        )
+        NumberRow(
+            label = stringResource(R.string.exact_editor_text_size),
+            detail = stringResource(R.string.size_range, editor.first, editor.last),
+            value = settings.editorFontSize,
+            range = editor,
+            isDark = isDark,
+            onCommit = { size -> update { it.copy(editorFontSize = size) } }
+        )
+        NumberRow(
+            label = stringResource(R.string.exact_floating_window_text_size),
+            detail = stringResource(R.string.size_range, pip.first, pip.last),
+            value = settings.pipFontSize,
+            range = pip,
+            isDark = isDark,
+            onCommit = { size -> update { it.copy(pipFontSize = size) } }
+        )
+
+        MenuPickerRow(
+            label = stringResource(R.string.floating_window_rotation),
+            detail = stringResource(R.string.floating_window_rotation_detail),
+            options = FloatingWindowRotation.entries,
+            selected = settings.pipRotation,
+            optionLabel = { it.displayName },
+            isDark = isDark,
+            onSelect = { rotation -> logged("settings_floating_rotation") { it.copy(pipRotation = rotation) } }
         )
 
         ToggleRow(
@@ -361,129 +363,272 @@ private fun TeleprompterSection(
 }
 
 /**
- * The floating camera, the same for both modes: whether the script is drawn
- * over it, whether the teleprompter plays and pauses with it, and how it
- * records. No camera is on here, so it offers what either of this device's
- * cameras has, given the other choices, and each camera records the nearest it
- * can. The reader's own choices are kept, for when another one makes them
- * possible again. Not on a device without a camera.
+ * The camera's settings, in a sheet opened from its own column of buttons, over
+ * the live picture: whether the teleprompter plays and pauses with it and how
+ * strongly the picture shows behind the script, then how it records, as in a
+ * camera app's video settings. A change shows in the picture at once. It
+ * offers what the camera on screen has, given the other choices, and records
+ * the nearest it can. The reader's own choices are kept, for when another
+ * camera makes them possible again.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CameraSection(
-    settings: TeleprompterSettings,
-    isDark: Boolean,
-    update: ((TeleprompterSettings) -> TeleprompterSettings) -> Unit
-) {
+internal fun CameraSettingsSheet(recorder: CameraRecorder, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
-    if (!hasCamera) return
+    val isDark = LocalIsDarkTheme.current
+    val scope = rememberCoroutineScope()
+    val settingsService = remember { SettingsService.getInstance(context) }
+    val settings by settingsService.settings.collectAsState()
+    val screen = "camera_settings"
 
     var preferred by remember { mutableStateOf(CameraSettings.saved(context)) }
     var offered by remember { mutableStateOf(preferred to CameraOptions()) }
-    LaunchedEffect(preferred) {
-        offered = CameraCapabilities.offered(context, preferred)
+    // What the camera on screen has; with it off, either camera.
+    val lensFacing = if (recorder.isReady) recorder.lensFacing else null
+    LaunchedEffect(preferred.copy(exposure = 0f), lensFacing) {
+        offered = CameraCapabilities.offered(context, preferred, lensFacing)
     }
     val (shown, options) = offered
 
-    fun change(name: String, value: Any, changed: (CameraSettings) -> CameraSettings) {
-        AnalyticsEvents.logButtonClick(
-            "camera_setting", SETTINGS_SCREEN, mapOf("setting" to name, "value" to value.toString())
-        )
+    LaunchedEffect(Unit) { AnalyticsEvents.logScreenView(screen) }
+
+    /** Saves a change to the reader's own choices, which the camera takes up at once. */
+    fun change(name: String, value: Any, logs: Boolean = true, changed: (CameraSettings) -> CameraSettings) {
+        if (logs) {
+            AnalyticsEvents.logButtonClick("camera_setting", screen, mapOf("setting" to name, "value" to value.toString()))
+        }
         preferred = changed(preferred)
+        offered = offered.copy(first = changed(offered.first))
         preferred.save(context)
+        recorder.settingsChanged(preferred)
     }
 
-    SettingsSection(title = stringResource(R.string.camera), isDark = isDark) {
-        ToggleRow(
-            label = stringResource(R.string.text_above_camera),
-            detail = stringResource(R.string.text_above_camera_detail),
-            isOn = settings.showsTextAboveCamera,
-            isDark = isDark,
-            onChange = { isOn ->
-                AnalyticsEvents.logButtonClick("settings_text_above_camera", SETTINGS_SCREEN)
-                update { it.copy(showsTextAboveCamera = isOn) }
-            }
-        )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = AppColors.background(isDark)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 32.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.camera),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.textPrimary(isDark),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-        ToggleRow(
-            label = stringResource(R.string.sync_with_teleprompter),
-            detail = stringResource(R.string.sync_with_teleprompter_detail),
-            isOn = settings.syncsCamera,
-            isDark = isDark,
-            onChange = { isOn ->
-                AnalyticsEvents.logButtonClick("settings_sync_camera", SETTINGS_SCREEN)
-                update { it.copy(syncsCamera = isOn) }
+            // What the camera on screen records now.
+            recorder.activeSettings?.let { recording ->
+                val fps = stringResource(R.string.frames_per_second, recording.frameRate)
+                Text(
+                    text = "${recording.resolution.label} · $fps · ${recording.dynamicRange.label}",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace,
+                    color = AppColors.textSecondary(isDark),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
             }
-        )
 
-        MenuPickerRow(
-            label = stringResource(R.string.resolution),
-            detail = stringResource(R.string.resolution_detail),
-            options = options.resolutions,
-            selected = shown.resolution,
-            optionLabel = { it.label },
-            isDark = isDark,
-            onSelect = { value ->
-                if (value != shown.resolution) change("resolution", value) { it.copy(resolution = value) }
+            SettingsSection(isDark = isDark) {
+                ToggleRow(
+                    label = stringResource(R.string.sync_with_teleprompter),
+                    detail = stringResource(R.string.sync_with_teleprompter_detail),
+                    isOn = settings.syncsCamera,
+                    isDark = isDark,
+                    onChange = { isOn ->
+                        AnalyticsEvents.logButtonClick("settings_sync_camera", screen)
+                        scope.launch { settingsService.update { it.copy(syncsCamera = isOn) } }
+                    }
+                )
+
+                SliderRow(
+                    label = stringResource(R.string.camera_visibility),
+                    detail = stringResource(R.string.camera_visibility_detail),
+                    valueLabel = "${(settings.cameraVisibility * 100).roundToInt()}%",
+                    value = settings.cameraVisibility,
+                    range = 0f..1f,
+                    steps = 19,
+                    isDark = isDark,
+                    onChange = { value ->
+                        scope.launch { settingsService.update { it.copy(cameraVisibility = (value * 20).roundToInt() / 20f) } }
+                    },
+                    onChangeFinished = {
+                        AnalyticsEvents.logButtonClick(
+                            "settings_camera_visibility", screen,
+                            mapOf("value" to (settingsService.settings.value.cameraVisibility * 100).roundToInt().toString())
+                        )
+                    }
+                )
             }
-        )
 
-        val fps = options.frameRates.associateWith { stringResource(R.string.frames_per_second, it) }
-        MenuPickerRow(
-            label = stringResource(R.string.frame_rate),
-            detail = stringResource(R.string.frame_rate_detail),
-            options = options.frameRates,
-            selected = shown.frameRate,
-            optionLabel = { fps[it] ?: it.toString() },
-            isDark = isDark,
-            onSelect = { value ->
-                if (value != shown.frameRate) change("frame_rate", value) { it.copy(frameRate = value) }
+            SettingsSection(title = stringResource(R.string.video), isDark = isDark) {
+                val exposure = String.format(Locale.getDefault(), "%+.1f", shown.exposure)
+                    .let { if (shown.exposure == 0f) String.format(Locale.getDefault(), "%.1f", 0f) else it }
+                SliderRow(
+                    label = stringResource(R.string.exposure),
+                    detail = stringResource(R.string.exposure_detail),
+                    valueLabel = exposure,
+                    value = shown.exposure,
+                    range = CameraSettings.EXPOSURE_RANGE,
+                    steps = 39,
+                    isDark = isDark,
+                    startIcon = Icons.Outlined.WbSunny,
+                    endIcon = Icons.Filled.WbSunny,
+                    onChange = { value ->
+                        // Exactly zero in the middle, not a rounding error beside it.
+                        val stops = (value * 10).roundToInt() / 10f
+                        if (stops != preferred.exposure) change("exposure", stops, logs = false) { it.copy(exposure = stops) }
+                    },
+                    onChangeFinished = {
+                        AnalyticsEvents.logButtonClick(
+                            "camera_setting", screen,
+                            mapOf("setting" to "exposure", "value" to preferred.exposure.toString())
+                        )
+                    }
+                )
+
+                MenuPickerRow(
+                    label = stringResource(R.string.resolution),
+                    detail = stringResource(R.string.resolution_detail),
+                    options = options.resolutions,
+                    selected = shown.resolution,
+                    optionLabel = { it.label },
+                    isDark = isDark,
+                    onSelect = { value ->
+                        if (value != shown.resolution) change("resolution", value) { it.copy(resolution = value) }
+                    }
+                )
+
+                val fps = options.frameRates.associateWith { stringResource(R.string.frames_per_second, it) }
+                MenuPickerRow(
+                    label = stringResource(R.string.frame_rate),
+                    detail = stringResource(R.string.frame_rate_detail),
+                    options = options.frameRates,
+                    selected = shown.frameRate,
+                    optionLabel = { fps[it] ?: it.toString() },
+                    isDark = isDark,
+                    onSelect = { value ->
+                        if (value != shown.frameRate) change("frame_rate", value) { it.copy(frameRate = value) }
+                    }
+                )
             }
-        )
 
-        if (options.dynamicRanges.size > 1) {
-            MenuPickerRow(
-                label = stringResource(R.string.dynamic_range),
-                detail = stringResource(R.string.dynamic_range_detail),
-                options = options.dynamicRanges,
-                selected = shown.dynamicRange,
-                optionLabel = { it.label },
-                isDark = isDark,
-                onSelect = { value ->
-                    if (value != shown.dynamicRange) change("dynamic_range", value) { it.copy(dynamicRange = value) }
+            SettingsSection(title = stringResource(R.string.more), isDark = isDark) {
+                if (options.dynamicRanges.size > 1) {
+                    MenuPickerRow(
+                        label = stringResource(R.string.dynamic_range),
+                        detail = stringResource(R.string.dynamic_range_detail),
+                        options = options.dynamicRanges,
+                        selected = shown.dynamicRange,
+                        optionLabel = { it.label },
+                        isDark = isDark,
+                        onSelect = { value ->
+                            if (value != shown.dynamicRange) change("dynamic_range", value) { it.copy(dynamicRange = value) }
+                        }
+                    )
                 }
-            )
-        }
 
-        if (options.stabilizations.size > 1) {
-            val off = stringResource(R.string.off)
-            val standard = stringResource(R.string.standard)
-            MenuPickerRow(
-                label = stringResource(R.string.stabilization),
-                detail = stringResource(R.string.stabilization_detail),
-                options = options.stabilizations,
-                selected = shown.stabilization,
-                optionLabel = { if (it == CameraSettings.Stabilization.OFF) off else standard },
-                isDark = isDark,
-                onSelect = { value ->
-                    if (value != shown.stabilization) change("stabilization", value) { it.copy(stabilization = value) }
+                if (options.stabilizations.size > 1) {
+                    val off = stringResource(R.string.off)
+                    val standard = stringResource(R.string.standard)
+                    MenuPickerRow(
+                        label = stringResource(R.string.stabilization),
+                        detail = stringResource(R.string.stabilization_detail),
+                        options = options.stabilizations,
+                        selected = shown.stabilization,
+                        optionLabel = { if (it == CameraSettings.Stabilization.OFF) off else standard },
+                        isDark = isDark,
+                        onSelect = { value ->
+                            if (value != shown.stabilization) change("stabilization", value) { it.copy(stabilization = value) }
+                        }
+                    )
                 }
-            )
-        }
 
-        if (options.isFrontCamera) {
-            ToggleRow(
-                label = stringResource(R.string.mirror_front_camera),
-                detail = stringResource(R.string.mirror_front_camera_detail),
-                isOn = shown.mirrorsFrontCamera,
-                isDark = isDark,
-                onChange = { isOn -> change("mirror_front_camera", isOn) { it.copy(mirrorsFrontCamera = isOn) } }
-            )
+                if (options.isFrontCamera) {
+                    ToggleRow(
+                        label = stringResource(R.string.mirror_front_camera),
+                        detail = stringResource(R.string.mirror_front_camera_detail),
+                        isOn = shown.mirrorsFrontCamera,
+                        isDark = isDark,
+                        onChange = { isOn -> change("mirror_front_camera", isOn) { it.copy(mirrorsFrontCamera = isOn) } }
+                    )
+                }
+            }
         }
     }
 }
 
-/** The cards' reading and editor settings. */
+/**
+ * A setting dragged along a range: its name and line on what it does, with
+ * its value at the trailing edge, and the slider below.
+ */
+@Composable
+private fun SliderRow(
+    label: String,
+    detail: String,
+    valueLabel: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    isDark: Boolean,
+    startIcon: ImageVector? = null,
+    endIcon: ImageVector? = null,
+    onChange: (Float) -> Unit,
+    onChangeFinished: () -> Unit
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SettingLabel(title = label, detail = detail, isDark = isDark, wraps = true, modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = valueLabel,
+                fontSize = 17.sp,
+                fontFamily = FontFamily.Monospace,
+                color = AppColors.textSecondary(isDark)
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            startIcon?.let {
+                Icon(imageVector = it, contentDescription = null, tint = AppColors.textSecondary(isDark), modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Slider(
+                value = value,
+                onValueChange = onChange,
+                valueRange = range,
+                steps = steps,
+                onValueChangeFinished = onChangeFinished,
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = AppColors.green(isDark),
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { stateDescription = valueLabel }
+            )
+            endIcon?.let {
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(imageVector = it, contentDescription = null, tint = AppColors.textSecondary(isDark), modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+/** The cards' reading and editor settings, then typed sizes. */
 @Composable
 private fun CardsSection(
     settings: TeleprompterSettings,
@@ -494,6 +639,9 @@ private fun CardsSection(
         AnalyticsEvents.logButtonClick(button, SETTINGS_SCREEN)
         update { it.copy(cards = change(it.cards)) }
     }
+
+    val prompter = TeleprompterSettings.FONT_SIZE_RANGE
+    val editor = TeleprompterSettings.EDITOR_FONT_SIZE_RANGE
 
     SettingsSection(title = stringResource(R.string.cards), isDark = isDark) {
         SizePresetPicker(
@@ -519,6 +667,31 @@ private fun CardsSection(
             selected = settings.cards.cueColor,
             isDark = isDark,
             onSelect = { color -> updateCards("settings_cards_cue_color") { it.copy(cueColor = color) } }
+        )
+
+        ToggleRow(
+            label = stringResource(R.string.show_timer),
+            detail = stringResource(R.string.show_timer_detail),
+            isOn = settings.cards.showsTimer,
+            isDark = isDark,
+            onChange = { isOn -> updateCards("settings_cards_show_timer") { it.copy(showsTimer = isOn) } }
+        )
+
+        NumberRow(
+            label = stringResource(R.string.exact_viewer_text_size),
+            detail = stringResource(R.string.size_range, prompter.first, prompter.last),
+            value = settings.cards.fontSize,
+            range = prompter,
+            isDark = isDark,
+            onCommit = { size -> update { it.copy(cards = it.cards.copy(fontSize = size)) } }
+        )
+        NumberRow(
+            label = stringResource(R.string.exact_editor_text_size),
+            detail = stringResource(R.string.size_range, editor.first, editor.last),
+            value = settings.cards.editorFontSize,
+            range = editor,
+            isDark = isDark,
+            onCommit = { size -> update { it.copy(cards = it.cards.copy(editorFontSize = size)) } }
         )
     }
 }
@@ -756,7 +929,9 @@ internal fun SettingLabel(
     isDark: Boolean,
     modifier: Modifier = Modifier,
     /** Marks the setting as a feature still in beta. */
-    showsBetaBadge: Boolean = false
+    showsBetaBadge: Boolean = false,
+    /** The line below takes as many lines as it needs, rather than one. */
+    wraps: Boolean = false
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (showsBetaBadge) {
@@ -772,7 +947,7 @@ internal fun SettingLabel(
                 text = it,
                 fontSize = 13.sp,
                 color = AppColors.textSecondary(isDark),
-                maxLines = 1,
+                maxLines = if (wraps) Int.MAX_VALUE else 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -1093,7 +1268,7 @@ private fun <T> MenuPickerRow(
 
 /**
  * A text size picked from a menu of presets, the same kind of row as Theme. A
- * size typed in Advanced that matches no preset shows as its own entry, so the
+ * size typed as an exact size that matches no preset shows as its own entry, so the
  * row never reads blank.
  */
 @Composable
@@ -1143,50 +1318,17 @@ private fun ColorDot(color: Color) {
     )
 }
 
-/**
- * The last group: typed sizes for anyone who wants one the presets don't
- * offer, hidden until asked for, and Reset to Defaults. Whether the sizes show
- * is remembered.
- */
+/** The last group: Reset to Defaults. */
 @Composable
-private fun AdvancedSection(
+private fun ResetSection(
     settingsService: SettingsService,
     settings: TeleprompterSettings,
     screen: String,
-    isDark: Boolean,
-    fields: @Composable () -> Unit
+    isDark: Boolean
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val focusManager = LocalFocusManager.current
-    val prefs = remember { context.getSharedPreferences(ADVANCED_PREFS, Context.MODE_PRIVATE) }
-    var showAdvanced by remember { mutableStateOf(prefs.getBoolean(SHOW_ADVANCED_KEY, false)) }
 
     SettingsSection(isDark = isDark) {
-        AnimatedVisibility(visible = showAdvanced) {
-            Column { fields() }
-        }
-
-        Text(
-            text = if (showAdvanced) stringResource(R.string.hide_advanced_settings) else stringResource(R.string.show_advanced_settings),
-            fontSize = 17.sp,
-            color = AppColors.blue(isDark),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickableWithoutRipple {
-                    AnalyticsEvents.logButtonClick(
-                        if (showAdvanced) "hide_advanced" else "show_advanced",
-                        screen
-                    )
-                    // Leave the field being typed in first, so its figure is
-                    // committed before hiding takes the field away.
-                    focusManager.clearFocus()
-                    showAdvanced = !showAdvanced
-                    prefs.edit { putBoolean(SHOW_ADVANCED_KEY, showAdvanced) }
-                }
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-        )
-
         // Greyed out once there's nothing left to reset, so a tap that changes
         // nothing never looks like one that didn't register.
         val canReset = settingsService.canResetSettings(settings)
@@ -1205,6 +1347,3 @@ private fun AdvancedSection(
         )
     }
 }
-
-private const val ADVANCED_PREFS = "cuecard_settings_ui"
-private const val SHOW_ADVANCED_KEY = "settings.showAdvancedSettings"

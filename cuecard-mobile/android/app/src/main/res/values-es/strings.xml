@@ -30,9 +30,7 @@
     <string name="trigger_test_crash">Provocar fallo de prueba</string>
     <string name="scroll_speed">Velocidad de desplazamiento</string>
     <string name="lines_per_min">líneas/min</string>
-    <string name="teleprompter_text_size">Tamaño del texto del teleprompter</string>
     <string name="floating_window_text_size">Tamaño del texto de la ventana flotante</string>
-    <string name="card_text_size">Tamaño del texto de tarjeta</string>
     <string name="done">Listo</string>
     <string name="theme">Tema</string>
     <string name="cue_color">Color de las indicaciones</string>
@@ -41,8 +39,6 @@
     <string name="reset_to_defaults">Restablecer valores por omisión</string>
     <string name="labeled_value">%1$s: %2$s</string>
     <string name="custom_size">Personalizado (%1$d)</string>
-    <string name="hide_advanced_settings">Ocultar ajustes avanzados</string>
-    <string name="show_advanced_settings">Mostrar ajustes avanzados</string>
     <string name="language">Idioma</string>
     <string name="report_translation_mistake">Informar de un error de traducción</string>
     <string name="language_code">es</string>
@@ -112,7 +108,7 @@
     <string name="help_add_cues_title">Añadir indicaciones</string>
     <string name="help_add_cues_detail">Las indicaciones son recordatorios como [pausa], se muestran en color y no se leen. Escribe [ o toca Añadir indicación encima del teclado.</string>
     <string name="help_set_a_timer_title">Pon un temporizador</string>
-    <string name="help_set_a_timer_detail">Toca el temporizador en la parte inferior del editor para indicar cuánto tiempo tienes, cuándo avisarte y de qué colores se pone.</string>
+    <string name="help_set_a_timer_detail">Toca el temporizador en la parte inferior del editor para indicar cuánto tiempo tienes, cuándo avisarte y de qué colores se pone. Si no aparece, activa Mostrar temporizador en Ajustes.</string>
     <string name="help_save_your_work_title">Guarda tu trabajo</string>
     <string name="help_save_your_work_detail">Cuando hay cambios por guardar, aparece Sin guardar en la parte inferior del editor y Guardar en la parte superior. Toca Guardar para guardarlos. Para conservar los cambios como un guion aparte, abre ⋮ en la parte superior del editor y luego Guardar como nuevo. Un guion nuevo que aún no has guardado aparece en la biblioteca como borrador.</string>
     <string name="help_import_a_text_file_title">Importa un archivo de texto</string>
@@ -122,7 +118,7 @@
     <string name="help_share_a_script_title">Comparte un guion</string>
     <string name="help_share_a_script_detail">En tu biblioteca, mantén pulsado un guion y toca Compartir. Se envía como texto, con las indicaciones incluidas. Un guion con imágenes se envía como TextPack, con sus imágenes.</string>
     <string name="help_change_text_size_and_colors_title">Cambia el tamaño del texto y los colores</string>
-    <string name="help_change_text_size_and_colors_detail">Toca el engranaje en tu biblioteca o en el editor. El tamaño del texto y el color de las indicaciones están en Teleprompter y en Tarjetas, y cada uno guarda los suyos.</string>
+    <string name="help_change_text_size_and_colors_detail">Toca el engranaje en tu biblioteca o en el editor. El tamaño del texto y el color de las indicaciones están en Teleprompter y en Tarjetas, y cada uno guarda los suyos. Para escribir un tamaño exacto, usa Tamaño exacto del texto al leer o Tamaño exacto del texto del editor en el mismo grupo.</string>
     <string name="help_play_and_pause_title">Reproducir y pausar</string>
     <string name="help_play_and_pause_detail">Los botones se atenúan mientras el guion se desplaza para no molestar. Toca la pantalla para volver a verlos.</string>
     <string name="help_scroll_by_hand_title">Desplaza a mano</string>
@@ -206,9 +202,9 @@
     <string name="help_notes">Biblioteca y guardado</string>
     <string name="help_notes_summary">Colecciones, guardado, importación, versiones y compartir</string>
     <string name="help_settings">Ajustes y temporizador</string>
-    <string name="help_settings_summary">Tamaño de texto, colores, cámara, temporizador e idioma</string>
-    <string name="help_teleprompter_summary">Desplazamiento, grabación, reflejo y ventana flotante</string>
-    <string name="help_cards_summary">Pasar tarjetas, grabar y el temporizador</string>
+    <string name="help_settings_summary">Tamaño de texto, colores, tema, temporizador e idioma</string>
+    <string name="help_teleprompter_summary">Desplazamiento, reflejo, ventana flotante y Sígueme IA</string>
+    <string name="help_cards_summary">Pasar tarjetas y el temporizador</string>
     <string name="help_count_down_title">Cuenta atrás antes de desplazar</string>
     <string name="help_count_down_detail">En el temporizador del teleprompter, pon una cuenta atrás para tener unos segundos antes de que el guion empiece a desplazarse.</string>
     <string name="help_change_language_title">Cambia el idioma</string>
@@ -241,7 +237,7 @@
     <string name="remove_tag">Quitar %1$s</string>
     <string name="add_tag">Añadir %1$s</string>
     <string name="help_takes_summary">Los vídeos que grabas con un guion</string>
-    <string name="help_find_your_takes_detail">Los vídeos que grabas en CueCard con un guion o mazo abierto se guardan como sus tomas, al igual que los que grabas en otra app mientras el teleprompter flota sobre ella. Toca el botón de película junto a Reproducir para verlas, o las tomas junto a un guion en tu biblioteca.</string>
+    <string name="help_find_your_takes_detail">Los vídeos que grabas en CueCard con un guion o mazo abierto se guardan como sus tomas, al igual que los que grabas en otra app mientras el teleprompter flota sobre ella. Toca el botón de película junto a Reproducir o en el lateral de la cámara para verlas, o las tomas junto a un guion en tu biblioteca.</string>
     <string name="help_play_a_take_title">Reproduce una toma</string>
     <string name="help_play_a_take_detail">Toca una toma para reproducirla en CueCard. Debajo del vídeo, añade etiquetas y notas, como qué funcionó y qué cambiar la próxima vez.</string>
     <string name="help_favorite_a_take_title">Marca una toma como favorita</string>
@@ -260,8 +256,6 @@
     <string name="camera_zoom">Zoom de la cámara</string>
     <string name="recording_paused">Grabación en pausa</string>
     <string name="recording_duration">Duración de la grabación</string>
-    <string name="make_camera_smaller">Reducir cámara</string>
-    <string name="make_camera_larger">Ampliar cámara</string>
     <string name="saving_video">Guardando vídeo…</string>
     <string name="video_saved">Vídeo guardado en tu galería</string>
     <string name="camera_access_needed">Permite el acceso a la cámara y al micrófono en Ajustes para grabar vídeos.</string>
@@ -269,14 +263,8 @@
     <string name="camera_stopped">La cámara se ha detenido. Ciérrala y vuelve a abrirla para intentarlo de nuevo.</string>
     <string name="camera_unavailable">La cámara o el micrófono no están disponibles. Inténtalo en un dispositivo con cámara.</string>
     <string name="sync_with_teleprompter">Sincronizar con el teleprompter</string>
-    <string name="help_record_in_cuecard_title">Grabar en CueCard</string>
-    <string name="help_record_in_cuecard_detail">Toca la cámara en la parte superior; si los botones están ocultos, toca antes la pantalla. La cámara se abre en una pequeña ventana sobre tu guion. Toca el botón rojo para grabar y otra vez para pausar, y luego toca el botón de detener para guardar el vídeo en tu galería. Tu guion no aparece en el vídeo.</string>
     <string name="help_record_in_step_title">Graba al ritmo del guion</string>
-    <string name="help_record_in_step_detail">Con la cámara abierta, Reproducir empieza a grabar y Pausa pausa la grabación. Grabar o pausar en la cámara reproduce o pausa el guion, y detener la grabación lo pausa. Desactiva Sincronizar con el teleprompter en Ajustes para usarlos por separado.</string>
-    <string name="help_record_with_cards_title">Grabar con tarjetas</string>
-    <string name="help_record_with_cards_detail">Toca la cámara en la parte superior. La cámara se abre en una pequeña ventana sobre tus tarjetas. Toca el botón rojo para grabar y otra vez para pausar, y luego toca el botón de detener para guardar el vídeo en tu galería. Sigue pasando tarjetas mientras grabas.</string>
-    <string name="help_move_camera_title">Mueve la ventana de la cámara</string>
-    <string name="help_move_camera_detail">Arrastra la ventana de la cámara a cualquier esquina. Pellízcala o tócala dos veces para cambiar su tamaño, y tócala para ocultar o mostrar sus botones. Usa los botones para hacer zoom o cambiar de cámara.</string>
+    <string name="help_record_in_step_detail">Con la cámara abierta, Reproducir y Pausa también graban y pausan, y los botones de la cámara reproducen y pausan el guion. Desactiva Sincronizar con el teleprompter en los ajustes de la cámara para usarlos por separado.</string>
     <string name="image">Imagen</string>
     <string name="add_image">Añadir imagen</string>
     <string name="image_not_added">No se ha podido añadir una imagen. Inténtalo de nuevo.</string>
@@ -308,7 +296,6 @@
     <string name="add_to_collection">Añadir a colección</string>
     <string name="all">Todos</string>
     <string name="cards_cue_color_detail">Las indicaciones de tus tarjetas.</string>
-    <string name="cards_editor_text_size">Tamaño del texto del editor de tarjetas</string>
     <string name="cards_editor_text_size_detail">Las tarjetas mientras las escribes.</string>
     <string name="cards_viewer_text_size_detail">Cada tarjeta mientras la lees.</string>
     <string name="change_storage_folder">Cambiar carpeta de almacenamiento</string>
@@ -345,7 +332,7 @@
     <string name="draft">Borrador</string>
     <string name="duplicate">Duplicar</string>
     <string name="dynamic_range">Rango dinámico</string>
-    <string name="dynamic_range_detail">HDR conserva más luz y color.</string>
+    <string name="dynamic_range_detail">HDR conserva los detalles en las zonas más luminosas.</string>
     <string name="earlier">Anteriores</string>
     <string name="editor_text_size_detail">El guion mientras lo escribes.</string>
     <string name="file_not_saved_as_script">No se ha podido guardar el archivo como guion. Inténtalo de nuevo.</string>
@@ -426,9 +413,6 @@
     <string name="sync_with_teleprompter_detail">Se reproduce y pausa con la cámara.</string>
     <string name="tap_plus_deck">Toca + abajo para empezar un mazo de tarjetas.</string>
     <string name="tap_plus_script">Toca + abajo para escribir un guion para el teleprompter.</string>
-    <string name="teleprompter_editor_text_size">Tamaño del texto del editor del teleprompter</string>
-    <string name="text_above_camera">Texto sobre la cámara</string>
-    <string name="text_above_camera_detail">Mantiene tu texto a la vista sobre la cámara.</string>
     <string name="theme_detail">Claro, oscuro o como tu teléfono.</string>
     <string name="title">Título</string>
     <string name="title_copy">%1$s (copia)</string>
@@ -451,14 +435,14 @@
     <string name="help_your_privacy_title">Tu privacidad</string>
     <string name="help_your_privacy_detail">No hay cuentas y CueCard no sube tus guiones a ningún servidor. Se guardan en este dispositivo y en la carpeta de almacenamiento, si eliges una.</string>
     <string name="help_choose_how_videos_record_title">Elige cómo se graban los vídeos</string>
-    <string name="help_choose_how_videos_record_detail">En Ajustes, en Cámara, elige la resolución, la frecuencia de fotogramas, el rango dinámico y la estabilización. Cada cámara graba lo más cerca posible de lo que elijas. Activa Reflejar cámara frontal para grabar la imagen de la cámara frontal tal como la ves.</string>
+    <string name="help_choose_how_videos_record_detail">Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico y la estabilización. Cada cámara graba lo más parecido posible. Ahí también puedes activar Reflejar cámara frontal. Arrastra el control de Exposición para aclarar u oscurecer el vídeo. Cada cambio se ve en la cámara al instante.</string>
     <string name="help_read_over_the_camera_title">Lee sobre la cámara</string>
-    <string name="help_read_over_the_camera_detail">Tu guion o tus tarjetas se muestran sobre la ventana de la cámara, para que puedas leer cada línea. Desactiva Texto sobre la cámara en Ajustes, en Cámara, para mostrar la cámara encima. En ambos casos, el texto no aparece en el vídeo.</string>
+    <string name="help_read_over_the_camera_detail">Tu guion o tus tarjetas se muestran sobre la cámara y no aparecen en el vídeo. Para ver más o menos la cámara detrás de ellos, arrastra Visibilidad de la cámara en los ajustes de la cámara.</string>
 
     <!-- AI Features: Follow Me AI -->
     <string name="ai_features">Funciones de IA</string>
     <string name="follow_me_ai">Sígueme IA</string>
-    <string name="follow_me_ai_detail">Desplaza el guion mientras lo lees en voz alta.</string>
+    <string name="follow_me_ai_detail">Desplaza el guion o pasa las tarjetas mientras lees en voz alta.</string>
     <string name="turn_off_follow_me_ai">Desactivar Sígueme IA</string>
     <string name="voice_start_reading">Empieza a leer</string>
     <string name="voice_listening">Escuchando</string>
@@ -475,5 +459,30 @@
     <string name="stars_of_five">%1$d de 5 estrellas</string>
     <string name="ai_report_body">Qué ha pasado:\n\nQué esperabas:\n</string>
     <string name="help_follow_me_ai_title">Sígueme IA (beta)</string>
-    <string name="help_follow_me_ai_detail">Toca el icono de onda en la parte superior del teleprompter. Si no está, activa Sígueme IA en Ajustes, en Funciones de IA. Se desactiva cada vez que se abre el teleprompter. El guion avanza a medida que lo lees en voz alta, en lugar de hacerlo a una velocidad fija, y el temporizador empieza con tus primeras palabras. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz se reconoce en este teléfono y nunca sale de él.</string>
+    <string name="help_follow_me_ai_detail">Toca el icono de onda en la parte superior del teleprompter o de tus tarjetas cada vez que los abras. Si no aparece, activa Sígueme IA en Ajustes, en Funciones de IA. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz se reconoce en este teléfono y nunca sale de él.</string>
+    <string name="show_timer">Mostrar temporizador</string>
+    <string name="show_timer_detail">Mientras lees, y su botón en el editor.</string>
+    <string name="exact_viewer_text_size">Tamaño exacto del texto al leer</string>
+    <string name="exact_editor_text_size">Tamaño exacto del texto del editor</string>
+    <string name="exact_floating_window_text_size">Tamaño exacto del texto de la ventana flotante</string>
+    <string name="camera_settings">Ajustes de la cámara</string>
+    <string name="camera_visibility">Visibilidad de la cámara</string>
+    <string name="camera_visibility_detail">Cuánto se ve la cámara detrás del guion.</string>
+    <string name="exposure">Exposición</string>
+    <string name="exposure_detail">Más claro o más oscuro de lo que elige la cámara.</string>
+    <string name="video">Vídeo</string>
+    <string name="more">Más</string>
+    <string name="focus_locked">Enfoque bloqueado</string>
+    <string name="help_camera">Cámara y grabación</string>
+    <string name="help_camera_summary">Grabación, calidad de vídeo, enfoque y zoom</string>
+    <string name="help_record_a_video_title">Grabar un vídeo</string>
+    <string name="help_record_a_video_detail">Toca la cámara en la parte superior del teleprompter o de tus tarjetas; si los botones están ocultos, toca antes la pantalla. Toca el botón rojo del lateral para grabar, y tócalo otra vez para detener y guardar el vídeo en tu galería. Los botones de encima abren los ajustes de la cámara y cambian entre la cámara frontal y la trasera. Mientras grabas, un botón ahí pausa y reanuda.</string>
+    <string name="help_record_buttons_title">Grabar sin tocar la pantalla</string>
+    <string name="help_record_buttons_detail">Con la cámara abierta, pulsa un botón de volumen, o el botón de unos auriculares con cable o de unos auriculares Bluetooth, para empezar a grabar. Vuelve a pulsarlo para detener.</string>
+    <string name="help_focus_and_zoom_title">Enfoca y haz zoom con la cámara</string>
+    <string name="help_focus_and_zoom_detail">En los teléfonos que pueden detectar rostros, la cámara mantiene el enfoque y el brillo en el tuyo. Toca la pantalla para enfocar ahí, y mantén pulsado para bloquear el enfoque y el brillo. Pellizca para hacer zoom, o toca el botón de zoom debajo del botón rojo para pasar de un nivel de zoom a otro.</string>
+    <string name="help_hide_the_timer_title">Ocultar el temporizador</string>
+    <string name="help_hide_the_timer_detail">Desactiva Mostrar temporizador en Ajustes, en Teleprompter o en Tarjetas. El temporizador se oculta mientras lees, y también su botón en el editor.</string>
+    <string name="help_turn_cards_with_voice_title">Pasa las tarjetas con la voz</string>
+    <string name="help_turn_cards_with_voice_detail">Toca el icono de onda en la parte superior cada vez que abras un mazo y lee tus tarjetas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Sígueme IA escuchará desde la tarjeta en la que estés. Si no aparece el icono de onda, activa Sígueme IA en Ajustes, en Funciones de IA.</string>
 </resources>

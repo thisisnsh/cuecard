@@ -1,6 +1,7 @@
 package com.thisisnsh.cuecard.android
 
 import android.content.res.Configuration
+import android.view.KeyEvent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.thisisnsh.cuecard.android.models.AppColors
+import com.thisisnsh.cuecard.android.views.CaptureButtons
 import com.thisisnsh.cuecard.android.services.OnboardingService
 import com.thisisnsh.cuecard.android.services.RemoteNotificationService
 import com.thisisnsh.cuecard.android.services.SettingsService
@@ -61,6 +63,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** A volume or headset button starts and stops a take while the camera is up. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        CaptureButtons.handle(event) || super.dispatchKeyEvent(event)
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()

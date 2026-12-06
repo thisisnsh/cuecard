@@ -186,7 +186,9 @@ data class CardsSettings(
     val timerMinutes: Int = 1,
     val timerSeconds: Int = 0,
     /** When and how the cards timer changes color. */
-    val timerStyle: TimerStyle = TimerStyle.DEFAULT
+    val timerStyle: TimerStyle = TimerStyle.DEFAULT,
+    /** The timer shows while a deck is read, and its button in the editor. */
+    val showsTimer: Boolean = true
 ) {
     val timerDurationSeconds: Int
         get() = timerMinutes * 60 + timerSeconds
@@ -211,6 +213,11 @@ data class TeleprompterSettings(
     val timerSeconds: Int = 0,
     /** When and how the teleprompter's timer changes color. */
     val timerStyle: TimerStyle = TimerStyle.DEFAULT,
+    /**
+     * The timer shows in the teleprompter and floating window, and its button
+     * in the editor.
+     */
+    val showsTimer: Boolean = true,
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val countdownSeconds: Int = 5,
     /** The color every cue in every script is drawn in. */
@@ -241,11 +248,11 @@ data class TeleprompterSettings(
      */
     val syncsCamera: Boolean = true,
     /**
-     * The script is drawn over the camera's picture, so it stays readable
-     * wherever the window is. Off, the picture covers the text under it. Both
-     * modes share it, like the camera's recording settings.
+     * How strongly the camera's picture shows behind the script, from 0 (not
+     * at all: the plain background) to 1 (the picture as it is). Both modes
+     * share it, like the camera's recording settings.
      */
-    val showsTextAboveCamera: Boolean = true,
+    val cameraVisibility: Float = 1f,
     /**
      * Follow Me AI's waveform is in the teleprompter's header, to move the
      * script with the reader's voice. Turned on or off under AI Features.
@@ -283,6 +290,10 @@ data class TeleprompterSettings(
     /** The timer colors for the mode being written in. */
     val activeTimerStyle: TimerStyle
         get() = if (isCards) cards.timerStyle else timerStyle
+
+    /** Whether the mode being written in shows its timer. */
+    val activeShowsTimer: Boolean
+        get() = if (isCards) cards.showsTimer else showsTimer
 
     fun withActiveEditorFontSize(size: Int): TeleprompterSettings =
         if (isCards) copy(cards = cards.copy(editorFontSize = size)) else copy(editorFontSize = size)
@@ -443,7 +454,10 @@ class SettingsService(private val context: Context) {
         private val SHOWS_READING_GUIDE = booleanPreferencesKey("shows_reading_guide")
         private val READING_GUIDE_POSITION = floatPreferencesKey("reading_guide_position")
         private val SYNCS_CAMERA = booleanPreferencesKey("syncs_camera")
-        private val SHOWS_TEXT_ABOVE_CAMERA = booleanPreferencesKey("shows_text_above_camera")
+        private val CAMERA_VISIBILITY = floatPreferencesKey("camera_visibility")
+        private val SHOWS_TIMER = booleanPreferencesKey("shows_timer")
+        /** Replaced by `CAMERA_VISIBILITY`, with the camera filling the screen. */
+        private val RETIRED_SHOWS_TEXT_ABOVE_CAMERA = booleanPreferencesKey("shows_text_above_camera")
         private val FOLLOWS_VOICE_ENABLED = booleanPreferencesKey("follows_voice_enabled")
         private val CARDS = stringPreferencesKey("cards")
         /** The teleprompter's script. Named from when it was the only one. */
@@ -622,6 +636,7 @@ class SettingsService(private val context: Context) {
             timerMinutes = timerMinutes,
             timerSeconds = timerSeconds,
             timerStyle = decodeOrNull<TimerStyle>(prefs[TIMER_STYLE]) ?: TimerStyle.DEFAULT,
+            showsTimer = prefs[SHOWS_TIMER] ?: defaults.showsTimer,
             themePreference = ThemePreference.fromString(prefs[THEME_PREFERENCE] ?: ThemePreference.SYSTEM.rawValue),
             countdownSeconds = prefs[COUNTDOWN_SECONDS] ?: 5,
             cueColor = cueColor,
@@ -631,7 +646,7 @@ class SettingsService(private val context: Context) {
             readingGuidePosition = (prefs[READING_GUIDE_POSITION] ?: defaults.readingGuidePosition).coerceIn(0f, 1f),
             textAlignment = TeleprompterTextAlignment.fromString(prefs[TEXT_ALIGNMENT]),
             syncsCamera = prefs[SYNCS_CAMERA] ?: defaults.syncsCamera,
-            showsTextAboveCamera = prefs[SHOWS_TEXT_ABOVE_CAMERA] ?: defaults.showsTextAboveCamera,
+            cameraVisibility = (prefs[CAMERA_VISIBILITY] ?: defaults.cameraVisibility).coerceIn(0f, 1f),
             followsVoiceEnabled = prefs[FOLLOWS_VOICE_ENABLED] ?: defaults.followsVoiceEnabled,
             scriptMode = ScriptMode.fromString(prefs[SCRIPT_MODE]),
             // From before cards kept their own: start them on what both used.
@@ -776,6 +791,7 @@ class SettingsService(private val context: Context) {
             prefs[TIMER_MINUTES] = newSettings.timerMinutes
             prefs[TIMER_SECONDS] = newSettings.timerSeconds
             prefs[TIMER_STYLE] = json.encodeToString(newSettings.timerStyle)
+            prefs[SHOWS_TIMER] = newSettings.showsTimer
             prefs[THEME_PREFERENCE] = newSettings.themePreference.rawValue
             prefs[COUNTDOWN_SECONDS] = newSettings.countdownSeconds
             prefs[CUE_COLOR] = newSettings.cueColor.rawValue
@@ -786,13 +802,14 @@ class SettingsService(private val context: Context) {
             prefs[READING_GUIDE_POSITION] = newSettings.readingGuidePosition
             prefs[TEXT_ALIGNMENT] = newSettings.textAlignment.rawValue
             prefs[SYNCS_CAMERA] = newSettings.syncsCamera
-            prefs[SHOWS_TEXT_ABOVE_CAMERA] = newSettings.showsTextAboveCamera
+            prefs[CAMERA_VISIBILITY] = newSettings.cameraVisibility
             prefs[FOLLOWS_VOICE_ENABLED] = newSettings.followsVoiceEnabled
             prefs[CARDS] = json.encodeToString(newSettings.cards)
             prefs.remove(RETIRED_WORDS_PER_MINUTE)
             prefs.remove(RETIRED_AUTO_SCROLL)
             prefs.remove(RETIRED_FONT_SIZE_PRESET)
             prefs.remove(RETIRED_PIP_FONT_SIZE_PRESET)
+            prefs.remove(RETIRED_SHOWS_TEXT_ABOVE_CAMERA)
         }
     }
 

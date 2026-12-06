@@ -2312,9 +2312,9 @@ private fun FooterLine(text: String, icon: androidx.compose.ui.graphics.vector.I
 
 // MARK: - Takes
 
-/** The takes of a script opened from the library, rather than the editor. */
+/** The takes of a script opened from the library or the camera, rather than the editor. */
 @Composable
-private fun ScriptTakes(scriptId: String, onDismiss: () -> Unit) {
+internal fun ScriptTakes(scriptId: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val library = remember(scriptId) { TakesLibrary(context).also { it.load(scriptId) } }
     DisposableEffect(library) { onDispose { library.close() } }

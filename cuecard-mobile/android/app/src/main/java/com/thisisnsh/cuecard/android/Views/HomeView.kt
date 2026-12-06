@@ -530,10 +530,13 @@ fun HomeView(
                         ) {
                             if (hasNotes) {
                                 // The timer on the left; Takes and Play on the right.
-                                TimerButton(settings = settings, isDark = isDark) {
-                                    AnalyticsEvents.logButtonClick("set_timer", HOME_SCREEN)
-                                    isEditorFocused = false
-                                    showingTimer = true
+                                // Gone while the mode's timer is turned off in Settings.
+                                if (settings.activeShowsTimer) {
+                                    TimerButton(settings = settings, isDark = isDark) {
+                                        AnalyticsEvents.logButtonClick("set_timer", HOME_SCREEN)
+                                        isEditorFocused = false
+                                        showingTimer = true
+                                    }
                                 }
 
                                 Spacer(modifier = Modifier.weight(1f))
@@ -707,9 +710,9 @@ fun HomeView(
 
     // MARK: - Dialogs
 
-    // Once the teleprompter has gone, however it was closed.
+    // Once the teleprompter or the cards have gone, however they were closed.
     val voiceFeedback = VoiceFeedback.pending
-    if (voiceFeedback != null && !showingTeleprompter) {
+    if (voiceFeedback != null && !showingTeleprompter && !showingCards) {
         VoiceFeedbackSheet(metrics = voiceFeedback, isDark = isDark, onDismiss = { VoiceFeedback.pending = null })
     }
 

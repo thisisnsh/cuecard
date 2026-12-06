@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.ViewCarousel
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -153,8 +154,8 @@ private object AllHelp {
         "settings", R.string.help_settings, R.string.help_settings_summary, Icons.Filled.Settings,
         listOf(
             HelpTopic(R.string.help_change_text_size_and_colors_title, R.string.help_change_text_size_and_colors_detail),
-            HelpTopic(R.string.help_choose_how_videos_record_title, R.string.help_choose_how_videos_record_detail),
             HelpTopic(R.string.help_set_a_timer_title, R.string.help_set_a_timer_detail),
+            HelpTopic(R.string.help_hide_the_timer_title, R.string.help_hide_the_timer_detail),
             HelpTopic(R.string.help_count_down_title, R.string.help_count_down_detail),
             HelpTopic(R.string.help_change_language_title, R.string.help_change_language_detail)
         )
@@ -167,8 +168,6 @@ private object AllHelp {
             HelpTopic(R.string.help_play_and_pause_title, R.string.help_play_and_pause_detail),
             HelpTopic(R.string.help_scroll_by_hand_title, R.string.help_scroll_by_hand_detail),
             HelpTopic(R.string.help_change_speed_title, R.string.help_change_speed_detail),
-            HelpTopic(R.string.help_record_in_cuecard_title, R.string.help_record_in_cuecard_detail),
-            HelpTopic(R.string.help_record_in_step_title, R.string.help_record_in_step_detail),
             HelpTopic(R.string.mirror, R.string.help_mirror_detail),
             HelpTopic(R.string.help_keep_your_place_title, R.string.help_keep_your_place_detail),
             HelpTopic(R.string.help_use_over_other_apps_title, R.string.help_use_over_other_apps_detail),
@@ -184,10 +183,27 @@ private object AllHelp {
 
     val cards = HelpSection(
         "cards", R.string.cards, R.string.help_cards_summary, Icons.Filled.ViewCarousel,
-        listOf(
+        listOfNotNull(
             HelpTopic(R.string.help_turn_cards_title, R.string.help_turn_cards_detail),
-            HelpTopic(R.string.help_record_with_cards_title, R.string.help_record_with_cards_detail),
+            // Stays while Follow Me AI is turned off, so help can say how to turn it on.
+            if (VoiceFollower.isSupported(AppStrings.context)) {
+                HelpTopic(R.string.help_turn_cards_with_voice_title, R.string.help_turn_cards_with_voice_detail)
+            } else {
+                null
+            },
             HelpTopic(R.string.help_count_up_title, R.string.help_watch_the_timer_cards_detail)
+        )
+    )
+
+    val camera = HelpSection(
+        "camera", R.string.help_camera, R.string.help_camera_summary, Icons.Filled.Videocam,
+        listOf(
+            HelpTopic(R.string.help_record_a_video_title, R.string.help_record_a_video_detail),
+            HelpTopic(R.string.help_record_buttons_title, R.string.help_record_buttons_detail),
+            HelpTopic(R.string.help_record_in_step_title, R.string.help_record_in_step_detail),
+            HelpTopic(R.string.help_choose_how_videos_record_title, R.string.help_choose_how_videos_record_detail),
+            HelpTopic(R.string.help_focus_and_zoom_title, R.string.help_focus_and_zoom_detail),
+            HelpTopic(R.string.help_read_over_the_camera_title, R.string.help_read_over_the_camera_detail)
         )
     )
 
@@ -195,8 +211,6 @@ private object AllHelp {
         "takes", R.string.takes, R.string.help_takes_summary, Icons.Filled.VideoLibrary,
         listOfNotNull(
             HelpTopic(R.string.find_your_takes, R.string.help_find_your_takes_detail),
-            HelpTopic(R.string.help_move_camera_title, R.string.help_move_camera_detail),
-            HelpTopic(R.string.help_read_over_the_camera_title, R.string.help_read_over_the_camera_detail),
             HelpTopic(R.string.help_play_a_take_title, R.string.help_play_a_take_detail),
             // Favorites are kept on a video from Android 11.
             if (TakesLibrary.canFavorite) {
@@ -209,7 +223,7 @@ private object AllHelp {
         )
     )
 
-    val sections = listOf(writing, notes, settings, teleprompter, cards, takes)
+    val sections = listOf(writing, notes, settings, teleprompter, cards, camera, takes)
 
     /**
      * The topics with at least one of the words in `query`, those with the most

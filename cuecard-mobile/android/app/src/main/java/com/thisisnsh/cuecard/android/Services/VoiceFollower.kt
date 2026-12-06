@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import com.thisisnsh.cuecard.android.AnalyticsEvents
 import com.thisisnsh.cuecard.android.AppStrings
 import com.thisisnsh.cuecard.android.R
+import com.thisisnsh.cuecard.android.models.ScriptMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -39,13 +40,17 @@ import kotlin.math.min
 
 /**
  * Follow Me AI (beta): the teleprompter listens to the reader and keeps the
- * words being said on the reading line, instead of scrolling at a set speed.
- * Speech is recognized on the phone, by Android's on-device recognizer, and
+ * words being said on the reading line, instead of scrolling at a set speed,
+ * and cards turn as each one's words are said. Speech is recognized on the phone, by Android's on-device recognizer, and
  * never leaves it.
  *
  * Lives on the main thread, as `SpeechRecognizer` has to.
  */
-class VoiceFollower(context: Context) {
+class VoiceFollower(
+    context: Context,
+    /** Listening for the teleprompter, or for cards. */
+    private val mode: ScriptMode = ScriptMode.TELEPROMPTER
+) {
     sealed interface Status {
         data object Idle : Status
         data object Listening : Status
@@ -83,7 +88,7 @@ class VoiceFollower(context: Context) {
     val isListening: Boolean get() = status == Status.Listening
 
     /** How the session went, to report alongside the reader's rating. */
-    var metrics = VoiceSessionMetrics()
+    var metrics = VoiceSessionMetrics(mode)
         private set
 
     /** Called with each character of the script the voice has reached. */
@@ -169,7 +174,7 @@ class VoiceFollower(context: Context) {
     fun takeMetrics(): VoiceSessionMetrics {
         stop()
         val taken = metrics
-        metrics = VoiceSessionMetrics()
+        metrics = VoiceSessionMetrics(mode)
         return taken
     }
 
@@ -283,7 +288,7 @@ class VoiceFollower(context: Context) {
     }
 
     private fun log(problem: String) {
-        AnalyticsEvents.logButtonClick("follow_voice_unavailable", "teleprompter", mapOf("reason" to problem))
+        AnalyticsEvents.logButtonClick("follow_voice_unavailable", mode.rawValue, mapOf("reason" to problem))
     }
 
     // MARK: Language
@@ -409,6 +414,8 @@ class VoiceFollower(context: Context) {
 
 /** What a Follow Me AI session amounted to, for the rating sent after it. */
 data class VoiceSessionMetrics(
+    /** Read in the teleprompter, or as cards. */
+    val mode: ScriptMode = ScriptMode.TELEPROMPTER,
     var listenedSeconds: Double = 0.0,
     /** The most words heard in one stretch of recognition. */
     var wordsHeard: Int = 0,
@@ -585,7 +592,7 @@ object VoiceFeedback {
 
     /** The session as numbers, sent with every rating and report. */
     fun parameters(metrics: VoiceSessionMetrics): Map<String, Any> = mapOf(
-        "mode" to "teleprompter",
+        "mode" to metrics.mode.rawValue,
         "listened_seconds" to metrics.listenedSeconds.toInt(),
         "words_heard" to metrics.wordsHeard,
         "moves" to metrics.moves,

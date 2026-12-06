@@ -30,9 +30,7 @@
     <string name="trigger_test_crash">Вызвать тестовый сбой</string>
     <string name="scroll_speed">Скорость прокрутки</string>
     <string name="lines_per_min">строк/мин</string>
-    <string name="teleprompter_text_size">Размер текста телесуфлёра</string>
     <string name="floating_window_text_size">Размер текста плавающего окна</string>
-    <string name="card_text_size">Размер текста карточек</string>
     <string name="done">Готово</string>
     <string name="theme">Тема</string>
     <string name="cue_color">Цвет подсказок</string>
@@ -41,8 +39,6 @@
     <string name="reset_to_defaults">Сбросить настройки</string>
     <string name="labeled_value">%1$s: %2$s</string>
     <string name="custom_size">Свой (%1$d)</string>
-    <string name="hide_advanced_settings">Скрыть расширенные настройки</string>
-    <string name="show_advanced_settings">Показать расширенные настройки</string>
     <string name="language">Язык</string>
     <string name="report_translation_mistake">Сообщить об ошибке перевода</string>
     <string name="language_code">ru</string>
@@ -113,7 +109,7 @@
     <string name="help_add_cues_title">Добавьте подсказки</string>
     <string name="help_add_cues_detail">Подсказки — это напоминания вроде [пауза]: они выделены цветом и не читаются вслух. Введите [ или нажмите «Добавить подсказку» над клавиатурой.</string>
     <string name="help_set_a_timer_title">Задайте таймер</string>
-    <string name="help_set_a_timer_detail">Коснитесь таймера внизу редактора, чтобы задать длительность, время предупреждения и цвета таймера.</string>
+    <string name="help_set_a_timer_detail">Коснитесь таймера внизу редактора, чтобы задать длительность, время предупреждения и цвета таймера. Если его нет, включите «Показывать таймер» в настройках.</string>
     <string name="help_save_your_work_title">Сохраняйте работу</string>
     <string name="help_save_your_work_detail">Когда есть изменения для сохранения, внизу редактора отображается «Не сохранено», а вверху появляется кнопка «Сохранить». Коснитесь её, чтобы сохранить изменения. Чтобы сохранить изменения как отдельный сценарий, откройте ⋮ вверху редактора, затем «Сохранить как новый». Новый сценарий, который вы ещё не сохранили, отображается в библиотеке как черновик.</string>
     <string name="help_import_a_text_file_title">Импортируйте текстовый файл</string>
@@ -123,7 +119,7 @@
     <string name="help_share_a_script_title">Поделитесь сценарием</string>
     <string name="help_share_a_script_detail">В библиотеке нажмите и удерживайте сценарий, затем коснитесь «Поделиться». Он отправляется как текст вместе с подсказками. Сценарий с изображениями отправляется в формате TextPack вместе с ними.</string>
     <string name="help_change_text_size_and_colors_title">Измените размер текста и цвета</string>
-    <string name="help_change_text_size_and_colors_detail">Коснитесь шестерёнки в библиотеке или редакторе. Размеры текста и цвет подсказок находятся в разделах «Телесуфлёр» и «Карточки», и у каждого свои.</string>
+    <string name="help_change_text_size_and_colors_detail">Коснитесь шестерёнки в библиотеке или редакторе. Размеры текста и цвет подсказок находятся в разделах «Телесуфлёр» и «Карточки», и у каждого свои. Чтобы ввести точный размер, используйте «Точный размер текста при чтении» или «Точный размер текста редактора» в том же разделе.</string>
     <string name="help_play_and_pause_title">Пуск и пауза</string>
     <string name="help_play_and_pause_detail">Во время прокрутки кнопки исчезают, чтобы не мешать. Нажмите на экран, чтобы снова их показать.</string>
     <string name="help_scroll_by_hand_title">Прокручивайте вручную</string>
@@ -207,9 +203,9 @@
     <string name="help_notes">Библиотека и сохранение</string>
     <string name="help_notes_summary">Коллекции, сохранение, импорт, версии и отправка</string>
     <string name="help_settings">Настройки и таймер</string>
-    <string name="help_settings_summary">Размер текста, цвета, камера, таймер и язык</string>
-    <string name="help_teleprompter_summary">Прокрутка, запись, зеркальное отражение и плавающее окно</string>
-    <string name="help_cards_summary">Листание карточек, запись и таймер</string>
+    <string name="help_settings_summary">Размер текста, цвета, тема, таймер и язык</string>
+    <string name="help_teleprompter_summary">Прокрутка, зеркальное отражение, плавающее окно и «Следуй за мной ИИ»</string>
+    <string name="help_cards_summary">Листание карточек и таймер</string>
     <string name="help_count_down_title">Отсчёт перед прокруткой</string>
     <string name="help_count_down_detail">В таймере телесуфлёра задайте обратный отсчёт, чтобы получить несколько секунд до начала прокрутки текста.</string>
     <string name="help_change_language_title">Измените язык</string>
@@ -243,7 +239,7 @@
     <string name="remove_tag">Убрать «%1$s»</string>
     <string name="add_tag">Добавить «%1$s»</string>
     <string name="help_takes_summary">Видео, записанные с текстом</string>
-    <string name="help_find_your_takes_detail">Видео, записанные в CueCard с открытым сценарием или набором карточек, сохраняются как его дубли. То же относится к видео, записанным в другом приложении, пока телесуфлёр плавает поверх него. Чтобы увидеть их, коснитесь кнопки с плёнкой рядом с «Пуск» или дублей рядом со сценарием в библиотеке.</string>
+    <string name="help_find_your_takes_detail">Видео, записанные в CueCard с открытым сценарием или набором карточек, сохраняются как его дубли. То же относится к видео, записанным в другом приложении, пока телесуфлёр плавает поверх него. Чтобы увидеть их, коснитесь кнопки с плёнкой рядом с «Пуск» или сбоку от камеры либо дублей рядом со сценарием в библиотеке.</string>
     <string name="help_play_a_take_title">Воспроизведение дубля</string>
     <string name="help_play_a_take_detail">Коснитесь дубля, чтобы воспроизвести его прямо в CueCard. Под видео добавьте теги и заметки: что получилось и что изменить в следующий раз.</string>
     <string name="help_favorite_a_take_title">Добавление дубля в избранное</string>
@@ -262,8 +258,6 @@
     <string name="camera_zoom">Масштаб камеры</string>
     <string name="recording_paused">Запись приостановлена</string>
     <string name="recording_duration">Длительность записи</string>
-    <string name="make_camera_smaller">Уменьшить окно камеры</string>
-    <string name="make_camera_larger">Увеличить окно камеры</string>
     <string name="saving_video">Сохранение видео…</string>
     <string name="video_saved">Видео сохранено в галерее</string>
     <string name="camera_access_needed">Разрешите доступ к камере и микрофону в настройках, чтобы записывать видео.</string>
@@ -271,14 +265,8 @@
     <string name="camera_stopped">Камера остановилась. Закройте и снова откройте камеру, чтобы попробовать ещё раз.</string>
     <string name="camera_unavailable">Камера или микрофон недоступны. Попробуйте на устройстве с камерой.</string>
     <string name="sync_with_teleprompter">Синхронизация с телесуфлёром</string>
-    <string name="help_record_in_cuecard_title">Запись в CueCard</string>
-    <string name="help_record_in_cuecard_detail">Коснитесь камеры вверху — если кнопки скрыты, сначала коснитесь экрана. Камера откроется в небольшом окне поверх сценария. Коснитесь красной кнопки, чтобы начать запись, и ещё раз, чтобы поставить её на паузу, затем коснитесь кнопки остановки, чтобы сохранить видео в галерее. Сценарий не попадает в видео.</string>
     <string name="help_record_in_step_title">Записывайте в такт сценарию</string>
-    <string name="help_record_in_step_detail">Когда камера открыта, «Пуск» начинает запись, а «Пауза» ставит её на паузу. Запись или пауза на камере запускает или ставит на паузу сценарий, а остановка записи ставит его на паузу. Выключите «Синхронизацию с телесуфлёром» в настройках, чтобы управлять ими по отдельности.</string>
-    <string name="help_record_with_cards_title">Запись с карточками</string>
-    <string name="help_record_with_cards_detail">Коснитесь камеры вверху. Камера откроется в небольшом окне поверх карточек. Коснитесь красной кнопки, чтобы начать запись, и ещё раз, чтобы поставить её на паузу, затем коснитесь кнопки остановки, чтобы сохранить видео в галерее. Листайте карточки прямо во время записи.</string>
-    <string name="help_move_camera_title">Перемещайте окно камеры</string>
-    <string name="help_move_camera_detail">Перетащите окно камеры в любой угол. Сведите или разведите пальцы либо дважды коснитесь окна, чтобы изменить его размер, и коснитесь один раз, чтобы скрыть или показать кнопки. Кнопками можно менять масштаб или сменить камеру.</string>
+    <string name="help_record_in_step_detail">Когда камера открыта, «Пуск» и «Пауза» также запускают и приостанавливают запись, а кнопки камеры запускают и приостанавливают сценарий. Выключите «Синхронизация с телесуфлёром» в настройках камеры, чтобы управлять ими по отдельности.</string>
     <string name="image">Изображение</string>
     <string name="add_image">Добавить изображение</string>
     <string name="image_not_added">Не удалось добавить изображение. Попробуйте ещё раз.</string>
@@ -311,7 +299,6 @@
     <string name="add_to_collection">Добавить в коллекцию</string>
     <string name="all">Все</string>
     <string name="cards_cue_color_detail">Подсказки на карточках.</string>
-    <string name="cards_editor_text_size">Размер текста редактора карточек</string>
     <string name="cards_editor_text_size_detail">Карточки, пока вы их пишете.</string>
     <string name="cards_viewer_text_size_detail">Каждая карточка при чтении.</string>
     <string name="change_storage_folder">Сменить папку хранения</string>
@@ -348,7 +335,7 @@
     <string name="draft">Черновик</string>
     <string name="duplicate">Создать копию</string>
     <string name="dynamic_range">Динамический диапазон</string>
-    <string name="dynamic_range_detail">HDR сохраняет больше света и цвета.</string>
+    <string name="dynamic_range_detail">HDR сохраняет детали в ярких участках.</string>
     <string name="earlier">Ранее</string>
     <string name="editor_text_size_detail">Сценарий, пока вы его пишете.</string>
     <string name="file_not_saved_as_script">Не удалось сохранить файл как сценарий. Попробуйте ещё раз.</string>
@@ -429,9 +416,6 @@
     <string name="sync_with_teleprompter_detail">Запускается и ставится на паузу вместе с камерой.</string>
     <string name="tap_plus_deck">Коснитесь + внизу, чтобы создать набор карточек.</string>
     <string name="tap_plus_script">Коснитесь + внизу, чтобы написать сценарий для телесуфлёра.</string>
-    <string name="teleprompter_editor_text_size">Размер текста редактора телесуфлёра</string>
-    <string name="text_above_camera">Текст поверх камеры</string>
-    <string name="text_above_camera_detail">Текст остаётся на виду поверх камеры.</string>
     <string name="theme_detail">Светлая, тёмная или как на телефоне.</string>
     <string name="title">Название</string>
     <string name="title_copy">%1$s (копия)</string>
@@ -454,14 +438,14 @@
     <string name="help_your_privacy_title">Ваша конфиденциальность</string>
     <string name="help_your_privacy_detail">В CueCard нет учётных записей, и приложение не загружает ваши сценарии на сервер. Они хранятся на этом устройстве и в папке хранения, если вы её выберете.</string>
     <string name="help_choose_how_videos_record_title">Выберите, как записывать видео</string>
-    <string name="help_choose_how_videos_record_detail">В настройках, в разделе «Камера», выберите разрешение, частоту кадров, динамический диапазон и стабилизацию. Каждая камера записывает видео как можно ближе к выбранному. Включите «Отражать видео с фронтальной камеры», чтобы записывать изображение с неё так, как вы видите его на экране.</string>
+    <string name="help_choose_how_videos_record_detail">Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон и стабилизацию. Каждая камера записывает максимально близко к ним. Там же можно включить «Отражать видео с фронтальной камеры». Передвиньте ползунок «Экспозиция», чтобы сделать видео светлее или темнее. Каждое изменение сразу видно в камере.</string>
     <string name="help_read_over_the_camera_title">Читайте поверх камеры</string>
-    <string name="help_read_over_the_camera_detail">Сценарий или карточки показываются поверх окна камеры, чтобы вы видели каждую строку. Выключите «Текст поверх камеры» в настройках, в разделе «Камера», чтобы камера была сверху. В любом случае текст не попадает в видео.</string>
+    <string name="help_read_over_the_camera_detail">Сценарий или карточки показываются поверх камеры и не попадают в видео. Чтобы камера за ними была видна больше или меньше, перетащите «Видимость камеры» в настройках камеры.</string>
 
     <!-- AI Features: Follow Me AI -->
     <string name="ai_features">Функции ИИ</string>
     <string name="follow_me_ai">Следуй за мной ИИ</string>
-    <string name="follow_me_ai_detail">Прокручивает сценарий, пока вы читаете его вслух.</string>
+    <string name="follow_me_ai_detail">Прокручивает сценарий или перелистывает карточки, пока вы читаете вслух.</string>
     <string name="turn_off_follow_me_ai">Выключить «Следуй за мной ИИ»</string>
     <string name="voice_start_reading">Начните читать</string>
     <string name="voice_listening">Слушаю</string>
@@ -478,5 +462,30 @@
     <string name="stars_of_five">%1$d из 5 звёзд</string>
     <string name="ai_report_body">Что произошло:\n\nЧто вы ожидали:\n</string>
     <string name="help_follow_me_ai_title">Следуй за мной ИИ (бета)</string>
-    <string name="help_follow_me_ai_detail">Коснитесь значка звуковой волны вверху телесуфлёра. Если его нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ». Он выключается при каждом открытии телесуфлёра. Сценарий движется по мере чтения вслух, а не с заданной скоростью, и таймер запускается с первых слов. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить его. Ваш голос распознаётся на этом телефоне и никогда его не покидает.</string>
+    <string name="help_follow_me_ai_detail">Касайтесь значка звуковой волны вверху телесуфлёра или карточек при каждом их открытии. Если его нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ». В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить. Ваш голос распознаётся на этом телефоне и никогда его не покидает.</string>
+    <string name="show_timer">Показывать таймер</string>
+    <string name="show_timer_detail">Показывать таймер во время чтения и его кнопку в редакторе.</string>
+    <string name="exact_viewer_text_size">Точный размер текста при чтении</string>
+    <string name="exact_editor_text_size">Точный размер текста редактора</string>
+    <string name="exact_floating_window_text_size">Точный размер текста плавающего окна</string>
+    <string name="camera_settings">Настройки камеры</string>
+    <string name="camera_visibility">Видимость камеры</string>
+    <string name="camera_visibility_detail">Насколько хорошо видно изображение с камеры под текстом сценария.</string>
+    <string name="exposure">Экспозиция</string>
+    <string name="exposure_detail">Светлее или темнее, чем выбирает камера.</string>
+    <string name="video">Видео</string>
+    <string name="more">Ещё</string>
+    <string name="focus_locked">Фокус зафиксирован</string>
+    <string name="help_camera">Камера и запись</string>
+    <string name="help_camera_summary">Запись, качество видео, фокус и масштаб</string>
+    <string name="help_record_a_video_title">Запись видео</string>
+    <string name="help_record_a_video_detail">Коснитесь камеры вверху телесуфлёра или карточек — если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки сбоку, чтобы начать запись, и коснитесь её ещё раз, чтобы остановить запись и сохранить видео в галерее. Кнопки над ней открывают настройки камеры и переключают фронтальную и основную камеры. Во время записи кнопка на их месте ставит запись на паузу и возобновляет её.</string>
+    <string name="help_record_buttons_title">Запись без касания экрана</string>
+    <string name="help_record_buttons_detail">Когда камера открыта, нажмите кнопку громкости или кнопку на проводных наушниках или Bluetooth-гарнитуре, чтобы начать запись. Нажмите ещё раз, чтобы остановить.</string>
+    <string name="help_focus_and_zoom_title">Настройка фокуса и масштаба камеры</string>
+    <string name="help_focus_and_zoom_detail">На телефонах, которые умеют находить лица, камера удерживает фокус и яркость на вашем лице. Коснитесь экрана, чтобы сфокусироваться в другой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Сведите или разведите пальцы, чтобы изменить масштаб, или касайтесь кнопки масштаба под красной кнопкой, чтобы переключать уровни масштаба.</string>
+    <string name="help_hide_the_timer_title">Скрыть таймер</string>
+    <string name="help_hide_the_timer_detail">Выключите «Показывать таймер» в настройках, в разделе «Телесуфлёр» или «Карточки». Таймер скрывается во время чтения, как и его кнопка в редакторе.</string>
+    <string name="help_turn_cards_with_voice_title">Листайте карточки голосом</string>
+    <string name="help_turn_cards_with_voice_detail">Касайтесь значка звуковой волны вверху при каждом открытии набора и читайте карточки вслух. Каждая карточка перелистывается, как только вы скажете её последние слова. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Следуй за мной ИИ» продолжит слушать с текущей карточки. Если значка звуковой волны нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ».</string>
 </resources>

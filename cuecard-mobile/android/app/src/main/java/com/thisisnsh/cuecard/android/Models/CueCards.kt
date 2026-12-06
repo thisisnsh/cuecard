@@ -268,3 +268,65 @@ sealed class CardBlock {
         }
     }
 }
+
+/**
+ * A deck as Follow Me AI listens for it: the words of every card one after
+ * another, without cues or images, which aren't said, and the card each
+ * stretch of them came from.
+ */
+class SpokenDeck(cards: List<String>) {
+    /** Every card's words, a blank line between cards. */
+    val text: String
+    /** Where each card's words start in `text`. A card with none starts where the next one does. */
+    private val starts: IntArray
+    /**
+     * Where each card's last word ends, as Follow Me AI finds words, the same
+     * as its start when it has none.
+     */
+    private val ends: IntArray
+
+    init {
+        val text = StringBuilder()
+        val starts = IntArray(cards.size)
+        val ends = IntArray(cards.size)
+        cards.forEachIndexed { index, card ->
+            if (index > 0) text.append("\n\n")
+            val words = CueCards.runs(card)
+                .filter { !it.isCue }
+                .joinToString("") { it.text }
+                .trim()
+            val start = text.length
+            starts[index] = start
+            text.append(words)
+            ends[index] = start + endOfLastWord(words)
+        }
+        this.text = text.toString()
+        this.starts = starts
+        this.ends = ends
+    }
+
+    val count: Int get() = starts.size
+
+    /** Where reading picks up on a card: its first word. Past the last card, the end of the deck. */
+    fun start(ofCard: Int): Int = if (ofCard < count) starts[ofCard] else text.length
+
+    /**
+     * The card to show once the voice reaches `character`, the start of the
+     * word it expects next. When every word of a card has been said, that's
+     * the card after it, even one with nothing to say, such as a picture: it
+     * stays up until the reader goes on. After the last word, it's the number
+     * of cards, which puts them all away.
+     */
+    fun cardAt(character: Int): Int {
+        // The last card with any of its words before this character.
+        val reached = (count - 1 downTo 0).firstOrNull { ends[it] > starts[it] && starts[it] < character }
+            ?: return 0
+        // Still on its words, or past their last one.
+        return if (character < ends[reached]) reached else reached + 1
+    }
+
+    private companion object {
+        /** Just past the last letter or number, or 0. */
+        fun endOfLastWord(text: String): Int = text.indexOfLast { it.isLetterOrDigit() } + 1
+    }
+}

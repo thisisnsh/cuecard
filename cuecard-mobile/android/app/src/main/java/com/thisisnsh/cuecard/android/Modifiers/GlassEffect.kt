@@ -132,3 +132,29 @@ fun Modifier.scriptEdgeMask(top: Dp, bottom: Dp): Modifier =
                 blendMode = BlendMode.DstIn
             )
         }
+
+/**
+ * A quiet, shared surface for controls over a live camera image: dark enough
+ * for white glyphs over a bright picture, without glass's page color.
+ */
+fun Modifier.cameraControlSurface(shape: Shape = Capsule): Modifier =
+    this
+        .clip(shape)
+        .background(Color.Black.copy(alpha = 0.56f), shape)
+        .border(width = 0.5.dp, color = Color.White.copy(alpha = 0.12f), shape = shape)
+
+/**
+ * A reader's control: on glass over the page, and on the camera's quiet
+ * surface while the camera fills the screen. A control with its own fill,
+ * `tint`, keeps just that fill over the camera.
+ */
+fun Modifier.readerControlSurface(
+    shape: Shape = Capsule,
+    isDark: Boolean,
+    camera: Boolean,
+    tint: Color? = null
+): Modifier = when {
+    !camera -> glassed(shape, isDark, tint)
+    tint != null -> clip(shape).background(tint, shape)
+    else -> cameraControlSurface(shape)
+}

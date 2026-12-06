@@ -30,9 +30,7 @@
     <string name="trigger_test_crash">Déclencher un plantage test</string>
     <string name="scroll_speed">Vitesse de défilement</string>
     <string name="lines_per_min">lignes/min</string>
-    <string name="teleprompter_text_size">Taille du texte du prompteur</string>
     <string name="floating_window_text_size">Taille du texte de la fenêtre flottante</string>
-    <string name="card_text_size">Taille du texte des fiches</string>
     <string name="done">OK</string>
     <string name="theme">Thème</string>
     <string name="cue_color">Couleur des repères</string>
@@ -41,8 +39,6 @@
     <string name="reset_to_defaults">Réinitialiser les réglages</string>
     <string name="labeled_value">%1$s : %2$s</string>
     <string name="custom_size">Personnalisé (%1$d)</string>
-    <string name="hide_advanced_settings">Masquer les réglages avancés</string>
-    <string name="show_advanced_settings">Afficher les réglages avancés</string>
     <string name="language">Langue</string>
     <string name="report_translation_mistake">Signaler une erreur de traduction</string>
     <string name="language_code">fr</string>
@@ -112,7 +108,7 @@
     <string name="help_add_cues_title">Ajouter des repères</string>
     <string name="help_add_cues_detail">Les repères sont des rappels comme [pause], affichés en couleur et non lus. Tapez [ ou touchez Ajouter un repère au-dessus du clavier.</string>
     <string name="help_set_a_timer_title">Régler un minuteur</string>
-    <string name="help_set_a_timer_detail">Touchez le minuteur en bas de l\'éditeur pour définir votre durée, le moment de l\'alerte et les couleurs qu\'il prend.</string>
+    <string name="help_set_a_timer_detail">Touchez le minuteur en bas de l\'éditeur pour définir votre durée, le moment de l\'alerte et les couleurs qu\'il prend. S\'il n\'apparaît pas, activez Afficher le minuteur dans Réglages.</string>
     <string name="help_save_your_work_title">Enregistrer votre travail</string>
     <string name="help_save_your_work_detail">Lorsqu’il y a des modifications à enregistrer, Non enregistré s’affiche en bas de l’éditeur et Enregistrer apparaît en haut. Touchez Enregistrer pour les enregistrer. Pour conserver vos modifications dans un script à part, ouvrez ⋮ en haut de l’éditeur, puis Enregistrer comme nouveau. Un nouveau script que vous n’avez pas encore enregistré apparaît dans la bibliothèque comme brouillon.</string>
     <string name="help_import_a_text_file_title">Importer un fichier texte</string>
@@ -122,7 +118,7 @@
     <string name="help_share_a_script_title">Partager un script</string>
     <string name="help_share_a_script_detail">Dans votre bibliothèque, touchez un script de façon prolongée, puis Partager. Il est envoyé sous forme de texte, repères inclus. Un script avec des images est envoyé au format TextPack, avec ses images.</string>
     <string name="help_change_text_size_and_colors_title">Modifier la taille du texte et les couleurs</string>
-    <string name="help_change_text_size_and_colors_detail">Touchez l\'engrenage dans votre bibliothèque ou l\'éditeur. Les tailles du texte et la couleur des repères se trouvent sous Prompteur et Fiches, et chacun garde les siennes.</string>
+    <string name="help_change_text_size_and_colors_detail">Touchez l\'engrenage dans votre bibliothèque ou l\'éditeur. Les tailles du texte et la couleur des repères se trouvent sous Prompteur et Fiches, et chacun garde les siennes. Pour saisir une taille exacte, utilisez Taille exacte du texte à la lecture ou Taille exacte du texte de l\'éditeur dans le même groupe.</string>
     <string name="help_play_and_pause_title">Lecture et pause</string>
     <string name="help_play_and_pause_detail">Les boutons s\'estompent pendant le défilement pour ne pas gêner. Touchez l\'écran pour les réafficher.</string>
     <string name="help_scroll_by_hand_title">Faire défiler manuellement</string>
@@ -206,9 +202,9 @@
     <string name="help_notes">Bibliothèque et enregistrement</string>
     <string name="help_notes_summary">Collections, enregistrement, importation, versions et partage</string>
     <string name="help_settings">Réglages et minuteur</string>
-    <string name="help_settings_summary">Taille du texte, couleurs, caméra, minuteur et langue</string>
-    <string name="help_teleprompter_summary">Défilement, enregistrement, miroir et fenêtre flottante</string>
-    <string name="help_cards_summary">Tourner les fiches, filmer et le minuteur</string>
+    <string name="help_settings_summary">Taille du texte, couleurs, thème, minuteur et langue</string>
+    <string name="help_teleprompter_summary">Défilement, miroir, fenêtre flottante et Suis-moi IA</string>
+    <string name="help_cards_summary">Tourner les fiches et le minuteur</string>
     <string name="help_count_down_title">Compte à rebours avant le défilement</string>
     <string name="help_count_down_detail">Dans le minuteur du prompteur, réglez un compte à rebours pour avoir quelques secondes avant que le texte commence à défiler.</string>
     <string name="help_change_language_title">Changer de langue</string>
@@ -241,7 +237,7 @@
     <string name="remove_tag">Retirer %1$s</string>
     <string name="add_tag">Ajouter %1$s</string>
     <string name="help_takes_summary">Les vidéos filmées avec un texte</string>
-    <string name="help_find_your_takes_detail">Les vidéos que vous filmez dans CueCard avec un script ou un jeu ouvert sont conservées comme ses prises, tout comme celles filmées dans une autre app pendant que le prompteur flotte au-dessus. Touchez le bouton pellicule à côté de Lire pour les voir, ou les prises à côté d\'un script dans votre bibliothèque.</string>
+    <string name="help_find_your_takes_detail">Les vidéos que vous filmez dans CueCard avec un script ou un jeu ouvert sont conservées comme ses prises, tout comme celles filmées dans une autre app pendant que le prompteur flotte au-dessus. Touchez le bouton pellicule à côté de Lire ou sur le côté de l\'appareil photo pour les voir, ou les prises à côté d\'un script dans votre bibliothèque.</string>
     <string name="help_play_a_take_title">Lire une prise</string>
     <string name="help_play_a_take_detail">Touchez une prise pour la lire directement dans CueCard. Sous la vidéo, ajoutez des tags et des notes, comme ce qui a marché et ce qu\'il faut changer la prochaine fois.</string>
     <string name="help_favorite_a_take_title">Ajouter une prise aux favoris</string>
@@ -260,8 +256,6 @@
     <string name="camera_zoom">Zoom de l\'appareil photo</string>
     <string name="recording_paused">Enregistrement en pause</string>
     <string name="recording_duration">Durée de l\'enregistrement</string>
-    <string name="make_camera_smaller">Réduire la caméra</string>
-    <string name="make_camera_larger">Agrandir la caméra</string>
     <string name="saving_video">Sauvegarde de la vidéo…</string>
     <string name="video_saved">Vidéo enregistrée dans votre galerie</string>
     <string name="camera_access_needed">Autorisez l\'accès à l\'appareil photo et au micro dans Réglages pour filmer des vidéos.</string>
@@ -269,14 +263,8 @@
     <string name="camera_stopped">L\'appareil photo s\'est arrêté. Fermez-le et rouvrez-le pour réessayer.</string>
     <string name="camera_unavailable">Appareil photo ou micro indisponible. Réessayez sur un appareil doté d\'un appareil photo.</string>
     <string name="sync_with_teleprompter">Synchroniser avec le prompteur</string>
-    <string name="help_record_in_cuecard_title">Filmer dans CueCard</string>
-    <string name="help_record_in_cuecard_detail">Touchez l\'appareil photo en haut, après avoir touché l\'écran si les boutons sont masqués. L\'appareil photo s\'ouvre dans une petite fenêtre au-dessus de votre script. Touchez le bouton rouge pour filmer et touchez-le à nouveau pour mettre en pause, puis touchez le bouton d\'arrêt pour sauvegarder la vidéo dans votre galerie. Votre script n\'apparaît pas dans la vidéo.</string>
     <string name="help_record_in_step_title">Filmer au rythme du script</string>
-    <string name="help_record_in_step_detail">Quand l\'appareil photo est ouvert, Lire lance l\'enregistrement et Pause le met en pause. Filmer ou mettre en pause depuis l\'appareil photo lance ou met en pause le script, et arrêter l\'enregistrement le met en pause. Désactivez Synchroniser avec le prompteur dans Réglages pour les utiliser séparément.</string>
-    <string name="help_record_with_cards_title">Filmer avec les fiches</string>
-    <string name="help_record_with_cards_detail">Touchez l\'appareil photo en haut. L\'appareil photo s\'ouvre dans une petite fenêtre au-dessus de vos fiches. Touchez le bouton rouge pour filmer et touchez-le à nouveau pour mettre en pause, puis touchez le bouton d\'arrêt pour sauvegarder la vidéo dans votre galerie. Continuez à tourner les fiches pendant que vous filmez.</string>
-    <string name="help_move_camera_title">Déplacer la fenêtre de l\'appareil photo</string>
-    <string name="help_move_camera_detail">Faites glisser la fenêtre de l\'appareil photo dans n\'importe quel coin. Pincez-la ou touchez-la deux fois pour changer sa taille, et touchez-la pour masquer ou afficher ses boutons. Utilisez les boutons pour zoomer ou changer de caméra.</string>
+    <string name="help_record_in_step_detail">Quand l\'appareil photo est ouvert, Lire et Pause filment et mettent en pause, et les boutons de l\'appareil photo lancent et mettent en pause le script. Désactivez Synchroniser avec le prompteur dans les réglages de l\'appareil photo pour les utiliser séparément.</string>
     <string name="image">Image</string>
     <string name="add_image">Ajouter une image</string>
     <string name="image_not_added">Une image n\'a pas pu être ajoutée. Réessayez.</string>
@@ -308,7 +296,6 @@
     <string name="add_to_collection">Ajouter à une collection</string>
     <string name="all">Tous</string>
     <string name="cards_cue_color_detail">Les repères de vos fiches.</string>
-    <string name="cards_editor_text_size">Taille du texte de l\'éditeur des fiches</string>
     <string name="cards_editor_text_size_detail">Les fiches pendant que vous les écrivez.</string>
     <string name="cards_viewer_text_size_detail">Chaque fiche pendant la lecture.</string>
     <string name="change_storage_folder">Changer de dossier de stockage</string>
@@ -345,7 +332,7 @@
     <string name="draft">Brouillon</string>
     <string name="duplicate">Dupliquer</string>
     <string name="dynamic_range">Plage dynamique</string>
-    <string name="dynamic_range_detail">HDR garde plus de lumière et de couleurs.</string>
+    <string name="dynamic_range_detail">Le HDR préserve les détails dans les hautes lumières.</string>
     <string name="earlier">Plus ancien</string>
     <string name="editor_text_size_detail">Le script pendant que vous l\'écrivez.</string>
     <string name="file_not_saved_as_script">Le fichier n\'a pas pu être enregistré comme script. Réessayez.</string>
@@ -426,9 +413,6 @@
     <string name="sync_with_teleprompter_detail">Se lance et se met en pause avec la caméra.</string>
     <string name="tap_plus_deck">Touchez + ci-dessous pour créer un jeu de fiches.</string>
     <string name="tap_plus_script">Touchez + ci-dessous pour écrire un script pour le prompteur.</string>
-    <string name="teleprompter_editor_text_size">Taille du texte de l\'éditeur du prompteur</string>
-    <string name="text_above_camera">Texte au-dessus de la caméra</string>
-    <string name="text_above_camera_detail">Garde votre texte visible par-dessus la caméra.</string>
     <string name="theme_detail">Clair, sombre ou comme votre téléphone.</string>
     <string name="title">Titre</string>
     <string name="title_copy">%1$s (copie)</string>
@@ -451,14 +435,14 @@
     <string name="help_your_privacy_title">Votre confidentialité</string>
     <string name="help_your_privacy_detail">Il n\'y a pas de compte et CueCard n\'envoie pas vos scripts sur un serveur. Ils sont conservés sur cet appareil et dans le dossier de stockage, si vous en choisissez un.</string>
     <string name="help_choose_how_videos_record_title">Choisir comment les vidéos sont filmées</string>
-    <string name="help_choose_how_videos_record_detail">Dans Réglages, sous Appareil photo, choisissez la résolution, la fréquence d\'images, la plage dynamique et la stabilisation. Chaque caméra filme au plus près de vos choix. Activez Effet miroir caméra avant pour enregistrer l\'image de la caméra avant telle que vous la voyez.</string>
+    <string name="help_choose_how_videos_record_detail">Touchez l\'engrenage sur le côté de l\'appareil photo pour choisir la résolution, la fréquence d\'images, la plage dynamique et la stabilisation. Chaque caméra filme au plus près de ces réglages. Vous pouvez aussi y activer Effet miroir caméra avant. Faites glisser le curseur Exposition pour éclaircir ou assombrir la vidéo. Chaque changement s\'affiche aussitôt dans l\'appareil photo.</string>
     <string name="help_read_over_the_camera_title">Lire par-dessus la caméra</string>
-    <string name="help_read_over_the_camera_detail">Votre script ou vos fiches s\'affichent par-dessus la fenêtre de l\'appareil photo, pour que vous lisiez chaque ligne. Désactivez Texte au-dessus de la caméra dans Réglages, sous Appareil photo, pour afficher la caméra par-dessus. Dans les deux cas, le texte n\'apparaît pas dans la vidéo.</string>
+    <string name="help_read_over_the_camera_detail">Votre script ou vos fiches s\'affichent par-dessus la caméra et n\'apparaissent pas dans la vidéo. Pour voir plus ou moins la caméra derrière eux, faites glisser Visibilité de la caméra dans les réglages de l\'appareil photo.</string>
 
     <!-- AI Features: Follow Me AI -->
     <string name="ai_features">Fonctionnalités d\'IA</string>
     <string name="follow_me_ai">Suis-moi IA</string>
-    <string name="follow_me_ai_detail">Fait défiler le script pendant que vous le lisez à voix haute.</string>
+    <string name="follow_me_ai_detail">Fait défiler le script ou tourne les fiches pendant que vous lisez à voix haute.</string>
     <string name="turn_off_follow_me_ai">Désactiver Suis-moi IA</string>
     <string name="voice_start_reading">Commencez à lire</string>
     <string name="voice_listening">Écoute en cours</string>
@@ -475,5 +459,30 @@
     <string name="stars_of_five">%1$d sur 5 étoiles</string>
     <string name="ai_report_body">Ce qui s\'est passé :\n\nCe que vous attendiez :\n</string>
     <string name="help_follow_me_ai_title">Suis-moi IA (bêta)</string>
-    <string name="help_follow_me_ai_detail">Touchez l\'icône d\'onde en haut du prompteur. Si elle n\'y est pas, activez Suis-moi IA dans Réglages, sous Fonctionnalités d\'IA. Il est désactivé à chaque ouverture du prompteur. Le script avance à mesure que vous le lisez à voix haute, au lieu de défiler à une vitesse fixe, et le minuteur démarre dès vos premiers mots. Touchez Pause pour arrêter l\'écoute et Lire pour la reprendre. Votre voix est reconnue sur ce téléphone et ne le quitte jamais.</string>
+    <string name="help_follow_me_ai_detail">Touchez l\'icône d\'onde en haut du prompteur ou de vos fiches, à chaque ouverture. Si elle n\'apparaît pas, activez Suis-moi IA dans Réglages, sous Fonctionnalités d\'IA. Dans le prompteur, le script avance à mesure que vous le lisez à voix haute, et le minuteur démarre dès vos premiers mots. Avec les fiches, chaque fiche se tourne dès que vous l\'avez lue. Touchez Pause pour arrêter l\'écoute et Lire pour la reprendre. Votre voix est reconnue sur ce téléphone et ne le quitte jamais.</string>
+    <string name="show_timer">Afficher le minuteur</string>
+    <string name="show_timer_detail">Pendant la lecture, et son bouton dans l’éditeur.</string>
+    <string name="exact_viewer_text_size">Taille exacte du texte à la lecture</string>
+    <string name="exact_editor_text_size">Taille exacte du texte de l\'éditeur</string>
+    <string name="exact_floating_window_text_size">Taille exacte du texte de la fenêtre flottante</string>
+    <string name="camera_settings">Réglages de l\'appareil photo</string>
+    <string name="camera_visibility">Visibilité de la caméra</string>
+    <string name="camera_visibility_detail">À quel point l\'image de la caméra est visible derrière votre script.</string>
+    <string name="exposure">Exposition</string>
+    <string name="exposure_detail">Plus clair ou plus sombre que le réglage choisi par la caméra.</string>
+    <string name="video">Vidéo</string>
+    <string name="more">Plus</string>
+    <string name="focus_locked">Mise au point verrouillée</string>
+    <string name="help_camera">Caméra et enregistrement</string>
+    <string name="help_camera_summary">Enregistrement, qualité vidéo, mise au point et zoom</string>
+    <string name="help_record_a_video_title">Filmer une vidéo</string>
+    <string name="help_record_a_video_detail">Touchez l\'appareil photo en haut du prompteur ou de vos fiches, après avoir touché l\'écran si les boutons sont masqués. Touchez le bouton rouge sur le côté pour filmer, puis touchez-le à nouveau pour arrêter et sauvegarder la vidéo dans votre galerie. Les boutons au-dessus ouvrent les réglages de l\'appareil photo et passent de la caméra avant à la caméra arrière. Pendant que vous filmez, un bouton à cet endroit met en pause et reprend.</string>
+    <string name="help_record_buttons_title">Filmer sans toucher l\'écran</string>
+    <string name="help_record_buttons_detail">Avec l\'appareil photo ouvert, appuyez sur un bouton de volume, ou sur le bouton d\'écouteurs filaires ou d\'un casque Bluetooth, pour commencer à filmer. Appuyez à nouveau pour arrêter.</string>
+    <string name="help_focus_and_zoom_title">Faire la mise au point et zoomer</string>
+    <string name="help_focus_and_zoom_detail">Sur les téléphones qui détectent les visages, la caméra garde la mise au point et la luminosité sur le vôtre. Touchez l\'écran pour faire plutôt la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Pincez pour zoomer, ou touchez le bouton de zoom sous le bouton rouge pour passer d\'un niveau de zoom à l\'autre.</string>
+    <string name="help_hide_the_timer_title">Masquer le minuteur</string>
+    <string name="help_hide_the_timer_detail">Désactivez Afficher le minuteur dans Réglages, sous Prompteur ou Fiches. Le minuteur est masqué pendant la lecture, tout comme son bouton dans l\'éditeur.</string>
+    <string name="help_turn_cards_with_voice_title">Tourner les fiches à la voix</string>
+    <string name="help_turn_cards_with_voice_detail">Touchez l\'icône d\'onde en haut, à chaque ouverture d\'un jeu, et lisez vos fiches à voix haute. Chaque fiche se tourne dès que vous avez dit ses derniers mots. Une fiche qui n\'a qu\'une image reste affichée jusqu\'à ce que vous commenciez la suivante. Balayez quand vous voulez, et Suis-moi IA écoute à partir de la fiche affichée. Si l\'icône d\'onde n\'apparaît pas, activez Suis-moi IA dans Réglages, sous Fonctionnalités d\'IA.</string>
 </resources>
