@@ -64,9 +64,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** A volume or headset button starts and stops a take while the camera is up. */
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        CaptureButtons.handle(event) || super.dispatchKeyEvent(event)
+    /**
+     * A volume or headset button starts and stops a take while the camera is
+     * up. Taken here, before the window turns it into a volume change.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
+        CaptureButtons.handle(event) || super.onKeyDown(keyCode, event)
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        CaptureButtons.handle(event) || super.onKeyUp(keyCode, event)
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
