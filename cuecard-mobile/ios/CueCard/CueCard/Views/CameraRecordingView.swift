@@ -369,20 +369,9 @@ private struct FullScreenCameraPicture: View {
     var body: some View {
         CameraPreview(session: recorder.capture.session, device: recorder.device) { [camera] in camera.preview = $0 }
             .background(.black)
-            // Darker at the top and bottom, behind the bars and buttons
-            // there, and clear in the middle. This affects only the
-            // preview, not the take.
-            .overlay {
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(0.64), location: 0),
-                    .init(color: .black.opacity(0), location: 0.25),
-                    .init(color: .black.opacity(0), location: 0.65),
-                    .init(color: .black.opacity(0.72), location: 1)
-                ], startPoint: .top, endPoint: .bottom)
-            }
             // Dimmed only as far as the reader chose in the camera's
-            // settings: at full visibility, the picture as it's recorded
-            // between the fades.
+            // settings: at full visibility, the picture as it's recorded.
+            // This affects only the preview, not the take.
             .overlay(.black.opacity(1 - settingsService.settings.cameraVisibility))
             .ignoresSafeArea()
             .allowsHitTesting(false)
@@ -921,6 +910,59 @@ private struct CameraPreview: UIViewRepresentable {
         private var device: AVCaptureDevice?
         private var rotation: AVCaptureDevice.RotationCoordinator?
         private var observation: NSKeyValueObservation?
+        /// Fades the picture into the dark space beside it, rather than
+        /// stopping at a hard line.
+        private let edgeFade = CAGradientLayer()
+        private static let fadeLength: CGFloat = 48
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            // The picture's shape changes with the camera, its format and
+            // the phone's rotation.
+            NotificationCenter.default.addObserver(self, selector: #selector(formatChanged),
+                                                   name: AVCaptureInput.Port.formatDescriptionDidChangeNotification,
+                                                   object: nil)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            updateEdgeFade()
+        }
+
+        @objc private func formatChanged() {
+            DispatchQueue.main.async { [weak self] in self?.updateEdgeFade() }
+        }
+
+        /// Only the edges that meet the dark space fade: top and bottom with
+        /// bars above and below, the sides with bars beside.
+        private func updateEdgeFade() {
+            let size = bounds.size
+            let picture = previewLayer.layerRectConverted(fromMetadataOutputRect: CGRect(x: 0, y: 0, width: 1, height: 1))
+            let vertical = size.height - picture.height > 1
+            let horizontal = size.width - picture.width > 1
+            guard size.width > 0, size.height > 0, picture.width > 0, picture.height > 0,
+                  picture.minX.isFinite, picture.minY.isFinite, vertical || horizontal else {
+                layer.mask = nil
+                return
+            }
+            let length = vertical ? size.height : size.width
+            let start = vertical ? picture.minY : picture.minX
+            let end = vertical ? picture.maxY : picture.maxX
+            let fade = min(Self.fadeLength, (end - start) / 4)
+            let clear = UIColor.clear.cgColor
+            let solid = UIColor.black.cgColor
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            edgeFade.frame = bounds
+            edgeFade.startPoint = vertical ? CGPoint(x: 0.5, y: 0) : CGPoint(x: 0, y: 0.5)
+            edgeFade.endPoint = vertical ? CGPoint(x: 0.5, y: 1) : CGPoint(x: 1, y: 0.5)
+            edgeFade.colors = [clear, solid, solid, clear]
+            edgeFade.locations = [start, start + fade, end - fade, end].map { NSNumber(value: Double(max(0, min(1, $0 / length)))) }
+            layer.mask = edgeFade
+            CATransaction.commit()
+        }
 
         func update(device: AVCaptureDevice?) {
             guard self.device != device else { return }
@@ -942,6 +984,7 @@ private struct CameraPreview: UIViewRepresentable {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = device?.position == .front
             }
+            updateEdgeFade()
         }
     }
 }
