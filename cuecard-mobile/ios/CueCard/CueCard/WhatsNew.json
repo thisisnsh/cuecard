@@ -2,9 +2,10 @@
   "1.18.0": {
     "features": [
         "Follow Me AI now turns your cards as you read them aloud.",
-        "The in-app camera keeps your face in focus as you move, and records in stereo.",
-        "Start and stop recording with the volume buttons or AirPods.",
-        "Added an exposure setting to make your videos brighter or darker.",
+        "Set the teleprompter's side margins by dragging the new margin line.",
+        "Turn on Center Stage in camera settings to stay in the picture as you move.",
+        "Start and stop recording with the volume buttons, AirPods or external mics.",
+        "Make your videos brighter or darker using the exposure setting.",
         "Improved camera and cue card design, Help and translations, with minor fixes."
     ]
   }

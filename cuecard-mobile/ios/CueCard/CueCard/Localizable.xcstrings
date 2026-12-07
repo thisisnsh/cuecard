@@ -17215,92 +17215,122 @@
         }
       }
     },
-    "The in-app camera keeps your face in focus as you move, and records in stereo." : {
+    "Start and stop recording with the volume buttons, AirPods or external mics." : {
       "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La cámara integrada en la app mantiene tu rostro enfocado mientras te mueves y graba en estéreo."
+            "value" : "Inicia y detén la grabación con los botones de volumen, los AirPods o micrófonos externos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La caméra intégrée à l'app garde votre visage net pendant que vous bougez et enregistre en stéréo."
+            "value" : "Démarrez et arrêtez l'enregistrement avec les boutons de volume, les AirPods ou des micros externes."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A câmera integrada ao app mantém seu rosto em foco enquanto você se move e grava em estéreo."
+            "value" : "Inicie e pare a gravação com os botões de volume, os AirPods ou microfones externos."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Встроенная камера приложения удерживает ваше лицо в фокусе при движении и записывает стереозвук."
+            "value" : "Начинайте и останавливайте запись кнопками громкости, AirPods или внешними микрофонами."
           }
         }
       }
     },
-    "Start and stop recording with the volume buttons or AirPods." : {
+    "Make your videos brighter or darker using the exposure setting." : {
       "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inicia y detén la grabación con los botones de volumen o los AirPods."
+            "value" : "Aclara u oscurece tus vídeos con el ajuste de exposición."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Démarrez et arrêtez l'enregistrement avec les boutons de volume ou les AirPods."
+            "value" : "Éclaircissez ou assombrissez vos vidéos avec le réglage d'exposition."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inicie e pare a gravação com os botões de volume ou os AirPods."
+            "value" : "Deixe seus vídeos mais claros ou mais escuros com o ajuste de exposição."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Начинайте и останавливайте запись кнопками громкости или с помощью AirPods."
+            "value" : "Делайте видео светлее или темнее с помощью настройки экспозиции."
           }
         }
       }
     },
-    "Added an exposure setting to make your videos brighter or darker." : {
+    "Set the teleprompter's side margins by dragging the new margin line." : {
       "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ha añadido un ajuste de exposición para aclarar u oscurecer tus vídeos."
+            "value" : "Ajusta los márgenes laterales del teleprompter arrastrando la nueva línea de margen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajout d'un réglage d'exposition pour éclaircir ou assombrir vos vidéos."
+            "value" : "Réglez les marges latérales du prompteur en faisant glisser la nouvelle ligne de marge."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionado um ajuste de exposição para deixar seus vídeos mais claros ou mais escuros."
+            "value" : "Ajuste as margens laterais do teleprompter arrastando a nova linha de margem."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавлена настройка экспозиции, чтобы делать видео светлее или темнее."
+            "value" : "Задавайте боковые поля телесуфлёра, перетаскивая новую линию полей."
+          }
+        }
+      }
+    },
+    "Turn on Center Stage in camera settings to stay in the picture as you move." : {
+      "comment" : "What's New for 1.18.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa Encuadre centrado en los ajustes de la cámara para seguir en la imagen mientras te mueves."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez Cadre centré dans les réglages de la caméra pour rester dans l'image pendant que vous bougez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative o Palco Central nos ajustes da câmera para continuar na imagem enquanto você se move."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите «Объект в центре» в настройках камеры, чтобы оставаться в кадре, пока двигаетесь."
           }
         }
       }
