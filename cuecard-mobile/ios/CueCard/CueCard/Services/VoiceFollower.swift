@@ -311,6 +311,9 @@ private final class Microphone: @unchecked Sendable {
     enum Failure: Error {
         /// The microphone has no audio to give, for now.
         case noInput
+        /// The microphone is changing, to AirPods say, and the engine
+        /// hasn't caught up with its new sample rate yet.
+        case changing
     }
 
     func start(into target: AudioTarget) async throws {
@@ -326,7 +329,7 @@ private final class Microphone: @unchecked Sendable {
                                         options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothHFP])
             }
             try session.setActive(true)
-            try self.run(into: target)
+            try self.runOnceSettled(into: target)
         }
     }
 
@@ -335,10 +338,26 @@ private final class Microphone: @unchecked Sendable {
     func restart(into target: AudioTarget) async throws -> Bool {
         try await perform {
             guard !self.engine.isRunning else { return false }
-            try self.run(into: target)
+            try self.runOnceSettled(into: target)
             return true
         }
     }
+
+    /// Runs the engine once a change to the microphone has reached it,
+    /// waiting up to a second for that.
+    private func runOnceSettled(into target: AudioTarget) throws {
+        for _ in 1..<Self.settleChecks {
+            do {
+                return try run(into: target)
+            } catch Failure.changing {
+                Thread.sleep(forTimeInterval: Self.settleCheckInterval)
+            }
+        }
+        try run(into: target)
+    }
+
+    private static let settleChecks = 10
+    private static let settleCheckInterval: TimeInterval = 0.1
 
     /// Hears the microphone as it is now: after a change, it can give audio
     /// in another format than before.
@@ -346,6 +365,10 @@ private final class Microphone: @unchecked Sendable {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw Failure.noInput }
+        // Just after the microphone changes, the engine can still give the
+        // old rate. A tap at a rate the microphone no longer has raises an
+        // exception rather than an error, and that would crash the app.
+        guard format.sampleRate == input.inputFormat(forBus: 0).sampleRate else { throw Failure.changing }
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             target.append(buffer)
