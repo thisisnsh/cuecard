@@ -406,6 +406,9 @@ private struct LibraryList: View {
         }
         .sheet(item: $noteToCollect) { note in
             CollectionPicker(noteID: note.id, screen: Self.screen)
+                // Passed on by hand: opened from a script's menu, the sheet
+                // can come up without the library's environment objects.
+                .environmentObject(settingsService)
         }
         .fileImporter(isPresented: $showingFilePicker, allowedContentTypes: filePick.contentTypes) { result in
             switch filePick {
