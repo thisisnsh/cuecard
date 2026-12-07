@@ -7,6 +7,62 @@
     " %@ " : {
       "shouldTranslate" : false
     },
+    "Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Follow Me AI is on and while the camera records." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra el pequeño puntero de la parte superior izquierda del guion hacia la izquierda o la derecha para ajustar a la vez los márgenes de ambos lados. Se oculta mientras el guion se desplaza, mientras Sígueme IA está activado y mientras la cámara graba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser le petit pointeur en haut à gauche du script vers la gauche ou la droite pour régler en même temps les marges des deux côtés. Il se masque pendant que le script défile, tant que Suis-moi IA est activé et pendant que la caméra filme."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste o pequeno ponteiro no canto superior esquerdo do roteiro para a esquerda ou para a direita para ajustar ao mesmo tempo as margens dos dois lados. Ele se oculta enquanto o roteiro rola, enquanto o Siga-me IA está ativado e enquanto a câmera grava."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите маленький указатель в левом верхнем углу сценария влево или вправо, чтобы задать поля сразу с обеих сторон. Он скрывается, пока сценарий прокручивается, пока включён «Следуй за мной ИИ» и пока камера записывает."
+          }
+        }
+      }
+    },
+    "Set the Margins" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajusta los márgenes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régler les marges"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuste as margens"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройте поля"
+          }
+        }
+      }
+    },
     "Tap the waveform at the top, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If the waveform isn't there, turn on Follow Me AI in Settings, under AI Features." : {
       "localizations" : {
         "es" : {

@@ -182,6 +182,8 @@ private enum AllHelp {
                       detail: "In Settings, under Teleprompter, turn on Flip Horizontally or Flip Vertically to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default."),
             HelpTopic("Keep Your Place",
                       detail: "The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it."),
+            HelpTopic("Set the Margins",
+                      detail: "Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Follow Me AI is on and while the camera records."),
             HelpTopic("Use Over Other Apps",
                       detail: "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set Floating Window Text Size, Layout and Rotation in Settings, under Teleprompter."),
             controlTopic,
