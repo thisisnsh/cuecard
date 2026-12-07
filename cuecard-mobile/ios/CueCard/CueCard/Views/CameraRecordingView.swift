@@ -369,9 +369,20 @@ private struct FullScreenCameraPicture: View {
     var body: some View {
         CameraPreview(session: recorder.capture.session, device: recorder.device) { [camera] in camera.preview = $0 }
             .background(.black)
+            // Darker at the top and bottom, behind the bars and buttons
+            // there, and clear in the middle. This affects only the
+            // preview, not the take.
+            .overlay {
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.64), location: 0),
+                    .init(color: .black.opacity(0), location: 0.25),
+                    .init(color: .black.opacity(0), location: 0.65),
+                    .init(color: .black.opacity(0.72), location: 1)
+                ], startPoint: .top, endPoint: .bottom)
+            }
             // Dimmed only as far as the reader chose in the camera's
-            // settings: at full visibility, the picture as it's recorded.
-            // This affects only the preview, not the take.
+            // settings: at full visibility, the picture as it's recorded
+            // between the fades.
             .overlay(.black.opacity(1 - settingsService.settings.cameraVisibility))
             .ignoresSafeArea()
             .allowsHitTesting(false)
