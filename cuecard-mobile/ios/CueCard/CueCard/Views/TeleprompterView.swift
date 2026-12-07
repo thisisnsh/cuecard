@@ -40,6 +40,8 @@ struct TeleprompterView: View {
     /// aside and the timer takes the middle until it stops.
     @State private var cameraRecording = false
     @State private var cameraLink = CameraLink()
+    /// The teleprompter's Settings are open, half height over the script.
+    @State private var showingSettings = false
     @State private var controlsTimer: Timer?
     /// Where the reading guide is while it's being dragged. The script only
     /// lines up with it once it's let go.
@@ -141,6 +143,7 @@ struct TeleprompterView: View {
 
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
+                            showingSettings: $showingSettings, settingsPage: .reader(.teleprompter),
                             link: cameraLink, isRecording: $cameraRecording, onControl: followCamera) {
             GeometryReader { geometry in
                 ZStack {
@@ -324,6 +327,12 @@ struct TeleprompterView: View {
                     showingCamera.toggle()
                 }
                 .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
+
+                headerButton("gearshape") {
+                    AnalyticsEvents.logButtonClick("teleprompter_settings", screen: "teleprompter")
+                    openSettings()
+                }
+                .accessibilityLabel("Settings")
             }
             .fadedOut(buttonsHidden)
         }
@@ -673,6 +682,17 @@ struct TeleprompterView: View {
         if shouldRun != (isPlaying || isCountingDown) {
             togglePlayPause(syncingCamera: false)
         }
+    }
+
+    /// Pauses the script, and Follow Me AI's listening, so it stays put while
+    /// its settings change. Never mid-take: the buttons are hidden then.
+    private func openSettings() {
+        if voice.isListening { voice.stop() }
+        if isPlaying || isCountingDown {
+            withAnimation(controlsFade) { pipManager.pause() }
+        }
+        stopControlsTimer()
+        showingSettings = true
     }
 
     private func restart() {

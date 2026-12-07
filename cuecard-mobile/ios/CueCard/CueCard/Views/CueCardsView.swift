@@ -21,6 +21,8 @@ struct CueCardsView: View {
     @State private var dragOffset: CGFloat = 0
     @State private var showingLockScreenHelp = false
     @State private var showingCamera = false
+    /// The deck's Settings are open, half height over it.
+    @State private var showingSettings = false
     /// The camera is recording, paused or not: Close and the camera button
     /// step aside, leaving the timer, until it stops.
     @State private var cameraRecording = false
@@ -69,7 +71,9 @@ struct CueCardsView: View {
     private var animation: Animation? { reduceMotion ? nil : Self.deckAnimation }
 
     var body: some View {
-        CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID, isRecording: $cameraRecording) {
+        CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID,
+                            showingSettings: $showingSettings, settingsPage: .reader(.cards),
+                            isRecording: $cameraRecording) {
             NavigationStack {
                 GeometryReader { geometry in
                     ZStack {
@@ -193,6 +197,17 @@ struct CueCardsView: View {
                                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                             }
                             .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
+                            Button {
+                                AnalyticsEvents.logButtonClick("cards_settings", screen: "cards")
+                                // Follow Me AI stops listening, so no card
+                                // turns while its settings change.
+                                if voice.isListening { voice.stop() }
+                                showingSettings = true
+                            } label: {
+                                Image(systemName: "gearshape")
+                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                            }
+                            .accessibilityLabel("Settings")
                         }
                     }
                 }

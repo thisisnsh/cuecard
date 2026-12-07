@@ -14,9 +14,16 @@ import SwiftUI
 /// marks with `cameraButtonRow()`. The recording time and any note
 /// are centered at the bottom, above the controls the reader marks with
 /// `cameraFooter()`.
+///
+/// The reader's Settings open from here too, so they can show the camera's
+/// settings, for the camera on screen, while it's on.
 struct CameraRecordingView<Content: View>: View {
     @Binding var isPresented: Bool
     let scriptID: UUID?
+    /// The reader's Settings are open.
+    @Binding var showingSettings: Bool
+    /// Which reader's Settings they are.
+    let settingsPage: SettingsPage
     /// Lets the reader start and pause the recording from its own buttons.
     let link: CameraLink?
     /// Called after the camera's record, pause or stop button is tapped.
@@ -35,12 +42,16 @@ struct CameraRecordingView<Content: View>: View {
     @State private var showingTakes = false
     @State private var previousIdleTimerDisabled = false
 
-    init(isPresented: Binding<Bool>, scriptID: UUID?, link: CameraLink? = nil,
+    init(isPresented: Binding<Bool>, scriptID: UUID?,
+         showingSettings: Binding<Bool>, settingsPage: SettingsPage,
+         link: CameraLink? = nil,
          isRecording: Binding<Bool> = .constant(false),
          onControl: @escaping (CameraLink.Control) -> Void = { _ in },
          @ViewBuilder content: @escaping () -> Content) {
         _isPresented = isPresented
         self.scriptID = scriptID
+        _showingSettings = showingSettings
+        self.settingsPage = settingsPage
         self.link = link
         _isRecording = isRecording
         self.onControl = onControl
@@ -60,12 +71,21 @@ struct CameraRecordingView<Content: View>: View {
                         FullScreenCameraControls(recorder: recorder, camera: fullScreen, area: area,
                                                  origin: geometry.frame(in: .global).origin,
                                                  scriptID: scriptID, showingTakes: $showingTakes,
+                                                 showingSettings: showingSettings,
                                                  onControl: onControl)
                     }
                     .transition(.opacity)
                 }
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isPresented)
+            // Half height, over the reader and the live picture, so a change
+            // shows as it's made.
+            .sheet(isPresented: $showingSettings) {
+                SettingsView(page: settingsPage, camera: isPresented ? recorder : nil)
+                    .presentationDetents([.medium, .large])
+                    // Passed on by hand: a reader's full screen cover may not.
+                    .environmentObject(SettingsService.shared)
+            }
             .onChange(of: recorder.isRecording, initial: true) { _, recording in
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isRecording = recording }
             }
@@ -432,10 +452,11 @@ private struct FullScreenCameraControls: View {
     /// Whose takes the Takes button shows; none without a script.
     let scriptID: UUID?
     @Binding var showingTakes: Bool
+    /// The reader's Settings are open over the camera.
+    let showingSettings: Bool
     let onControl: (CameraLink.Control) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
-    @State private var showingSettings = false
 
     private static let margin: CGFloat = 12
 
@@ -467,8 +488,8 @@ private struct FullScreenCameraControls: View {
                        height: max(bottom - area.minY - 20, 0), alignment: .bottom)
                 .offset(x: area.minX + Self.margin, y: area.minY + 8)
 
-            // Not recording: settings and flip before record, zoom and takes
-            // after. Recording, only what works then: pause before and zoom
+            // Not recording: flip before record, zoom and takes after. Its
+            // settings are in the reader's. Recording, only what works then: pause before and zoom
             // after. Zoom is there only for a camera that has stops, and the
             // rest close up around it. A column at the side, or a row where
             // the reader left room for one.
@@ -479,8 +500,6 @@ private struct FullScreenCameraControls: View {
                     buttons.pause(size: size)
                         .transition(.opacity)
                 } else {
-                    settingsButton(size: size)
-                        .transition(.opacity)
                     buttons.flip(size: size)
                         .transition(.opacity)
                 }
@@ -534,12 +553,6 @@ private struct FullScreenCameraControls: View {
         .onDisappear { camera.resetFocus() }
         .onChange(of: recorder.device) { camera.clearMark() }
         .onChange(of: recorder.activeSettings) { camera.clearMark() }
-        // Over the live picture, so a change shows as it's made.
-        .sheet(isPresented: $showingSettings) {
-            CameraSettingsView(cameraPosition: recorder.device?.position,
-                               recording: recorder.isReady ? recorder.activeSettings : nil)
-                .presentationDetents([.medium, .large])
-        }
         .sheet(isPresented: $showingTakes) {
             if let scriptID { ScriptTakesSheet(scriptID: scriptID) }
         }
@@ -597,18 +610,6 @@ private struct FullScreenCameraControls: View {
         .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
         .allowsHitTesting(false)
-    }
-
-    /// How the camera records, and whether the teleprompter follows it.
-    /// Hidden mid-take: a new format would end it.
-    private func settingsButton(size: CGFloat) -> some View {
-        Button {
-            AnalyticsEvents.logButtonClick("camera_settings", screen: "camera")
-            showingSettings = true
-        } label: {
-            CameraButtons.circledIcon("gearshape", size: size)
-        }
-        .accessibilityLabel("Camera Settings")
     }
 
     /// The videos recorded with this script, in Photos.

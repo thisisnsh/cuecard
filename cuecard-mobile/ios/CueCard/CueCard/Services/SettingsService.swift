@@ -1073,28 +1073,6 @@ Thanks for listening. *Questions?*
         }
     }
 
-    /// Put everything Settings shows back to its default. The timer, the mode
-    /// and where cards are read are set on the home screen, not in Settings,
-    /// so they are left as they are.
-    func resetSettings() {
-        settings = defaultsKeepingTimer
-    }
-
-    /// Whether Reset to Defaults has anything to reset.
-    var canResetSettings: Bool {
-        settings != defaultsKeepingTimer
-    }
-
-    private var defaultsKeepingTimer: TeleprompterSettings {
-        var defaults = TeleprompterSettings.default
-        defaults.timerMinutes = settings.timerMinutes
-        defaults.timerSeconds = settings.timerSeconds
-        defaults.cards.timerMinutes = settings.cards.timerMinutes
-        defaults.cards.timerSeconds = settings.cards.timerSeconds
-        defaults.scriptMode = settings.scriptMode
-        return defaults
-    }
-
     /// Save current notes as a new note. Returns false if it couldn't be saved.
     @discardableResult
     func saveCurrentNote(title: String) -> Bool {

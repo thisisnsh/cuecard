@@ -206,8 +206,6 @@ private struct LibraryList: View {
     /// with two `.fileImporter`s can leave one of them never showing.
     @State private var filePick: FilePick = .script
     @State private var showingFilePicker = false
-    @State private var showingStopFolder = false
-    @State private var showingStopFolderFailed = false
     @State private var showingDeleteAll = false
     @State private var pendingOpen: PendingOpen?
     @State private var draftToDiscard: ScriptMode?
@@ -399,7 +397,7 @@ private struct LibraryList: View {
         .toolbar { toolbar }
         .helpSheet(for: .library, isPresented: $showingHelp)
         .sheet(isPresented: $showingSettings) {
-            SettingsView()
+            SettingsView(page: .library)
         }
         .sheet(item: $takesTarget, onDismiss: takeCounts.reload) { target in
             ScriptTakesSheet(scriptID: target.id)
@@ -633,24 +631,6 @@ private struct LibraryList: View {
                     collectionToDelete = collection
                 } label: {
                     Label("Delete “\(collection)”", systemImage: "trash")
-                }
-            }
-
-            Divider()
-
-            Button {
-                AnalyticsEvents.logButtonClick("choose_notes_folder", screen: Self.screen)
-                pick(.folder)
-            } label: {
-                Label(settingsService.hasNotesFolder ? "Change Storage Folder" : "Choose Storage Folder",
-                      systemImage: "externaldrive.badge.plus")
-            }
-            if settingsService.hasNotesFolder {
-                Button {
-                    AnalyticsEvents.logButtonClick("stop_notes_folder", screen: Self.screen)
-                    showingStopFolder = true
-                } label: {
-                    Label("Stop Using Storage Folder", systemImage: "externaldrive.badge.minus")
                 }
             }
 
@@ -1350,25 +1330,8 @@ private struct LibraryList: View {
 
         func body(content: Content) -> some View {
             content
-                // Alerts rather than confirmation dialogs, which leave Cancel out
-                // where they open as a popover.
-                .alert("Stop Using Storage Folder?", isPresented: list.$showingStopFolder) {
-                    Button("Cancel", role: .cancel) {
-                        AnalyticsEvents.logButtonClick("stop_notes_folder_cancel", screen: LibraryList.screen)
-                    }
-                    Button("Stop Using Folder", role: .destructive) {
-                        AnalyticsEvents.logButtonClick("stop_notes_folder_confirm", screen: LibraryList.screen)
-                        if !settingsService.stopUsingNotesFolder() {
-                            list.showingStopFolderFailed = true
-                        }
-                    }
-                } message: {
-                    if let folder = settingsService.notesFolderName {
-                        Text("The script files in “\(folder)” folder will be deleted. Your scripts stay in CueCard, but are deleted if the app is removed.")
-                    } else {
-                        Text("Your scripts stay in CueCard, but are deleted if the app is removed.")
-                    }
-                }
+                // An alert rather than a confirmation dialog, which leaves
+                // Cancel out where it opens as a popover.
                 .alert("Delete All Scripts?", isPresented: list.$showingDeleteAll) {
                     Button("Cancel", role: .cancel) {
                         AnalyticsEvents.logButtonClick("delete_all_notes_cancel", screen: LibraryList.screen)
@@ -1385,21 +1348,6 @@ private struct LibraryList: View {
                         Text("Every saved script and its file in “\(folder)” folder will be deleted. This can't be undone.")
                     } else {
                         Text("Every saved script will be deleted. This can't be undone.")
-                    }
-                }
-                .alert("Couldn't Delete Script Files", isPresented: list.$showingStopFolderFailed) {
-                    Button("Keep Using Folder", role: .cancel) {
-                        AnalyticsEvents.logButtonClick("stop_notes_folder_keep", screen: LibraryList.screen)
-                    }
-                    Button("Stop Anyway") {
-                        AnalyticsEvents.logButtonClick("stop_notes_folder_anyway", screen: LibraryList.screen)
-                        settingsService.stopUsingNotesFolderKeepingFiles()
-                    }
-                } message: {
-                    if let folder = settingsService.notesFolderName {
-                        Text("Some script files in “\(folder)” folder couldn't be deleted, so it's still in use. You can stop using it anyway and leave the files there.")
-                    } else {
-                        Text("The storage folder can't be reached, so its script files couldn't be deleted. You can stop using it anyway and leave the files there.")
                     }
                 }
         }
@@ -1853,7 +1801,7 @@ private struct LibraryStorageBanner: View {
 }
 
 /// Where scripts are kept, at the end of the library, with anything the
-/// storage folder couldn't take. Its controls are in •••.
+/// storage folder couldn't take. Its controls are in Settings.
 private struct LibraryFooter: View {
     @EnvironmentObject var settingsService: SettingsService
     let colorScheme: ColorScheme

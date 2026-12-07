@@ -7,6 +7,286 @@
     " %@ " : {
       "shouldTranslate" : false
     },
+    "A line to read at. Drag it to move it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una línea en la que leer. Arrástrala para moverla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une ligne où lire. Faites-la glisser pour la déplacer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma linha para ler. Arraste para movê-la."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Линия, на которой читать. Перетащите, чтобы сдвинуть."
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apariencia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparência"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оформление"
+          }
+        }
+      }
+    },
+    "Can't Be Reached" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inaccessible"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inacessível"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недоступна"
+          }
+        }
+      }
+    },
+    "Cards Editor" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor de tarjetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éditeur de fiches"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor de cartões"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Редактор карточек"
+          }
+        }
+      }
+    },
+    "Cards over %lld characters are cut short on the Lock Screen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tarjetas de más de %lld caracteres se recortan en la pantalla bloqueada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fiches de plus de %lld caractères sont coupées sur l'écran verrouillé."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartões com mais de %lld caracteres são cortados na Tela Bloqueada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Карточки длиннее %lld символов на экране блокировки обрезаются."
+          }
+        }
+      }
+    },
+    "Cards Reading" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lectura de tarjetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture des fiches"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leitura de cartões"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтение карточек"
+          }
+        }
+      }
+    },
+    "Change Folder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de dossier"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocar pasta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сменить папку"
+          }
+        }
+      }
+    },
+    "Chosen in the Settings app, once iOS has a second language." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se elige en la app Ajustes, cuando iOS tiene un segundo idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se choisit dans l'app Réglages, dès qu'iOS a une deuxième langue."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolhido no app Ajustes, quando o iOS tiver um segundo idioma."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбирается в приложении «Настройки», когда в iOS есть второй язык."
+          }
+        }
+      }
+    },
+    "Color of cues as you write and read." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color de las indicaciones al escribir y leer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleur des repères à l'écriture et à la lecture."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cor das deixas ao escrever e ler."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цвет подсказок при написании и чтении."
+          }
+        }
+      }
+    },
+    "Drag the marker at the top left of the script to change its margins." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra el marcador de la parte superior izquierda del guion para cambiar sus márgenes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser le marqueur en haut à gauche du script pour changer ses marges."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste o marcador no canto superior esquerdo do roteiro para mudar as margens."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите метку вверху слева от сценария, чтобы изменить поля."
+          }
+        }
+      }
+    },
     "Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Follow Me AI is on and while the camera records." : {
       "localizations" : {
         "es" : {
@@ -31,6 +311,623 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перетащите маленький указатель в левом верхнем углу сценария влево или вправо, чтобы задать поля сразу с обеих сторон. Он скрывается, пока сценарий прокручивается, пока включён «Следуй за мной ИИ» и пока камера записывает."
+          }
+        }
+      }
+    },
+    "Editor" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éditeur"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Редактор"
+          }
+        }
+      }
+    },
+    "Exact Text Size" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño exacto del texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille exacte du texte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho exato do texto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Точный размер текста"
+          }
+        }
+      }
+    },
+    "Floating Window" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventana flotante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtre flottante"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Janela flutuante"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Плавающее окно"
+          }
+        }
+      }
+    },
+    "Follow Me AI, Suggestions AI and Help AI use Apple Intelligence on this iPhone, and nothing they read leaves it. Tap the gear on any screen to find them under AI Features: Follow Me AI while you read, Suggestions AI in the editor, and Help AI everywhere. Tap Show All Settings to see all three." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sígueme IA, Sugerencias IA y Ayuda IA usan Apple Intelligence en este iPhone, y nada de lo que leen sale de él. Toca el engranaje en cualquier pantalla para encontrarlas en Funciones de IA: Sígueme IA mientras lees, Sugerencias IA en el editor y Ayuda IA en todas partes. Toca Mostrar todos los ajustes para ver las tres."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suis-moi IA, Suggestions IA et Aide IA utilisent Apple Intelligence sur cet iPhone, et rien de ce qu'elles lisent ne le quitte. Touchez l'engrenage sur n'importe quel écran pour les trouver sous Fonctions d'IA : Suis-moi IA pendant la lecture, Suggestions IA dans l'éditeur et Aide IA partout. Touchez Afficher tous les réglages pour voir les trois."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siga-me IA, Sugestões IA e Ajuda IA usam o Apple Intelligence neste iPhone, e nada do que leem sai dele. Toque na engrenagem em qualquer tela para encontrá-los em Recursos de IA: Siga-me IA durante a leitura, Sugestões IA no editor e Ajuda IA em todo lugar. Toque em Mostrar todos os ajustes para ver os três."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Следуй за мной ИИ», «Предложения ИИ» и «Справка ИИ» работают на Apple Intelligence на этом iPhone, и ничего из прочитанного ими его не покидает. Коснитесь шестерёнки на любом экране, чтобы найти их в разделе «Функции ИИ»: «Следуй за мной ИИ» — при чтении, «Предложения ИИ» — в редакторе, «Справка ИИ» — везде. Коснитесь «Показать все настройки», чтобы увидеть все три."
+          }
+        }
+      }
+    },
+    "HEVC is smallest. H.264 plays almost anywhere. ProRes is for editing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEVC ocupa menos. H.264 se reproduce casi en cualquier sitio. ProRes es para editar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEVC est le plus léger. H.264 se lit presque partout. ProRes sert au montage."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEVC ocupa menos. H.264 toca em quase qualquer lugar. ProRes é para edição."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEVC занимает меньше всего места. H.264 воспроизводится почти везде. ProRes — для монтажа."
+          }
+        }
+      }
+    },
+    "Hide All Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar todos los ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer tous les réglages"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar todos os ajustes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть все настройки"
+          }
+        }
+      }
+    },
+    "Higher is sharper and takes more space." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuanto más alta, más nítida y más espacio ocupa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus elle est élevée, plus l'image est nette et volumineuse."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto maior, mais nítida e mais espaço ocupa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чем выше, тем чётче и тем больше места."
+          }
+        }
+      }
+    },
+    "Higher is smoother. 24 fps looks like film." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuanto más alta, más fluida. 24 fps parece cine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus elle est élevée, plus c'est fluide. 24 i/s donne un rendu cinéma."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto maior, mais suave. 24 fps parece cinema."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чем выше, тем плавнее. 24 кадра/с — как в кино."
+          }
+        }
+      }
+    },
+    "How much the background blurs." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuánto se desenfoca el fondo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'intensité du flou de l'arrière-plan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto o fundo fica desfocado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насколько размывается фон."
+          }
+        }
+      }
+    },
+    "How the lines line up across the screen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo se alinean las líneas en la pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment les lignes s'alignent sur l'écran."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como as linhas se alinham na tela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как строки выровнены на экране."
+          }
+        }
+      }
+    },
+    "Keeps your scripts as files in a folder you pick." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda tus guiones como archivos en la carpeta que elijas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserve vos scripts sous forme de fichiers dans le dossier de votre choix."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantém seus roteiros como arquivos em uma pasta que você escolher."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранит сценарии файлами в выбранной вами папке."
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diseño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposition"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Формат"
+          }
+        }
+      }
+    },
+    "Lines that scroll past each minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Líneas que se desplazan cada minuto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lignes qui défilent chaque minute."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linhas que rolam a cada minuto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько строк прокручивается за минуту."
+          }
+        }
+      }
+    },
+    "Mirroring" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reflejo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inversion"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espelhamento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отражение"
+          }
+        }
+      }
+    },
+    "Mirrors the text for a teleprompter's glass." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refleja el texto para el cristal de un teleprompter."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inverse le texte pour la vitre d'un prompteur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espelha o texto para o vidro de um teleprompter."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отражает текст для стекла телесуфлёра."
+          }
+        }
+      }
+    },
+    "None" : {
+      "comment" : "Storage Folder in Settings, with no folder chosen",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет"
+          }
+        }
+      }
+    },
+    "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Follow Me AI on your iPhone. Tap the gear on any screen to set Card Text Size." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre un mazo en tu iPhone y también aparecerá en el reloj. Al pasar una tarjeta en uno, se pasa en ambos, y lo mismo ocurre con Sígueme IA en tu iPhone. Toca el engranaje en cualquier pantalla para ajustar Tamaño del texto de tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez un jeu sur votre iPhone et il s'affiche aussi sur la montre. Tourner une fiche sur l'un fait avancer les deux, tout comme Suis-moi IA sur votre iPhone. Touchez l'engrenage sur n'importe quel écran pour régler Taille du texte des fiches."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra um conjunto no iPhone e ele aparece também no relógio. Virar um cartão em um deles move os dois, assim como o Siga-me IA no iPhone. Toque na engrenagem em qualquer tela para definir Tamanho do texto do cartão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте набор на iPhone — он появится и на часах. Если перелистнуть карточку на одном устройстве, она перелистнётся на обоих, как и при «Следуй за мной ИИ» на iPhone. Коснитесь шестерёнки на любом экране, чтобы задать «Размер текста карточек»."
+          }
+        }
+      }
+    },
+    "Reading" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lectura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leitura"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтение"
+          }
+        }
+      }
+    },
+    "Recording and scrolling start and pause together." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación y el desplazamiento empiezan y se pausan a la vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'enregistrement et le défilement démarrent et s'arrêtent ensemble."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gravação e a rolagem começam e pausam juntas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись и прокрутка запускаются и приостанавливаются вместе."
+          }
+        }
+      }
+    },
+    "Rotation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotation"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotação"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поворот"
+          }
+        }
+      }
+    },
+    "Saves the video flipped, as you see it in the preview." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda el vídeo reflejado, como lo ves en la vista previa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistre la vidéo inversée, comme dans l'aperçu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva o vídeo espelhado, como você o vê na prévia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраняет видео отражённым, как в предпросмотре."
+          }
+        }
+      }
+    },
+    "Scrolls the script as you read aloud." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplaza el guion mientras lees en voz alta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fait défiler le script pendant que vous lisez à voix haute."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rola o roteiro enquanto você lê em voz alta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прокручивает сценарий, пока вы читаете вслух."
           }
         }
       }
@@ -63,30 +960,814 @@
         }
       }
     },
-    "Tap the waveform at the top, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If the waveform isn't there, turn on Follow Me AI in Settings, under AI Features." : {
+    "Shape of the window." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el icono de onda en la parte superior cada vez que abras un mazo y lee tus tarjetas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras, y tu Apple Watch y la pantalla bloqueada pasan con ella. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Sígueme IA escuchará desde la tarjeta en la que estés. Si no aparece el icono de onda, activa Sígueme IA en Ajustes, en Funciones de IA."
+            "value" : "Forma de la ventana."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'icône d'onde en haut, à chaque ouverture d'un jeu, et lisez vos fiches à voix haute. Chaque fiche se tourne dès que vous avez dit ses derniers mots, et votre Apple Watch et l'écran verrouillé suivent. Une fiche qui n'a qu'une image reste affichée jusqu'à ce que vous commenciez la suivante. Balayez quand vous voulez, et Suis-moi IA écoute à partir de la fiche affichée. Si l'icône d'onde n'apparaît pas, activez Suis-moi IA dans Réglages, sous Fonctions d'IA."
+            "value" : "Forme de la fenêtre."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no ícone de onda no topo sempre que abrir um conjunto e leia seus cartões em voz alta. Cada cartão vira assim que você diz as últimas palavras dele, e o Apple Watch e a Tela Bloqueada viram junto. Um cartão só com uma imagem fica na tela até você começar o próximo. Deslize quando quiser, e o Siga-me IA passa a ouvir a partir do cartão em que você está. Se o ícone de onda não aparecer, ative Siga-me IA nos Ajustes, em Recursos de IA."
+            "value" : "Formato da janela."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Касайтесь значка звуковой волны вверху при каждом открытии набора и читайте карточки вслух. Каждая карточка перелистывается, как только вы скажете её последние слова, а вместе с ней — Apple Watch и экран блокировки. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Следуй за мной ИИ» продолжит слушать с текущей карточки. Если значка звуковой волны нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ»."
+            "value" : "Форма окна."
+          }
+        }
+      }
+    },
+    "Show All Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar todos los ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher tous les réglages"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar todos os ajustes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать все настройки"
+          }
+        }
+      }
+    },
+    "Shows the current card while your iPhone is locked." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra la tarjeta actual con el iPhone bloqueado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche la fiche en cours quand l'iPhone est verrouillé."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra o cartão atual com o iPhone bloqueado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает текущую карточку на заблокированном iPhone."
+          }
+        }
+      }
+    },
+    "Shows the timer as you read, and its button in the editor." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra el temporizador al leer, y su botón en el editor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche le minuteur pendant la lecture, et son bouton dans l'éditeur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra o timer durante a leitura, e o botão dele no editor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает таймер при чтении и его кнопку в редакторе."
+          }
+        }
+      }
+    },
+    "Size of cards on your Apple Watch." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de las tarjetas en tu Apple Watch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille des fiches sur votre Apple Watch."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho dos cartões no Apple Watch."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер карточек на Apple Watch."
+          }
+        }
+      }
+    },
+    "Size of each card." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de cada tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille de chaque fiche."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho de cada cartão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер каждой карточки."
+          }
+        }
+      }
+    },
+    "Size of the deck as you write it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del mazo mientras lo escribes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du jeu pendant que vous l'écrivez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do conjunto enquanto você escreve."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер набора при написании."
+          }
+        }
+      }
+    },
+    "Size of the script as you write it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del guion mientras lo escribes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du script pendant que vous l'écrivez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do roteiro enquanto você escreve."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер сценария при написании."
+          }
+        }
+      }
+    },
+    "Size of the script over other apps." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del guion sobre otras apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du script par-dessus les autres apps."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do roteiro sobre outros apps."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер сценария поверх других приложений."
+          }
+        }
+      }
+    },
+    "Size of the scrolling script." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del guion al desplazarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du script qui défile."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do roteiro em rolagem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер прокручиваемого сценария."
+          }
+        }
+      }
+    },
+    "Storage" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almacenamiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockage"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Armazenamento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранение"
+          }
+        }
+      }
+    },
+    "Storage Folder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta de almacenamiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier de stockage"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasta de armazenamento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка хранения"
+          }
+        }
+      }
+    },
+    "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set its Text Size, Layout and Rotation in the teleprompter's settings, under Floating Window." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de ventana flotante junto a Reproducir, o sal de CueCard con el teleprompter abierto, y tu guion seguirá sobre otras apps, muy útil en videollamadas. No se abre mientras la cámara está activa. Ajusta su tamaño del texto, diseño y rotación en los ajustes del teleprompter, en Ventana flotante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le bouton de fenêtre flottante à côté de Lire, ou quittez CueCard pendant que le prompteur est ouvert : votre script continue par-dessus les autres apps, pratique en visioconférence. Elle ne s'ouvre pas tant que l'appareil photo est allumé. Réglez sa taille du texte, sa disposition et sa rotation dans les réglages du prompteur, sous Fenêtre flottante."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão de janela flutuante ao lado de Reproduzir, ou saia do CueCard com o teleprompter aberto, e o roteiro continua sobre outros apps, útil em videochamadas. Ela não abre enquanto a câmera estiver ligada. Defina o tamanho do texto, o layout e a rotação dela nos ajustes do teleprompter, em Janela flutuante."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь кнопки плавающего окна рядом с «Пуск» или выйдите из CueCard при открытом телесуфлёре — сценарий продолжит идти поверх других приложений. Удобно во время видеозвонков. Пока камера включена, окно не открывается. Его размер текста, формат и поворот задаются в настройках телесуфлёра, в разделе «Плавающее окно»."
+          }
+        }
+      }
+    },
+    "Tap the gear at the top of the teleprompter, then under Mirroring, turn on Flip Horizontally or Flip Vertically to flip the text for a teleprompter's glass. The floating window flips too. Both are off by default." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje en la parte superior del teleprompter y, en Reflejo, activa Invertir horizontalmente o Invertir verticalmente para invertir el texto y leerlo en el cristal de un teleprompter. La ventana flotante también se invierte. Ambos están desactivados de forma predeterminada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage en haut du prompteur, puis sous Inversion, activez Inverser horizontalement ou Inverser verticalement pour inverser le texte et le lire sur la vitre d'un prompteur. La fenêtre flottante est inversée aussi. Les deux sont désactivés par défaut."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem no topo do teleprompter e, em Espelhamento, ative Inverter horizontalmente ou Inverter verticalmente para inverter o texto e lê-lo no vidro de um teleprompter. A janela flutuante também é invertida. Ambos ficam desativados por padrão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки вверху телесуфлёра и в разделе «Отражение» включите «Отразить по горизонтали» или «Отразить по вертикали», чтобы отразить текст для чтения со стекла телесуфлёра. Плавающее окно тоже отражается. По умолчанию обе выключены."
+          }
+        }
+      }
+    },
+    "Tap the gear at the top of the teleprompter. Scroll Speed sets how many lines pass each minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje en la parte superior del teleprompter. Velocidad de desplazamiento indica cuántas líneas pasan por minuto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage en haut du prompteur. Vitesse de défilement définit le nombre de lignes par minute."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem no topo do teleprompter. Velocidade de rolagem define quantas linhas passam por minuto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки вверху телесуфлёра. «Скорость прокрутки» задаёт, сколько строк проходит за минуту."
+          }
+        }
+      }
+    },
+    "Tap the gear at the top of your cards and turn on Show on Lock Screen. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. The buttons ask for Face ID, Touch ID or your passcode. Cards over 120 characters are cut short there. If the deck doesn't show, check that Live Activities are on for CueCard in the Settings app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje en la parte superior de tus tarjetas y activa Mostrar en pantalla bloqueada. Con un mazo abierto, bloquea el iPhone y toca Atrás y Siguiente en la pantalla bloqueada para pasar las tarjetas. Los botones piden Face ID, Touch ID o tu código. Allí, las tarjetas de más de 120 caracteres se recortan. Si el mazo no aparece, comprueba que las actividades en vivo estén activadas para CueCard en la app Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage en haut de vos fiches et activez Afficher sur l'écran verrouillé. Avec un jeu ouvert, verrouillez votre iPhone et touchez Retour et Suivante sur l'écran verrouillé pour tourner les fiches. Les boutons demandent Face ID, Touch ID ou votre code. Les fiches de plus de 120 caractères y sont coupées. Si le jeu n'apparaît pas, vérifiez que les activités en direct sont activées pour CueCard dans l'app Réglages."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem no topo dos seus cartões e ative Mostrar na Tela Bloqueada. Com um conjunto aberto, bloqueie o iPhone e toque em Voltar e Próximo na Tela Bloqueada para passar os cartões. Os botões pedem Face ID, Touch ID ou o seu código. Cartões com mais de 120 caracteres aparecem cortados lá. Se o conjunto não aparecer, verifique se as Atividades ao Vivo estão ativadas para o CueCard no app Ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки вверху карточек и включите «Показывать на экране блокировки». Открыв набор, заблокируйте iPhone и листайте карточки кнопками «Назад» и «Далее» на экране блокировки. Кнопки запрашивают Face ID, Touch ID или код-пароль. Карточки длиннее 120 символов там обрезаются. Если набор не появился, убедитесь, что для CueCard в приложении «Настройки» включён «Эфир активности»."
+          }
+        }
+      }
+    },
+    "Tap the gear in the editor and turn off Show Timer. The timer is hidden while you read, and so is its button in the editor." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje en el editor y desactiva Mostrar temporizador. El temporizador se oculta mientras lees, y también su botón en el editor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage dans l'éditeur et désactivez Afficher le minuteur. Le minuteur est masqué pendant la lecture, tout comme son bouton dans l'éditeur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem no editor e desative Mostrar timer. O timer fica oculto enquanto você lê, assim como o botão dele no editor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки в редакторе и выключите «Показывать таймер». Таймер скрывается во время чтения, как и его кнопка в редакторе."
+          }
+        }
+      }
+    },
+    "Tap the gear in your library, then Language, and pick one in the Settings app. It's only offered once your iPhone has a second language, in Settings › General › Language & Region. CueCard is in English, French, Portuguese, Russian and Spanish." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje en tu biblioteca, luego Idioma, y elige uno en la app Ajustes. Solo aparece si tu iPhone tiene un segundo idioma, en Ajustes › General › Idioma y región. CueCard está disponible en inglés, francés, portugués, ruso y español."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage dans votre bibliothèque, puis Langue, et choisissez-en une dans l'app Réglages. Le choix n'apparaît que si votre iPhone a une deuxième langue, dans Réglages › Général › Langue et région. CueCard est disponible en anglais, français, portugais, russe et espagnol."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem na biblioteca, depois em Idioma, e escolha um no app Ajustes. A opção só aparece se o iPhone tiver um segundo idioma, em Ajustes › Geral › Idioma e Região. O CueCard está disponível em inglês, francês, português, russo e espanhol."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки в библиотеке, затем «Язык», и выберите язык в приложении «Настройки». Выбор появится, только если на iPhone добавлен второй язык: «Настройки» › «Основные» › «Язык и регион». CueCard доступен на английском, французском, португальском, русском и испанском языках."
+          }
+        }
+      }
+    },
+    "Tap the gear in your library, then set Theme to Dark or Light, or to System to match your iPhone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje en tu biblioteca y pon Tema en Oscuro o Claro, o en Sistema para que coincida con tu iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage dans votre bibliothèque, puis réglez Thème sur Sombre ou Clair, ou sur Système pour suivre votre iPhone."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem na biblioteca e defina Tema como Escuro ou Claro, ou como Sistema para seguir o iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки в библиотеке и выберите для параметра «Тема» значение «Тёмная» или «Светлая» либо «Системная», чтобы она совпадала с iPhone."
+          }
+        }
+      }
+    },
+    "Tap the gear where you want the change. In the editor, set Text Size and Cue Color. While you read, set Text Size, and in the teleprompter, Text Alignment too. The teleprompter and cards each keep their own. To type an exact size, tap Show Advanced in the same group. To change another screen's settings, tap Show All Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje donde quieras el cambio. En el editor, ajusta Tamaño del texto y Color de las indicaciones. Mientras lees, ajusta Tamaño del texto y, en el teleprompter, también Alineación del texto. El teleprompter y las tarjetas tienen cada uno los suyos. Para escribir un tamaño exacto, toca Mostrar opciones avanzadas en el mismo grupo. Para cambiar los ajustes de otra pantalla, toca Mostrar todos los ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage là où vous voulez le changement. Dans l'éditeur, réglez Taille du texte et Couleur des repères. Pendant la lecture, réglez Taille du texte et, dans le prompteur, Alignement du texte aussi. Le prompteur et les fiches ont chacun les leurs. Pour saisir une taille exacte, touchez Afficher les options avancées dans le même groupe. Pour changer les réglages d'un autre écran, touchez Afficher tous les réglages."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem onde quiser a mudança. No editor, defina Tamanho do texto e Cor das deixas. Durante a leitura, defina Tamanho do texto e, no teleprompter, também Alinhamento do texto. O teleprompter e os cartões têm cada um os seus. Para digitar um tamanho exato, toque em Mostrar opções avançadas no mesmo grupo. Para mudar os ajustes de outra tela, toque em Mostrar todos os ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки там, где хотите что-то изменить. В редакторе задайте «Размер текста» и «Цвет подсказок». Во время чтения задайте «Размер текста», а в телесуфлёре ещё и «Выравнивание текста». У телесуфлёра и карточек они свои. Чтобы ввести точный размер, коснитесь «Показать дополнительные» в том же разделе. Чтобы изменить настройки другого экрана, коснитесь «Показать все настройки»."
+          }
+        }
+      }
+    },
+    "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence on this iPhone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs Apple Intelligence turned on, and Suggestions AI on in the editor's settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de destellos en la parte inferior izquierda del editor para que Apple Intelligence en este iPhone sugiera correcciones ortográficas, reescrituras, indicaciones, anclas, saltos de línea y palabras en negrita o cursiva, directamente en tu guion o mazo. Toca una sugerencia para aceptarla o rechazarla, y vuelve a tocar el botón de destellos cuando termines. Necesitas Apple Intelligence activado y Sugerencias IA activado en los ajustes del editor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le bouton avec les étincelles en bas à gauche de l'éditeur pour qu'Apple Intelligence sur cet iPhone suggère des corrections orthographiques, des reformulations, des repères, des ancres, des retours à la ligne et des mots en gras ou en italique, directement dans votre script ou jeu. Touchez une suggestion pour l'accepter ou la refuser, puis touchez à nouveau le bouton avec les étincelles quand vous avez terminé. Nécessite Apple Intelligence activé et Suggestions IA activé dans les réglages de l'éditeur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão de brilhos no canto inferior esquerdo do editor para que o Apple Intelligence neste iPhone sugira correções de ortografia, reescritas, deixas, âncoras, quebras de linha e palavras em negrito ou itálico, direto no seu roteiro ou conjunto. Toque em uma sugestão para aceitá-la ou rejeitá-la e toque no botão de brilhos de novo quando terminar. Requer o Apple Intelligence ativado e Sugestões IA ligado nos ajustes do editor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь кнопки с искрами внизу слева в редакторе, и Apple Intelligence на этом iPhone предложит исправления орфографии, новые формулировки, подсказки, якоря, переносы строк и выделение полужирным или курсивом — прямо в сценарии или наборе. Коснитесь предложения, чтобы принять или отклонить его, а когда закончите, снова коснитесь кнопки с искрами. Нужны включённые Apple Intelligence и «Предложения ИИ» в настройках редактора."
+          }
+        }
+      }
+    },
+    "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns. If it isn't there, tap the gear in the editor and turn on Show Timer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el temporizador en la parte inferior del editor para indicar cuánto tiempo tienes, cuándo avisarte y de qué colores se pone. Si no aparece, toca el engranaje en el editor y activa Mostrar temporizador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le minuteur en bas de l'éditeur pour définir votre durée, le moment de l'alerte et les couleurs qu'il prend. S'il n'apparaît pas, touchez l'engrenage dans l'éditeur et activez Afficher le minuteur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no timer na parte de baixo do editor para definir quanto tempo você tem, quando ele avisa e as cores que ele assume. Se ele não aparecer, toque na engrenagem no editor e ative Mostrar timer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь таймера внизу редактора, чтобы задать длительность, время предупреждения и цвета таймера. Если его нет, коснитесь шестерёнки в редакторе и включите «Показывать таймер»."
+          }
+        }
+      }
+    },
+    "Tap the waveform at the top of the teleprompter or your cards, each time they open. If it isn't there, tap the gear and turn on Follow Me AI, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el icono de onda en la parte superior del teleprompter o de tus tarjetas cada vez que los abras. Si no aparece, toca el engranaje y activa Sígueme IA, en Funciones de IA. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz nunca sale de este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'icône d'onde en haut du prompteur ou de vos fiches, à chaque ouverture. Si elle n'apparaît pas, touchez l'engrenage et activez Suis-moi IA, sous Fonctions d'IA. Dans le prompteur, le script avance à mesure que vous le lisez à voix haute, et le minuteur démarre dès vos premiers mots. Avec les fiches, chaque fiche se tourne dès que vous l'avez lue. Touchez Pause pour arrêter l'écoute et Lire pour la reprendre. Votre voix ne quitte jamais cet iPhone."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no ícone de onda no topo do teleprompter ou dos seus cartões sempre que eles abrirem. Se ele não aparecer, toque na engrenagem e ative Siga-me IA, em Recursos de IA. No teleprompter, o roteiro avança conforme você lê em voz alta, e o timer começa com suas primeiras palavras. Nos cartões, cada cartão vira assim que você termina de lê-lo. Toque em Pausar para parar de ouvir e em Reproduzir para voltar a ouvir. Sua voz nunca sai deste iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Касайтесь значка звуковой волны вверху телесуфлёра или карточек при каждом их открытии. Если его нет, коснитесь шестерёнки и включите «Следуй за мной ИИ» в разделе «Функции ИИ». В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить. Ваш голос никогда не покидает этот iPhone."
+          }
+        }
+      }
+    },
+    "Tap the waveform at the top, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If the waveform isn't there, tap the gear and turn on Follow Me AI, under AI Features." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el icono de onda en la parte superior cada vez que abras un mazo y lee tus tarjetas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras, y tu Apple Watch y la pantalla bloqueada pasan con ella. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Sígueme IA escuchará desde la tarjeta en la que estés. Si no aparece el icono de onda, toca el engranaje y activa Sígueme IA, en Funciones de IA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'icône d'onde en haut, à chaque ouverture d'un jeu, et lisez vos fiches à voix haute. Chaque fiche se tourne dès que vous avez dit ses derniers mots, et votre Apple Watch et l'écran verrouillé suivent. Une fiche qui n'a qu'une image reste affichée jusqu'à ce que vous commenciez la suivante. Balayez quand vous voulez, et Suis-moi IA écoute à partir de la fiche affichée. Si l'icône d'onde n'apparaît pas, touchez l'engrenage et activez Suis-moi IA, sous Fonctions d'IA."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no ícone de onda no topo sempre que abrir um conjunto e leia seus cartões em voz alta. Cada cartão vira assim que você diz as últimas palavras dele, e o Apple Watch e a Tela Bloqueada viram junto. Um cartão só com uma imagem fica na tela até você começar o próximo. Deslize quando quiser, e o Siga-me IA passa a ouvir a partir do cartão em que você está. Se o ícone de onda não aparecer, toque na engrenagem e ative Siga-me IA, em Recursos de IA."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Касайтесь значка звуковой волны вверху при каждом открытии набора и читайте карточки вслух. Каждая карточка перелистывается, как только вы скажете её последние слова, а вместе с ней — Apple Watch и экран блокировки. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Следуй за мной ИИ» продолжит слушать с текущей карточки. Если значка звуковой волны нет, коснитесь шестерёнки и включите «Следуй за мной ИИ» в разделе «Функции ИИ»."
+          }
+        }
+      }
+    },
+    "Teleprompter Editor" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor del teleprompter"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éditeur du prompteur"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editor do teleprompter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Редактор телесуфлёра"
+          }
+        }
+      }
+    },
+    "Teleprompter Reading" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lectura en el teleprompter"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture au prompteur"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leitura no teleprompter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтение в телесуфлёре"
+          }
+        }
+      }
+    },
+    "Text Size" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño del texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du texte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do texto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер текста"
+          }
+        }
+      }
+    },
+    "The floating window flips too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ventana flotante también se invierte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fenêtre flottante est inversée aussi."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A janela flutuante também é invertida."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Плавающее окно тоже отражается."
+          }
+        }
+      }
+    },
+    "The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in the teleprompter's settings to hide it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El puntero al lado del guion marca la línea que hay que leer. Arrástralo hacia arriba o hacia abajo para leer donde te resulte más cómodo, y el guion se alinea con él. Desactiva Línea guía de lectura en los ajustes del teleprompter para ocultarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pointeur à côté du script indique la ligne à lire. Faites-le glisser vers le haut ou vers le bas pour lire là où c'est le plus confortable, et le script s'aligne dessus. Désactivez Ligne guide de lecture dans les réglages du prompteur pour le masquer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ponteiro ao lado do roteiro marca a linha a ser lida. Arraste-o para cima ou para baixo para ler onde for mais confortável, e o roteiro se alinha a ele. Desative Linha-guia de leitura nos ajustes do teleprompter para ocultá-lo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Указатель сбоку от сценария отмечает строку, которую нужно читать. Перетащите его вверх или вниз, чтобы читать там, где удобнее глазам, и сценарий выровняется по нему. Выключите «Линия чтения» в настройках телесуфлёра, чтобы скрыть его."
           }
         }
       }
@@ -115,6 +1796,258 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Листайте карточки голосом"
+          }
+        }
+      }
+    },
+    "Turns cards as you read aloud." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasa las tarjetas mientras lees en voz alta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tourne les fiches pendant que vous lisez à voix haute."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vira os cartões enquanto você lê em voz alta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перелистывает карточки, пока вы читаете вслух."
+          }
+        }
+      }
+    },
+    "Turns its text for a sideways iPhone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gira su texto con el iPhone de lado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fait pivoter son texte quand l'iPhone est de côté."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gira o texto com o iPhone de lado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поворачивает текст, когда iPhone лежит боком."
+          }
+        }
+      }
+    },
+    "Turns the text upside down." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pone el texto boca abajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retourne le texte à l'envers."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vira o texto de cabeça para baixo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переворачивает текст вверх ногами."
+          }
+        }
+      }
+    },
+    "Until you choose a storage folder, scripts are kept only in CueCard, and removing the app deletes them for good. In your library, tap the gear, then Storage Folder, to keep each script there as a text file, and pick one in iCloud Drive to keep them there too. To change it or stop, tap Storage Folder again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta que elijas una carpeta de almacenamiento, los guiones solo se guardan en CueCard, y al eliminar la app se pierden para siempre. En tu biblioteca, toca el engranaje y luego Carpeta de almacenamiento para guardar cada guion allí como archivo de texto, y elige una en iCloud Drive para guardarlos allí también. Para cambiarla o dejar de usarla, vuelve a tocar Carpeta de almacenamiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant que vous n'avez pas choisi de dossier de stockage, les scripts sont conservés uniquement dans CueCard, et supprimer l'app les efface pour de bon. Dans votre bibliothèque, touchez l'engrenage, puis Dossier de stockage, pour y garder chaque script sous forme de fichier texte, et choisissez-en un dans iCloud Drive pour les y conserver aussi. Pour en changer ou arrêter, touchez à nouveau Dossier de stockage."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até você escolher uma pasta de armazenamento, os roteiros ficam apenas no CueCard, e apagar o app os apaga para sempre. Na sua biblioteca, toque na engrenagem e depois em Pasta de armazenamento para manter cada roteiro lá como arquivo de texto, e escolha uma no iCloud Drive para mantê-los lá também. Para trocar ou parar, toque em Pasta de armazenamento de novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока вы не выбрали папку хранения, сценарии хранятся только в CueCard и при удалении приложения пропадают навсегда. В библиотеке коснитесь шестерёнки, затем «Папка хранения», чтобы хранить каждый сценарий там как текстовый файл; выберите папку в iCloud Drive, чтобы хранить их и там. Чтобы сменить её или перестать, снова коснитесь «Папка хранения»."
+          }
+        }
+      }
+    },
+    "With the camera on, tap the gear at the top, then under Camera, pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la cámara activa, toca el engranaje de la parte superior y, en Cámara, elige la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Modo Cine, Encuadre centrado o Reflejar cámara frontal. Cada cambio se ve en la cámara al instante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec l'appareil photo allumé, touchez l'engrenage en haut, puis sous Appareil photo, choisissez la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Mode Cinématique, Cadre centré ou Effet miroir caméra avant. Chaque changement s'affiche aussitôt dans l'appareil photo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a câmera ligada, toque na engrenagem no topo e, em Câmera, escolha a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Modo Cinema, Palco Central ou Espelhar câmera frontal. Cada mudança aparece na câmera na hora."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При включённой камере коснитесь шестерёнки вверху и в разделе «Камера» выберите разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Киноэффект», «Объект в центре» или «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере."
+          }
+        }
+      }
+    },
+    "With the camera on, tap the gear at the top, then under Camera, turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la cámara activa, toca el engranaje de la parte superior y, en Cámara, activa Encuadre centrado. La cámara se desplaza y hace zoom para mantenerte en la imagen mientras te mueves, en cualquiera de los dos modos. Está disponible en las cámaras con Encuadre centrado, y la cámara te avisa si tus otros ajustes no lo permiten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec l'appareil photo allumé, touchez l'engrenage en haut, puis sous Appareil photo, activez Cadre centré. La caméra se déplace et zoome pour vous garder dans l'image pendant que vous bougez, dans les deux modes. Cette option est disponible sur les caméras dotées de Cadre centré, et la caméra vous prévient si vos autres réglages ne le permettent pas."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a câmera ligada, toque na engrenagem no topo e, em Câmera, ative Palco Central. A câmera se move e dá zoom para manter você na imagem enquanto você se move, em qualquer um dos modos. Está disponível nas câmeras com Palco Central, e a câmera avisa se seus outros ajustes não permitem usá-lo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При включённой камере коснитесь шестерёнки вверху и в разделе «Камера» включите «Объект в центре». Камера смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь, в любом из режимов. Функция доступна на камерах с «Объектом в центре», и камера сообщит, если ваши другие настройки не позволяют её использовать."
+          }
+        }
+      }
+    },
+    "With the camera on, tap the gear at the top, then under Camera, turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la cámara activa, toca el engranaje de la parte superior y, en Cámara, activa Modo Cine. La cámara te mantiene enfocado mientras te mueves y desenfoca el fondo, como el modo Cine de la app Cámara. Ajusta la intensidad del desenfoque en Profundidad. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior, y necesita buena luz. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec l'appareil photo allumé, touchez l'engrenage en haut, puis sous Appareil photo, activez Mode Cinématique. La caméra vous garde net pendant que vous bougez et floute l'arrière-plan, comme le mode Cinématique de l'app Appareil photo. Réglez l'intensité sous Profondeur. Cette option est disponible sur les iPhone qui enregistrent des vidéos en mode Cinématique, avec iOS 26 ou version ultérieure, et demande une bonne lumière. Ensuite, modifiez la mise au point ou le flou dans Photos en touchant Modifier."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a câmera ligada, toque na engrenagem no topo e, em Câmera, ative Modo Cinema. A câmera mantém você em foco enquanto se move e desfoca o fundo, como o modo Cinema do app Câmera. Ajuste a intensidade em Profundidade. Está disponível nos iPhones que gravam vídeo no modo Cinema, com iOS 26 ou posterior, e precisa de boa luz. Depois, altere o foco ou o desfoque no Fotos tocando em Editar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При включённой камере коснитесь шестерёнки вверху и в разделе «Камера» включите «Киноэффект». Камера удерживает вас в фокусе, пока вы двигаетесь, и размывает фон, как режим «Киноэффект» в приложении «Камера». Силу размытия задаёт «Глубина». Функция доступна на iPhone, которые записывают видео в режиме «Киноэффект», с iOS 26 или новее, и ей нужно хорошее освещение. После записи можно изменить фокус или размытие в «Фото», нажав «Править»."
+          }
+        }
+      }
+    },
+    "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in Settings, under Camera, to use them separately." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con la cámara abierta, Reproducir y Pausa también graban y pausan, y los botones de la cámara reproducen y pausan el guion. Desactiva Sincronizar con el teleprompter en Ajustes, en Cámara, para usarlos por separado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand l'appareil photo est ouvert, Lire et Pause filment et mettent en pause, et les boutons de l'appareil photo lancent et mettent en pause le script. Désactivez Synchroniser avec le prompteur dans Réglages, sous Appareil photo, pour les utiliser séparément."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a câmera aberta, Reproduzir e Pausar também gravam e pausam, e os botões da câmera reproduzem e pausam o roteiro. Desative Sincronizar com o teleprompter nos Ajustes, em Câmera, para usá-los separadamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда камера открыта, «Пуск» и «Пауза» также запускают и приостанавливают запись, а кнопки камеры запускают и приостанавливают сценарий. Выключите «Синхронизация с телесуфлёром» в настройках, в разделе «Камера», чтобы управлять ими по отдельности."
+          }
+        }
+      }
+    },
+    "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in Settings, under Camera." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus palabras se muestran sobre la cámara y no aparecen en el vídeo. Para ver más o menos la cámara detrás de ellas, arrastra Visibilidad de la cámara en Ajustes, en Cámara."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos mots s'affichent par-dessus la caméra et n'apparaissent pas dans la vidéo. Pour voir plus ou moins la caméra derrière eux, faites glisser Visibilité de la caméra dans Réglages, sous Appareil photo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas palavras aparecem sobre a câmera e não entram no vídeo. Para ver mais ou menos a câmera atrás delas, arraste Visibilidade da câmera nos Ajustes, em Câmera."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст показывается поверх камеры и не попадает в видео. Чтобы камера за ним была видна больше или меньше, перетащите «Видимость камеры» в настройках, в разделе «Камера»."
           }
         }
       }
@@ -2490,35 +4423,6 @@
         }
       }
     },
-    "Camera Settings" : {
-      "comment" : "The button that opens the camera's video settings.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajustes de la cámara"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réglages de l'appareil photo"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajustes da câmera"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройки камеры"
-          }
-        }
-      }
-    },
     "Camera Visibility" : {
       "comment" : "A label for the slider that controls how much the camera shows behind the script",
       "isCommentAutoGenerated" : true,
@@ -2721,62 +4625,6 @@
         }
       }
     },
-    "Cards on your wrist." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las tarjetas en tu muñeca."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les fiches à votre poignet."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os cartões no seu pulso."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Карточки на запястье."
-          }
-        }
-      }
-    },
-    "Cards over %lld characters are cut short there." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las tarjetas de más de %lld caracteres se recortan ahí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les fiches de plus de %lld caractères y sont coupées."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cartões com mais de %lld caracteres são cortados lá."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Карточки длиннее %lld символов там обрезаются."
-          }
-        }
-      }
-    },
     "Cards Timer" : {
       "localizations" : {
         "es" : {
@@ -2885,36 +4733,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Измените скорость"
-          }
-        }
-      }
-    },
-    "Change Storage Folder" : {
-      "comment" : "A button that lets the user change the folder where the app saves its notes.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar carpeta de almacenamiento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changer de dossier de stockage"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alterar pasta de armazenamento"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сменить папку хранения"
           }
         }
       }
@@ -3116,36 +4934,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выберите, как записывать видео"
-          }
-        }
-      }
-    },
-    "Choose Storage Folder" : {
-      "comment" : "A button that lets the user choose a folder to store their notes.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elegir carpeta de almacenamiento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisir un dossier de stockage"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolher pasta de armazenamento"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выбрать папку хранения"
           }
         }
       }
@@ -4033,62 +5821,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подсказки — это напоминания вроде [пауза]: они выделены цветом и не читаются вслух. Введите [ или коснитесь «+ Подсказка» над клавиатурой."
-          }
-        }
-      }
-    },
-    "Cues in your script." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las indicaciones de tu guion."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les repères de votre script."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As deixas do roteiro."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подсказки в сценарии."
-          }
-        }
-      }
-    },
-    "Cues on your cards." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las indicaciones de tus tarjetas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les repères de vos fiches."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As deixas dos cartões."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подсказки на карточках."
           }
         }
       }
@@ -4988,34 +6720,6 @@
         }
       }
     },
-    "Each card as you read it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada tarjeta mientras la lees."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque fiche pendant la lecture."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada cartão enquanto você lê."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Каждая карточка при чтении."
-          }
-        }
-      }
-    },
     "Earlier" : {
       "comment" : "Library section of scripts edited over a month ago",
       "localizations" : {
@@ -5041,34 +6745,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ранее"
-          }
-        }
-      }
-    },
-    "Editor Text Size" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño del texto del editor"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille du texte de l'éditeur"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho do texto do editor"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Размер текста редактора"
           }
         }
       }
@@ -5245,90 +6921,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все сохранённые сценарии будут удалены. Это действие нельзя отменить."
-          }
-        }
-      }
-    },
-    "Exact Editor Text Size" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño exacto del texto del editor"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille exacte du texte de l'éditeur"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho exato do texto do editor"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Точный размер текста редактора"
-          }
-        }
-      }
-    },
-    "Exact Floating Window Text Size" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño exacto del texto de la ventana flotante"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille exacte du texte de la fenêtre flottante"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho exato do texto da janela flutuante"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Точный размер текста плавающего окна"
-          }
-        }
-      }
-    },
-    "Exact Viewer Text Size" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño exacto del texto al leer"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille exacte du texte à la lecture"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho exato do texto na leitura"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Точный размер текста при чтении"
           }
         }
       }
@@ -5646,90 +7238,6 @@
         }
       }
     },
-    "Floating Window Layout" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diseño de la ventana flotante"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disposition de la fenêtre flottante"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Layout da janela flutuante"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Формат плавающего окна"
-          }
-        }
-      }
-    },
-    "Floating Window Rotation" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rotación de la ventana flotante"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rotation de la fenêtre flottante"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rotação da janela flutuante"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поворот плавающего окна"
-          }
-        }
-      }
-    },
-    "Floating Window Text Size" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño del texto de la ventana flotante"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille du texte de la fenêtre flottante"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho do texto da janela flutuante"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Размер текста плавающего окна"
-          }
-        }
-      }
-    },
     "Focus and Zoom the Camera" : {
       "localizations" : {
         "es" : {
@@ -5843,90 +7351,6 @@
         }
       }
     },
-    "Follow Me AI, Suggestions AI and Help AI use Apple Intelligence on this iPhone, and nothing they read leaves it. Turn each one on or off in Settings, under AI Features." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sígueme IA, Sugerencias IA y Ayuda IA usan Apple Intelligence en este iPhone, y nada de lo que leen sale de él. Activa o desactiva cada una en Ajustes, en Funciones de IA."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suis-moi IA, Suggestions IA et Aide IA utilisent Apple Intelligence sur cet iPhone, et rien de ce qu'elles lisent ne le quitte. Activez ou désactivez chacune dans Réglages, sous Fonctions d'IA."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siga-me IA, Sugestões IA e Ajuda IA usam o Apple Intelligence neste iPhone, e nada do que leem sai dele. Ative ou desative cada um nos Ajustes, em Recursos de IA."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Следуй за мной ИИ», «Предложения ИИ» и «Справка ИИ» работают на Apple Intelligence на этом iPhone, и ничего из прочитанного ими его не покидает. Включайте и выключайте каждую в настройках, в разделе «Функции ИИ»."
-          }
-        }
-      }
-    },
-    "For a screen lying the other way up." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para una pantalla colocada al revés."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour un écran posé à l'envers."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para uma tela posicionada ao contrário."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для перевёрнутого экрана."
-          }
-        }
-      }
-    },
-    "For reading off a teleprompter's glass." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para leer en el cristal de un teleprompter."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour lire sur la vitre d'un prompteur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para ler no vidro de um teleprompter."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для чтения со стекла телесуфлёра."
-          }
-        }
-      }
-    },
     "Frame Rate" : {
       "comment" : "The camera's video frame rate.",
       "localizations" : {
@@ -5952,34 +7376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Частота кадров"
-          }
-        }
-      }
-    },
-    "Frames recorded each second." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotogramas grabados por segundo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Images filmées par seconde."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quadros gravados por segundo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Количество кадров, записываемых в секунду."
           }
         }
       }
@@ -6262,34 +7658,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скрыть клавиатуру"
-          }
-        }
-      }
-    },
-    "How each video is compressed." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cómo se comprime cada vídeo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comment chaque vidéo est compressée."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Como cada vídeo é comprimido."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Как сжимается каждое видео."
           }
         }
       }
@@ -6578,62 +7946,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Импортированный сценарий"
-          }
-        }
-      }
-    },
-    "In Settings, set Theme to Dark or Light, or to System to match your iPhone." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Ajustes, pon Tema en Oscuro o Claro, o en Sistema para que coincida con tu iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Réglages, réglez Thème sur Sombre ou Clair, ou sur Système pour suivre votre iPhone."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nos Ajustes, defina Tema como Escuro ou Claro, ou como Sistema para seguir o iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В настройках выберите для параметра «Тема» значение «Тёмная» или «Светлая» либо «Системная», чтобы она совпадала с iPhone."
-          }
-        }
-      }
-    },
-    "In Settings, under Teleprompter, turn on Flip Horizontally or Flip Vertically to flip the text for a teleprompter's glass. The floating window uses the same settings. Both are off by default." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Ajustes, en Teleprompter, activa Invertir horizontalmente o Invertir verticalmente para invertir el texto y leerlo en el cristal de un teleprompter. La ventana flotante usa los mismos ajustes. Ambos están desactivados de forma predeterminada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Réglages, sous Prompteur, activez Inverser horizontalement ou Inverser verticalement pour inverser le texte et le lire sur la vitre d'un prompteur. La fenêtre flottante utilise les mêmes réglages. Les deux sont désactivés par défaut."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nos Ajustes, em Teleprompter, ative Inverter horizontalmente ou Inverter verticalmente para inverter o texto e lê-lo no vidro de um teleprompter. A janela flutuante usa os mesmos ajustes. Ambos ficam desativados por padrão."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В настройках, в разделе «Телесуфлёр», включите «Отразить по горизонтали» или «Отразить по вертикали», чтобы отразить текст для чтения со стекла телесуфлёра. Эти настройки действуют и в плавающем окне. По умолчанию обе выключены."
           }
         }
       }
@@ -6972,62 +8284,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Её файл будет удалён из папки заметок, когда папка станет доступна."
-          }
-        }
-      }
-    },
-    "Its shape over other apps." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su forma sobre otras apps."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sa forme par-dessus d'autres apps."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O formato sobre outros apps."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Его форма поверх других приложений."
-          }
-        }
-      }
-    },
-    "Its text with the phone held sideways." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su texto con el teléfono de lado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Son texte avec le téléphone à l'horizontale."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O texto com o celular de lado."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Его текст, когда телефон повёрнут набок."
           }
         }
       }
@@ -7576,34 +8832,6 @@
         }
       }
     },
-    "Lines that pass each minute." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Líneas que pasan cada minuto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lignes qui défilent chaque minute."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linhas que passam a cada minuto."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сколько строк проходит в минуту."
-          }
-        }
-      }
-    },
     "lines/min" : {
       "localizations" : {
         "es" : {
@@ -7686,34 +8914,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Экран блокировки"
-          }
-        }
-      }
-    },
-    "Control the blur of the background." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controla el desenfoque del fondo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réglez le flou de l'arrière-plan."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controle o desfoque do fundo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Управляйте размытием фона."
           }
         }
       }
@@ -7803,34 +9003,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поля"
-          }
-        }
-      }
-    },
-    "Marks the line to read." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marca la línea que hay que leer."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indique la ligne à lire."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marca a linha a ler."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отмечает строку для чтения."
           }
         }
       }
@@ -8034,34 +9206,6 @@
         }
       }
     },
-    "More" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ещё"
-          }
-        }
-      }
-    },
     "More light is needed for the Cinematic depth effect." : {
       "localizations" : {
         "es" : {
@@ -8144,34 +9288,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Название"
-          }
-        }
-      }
-    },
-    "Needs a second language added in iOS." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requiere añadir un segundo idioma en iOS."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nécessite d'ajouter une deuxième langue dans iOS."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requer um segundo idioma adicionado no iOS."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нужен второй язык, добавленный в iOS."
           }
         }
       }
@@ -8963,34 +10079,6 @@
         }
       }
     },
-    "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Follow Me AI on your iPhone. Set Card Text Size in Settings, under Apple Watch." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre un mazo en tu iPhone y también aparecerá en el reloj. Al pasar una tarjeta en uno, se pasa en ambos, y lo mismo ocurre con Sígueme IA en tu iPhone. Ajusta Tamaño del texto de tarjeta en Ajustes, en Apple Watch."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez un jeu sur votre iPhone et il s'affiche aussi sur la montre. Tourner une fiche sur l'un fait avancer les deux, tout comme Suis-moi IA sur votre iPhone. Réglez Taille du texte des fiches dans Réglages, sous Apple Watch."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abra um conjunto no iPhone e ele aparece também no relógio. Virar um cartão em um deles move os dois, assim como o Siga-me IA no iPhone. Defina Tamanho do texto do cartão nos Ajustes, em Apple Watch."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откройте набор на iPhone — он появится и на часах. Если перелистнуть карточку на одном устройстве, она перелистнётся на обоих, как и при «Следуй за мной ИИ» на iPhone. Размер задаётся параметром «Размер текста карточек» в настройках, в разделе Apple Watch."
-          }
-        }
-      }
-    },
     "Open a Script" : {
       "comment" : "A help topic in the \"notes\" section of the \"All Help\" section.",
       "isCommentAutoGenerated" : true,
@@ -9608,34 +10696,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пуск и пауза без касания экрана"
-          }
-        }
-      }
-    },
-    "Plays and pauses with the camera." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se reproduce y pausa con la cámara."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se lance et se met en pause avec la caméra."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproduz e pausa junto com a câmera."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Запускается и ставится на паузу вместе с камерой."
           }
         }
       }
@@ -10350,34 +11410,6 @@
         }
       }
     },
-    "Records it as you see it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Graba la imagen tal como la ves."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistre l'image telle que vous la voyez."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grava a imagem como você a vê."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Записывает так, как вы видите."
-          }
-        }
-      }
-    },
     "Rectangle 4:3" : {
       "localizations" : {
         "es" : {
@@ -10950,34 +11982,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сбросить цвета таймера"
-          }
-        }
-      }
-    },
-    "Reset to Defaults" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restablecer valores por omisión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialiser les réglages"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redefinir padrões"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сбросить настройки"
           }
         }
       }
@@ -11581,34 +12585,6 @@
         }
       }
     },
-    "Scroll Speed in Settings, under Teleprompter, sets how many lines pass each minute." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Velocidad de desplazamiento, en Ajustes, en Teleprompter, indica cuántas líneas pasan por minuto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vitesse de défilement, dans Réglages, sous Prompteur, définit le nombre de lignes par minute."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Velocidade de rolagem, nos Ajustes, em Teleprompter, define quantas linhas passam por minuto."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Скорость прокрутки» в настройках, в разделе «Телесуфлёр», задаёт, сколько строк проходит за минуту."
-          }
-        }
-      }
-    },
     "Scrolling, mirroring, the floating window and Follow Me AI" : {
       "localizations" : {
         "es" : {
@@ -11918,90 +12894,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скрыть таймер"
-          }
-        }
-      }
-    },
-    "Turn off Show Timer in Settings, under Teleprompter or Cards. The timer is hidden while you read, and so is its button in the editor." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactiva Mostrar temporizador en Ajustes, en Teleprompter o en Tarjetas. El temporizador se oculta mientras lees, y también su botón en el editor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désactivez Afficher le minuteur dans Réglages, sous Prompteur ou Fiches. Le minuteur est masqué pendant la lecture, tout comme son bouton dans l'éditeur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desative Mostrar timer nos Ajustes, em Teleprompter ou Cartões. O timer fica oculto enquanto você lê, assim como o botão dele no editor."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выключите «Показывать таймер» в настройках, в разделе «Телесуфлёр» или «Карточки». Таймер скрывается во время чтения, как и его кнопка в редакторе."
-          }
-        }
-      }
-    },
-    "Reset Settings" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restablecer los ajustes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialiser les réglages"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redefinir os ajustes"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сброс настроек"
-          }
-        }
-      }
-    },
-    "In Settings, tap Reset to Defaults at the bottom. Your timers, AI features and how videos record stay as they are." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Ajustes, toca Restablecer valores por omisión al final. Tus temporizadores, las funciones de IA y cómo se graban los vídeos se mantienen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Réglages, touchez Réinitialiser les réglages tout en bas. Vos minuteurs, les fonctions d'IA et la façon dont les vidéos sont filmées restent inchangés."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nos Ajustes, toque em Redefinir padrões no final. Seus timers, os recursos de IA e o modo como os vídeos são gravados continuam como estão."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В настройках коснитесь «Сбросить настройки» внизу. Таймеры, функции ИИ и параметры записи видео останутся прежними."
           }
         }
       }
@@ -12859,36 +13751,6 @@
         }
       }
     },
-    "Stop Using Storage Folder" : {
-      "comment" : "A button that stops using the user's chosen storage folder.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejar de usar la carpeta de almacenamiento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cesser d'utiliser le dossier de stockage"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parar de usar a pasta de armazenamento"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перестать использовать папку хранения"
-          }
-        }
-      }
-    },
     "Stop Using Storage Folder?" : {
       "comment" : "A confirmation dialog asking the user to stop using the storage folder.",
       "isCommentAutoGenerated" : true,
@@ -13659,90 +14521,6 @@
         }
       }
     },
-    "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set Floating Window Text Size, Layout and Rotation in Settings, under Teleprompter." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el botón de ventana flotante junto a Reproducir, o sal de CueCard con el teleprompter abierto, y tu guion seguirá sobre otras apps, muy útil en videollamadas. No se abre mientras la cámara está activa. Ajusta el tamaño del texto, el diseño y la rotación de la ventana flotante en Ajustes, en Teleprompter."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez le bouton de fenêtre flottante à côté de Lire, ou quittez CueCard pendant que le prompteur est ouvert : votre script continue par-dessus les autres apps, pratique en visioconférence. Elle ne s'ouvre pas tant que l'appareil photo est allumé. Réglez la taille du texte, la disposition et la rotation de la fenêtre flottante dans Réglages, sous Prompteur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no botão de janela flutuante ao lado de Reproduzir, ou saia do CueCard com o teleprompter aberto, e o roteiro continua sobre outros apps, útil em videochamadas. Ela não abre enquanto a câmera estiver ligada. Defina o tamanho do texto, o layout e a rotação da janela flutuante nos Ajustes, em Teleprompter."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь кнопки плавающего окна рядом с «Пуск» или выйдите из CueCard при открытом телесуфлёре — сценарий продолжит идти поверх других приложений. Удобно во время видеозвонков. Пока камера включена, окно не открывается. Размер текста, формат и поворот плавающего окна задаются в настройках, в разделе «Телесуфлёр»."
-          }
-        }
-      }
-    },
-    "Tap the gear in your library or the editor. Under Teleprompter and Cards, each has its own text size for reading and for the editor, and its own cue color. The teleprompter also has Text Alignment. To type an exact size, tap Show Advanced in the same group, then use Exact Viewer Text Size or Exact Editor Text Size." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje en tu biblioteca o en el editor. En Teleprompter y en Tarjetas, cada uno tiene tamaños de texto independientes para leer y para el editor, y su propio color de indicaciones. El teleprompter también tiene Alineación del texto. Para escribir un tamaño exacto, toca Mostrar opciones avanzadas en el mismo grupo y usa Tamaño exacto del texto al leer o Tamaño exacto del texto del editor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage dans votre bibliothèque ou l'éditeur. Sous Prompteur et Fiches, chacun a des tailles de texte distinctes pour la lecture et pour l'éditeur, et sa propre couleur de repères. Le prompteur a aussi l'Alignement du texte. Pour saisir une taille exacte, touchez Afficher les options avancées dans le même groupe, puis utilisez Taille exacte du texte à la lecture ou Taille exacte du texte de l'éditeur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem na biblioteca ou no editor. Em Teleprompter e Cartões, cada um tem tamanhos de texto separados para leitura e para o editor, e sua própria cor de deixas. O teleprompter também tem Alinhamento do texto. Para digitar um tamanho exato, toque em Mostrar opções avançadas no mesmo grupo e use Tamanho exato do texto na leitura ou Tamanho exato do texto do editor."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки в библиотеке или редакторе. В разделах «Телесуфлёр» и «Карточки» у каждого отдельные размеры текста для чтения и для редактора и свой цвет подсказок. У телесуфлёра есть ещё «Выравнивание текста». Чтобы ввести точный размер, коснитесь «Показать дополнительные» в том же разделе и используйте «Точный размер текста при чтении» или «Точный размер текста редактора»."
-          }
-        }
-      }
-    },
-    "Tap the gear, then Language, and pick one in the Settings app. It's only offered once your iPhone has a second language, in Settings › General › Language & Region. CueCard is in English, French, Portuguese, Russian and Spanish." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje, luego Idioma, y elige uno en la app Ajustes. Solo aparece si tu iPhone tiene un segundo idioma, en Ajustes › General › Idioma y región. CueCard está disponible en inglés, francés, portugués, ruso y español."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage, puis Langue, et choisissez-en une dans l'app Réglages. Le choix n'apparaît que si votre iPhone a une deuxième langue, dans Réglages › Général › Langue et région. CueCard est disponible en anglais, français, portugais, russe et espagnol."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem, depois em Idioma, e escolha um no app Ajustes. A opção só aparece se o iPhone tiver um segundo idioma, em Ajustes › Geral › Idioma e Região. O CueCard está disponível em inglês, francês, português, russo e espanhol."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки, затем «Язык», и выберите язык в приложении «Настройки». Выбор появится, только если на iPhone добавлен второй язык: «Настройки» › «Основные» › «Язык и регион». CueCard доступен на английском, французском, португальском, русском и испанском языках."
-          }
-        }
-      }
-    },
     "Tap the heart on a take. It's a favorite in Photos too." : {
       "localizations" : {
         "es" : {
@@ -13829,34 +14607,6 @@
         }
       }
     },
-    "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence on this iPhone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs Apple Intelligence turned on, and Suggestions AI on in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el botón de destellos en la parte inferior izquierda del editor para que Apple Intelligence en este iPhone sugiera correcciones ortográficas, reescrituras, indicaciones, anclas, saltos de línea y palabras en negrita o cursiva, directamente en tu guion o mazo. Toca una sugerencia para aceptarla o rechazarla, y vuelve a tocar el botón de destellos cuando termines. Necesitas Apple Intelligence activado y Sugerencias IA activado en Ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez le bouton avec les étincelles en bas à gauche de l'éditeur pour qu'Apple Intelligence sur cet iPhone suggère des corrections orthographiques, des reformulations, des repères, des ancres, des retours à la ligne et des mots en gras ou en italique, directement dans votre script ou jeu. Touchez une suggestion pour l'accepter ou la refuser, puis touchez à nouveau le bouton avec les étincelles quand vous avez terminé. Nécessite Apple Intelligence activé et Suggestions IA activé dans Réglages."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no botão de brilhos no canto inferior esquerdo do editor para que o Apple Intelligence neste iPhone sugira correções de ortografia, reescritas, deixas, âncoras, quebras de linha e palavras em negrito ou itálico, direto no seu roteiro ou conjunto. Toque em uma sugestão para aceitá-la ou rejeitá-la e toque no botão de brilhos de novo quando terminar. Requer o Apple Intelligence ativado e Sugestões IA ligado nos Ajustes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь кнопки с искрами внизу слева в редакторе, и Apple Intelligence на этом iPhone предложит исправления орфографии, новые формулировки, подсказки, якоря, переносы строк и выделение полужирным или курсивом — прямо в сценарии или наборе. Коснитесь предложения, чтобы принять или отклонить его, а когда закончите, снова коснитесь кнопки с искрами. Нужны включённые Apple Intelligence и «Предложения ИИ» в настройках."
-          }
-        }
-      }
-    },
     "Tap the suggestion to accept/reject" : {
       "localizations" : {
         "es" : {
@@ -13881,62 +14631,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коснитесь предложения, чтобы принять/отклонить"
-          }
-        }
-      }
-    },
-    "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns. If it isn't there, turn on Show Timer in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el temporizador en la parte inferior del editor para indicar cuánto tiempo tienes, cuándo avisarte y de qué colores se pone. Si no aparece, activa Mostrar temporizador en Ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez le minuteur en bas de l'éditeur pour définir votre durée, le moment de l'alerte et les couleurs qu'il prend. S'il n'apparaît pas, activez Afficher le minuteur dans Réglages."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no timer na parte de baixo do editor para definir quanto tempo você tem, quando ele avisa e as cores que ele assume. Se ele não aparecer, ative Mostrar timer nos Ajustes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь таймера внизу редактора, чтобы задать длительность, время предупреждения и цвета таймера. Если его нет, включите «Показывать таймер» в настройках."
-          }
-        }
-      }
-    },
-    "Tap the waveform at the top of the teleprompter or your cards, each time they open. If it isn't there, turn on Follow Me AI in Settings, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el icono de onda en la parte superior del teleprompter o de tus tarjetas cada vez que los abras. Si no aparece, activa Sígueme IA en Ajustes, en Funciones de IA. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz nunca sale de este iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'icône d'onde en haut du prompteur ou de vos fiches, à chaque ouverture. Si elle n'apparaît pas, activez Suis-moi IA dans Réglages, sous Fonctions d'IA. Dans le prompteur, le script avance à mesure que vous le lisez à voix haute, et le minuteur démarre dès vos premiers mots. Avec les fiches, chaque fiche se tourne dès que vous l'avez lue. Touchez Pause pour arrêter l'écoute et Lire pour la reprendre. Votre voix ne quitte jamais cet iPhone."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no ícone de onda no topo do teleprompter ou dos seus cartões sempre que eles abrirem. Se ele não aparecer, ative Siga-me IA nos Ajustes, em Recursos de IA. No teleprompter, o roteiro avança conforme você lê em voz alta, e o timer começa com suas primeiras palavras. Nos cartões, cada cartão vira assim que você termina de lê-lo. Toque em Pausar para parar de ouvir e em Reproduzir para voltar a ouvir. Sua voz nunca sai deste iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Касайтесь значка звуковой волны вверху телесуфлёра или карточек при каждом их открытии. Если его нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ». В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить. Ваш голос никогда не покидает этот iPhone."
           }
         }
       }
@@ -14225,34 +14919,6 @@
         }
       }
     },
-    "The deck as you write it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las tarjetas mientras las escribes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les fiches pendant que vous les écrivez."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os cartões enquanto você escreve."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Карточки, пока вы их пишете."
-          }
-        }
-      }
-    },
     "The editor has changes that aren't saved. Restoring replaces them with this version." : {
       "localizations" : {
         "es" : {
@@ -14455,90 +15121,6 @@
         }
       }
     },
-    "The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El puntero al lado del guion marca la línea que hay que leer. Arrástralo hacia arriba o hacia abajo para leer donde te resulte más cómodo, y el guion se alinea con él. Desactiva Línea guía de lectura en Ajustes para ocultarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le pointeur à côté du script indique la ligne à lire. Faites-le glisser vers le haut ou vers le bas pour lire là où c'est le plus confortable, et le script s'aligne dessus. Désactivez Ligne guide de lecture dans Réglages pour le masquer."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O ponteiro ao lado do roteiro marca a linha a ser lida. Arraste-o para cima ou para baixo para ler onde for mais confortável, e o roteiro se alinha a ele. Desative Linha-guia de leitura em Ajustes para ocultá-lo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Указатель сбоку от сценария отмечает строку, которую нужно читать. Перетащите его вверх или вниз, чтобы читать там, где удобнее глазам, и сценарий выровняется по нему. Выключите настройку «Линия чтения», чтобы скрыть его."
-          }
-        }
-      }
-    },
-    "The script as it scrolls." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El guion mientras se desplaza."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le script pendant le défilement."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O roteiro enquanto rola."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сценарий во время прокрутки."
-          }
-        }
-      }
-    },
-    "The script as you write it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El guion mientras lo escribes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le script pendant que vous l'écrivez."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O roteiro enquanto você escreve."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сценарий, пока вы его пишете."
-          }
-        }
-      }
-    },
     "The script couldn't be added to the collection. Try again." : {
       "comment" : "A message displayed when a note can't be added to a collection.",
       "isCommentAutoGenerated" : true,
@@ -14627,34 +15209,6 @@
         }
       }
     },
-    "The script over other apps." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El guion sobre otras apps."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le script par-dessus d'autres apps."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O roteiro sobre outros apps."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сценарий поверх других приложений."
-          }
-        }
-      }
-    },
     "The scripts in it aren't deleted. They stay in All." : {
       "comment" : "A message that appears when the user deletes a folder.",
       "isCommentAutoGenerated" : true,
@@ -14681,34 +15235,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сценарии в ней не удаляются. Они остаются в разделе «Все»."
-          }
-        }
-      }
-    },
-    "The size of each video." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El tamaño de cada vídeo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La taille de chaque vidéo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O tamanho de cada vídeo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Размер каждого видео."
           }
         }
       }
@@ -15622,34 +16148,6 @@
         }
       }
     },
-    "Turn on Show on Lock Screen in Settings, under Cards. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. The buttons ask for Face ID, Touch ID or your passcode. Cards over 120 characters are cut short there. If the deck doesn't show, check that Live Activities are on for CueCard in the Settings app." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa Mostrar en pantalla bloqueada en Ajustes, en Tarjetas. Con un mazo abierto, bloquea el iPhone y toca Atrás y Siguiente en la pantalla bloqueada para pasar las tarjetas. Los botones piden Face ID, Touch ID o tu código. Allí, las tarjetas de más de 120 caracteres se recortan. Si el mazo no aparece, comprueba que las actividades en vivo estén activadas para CueCard en la app Ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez Afficher sur l'écran verrouillé dans Réglages, sous Fiches. Avec un jeu ouvert, verrouillez votre iPhone et touchez Retour et Suivante sur l'écran verrouillé pour tourner les fiches. Les boutons demandent Face ID, Touch ID ou votre code. Les fiches de plus de 120 caractères y sont coupées. Si le jeu n'apparaît pas, vérifiez que les activités en direct sont activées pour CueCard dans l'app Réglages."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ative Mostrar na Tela Bloqueada nos Ajustes, em Cartões. Com um conjunto aberto, bloqueie o iPhone e toque em Voltar e Próximo na Tela Bloqueada para passar os cartões. Os botões pedem Face ID, Touch ID ou o seu código. Cartões com mais de 120 caracteres aparecem cortados lá. Se o conjunto não aparecer, verifique se as Atividades ao Vivo estão ativadas para o CueCard no app Ajustes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите «Показывать на экране блокировки» в настройках, в разделе «Карточки». Открыв набор, заблокируйте iPhone и листайте карточки кнопками «Назад» и «Далее» на экране блокировки. Кнопки запрашивают Face ID, Touch ID или код-пароль. Карточки длиннее 120 символов там обрезаются. Если набор не появился, убедитесь, что для CueCard в приложении «Настройки» включён «Эфир активности»."
-          }
-        }
-      }
-    },
     "Turning cards, the timer and the Lock Screen" : {
       "localizations" : {
         "es" : {
@@ -15788,34 +16286,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Несохранённые изменения"
-          }
-        }
-      }
-    },
-    "Until you choose a storage folder, scripts are kept only in CueCard, and removing the app deletes them for good. In your library, tap ••• › Choose Storage Folder to keep each script there as a text file, and pick one in iCloud Drive to keep them there too. To stop, tap ••• › Stop Using Storage Folder." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hasta que elijas una carpeta de almacenamiento, los guiones solo se guardan en CueCard, y al eliminar la app se pierden para siempre. En tu biblioteca, toca ••• › Elegir carpeta de almacenamiento para guardar cada guion allí como archivo de texto, y elige una en iCloud Drive para guardarlos allí también. Para dejar de usarla, toca ••• › Dejar de usar la carpeta de almacenamiento."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tant que vous n'avez pas choisi de dossier de stockage, les scripts sont conservés uniquement dans CueCard, et supprimer l'app les efface pour de bon. Dans votre bibliothèque, touchez ••• › Choisir un dossier de stockage pour y garder chaque script sous forme de fichier texte, et choisissez-en un dans iCloud Drive pour les y conserver aussi. Pour arrêter, touchez ••• › Cesser d'utiliser le dossier de stockage."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Até você escolher uma pasta de armazenamento, os roteiros ficam apenas no CueCard, e apagar o app os apaga para sempre. Na sua biblioteca, toque em ••• › Escolher pasta de armazenamento para manter cada roteiro lá como arquivo de texto, e escolha uma no iCloud Drive para mantê-los lá também. Para parar, toque em ••• › Parar de usar a pasta de armazenamento."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пока вы не выбрали папку хранения, сценарии хранятся только в CueCard и при удалении приложения пропадают навсегда. В библиотеке коснитесь ••• › «Выбрать папку хранения», чтобы хранить каждый сценарий там как текстовый файл; выберите папку в iCloud Drive, чтобы хранить их и там. Чтобы перестать, коснитесь ••• › «Перестать использовать папку хранения»."
           }
         }
       }
@@ -15988,34 +16458,6 @@
         }
       }
     },
-    "Video" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vídeo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vidéo"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vídeo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Видео"
-          }
-        }
-      }
-    },
     "Video saved to Photos" : {
       "comment" : "Text displayed when a video is successfully saved to the user's Photos.",
       "isCommentAutoGenerated" : true,
@@ -16070,34 +16512,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видео, записанные при открытом сценарии или наборе — в CueCard или в другом приложении под плавающим окном, — сохраняются как его дубли. Коснитесь «Дубли» рядом с «Пуск» внизу редактора или сбоку от камеры либо числа дублей рядом со сценарием в библиотеке."
-          }
-        }
-      }
-    },
-    "Viewer Text Size" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño del texto al leer"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille du texte à la lecture"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho do texto na leitura"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Размер текста при чтении"
           }
         }
       }
@@ -16440,34 +16854,6 @@
         }
       }
     },
-    "While you read, and its button in the editor." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mientras lees, y su botón en el editor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pendant la lecture, et son bouton dans l’éditeur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enquanto você lê, e o botão dele no editor."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показывать таймер во время чтения и его кнопку в редакторе."
-          }
-        }
-      }
-    },
     "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Drag the sun beside the square up to brighten the video, or down to darken it. On the back camera, pinch to zoom, or tap the zoom button next to the red button to switch lenses. In Cinematic Mode, a tap picks who to keep in focus." : {
       "localizations" : {
         "es" : {
@@ -16520,62 +16906,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оставайтесь в кадре с функцией «Объект в центре»"
-          }
-        }
-      }
-    },
-    "Tap the gear at the side of the camera and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje del lateral de la cámara y activa Encuadre centrado. La cámara se desplaza y hace zoom para mantenerte en la imagen mientras te mueves, en cualquiera de los dos modos. Está disponible en las cámaras con Encuadre centrado, y la cámara te avisa si tus otros ajustes no lo permiten."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage sur le côté de l'appareil photo et activez Cadre centré. La caméra se déplace et zoome pour vous garder dans l'image pendant que vous bougez, dans les deux modes. Cette option est disponible sur les caméras dotées de Cadre centré, et la caméra vous prévient si vos autres réglages ne le permettent pas."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem na lateral da câmera e ative Palco Central. A câmera se move e dá zoom para manter você na imagem enquanto você se move, em qualquer um dos modos. Está disponível nas câmeras com Palco Central, e a câmera avisa se seus outros ajustes não permitem usá-lo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки сбоку от камеры и включите «Объект в центре». Камера смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь, в любом из режимов. Функция доступна на камерах с «Объектом в центре», и камера сообщит, если ваши другие настройки не позволяют её использовать."
-          }
-        }
-      }
-    },
-    "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con la cámara abierta, Reproducir y Pausa también graban y pausan, y los botones de la cámara reproducen y pausan el guion. Desactiva Sincronizar con el teleprompter en los ajustes de la cámara para usarlos por separado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand l'appareil photo est ouvert, Lire et Pause filment et mettent en pause, et les boutons de l'appareil photo lancent et mettent en pause le script. Désactivez Synchroniser avec le prompteur dans les réglages de l'appareil photo pour les utiliser séparément."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com a câmera aberta, Reproduzir e Pausar também gravam e pausam, e os botões da câmera reproduzem e pausam o roteiro. Desative Sincronizar com o teleprompter nos ajustes da câmera para usá-los separadamente."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когда камера открыта, «Пуск» и «Пауза» также запускают и приостанавливают запись, а кнопки камеры запускают и приостанавливают сценарий. Выключите «Синхронизация с телесуфлёром» в настройках камеры, чтобы управлять ими по отдельности."
           }
         }
       }
@@ -17072,34 +17402,6 @@
         }
       }
     },
-    "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera's settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus palabras se muestran sobre la cámara y no aparecen en el vídeo. Para ver más o menos la cámara detrás de ellas, arrastra Visibilidad de la cámara en los ajustes de la cámara."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos mots s'affichent par-dessus la caméra et n'apparaissent pas dans la vidéo. Pour voir plus ou moins la caméra derrière eux, faites glisser Visibilité de la caméra dans les réglages de l'appareil photo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suas palavras aparecem sobre a câmera e não entram no vídeo. Para ver mais ou menos a câmera atrás delas, arraste Visibilidade da câmera nos ajustes da câmera."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Текст показывается поверх камеры и не попадает в видео. Чтобы камера за ним была видна больше или меньше, перетащите «Видимость камеры» в настройках камеры."
-          }
-        }
-      }
-    },
     "Exposure" : {
       "localizations" : {
         "es" : {
@@ -17208,62 +17510,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Размытие фона"
-          }
-        }
-      }
-    },
-    "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Modo Cine, Encuadre centrado o Reflejar cámara frontal. Cada cambio se ve en la cámara al instante."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage sur le côté de l'appareil photo pour choisir la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Mode Cinématique, Cadre centré ou Effet miroir caméra avant. Chaque changement s'affiche aussitôt dans l'appareil photo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Modo Cinema, Palco Central ou Espelhar câmera frontal. Cada mudança aparece na câmera na hora."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Киноэффект», «Объект в центре» или «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере."
-          }
-        }
-      }
-    },
-    "Tap the gear at the side of the camera and turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje del lateral de la cámara y activa Modo Cine. La cámara te mantiene enfocado mientras te mueves y desenfoca el fondo, como el modo Cine de la app Cámara. Ajusta la intensidad del desenfoque en Profundidad. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior, y necesita buena luz. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage sur le côté de l'appareil photo et activez Mode Cinématique. La caméra vous garde net pendant que vous bougez et floute l'arrière-plan, comme le mode Cinématique de l'app Appareil photo. Réglez l'intensité sous Profondeur. Cette option est disponible sur les iPhone qui enregistrent des vidéos en mode Cinématique, avec iOS 26 ou version ultérieure, et demande une bonne lumière. Ensuite, modifiez la mise au point ou le flou dans Photos en touchant Modifier."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem na lateral da câmera e ative Modo Cinema. A câmera mantém você em foco enquanto se move e desfoca o fundo, como o modo Cinema do app Câmera. Ajuste a intensidade em Profundidade. Está disponível nos iPhones que gravam vídeo no modo Cinema, com iOS 26 ou posterior, e precisa de boa luz. Depois, altere o foco ou o desfoque no Fotos tocando em Editar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки сбоку от камеры и включите «Киноэффект». Камера удерживает вас в фокусе, пока вы двигаетесь, и размывает фон, как режим «Киноэффект» в приложении «Камера». Силу размытия задаёт «Глубина». Функция доступна на iPhone, которые записывают видео в режиме «Киноэффект», с iOS 26 или новее, и ей нужно хорошее освещение. После записи можно изменить фокус или размытие в «Фото», нажав «Править»."
           }
         }
       }

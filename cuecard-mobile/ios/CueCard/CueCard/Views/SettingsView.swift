@@ -1,226 +1,155 @@
 import AVFoundation
 import SwiftUI
+import UniformTypeIdentifiers
 import UIKit
 import FirebaseAnalytics
 import FirebaseCrashlytics
 
 // MARK: - Settings
 
-/// The one Settings screen, opened from the library, the editor and both
-/// readers. It shows the settings in groups: the teleprompter's, the
-/// cards', then the rest, each with a line on what it does. The exact text
-/// sizes are shown only after Show Advanced is tapped, in the teleprompter's
-/// and the cards' groups. The teleprompter and the cards each keep their own text sizes
-/// and cue color; the theme and the language are the same for both. The
-/// camera's are in `CameraSettingsView`, opened from the camera.
+/// Which screen Settings was opened from. Each shows its own settings first.
+enum SettingsPage: Equatable {
+    case library
+    case editor(ScriptMode)
+    case reader(ScriptMode)
+
+    var isEditor: Bool {
+        if case .editor = self { return true }
+        return false
+    }
+
+    var isReader: Bool {
+        if case .reader = self { return true }
+        return false
+    }
+}
+
+/// The groups of settings that belong to one screen, in the order Show All
+/// Settings lists them.
+private enum SettingsGroup: CaseIterable {
+    case storage, appearance
+    case teleprompterEditor, cardsEditor
+    case teleprompterReading, mirroring, floatingWindow
+    case cardsReading
+    case camera
+}
+
+/// Settings, opened from the library, the editor and both readers. Each
+/// shows the settings for its own screen, then AI Features, Apple Watch and
+/// About, which every one has. Show All Settings adds the groups of every
+/// other screen below, until Settings closes. In a reader with the camera
+/// on, the camera's settings are a group of their own.
 struct SettingsView: View {
+    let page: SettingsPage
+    /// The camera under a reader, while it's on.
+    let camera: CameraRecorder?
+
     @EnvironmentObject var settingsService: SettingsService
     // Not from the environment: a reader's full screen cover may not pass it on.
     @ObservedObject private var notifications = RemoteNotificationService.shared
 
-    private static let screen = "settings"
+    /// Every screen's settings are shown. Not kept: Settings opens with only
+    /// its own screen's each time.
+    @State private var showsAll = false
 
-    @State private var confirmingLockScreen = false
-    /// Whether the exact text sizes are shown, for each group. Kept between visits.
-    @AppStorage("settingsShowsAdvancedTeleprompter") private var showsAdvancedTeleprompter = false
-    @AppStorage("settingsShowsAdvancedCards") private var showsAdvancedCards = false
+    init(page: SettingsPage = .library, camera: CameraRecorder? = nil) {
+        self.page = page
+        self.camera = camera
+    }
 
     private var isCrashlyticsTestEnabled: Bool {
         ProcessInfo.processInfo.environment["CRASHLYTICS_TEST_CRASH"] == "1"
     }
 
-    var body: some View {
-        SettingsScreen(screen: Self.screen, title: "Settings") {
-            remoteMessageSection
+    private var screen: String {
+        switch page {
+        case .library: "settings"
+        case .editor: "editor_settings"
+        case .reader(.teleprompter): "teleprompter_settings"
+        case .reader(.cards): "cards_settings"
+        }
+    }
 
-            teleprompterSection
-            cardsSection
-            AppleIntelligenceSection(screen: Self.screen)
-            AppleWatchSection(screen: Self.screen)
-            LanguageSection(screen: Self.screen)
-            AboutSection(screen: Self.screen)
-            themeSection
-            ResetSection(screen: Self.screen)
+    private var title: LocalizedStringKey {
+        switch page {
+        case .library: "Settings"
+        case .editor(.teleprompter): "Teleprompter Editor"
+        case .editor(.cards): "Cards Editor"
+        case .reader(.teleprompter): "Teleprompter"
+        case .reader(.cards): "Cards"
+        }
+    }
+
+    /// This screen's own groups, in order. The camera's only while it's on.
+    private var ownGroups: [SettingsGroup] {
+        let camera: [SettingsGroup] = self.camera == nil ? [] : [.camera]
+        switch page {
+        case .library: return [.storage, .appearance]
+        case .editor(.teleprompter): return [.teleprompterEditor]
+        case .editor(.cards): return [.cardsEditor]
+        case .reader(.teleprompter): return [.teleprompterReading, .mirroring, .floatingWindow] + camera
+        case .reader(.cards): return [.cardsReading] + camera
+        }
+    }
+
+    private var otherGroups: [SettingsGroup] {
+        SettingsGroup.allCases.filter { !ownGroups.contains($0) }
+    }
+
+    var body: some View {
+        SettingsScreen(screen: screen, title: title) {
+            if page == .library {
+                remoteMessageSection
+            }
+
+            ForEach(ownGroups, id: \.self) { group in
+                section(for: group, isOwn: true)
+            }
+
+            AIFeaturesSection(page: page, showsAll: showsAll, screen: screen)
+            WatchAndAboutSection(screen: screen)
+
+            Section {
+                Button(showsAll ? LocalizedStringKey("Hide All Settings") : LocalizedStringKey("Show All Settings")) {
+                    AnalyticsEvents.logButtonClick(showsAll ? "settings_hide_all" : "settings_show_all", screen: screen)
+                    withAnimation { showsAll.toggle() }
+                }
+            }
+
+            if showsAll {
+                ForEach(otherGroups, id: \.self) { group in
+                    section(for: group, isOwn: false)
+                }
+            }
 
             diagnosticsSection
         }
         .environmentObject(notifications)
     }
 
-    /// The teleprompter's reading, editor and floating window settings, how
-    /// the text is turned and flipped, then exact sizes, when asked for.
-    private var teleprompterSection: some View {
-        Section("Teleprompter") {
-            NumberRow(
-                title: "Scroll Speed",
-                detail: "Lines that pass each minute.",
-                value: $settingsService.settings.linesPerMinute,
-                range: TeleprompterSettings.lpmRange,
-                unit: "lines/min"
-            )
-
-            SizePresetPicker(
-                title: "Viewer Text Size",
-                detail: "The script as it scrolls.",
-                value: $settingsService.settings.fontSize.loggingClicks("settings_text_size", screen: Self.screen),
-                presets: TeleprompterSettings.fontSizePresets
-            )
-
-            Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: Self.screen)) {
-                ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
-                    Text(alignment.displayName).tag(alignment)
-                }
-            } label: {
-                SettingLabel("Text Alignment", detail: "The script as it scrolls.")
-            }
-
-            SizePresetPicker(
-                title: "Editor Text Size",
-                detail: "The script as you write it.",
-                value: $settingsService.settings.editorFontSize.loggingClicks("settings_editor_text_size", screen: Self.screen),
-                presets: TeleprompterSettings.editorFontSizePresets
-            )
-
-            SizePresetPicker(
-                title: "Floating Window Text Size",
-                detail: "The script over other apps.",
-                value: $settingsService.settings.pipFontSize.loggingClicks("settings_floating_text_size", screen: Self.screen),
-                presets: TeleprompterSettings.pipFontSizePresets
-            )
-
-            AspectRatioPicker(selection: $settingsService.settings.overlayAspectRatio.loggingClicks("settings_floating_layout", screen: Self.screen))
-
-            CueColorPicker(detail: "Cues in your script.",
-                           selection: $settingsService.settings.cueColor.loggingClicks("settings_cue_color", screen: Self.screen))
-
-            Toggle(isOn: $settingsService.settings.showsReadingGuide.loggingClicks("settings_reading_guide", screen: Self.screen)) {
-                SettingLabel("Reading Guide Line", detail: "Marks the line to read.")
-            }
-
-            Toggle(isOn: $settingsService.settings.showsTimer.loggingClicks("settings_show_timer", screen: Self.screen)) {
-                SettingLabel("Show Timer", detail: "While you read, and its button in the editor.")
-            }
-
-            Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
-                ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
-                    Text(rotation.displayName).tag(rotation)
-                }
-            } label: {
-                SettingLabel("Floating Window Rotation", detail: "Its text with the phone held sideways.")
-            }
-
-            Toggle(isOn: $settingsService.settings.mirrorsText.loggingClicks("settings_flip_horizontal", screen: Self.screen)) {
-                SettingLabel("Flip Horizontally", detail: "For reading off a teleprompter's glass.")
-            }
-
-            Toggle(isOn: $settingsService.settings.flipsTextVertically.loggingClicks("settings_flip_vertical", screen: Self.screen)) {
-                SettingLabel("Flip Vertically", detail: "For a screen lying the other way up.")
-            }
-
-            AdvancedButton(isShown: $showsAdvancedTeleprompter, logName: "settings_advanced", screen: Self.screen)
-            if showsAdvancedTeleprompter {
-                NumberRow(
-                    title: "Exact Viewer Text Size",
-                    showsRange: true,
-                    value: $settingsService.settings.fontSize,
-                    range: TeleprompterSettings.fontSizeRange
-                )
-                NumberRow(
-                    title: "Exact Editor Text Size",
-                    showsRange: true,
-                    value: $settingsService.settings.editorFontSize,
-                    range: TeleprompterSettings.editorFontSizeRange
-                )
-                NumberRow(
-                    title: "Exact Floating Window Text Size",
-                    showsRange: true,
-                    value: $settingsService.settings.pipFontSize,
-                    range: TeleprompterSettings.pipFontSizeRange
-                )
-            }
-        }
-    }
-
-    /// The cards' reading and editor settings, and the Lock Screen, which
-    /// cuts long cards short. Turning it on asks first, since anyone who can
-    /// see the phone can read the card there. Then exact sizes, when asked for.
-    private var cardsSection: some View {
-        Section("Cards") {
-            SizePresetPicker(
-                title: "Viewer Text Size",
-                detail: "Each card as you read it.",
-                value: $settingsService.settings.cards.fontSize.loggingClicks("settings_cards_text_size", screen: Self.screen),
-                presets: TeleprompterSettings.fontSizePresets
-            )
-
-            SizePresetPicker(
-                title: "Editor Text Size",
-                detail: "The deck as you write it.",
-                value: $settingsService.settings.cards.editorFontSize.loggingClicks("settings_cards_editor_text_size", screen: Self.screen),
-                presets: TeleprompterSettings.editorFontSizePresets
-            )
-
-            CueColorPicker(detail: "Cues on your cards.",
-                           selection: $settingsService.settings.cards.cueColor.loggingClicks("settings_cards_cue_color", screen: Self.screen))
-
-            Toggle(isOn: $settingsService.settings.cards.showsTimer.loggingClicks("settings_cards_show_timer", screen: Self.screen)) {
-                SettingLabel("Show Timer", detail: "While you read, and its button in the editor.")
-            }
-
-            Toggle(isOn: Binding(
-                get: { settingsService.settings.cards.showOnLockScreen },
-                set: { isOn in
-                    if isOn {
-                        confirmingLockScreen = true
-                    } else {
-                        AnalyticsEvents.logButtonClick("cards_lock_screen_off", screen: Self.screen)
-                        settingsService.settings.cards.showOnLockScreen = false
-                    }
-                }
-            )) {
-                SettingLabel("Show on Lock Screen",
-                             detail: "Cards over \(CueCards.characterLimit(onLockScreen: true)) characters are cut short there.")
-            }
-            .alert("Show Cards on Lock Screen?", isPresented: $confirmingLockScreen) {
-                Button("Cancel", role: .cancel) {
-                    AnalyticsEvents.logButtonClick("cards_lock_screen_cancel", screen: Self.screen)
-                }
-                Button("Show on Lock Screen") {
-                    AnalyticsEvents.logButtonClick("cards_lock_screen_on", screen: Self.screen)
-                    settingsService.settings.cards.showOnLockScreen = true
-                }
-            } message: {
-                Text("While you read a deck, its title and the current card are shown on the Lock Screen, where anyone who can see your iPhone can read them, even while it's locked.")
-            }
-
-            AdvancedButton(isShown: $showsAdvancedCards, logName: "settings_cards_advanced", screen: Self.screen)
-            if showsAdvancedCards {
-                NumberRow(
-                    title: "Exact Viewer Text Size",
-                    showsRange: true,
-                    value: $settingsService.settings.cards.fontSize,
-                    range: TeleprompterSettings.fontSizeRange
-                )
-                NumberRow(
-                    title: "Exact Editor Text Size",
-                    showsRange: true,
-                    value: $settingsService.settings.cards.editorFontSize,
-                    range: TeleprompterSettings.editorFontSizeRange
-                )
-            }
-        }
-    }
-
-    /// One for the whole app.
-    private var themeSection: some View {
-        Section {
-            Picker(selection: $settingsService.settings.themePreference.loggingClicks("settings_theme", screen: Self.screen)) {
-                ForEach(ThemePreference.allCases, id: \.self) { theme in
-                    Text(theme.displayName).tag(theme)
-                }
-            } label: {
-                SettingLabel("Theme", detail: "Light, dark, or match your iPhone.")
-            }
+    /// A group, named for its screen when it's shown away from it.
+    @ViewBuilder
+    private func section(for group: SettingsGroup, isOwn: Bool) -> some View {
+        switch group {
+        case .storage:
+            StorageSection(screen: screen)
+        case .appearance:
+            AppearanceSection(screen: screen)
+        case .teleprompterEditor:
+            EditorSection(mode: .teleprompter, header: isOwn ? "Editor" : "Teleprompter Editor", screen: screen)
+        case .cardsEditor:
+            EditorSection(mode: .cards, header: isOwn ? "Editor" : "Cards Editor", screen: screen)
+        case .teleprompterReading:
+            TeleprompterReadingSection(header: isOwn ? "Reading" : "Teleprompter Reading", screen: screen)
+        case .mirroring:
+            MirroringSection(screen: screen)
+        case .floatingWindow:
+            FloatingWindowSection(screen: screen)
+        case .cardsReading:
+            CardsReadingSection(header: isOwn ? "Reading" : "Cards Reading", screen: screen)
+        case .camera:
+            // Sync with Teleprompter does nothing for cards.
+            CameraSection(recorder: camera, showsSync: page != .reader(.cards), screen: screen)
         }
     }
 
@@ -240,7 +169,7 @@ struct SettingsView: View {
         if isCrashlyticsTestEnabled {
             Section {
                 Button(role: .destructive) {
-                    AnalyticsEvents.logButtonClick("test_crash", screen: Self.screen)
+                    AnalyticsEvents.logButtonClick("test_crash", screen: screen)
                     Crashlytics.crashlytics().log("Manually triggered test crash")
                     fatalError("Crashlytics test crash")
                 } label: {
@@ -249,63 +178,6 @@ struct SettingsView: View {
             } footer: {
                 Text("This intentionally crashes the app to verify Crashlytics reporting.")
                     .font(.caption)
-            }
-        }
-    }
-}
-
-// MARK: - Shared Sections
-
-/// A switch for each of CueCard's beta Apple Intelligence features, each
-/// with a line on what it does, and a way to report a problem with them.
-/// Only on an iPhone that has it. Every switch is logged with which way it
-/// went.
-private struct AppleIntelligenceSection: View {
-    let screen: String
-
-    @Environment(\.openURL) private var openURL
-    @AppStorage(AppleIntelligenceSetting.suggestionsKey) private var isSuggestionsEnabled = true
-    @AppStorage(AppleIntelligenceSetting.askAIKey) private var isAskAIEnabled = true
-    @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
-
-    var body: some View {
-        if OnDeviceModelAvailability.onDevice != .unsupported {
-            Section {
-                feature("Follow Me AI",
-                        detail: "Scrolls the script or turns cards as you read aloud.",
-                        isOn: $isFollowVoiceEnabled, button: "settings_follow_voice")
-                feature("Suggestions AI",
-                        detail: "Suggests fixes, cues and formatting.",
-                        isOn: $isSuggestionsEnabled, button: "settings_ai_suggestions")
-                feature("Help AI",
-                        detail: "Answers your questions in Help.",
-                        isOn: $isAskAIEnabled, button: "settings_ask_ai")
-
-                Button {
-                    AnalyticsEvents.logButtonClick("settings_apple_intelligence_report", screen: screen)
-                    openURL(AppLinks.appleIntelligenceReport)
-                } label: {
-                    Text("Report an Issue")
-                }
-            } header: {
-                Text("AI Features")
-            }
-        }
-    }
-
-    /// A feature's switch, with a line below its name on what it does.
-    private func feature(_ title: LocalizedStringKey, detail: LocalizedStringKey,
-                         isOn: Binding<Bool>, button: String) -> some View {
-        Toggle(isOn: isOn.loggingToggle(button, screen: screen)) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    Text(title)
-                    BetaBadge()
-                }
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
         }
     }
@@ -347,137 +219,596 @@ private struct SettingsScreen<Content: View>: View {
     }
 }
 
-/// The camera's settings, opened from its own column of buttons, over the
-/// live picture: whether the teleprompter plays and pauses with it and how
-/// strongly the picture shows behind the script, then how
-/// it records, as in the Camera app's video settings. A change shows in the
-/// picture at once. It offers what either of this iPhone's cameras has,
-/// given the other choices, and each camera records the nearest it can. The
-/// reader's own choices are kept, for when another one makes them possible
-/// again.
-struct CameraSettingsView: View {
-    @EnvironmentObject var settingsService: SettingsService
-    var cameraPosition: AVCaptureDevice.Position? = nil
-    /// What the camera on screen records now; none with the camera off.
-    var recording: CameraSettings? = nil
+// MARK: - Library
 
-    private let screen = "camera_settings"
+/// The folder scripts are kept in as files: chosen here, then changed or
+/// stopped from a menu. Stopping asks first, since its files are deleted.
+private struct StorageSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+    @Environment(\.colorScheme) private var colorScheme
+
+    let screen: String
+
+    @State private var showingPicker = false
+    @State private var showingStop = false
+    @State private var showingStopFailed = false
+    @State private var errorMessage: String?
+
+    /// The folder's name, or why there isn't one to show.
+    private var value: String {
+        guard settingsService.hasNotesFolder else {
+            return String(localized: "None", comment: "Storage Folder in Settings, with no folder chosen")
+        }
+        return settingsService.notesFolderName ?? String(localized: "Can't Be Reached")
+    }
+
+    var body: some View {
+        Section {
+            Group {
+                if settingsService.hasNotesFolder {
+                    Menu {
+                        Button {
+                            AnalyticsEvents.logButtonClick("choose_notes_folder", screen: screen)
+                            showingPicker = true
+                        } label: {
+                            Label("Change Folder", systemImage: "folder")
+                        }
+                        Button(role: .destructive) {
+                            AnalyticsEvents.logButtonClick("stop_notes_folder", screen: screen)
+                            showingStop = true
+                        } label: {
+                            Label("Stop Using Folder", systemImage: "externaldrive.badge.minus")
+                        }
+                    } label: {
+                        row
+                    }
+                } else {
+                    Button {
+                        AnalyticsEvents.logButtonClick("choose_notes_folder", screen: screen)
+                        showingPicker = true
+                    } label: {
+                        row
+                    }
+                }
+            }
+            .fileImporter(isPresented: $showingPicker, allowedContentTypes: [.folder]) { result in
+                switch result {
+                case .success(let url):
+                    do {
+                        try settingsService.chooseNotesFolder(url)
+                    } catch {
+                        errorMessage = String(localized: "This folder can't be used for your scripts.")
+                    }
+                case .failure(let error):
+                    errorMessage = error.localizedDescription
+                }
+            }
+            // Alerts rather than confirmation dialogs, which leave Cancel out
+            // where they open as a popover.
+            .alert("Stop Using Storage Folder?", isPresented: $showingStop) {
+                Button("Cancel", role: .cancel) {
+                    AnalyticsEvents.logButtonClick("stop_notes_folder_cancel", screen: screen)
+                }
+                Button("Stop Using Folder", role: .destructive) {
+                    AnalyticsEvents.logButtonClick("stop_notes_folder_confirm", screen: screen)
+                    if !settingsService.stopUsingNotesFolder() {
+                        showingStopFailed = true
+                    }
+                }
+            } message: {
+                if let folder = settingsService.notesFolderName {
+                    Text("The script files in “\(folder)” folder will be deleted. Your scripts stay in CueCard, but are deleted if the app is removed.")
+                } else {
+                    Text("Your scripts stay in CueCard, but are deleted if the app is removed.")
+                }
+            }
+            .alert("Couldn't Delete Script Files", isPresented: $showingStopFailed) {
+                Button("Keep Using Folder", role: .cancel) {
+                    AnalyticsEvents.logButtonClick("stop_notes_folder_keep", screen: screen)
+                }
+                Button("Stop Anyway") {
+                    AnalyticsEvents.logButtonClick("stop_notes_folder_anyway", screen: screen)
+                    settingsService.stopUsingNotesFolderKeepingFiles()
+                }
+            } message: {
+                if let folder = settingsService.notesFolderName {
+                    Text("Some script files in “\(folder)” folder couldn't be deleted, so it's still in use. You can stop using it anyway and leave the files there.")
+                } else {
+                    Text("The storage folder can't be reached, so its script files couldn't be deleted. You can stop using it anyway and leave the files there.")
+                }
+            }
+            .alert("Something Went Wrong", isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "")
+            }
+        } header: {
+            Text("Storage")
+        }
+    }
+
+    private var row: some View {
+        HStack(spacing: 12) {
+            SettingLabel("Storage Folder", detail: "Keeps your scripts as files in a folder you pick.", wraps: true)
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(value)
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .lineLimit(1)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// The theme, and the app's language, which lives in the Settings app, with
+/// a way to report a mistake in its translation.
+private struct AppearanceSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+    @Environment(\.colorScheme) var colorScheme
+    @Environment(\.openURL) private var openURL
+    let screen: String
+
+    /// The language the app is showing, as its code.
+    private var languageCode: String { Bundle.main.preferredLocalizations.first ?? "en" }
+
+    /// The language the app is showing, named in that language.
+    private var languageName: String {
+        Locale(identifier: languageCode).localizedString(forIdentifier: languageCode)?.localizedCapitalized ?? languageCode
+    }
+
+    var body: some View {
+        Section {
+            Picker(selection: $settingsService.settings.themePreference.loggingClicks("settings_theme", screen: screen)) {
+                ForEach(ThemePreference.allCases, id: \.self) { theme in
+                    Text(theme.displayName).tag(theme)
+                }
+            } label: {
+                SettingLabel("Theme", detail: "Light, dark, or match your iPhone.")
+            }
+
+            // iOS keeps each app's language in the Settings app, which opens
+            // on CueCard's page; choosing one there relaunches the app in it.
+            // It's only offered once there is more than one language to
+            // choose from, and iOS doesn't tell the app whether it is.
+            Button {
+                AnalyticsEvents.logButtonClick("language", screen: screen)
+                openURL(URL(string: UIApplication.openSettingsURLString)!)
+            } label: {
+                HStack {
+                    SettingLabel("Language", detail: "Chosen in the Settings app, once iOS has a second language.", wraps: true)
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    Spacer()
+                    Text(languageName)
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                }
+                .contentShape(Rectangle())
+            }
+
+            // English is the original, so there's no translation to get wrong.
+            if languageCode != "en" {
+                Button {
+                    AnalyticsEvents.logButtonClick("report_translation", screen: screen)
+                    openURL(AppLinks.translationReport(language: languageCode))
+                } label: {
+                    HStack {
+                        Text("Report a Translation Mistake")
+                            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        Spacer()
+                        Image(systemName: "envelope")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    }
+                    .contentShape(Rectangle())
+                }
+            }
+        } header: {
+            Text("Appearance")
+        }
+    }
+}
+
+// MARK: - Editor
+
+/// A mode's editor: its text size, the color of its cues, and whether its
+/// timer shows. Then the exact size, when asked for.
+private struct EditorSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+
+    let mode: ScriptMode
+    let header: LocalizedStringKey
+    let screen: String
+
+    @AppStorage private var showsAdvanced: Bool
+
+    init(mode: ScriptMode, header: LocalizedStringKey, screen: String) {
+        self.mode = mode
+        self.header = header
+        self.screen = screen
+        _showsAdvanced = AppStorage(wrappedValue: false, mode == .cards
+                                    ? "settingsShowsAdvancedCardsEditor"
+                                    : "settingsShowsAdvancedTeleprompterEditor")
+    }
+
+    private var isCards: Bool { mode == .cards }
+
+    private var fontSize: Binding<Int> {
+        isCards ? $settingsService.settings.cards.editorFontSize : $settingsService.settings.editorFontSize
+    }
+
+    var body: some View {
+        Section {
+            SizePresetPicker(
+                title: "Text Size",
+                detail: isCards ? "Size of the deck as you write it." : "Size of the script as you write it.",
+                value: fontSize.loggingClicks(isCards ? "settings_cards_editor_text_size" : "settings_editor_text_size", screen: screen),
+                presets: TeleprompterSettings.editorFontSizePresets
+            )
+
+            CueColorPicker(detail: "Color of cues as you write and read.",
+                           selection: (isCards ? $settingsService.settings.cards.cueColor : $settingsService.settings.cueColor)
+                            .loggingClicks(isCards ? "settings_cards_cue_color" : "settings_cue_color", screen: screen))
+
+            Toggle(isOn: (isCards ? $settingsService.settings.cards.showsTimer : $settingsService.settings.showsTimer)
+                .loggingClicks(isCards ? "settings_cards_show_timer" : "settings_show_timer", screen: screen)) {
+                SettingLabel("Show Timer", detail: "Shows the timer as you read, and its button in the editor.", wraps: true)
+            }
+
+            AdvancedButton(isShown: $showsAdvanced,
+                           logName: isCards ? "settings_cards_editor_advanced" : "settings_editor_advanced", screen: screen)
+            if showsAdvanced {
+                NumberRow(
+                    title: "Exact Text Size",
+                    showsRange: true,
+                    value: fontSize,
+                    range: TeleprompterSettings.editorFontSizeRange
+                )
+            }
+        } header: {
+            Text(header)
+        }
+    }
+}
+
+// MARK: - Teleprompter
+
+/// How the script scrolls and where it's read from. The margins are only
+/// set by dragging, so the footer says how.
+private struct TeleprompterReadingSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+
+    let header: LocalizedStringKey
+    let screen: String
+
+    @AppStorage("settingsShowsAdvancedTeleprompterReading") private var showsAdvanced = false
+
+    var body: some View {
+        Section {
+            NumberRow(
+                title: "Scroll Speed",
+                detail: "Lines that scroll past each minute.",
+                value: $settingsService.settings.linesPerMinute,
+                range: TeleprompterSettings.lpmRange,
+                unit: "lines/min"
+            )
+
+            SizePresetPicker(
+                title: "Text Size",
+                detail: "Size of the scrolling script.",
+                value: $settingsService.settings.fontSize.loggingClicks("settings_text_size", screen: screen),
+                presets: TeleprompterSettings.fontSizePresets
+            )
+
+            Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: screen)) {
+                ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
+                    Text(alignment.displayName).tag(alignment)
+                }
+            } label: {
+                SettingLabel("Text Alignment", detail: "How the lines line up across the screen.")
+            }
+
+            Toggle(isOn: $settingsService.settings.showsReadingGuide.loggingClicks("settings_reading_guide", screen: screen)) {
+                SettingLabel("Reading Guide Line", detail: "A line to read at. Drag it to move it.", wraps: true)
+            }
+
+            AdvancedButton(isShown: $showsAdvanced, logName: "settings_reading_advanced", screen: screen)
+            if showsAdvanced {
+                NumberRow(
+                    title: "Exact Text Size",
+                    showsRange: true,
+                    value: $settingsService.settings.fontSize,
+                    range: TeleprompterSettings.fontSizeRange
+                )
+            }
+        } header: {
+            Text(header)
+        } footer: {
+            Text("Drag the marker at the top left of the script to change its margins.")
+        }
+    }
+}
+
+/// Flipping the text, for a teleprompter's glass or a screen the other way up.
+private struct MirroringSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+    let screen: String
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $settingsService.settings.mirrorsText.loggingClicks("settings_flip_horizontal", screen: screen)) {
+                SettingLabel("Flip Horizontally", detail: "Mirrors the text for a teleprompter's glass.", wraps: true)
+            }
+
+            Toggle(isOn: $settingsService.settings.flipsTextVertically.loggingClicks("settings_flip_vertical", screen: screen)) {
+                SettingLabel("Flip Vertically", detail: "Turns the text upside down.", wraps: true)
+            }
+        } header: {
+            Text("Mirroring")
+        } footer: {
+            Text("The floating window flips too.")
+        }
+    }
+}
+
+/// The script over other apps: its size, shape and which way it turns.
+private struct FloatingWindowSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+    let screen: String
+
+    @AppStorage("settingsShowsAdvancedFloatingWindow") private var showsAdvanced = false
+
+    var body: some View {
+        Section {
+            SizePresetPicker(
+                title: "Text Size",
+                detail: "Size of the script over other apps.",
+                value: $settingsService.settings.pipFontSize.loggingClicks("settings_floating_text_size", screen: screen),
+                presets: TeleprompterSettings.pipFontSizePresets
+            )
+
+            AspectRatioPicker(selection: $settingsService.settings.overlayAspectRatio.loggingClicks("settings_floating_layout", screen: screen))
+
+            Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: screen)) {
+                ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
+                    Text(rotation.displayName).tag(rotation)
+                }
+            } label: {
+                SettingLabel("Rotation", detail: "Turns its text for a sideways iPhone.")
+            }
+
+            AdvancedButton(isShown: $showsAdvanced, logName: "settings_floating_advanced", screen: screen)
+            if showsAdvanced {
+                NumberRow(
+                    title: "Exact Text Size",
+                    showsRange: true,
+                    value: $settingsService.settings.pipFontSize,
+                    range: TeleprompterSettings.pipFontSizeRange
+                )
+            }
+        } header: {
+            Text("Floating Window")
+        }
+    }
+}
+
+// MARK: - Cards
+
+/// How big each card is, and the Lock Screen, which cuts long cards short.
+/// Turning it on asks first, since anyone who can see the phone can read the
+/// card there. Then the exact size, when asked for.
+private struct CardsReadingSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+
+    let header: LocalizedStringKey
+    let screen: String
+
+    @AppStorage("settingsShowsAdvancedCardsReading") private var showsAdvanced = false
+    @State private var confirmingLockScreen = false
+
+    var body: some View {
+        Section {
+            SizePresetPicker(
+                title: "Text Size",
+                detail: "Size of each card.",
+                value: $settingsService.settings.cards.fontSize.loggingClicks("settings_cards_text_size", screen: screen),
+                presets: TeleprompterSettings.fontSizePresets
+            )
+
+            Toggle(isOn: Binding(
+                get: { settingsService.settings.cards.showOnLockScreen },
+                set: { isOn in
+                    if isOn {
+                        confirmingLockScreen = true
+                    } else {
+                        AnalyticsEvents.logButtonClick("cards_lock_screen_off", screen: screen)
+                        settingsService.settings.cards.showOnLockScreen = false
+                    }
+                }
+            )) {
+                SettingLabel("Show on Lock Screen", detail: "Shows the current card while your iPhone is locked.", wraps: true)
+            }
+            .alert("Show Cards on Lock Screen?", isPresented: $confirmingLockScreen) {
+                Button("Cancel", role: .cancel) {
+                    AnalyticsEvents.logButtonClick("cards_lock_screen_cancel", screen: screen)
+                }
+                Button("Show on Lock Screen") {
+                    AnalyticsEvents.logButtonClick("cards_lock_screen_on", screen: screen)
+                    settingsService.settings.cards.showOnLockScreen = true
+                }
+            } message: {
+                Text("While you read a deck, its title and the current card are shown on the Lock Screen, where anyone who can see your iPhone can read them, even while it's locked.")
+            }
+
+            AdvancedButton(isShown: $showsAdvanced, logName: "settings_cards_reading_advanced", screen: screen)
+            if showsAdvanced {
+                NumberRow(
+                    title: "Exact Text Size",
+                    showsRange: true,
+                    value: $settingsService.settings.cards.fontSize,
+                    range: TeleprompterSettings.fontSizeRange
+                )
+            }
+        } header: {
+            Text(header)
+        } footer: {
+            Text("Cards over \(CueCards.characterLimit(onLockScreen: true)) characters are cut short on the Lock Screen.")
+        }
+    }
+}
+
+// MARK: - Camera
+
+/// The camera's settings: what it's recording now, while it's on, whether
+/// the teleprompter plays and pauses with it, how strongly the picture shows
+/// behind the words, then how it records, as in the Camera app's video
+/// settings. A change shows in the picture at once. With the camera on, it
+/// offers what that camera has; with it off, what either of this iPhone's
+/// cameras has. Each records the nearest it can, and the reader's own
+/// choices are kept, for when another one makes them possible again.
+private struct CameraSection: View {
+    let recorder: CameraRecorder?
+    let showsSync: Bool
+    let screen: String
+
+    var body: some View {
+        if let recorder {
+            LiveCameraSection(recorder: recorder, showsSync: showsSync, screen: screen)
+        } else {
+            CameraRows(position: nil, recording: nil, showsSync: showsSync, screen: screen)
+        }
+    }
+}
+
+/// Follows the camera on screen as it's flipped or starts recording.
+private struct LiveCameraSection: View {
+    @ObservedObject var recorder: CameraRecorder
+    let showsSync: Bool
+    let screen: String
+
+    var body: some View {
+        CameraRows(position: recorder.device?.position,
+                   recording: recorder.isReady ? recorder.activeSettings : nil,
+                   showsSync: showsSync, screen: screen)
+    }
+}
+
+private struct CameraRows: View {
+    @EnvironmentObject var settingsService: SettingsService
+    let position: AVCaptureDevice.Position?
+    /// What the camera on screen records now; none with the camera off.
+    let recording: CameraSettings?
+    let showsSync: Bool
+    let screen: String
 
     @State private var preferred = CameraSettings.saved
     /// The same for every camera and app session, and in Control Center.
     @State private var centerStage = AVCaptureDevice.isCenterStageEnabled
 
     var body: some View {
-        let offered = CameraCapture.offered(for: preferred, position: cameraPosition)
+        let offered = CameraCapture.offered(for: preferred, position: position)
         let settings = offered.settings
         let options = offered.options
-        SettingsScreen(screen: screen, title: "Camera") {
+        Section {
             if let recording {
                 let resolution = recording.resolution == .uhd4K ? "4K" : "\(recording.resolution.rawValue)p"
                 let range = recording.dynamicRange.rawValue.uppercased()
                 let frameRate = String(localized: "\(recording.frameRate) fps")
                 let cinematic = recording.cinematic ? " · " + String(localized: "Cinematic Mode") : ""
-                Section {
-                    Text(verbatim: "\(resolution) · \(frameRate) · \(range)" + cinematic)
-                        .font(.subheadline.monospacedDigit().weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
+                Text(verbatim: "\(resolution) · \(frameRate) · \(range)" + cinematic)
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .frame(maxWidth: .infinity)
             }
 
-            Section {
+            if showsSync {
                 Toggle(isOn: $settingsService.settings.syncsCamera.loggingClicks("settings_sync_camera", screen: screen)) {
-                    SettingLabel("Sync with Teleprompter", detail: "Plays and pauses with the camera.", wraps: true)
+                    SettingLabel("Sync with Teleprompter", detail: "Recording and scrolling start and pause together.", wraps: true)
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        SettingLabel("Camera Visibility", detail: "How much the camera shows behind your script.", wraps: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(settingsService.settings.cameraVisibility, format: .percent.precision(.fractionLength(0)))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(value: $settingsService.settings.cameraVisibility, in: 0...1, step: 0.05) {
-                        Text("Camera Visibility")
-                    } onEditingChanged: { editing in
-                        guard !editing else { return }
-                        AnalyticsEvents.logButtonClick("settings_camera_visibility", screen: screen,
-                                                       parameters: ["value": "\(Int((settingsService.settings.cameraVisibility * 100).rounded()))"])
-                    }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    SettingLabel("Camera Visibility", detail: "How much the camera shows behind your script.", wraps: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(settingsService.settings.cameraVisibility, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $settingsService.settings.cameraVisibility, in: 0...1, step: 0.05) {
+                    Text("Camera Visibility")
+                } onEditingChanged: { editing in
+                    guard !editing else { return }
+                    AnalyticsEvents.logButtonClick("settings_camera_visibility", screen: screen,
+                                                   parameters: ["value": "\(Int((settingsService.settings.cameraVisibility * 100).rounded()))"])
                 }
             }
 
-            Section {
-                if options.cinematic {
-                    Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
-                        SettingLabel("Cinematic Mode", detail: "Keeps the subject in focus and blurs the background.", wraps: true)
+            if options.cinematic {
+                Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
+                    SettingLabel("Cinematic Mode", detail: "Keeps the subject in focus and blurs the background.", wraps: true)
+                }
+            }
+            if CameraCapture.hasCenterStage(position: position) {
+                Toggle(isOn: $centerStage.loggingClicks("camera_center_stage", screen: screen)) {
+                    SettingLabel("Center Stage", detail: "Pans and zooms to keep you in the picture as you move.", wraps: true)
+                }
+                .onChange(of: centerStage) { _, enabled in CameraCapture.setCenterStageEnabled(enabled) }
+            }
+            if settings.cinematic, !options.apertures.isEmpty {
+                SettingPicker("Depth", detail: "How much the background blurs.",
+                              selection: setting(\.cinematicAperture, "cinematic_aperture", shown: settings)) {
+                    Text("Automatic").tag(Float?.none)
+                    ForEach(options.apertures, id: \.self) { aperture in
+                        Text(verbatim: "f/" + aperture.formatted(.number.precision(.fractionLength(0...1))))
+                            .tag(Optional(aperture))
                     }
                 }
-                if CameraCapture.hasCenterStage(position: cameraPosition) {
-                    Toggle(isOn: $centerStage.loggingClicks("camera_center_stage", screen: screen)) {
-                        SettingLabel("Center Stage", detail: "Pans and zooms to keep you in the picture as you move.", wraps: true)
-                    }
-                    .onChange(of: centerStage) { _, enabled in CameraCapture.setCenterStageEnabled(enabled) }
+            }
+            SettingPicker("Resolution", detail: "Higher is sharper and takes more space.",
+                          selection: setting(\.resolution, "resolution", shown: settings)) {
+                ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
+            }
+            SettingPicker("Frame Rate", detail: "Higher is smoother. 24 fps looks like film.",
+                          selection: setting(\.frameRate, "frame_rate", shown: settings)) {
+                ForEach(options.frameRates, id: \.self) { Text("\($0) fps").tag($0) }
+            }
+            if options.autoFrameRate {
+                Toggle(isOn: setting(\.autoFrameRate, "auto_frame_rate", shown: settings)) {
+                    SettingLabel("Auto FPS", detail: "Can lower the frame rate to 24 fps for brighter video in low light.", wraps: true)
                 }
-                if settings.cinematic, !options.apertures.isEmpty {
-                    SettingPicker("Depth", detail: "Control the blur of the background.",
-                                  selection: setting(\.cinematicAperture, "cinematic_aperture", shown: settings)) {
-                        Text("Automatic").tag(Float?.none)
-                        ForEach(options.apertures, id: \.self) { aperture in
-                            Text(verbatim: "f/" + aperture.formatted(.number.precision(.fractionLength(0...1))))
-                                .tag(Optional(aperture))
-                        }
-                    }
-                }
-                SettingPicker("Resolution", detail: "The size of each video.",
-                              selection: setting(\.resolution, "resolution", shown: settings)) {
-                    ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
-                }
-                SettingPicker("Frame Rate", detail: "Frames recorded each second.",
-                              selection: setting(\.frameRate, "frame_rate", shown: settings)) {
-                    ForEach(options.frameRates, id: \.self) { Text("\($0) fps").tag($0) }
-                }
-                if options.autoFrameRate {
-                    Toggle(isOn: setting(\.autoFrameRate, "auto_frame_rate", shown: settings)) {
-                        SettingLabel("Auto FPS", detail: "Can lower the frame rate to 24 fps for brighter video in low light.", wraps: true)
-                    }
-                }
-            } header: {
-                Text("Video")
             }
 
-            Section {
-                moreRows(settings: settings, options: options)
-            } header: {
-                Text("More")
+            if options.dynamicRanges.count > 1 {
+                SettingPicker("Dynamic Range", detail: "HDR preserves bright highlights. Log looks flat until color graded.",
+                              selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
+                    ForEach(options.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag($0) }
+                }
             }
-        }
-    }
-
-    /// Color, compression, steadying and the front camera's mirror.
-    @ViewBuilder
-    private func moreRows(settings: CameraSettings, options: CameraOptions) -> some View {
-        if options.dynamicRanges.count > 1 {
-            SettingPicker("Dynamic Range", detail: "HDR preserves bright highlights. Log looks flat until color graded.",
-                          selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
-                ForEach(options.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag($0) }
+            if options.codecs.count > 1 {
+                SettingPicker("Codec", detail: "HEVC is smallest. H.264 plays almost anywhere. ProRes is for editing.",
+                              selection: setting(\.codec, "codec", shown: settings)) {
+                    ForEach(options.codecs, id: \.self) { Text(verbatim: $0.label).tag($0) }
+                }
             }
-        }
-        if options.codecs.count > 1 {
-            SettingPicker("Codec", detail: "How each video is compressed.",
-                          selection: setting(\.codec, "codec", shown: settings)) {
-                ForEach(options.codecs, id: \.self) { Text(verbatim: $0.label).tag($0) }
+            if options.stabilizations.count > 1 {
+                SettingPicker("Stabilization", detail: "Steadies a shaky picture.",
+                              selection: setting(\.stabilization, "stabilization", shown: settings)) {
+                    ForEach(options.stabilizations, id: \.self) { Text($0.label).tag($0) }
+                }
             }
-        }
-        if options.stabilizations.count > 1 {
-            SettingPicker("Stabilization", detail: "Steadies a shaky picture.",
-                          selection: setting(\.stabilization, "stabilization", shown: settings)) {
-                ForEach(options.stabilizations, id: \.self) { Text($0.label).tag($0) }
+            if options.isFrontCamera {
+                Toggle(isOn: setting(\.mirrorsFrontCamera, "mirror_front_camera", shown: settings)) {
+                    SettingLabel("Mirror Front Camera", detail: "Saves the video flipped, as you see it in the preview.", wraps: true)
+                }
             }
-        }
-        if options.isFrontCamera {
-            Toggle(isOn: setting(\.mirrorsFrontCamera, "mirror_front_camera", shown: settings)) {
-                SettingLabel("Mirror Front Camera", detail: "Records it as you see it.", wraps: true)
-            }
+        } header: {
+            Text("Camera")
         }
     }
 
@@ -494,6 +825,175 @@ struct CameraSettingsView: View {
             preferred[keyPath: keyPath] = value
             preferred.save()
         }
+    }
+}
+
+// MARK: - On Every Page
+
+/// A switch for each of CueCard's beta Apple Intelligence features that
+/// works on this page, each with a line on what it does, and a way to report
+/// a problem with them. Help AI is on every page; Follow Me AI on the
+/// readers' and Suggestions AI on the editors', and every one once all
+/// settings are shown. Only on an iPhone that has it. Every switch is logged
+/// with which way it went.
+private struct AIFeaturesSection: View {
+    let page: SettingsPage
+    let showsAll: Bool
+    let screen: String
+
+    @Environment(\.openURL) private var openURL
+    @AppStorage(AppleIntelligenceSetting.suggestionsKey) private var isSuggestionsEnabled = true
+    @AppStorage(AppleIntelligenceSetting.askAIKey) private var isAskAIEnabled = true
+    @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
+
+    /// What Follow Me AI does in this reader, or in both.
+    private var followDetail: LocalizedStringKey {
+        switch page {
+        case .reader(.teleprompter): "Scrolls the script as you read aloud."
+        case .reader(.cards): "Turns cards as you read aloud."
+        default: "Scrolls the script or turns cards as you read aloud."
+        }
+    }
+
+    var body: some View {
+        if OnDeviceModelAvailability.onDevice != .unsupported {
+            Section {
+                if showsAll || page.isReader {
+                    feature("Follow Me AI", detail: followDetail,
+                            isOn: $isFollowVoiceEnabled, button: "settings_follow_voice")
+                }
+                if showsAll || page.isEditor {
+                    feature("Suggestions AI",
+                            detail: "Suggests fixes, cues and formatting.",
+                            isOn: $isSuggestionsEnabled, button: "settings_ai_suggestions")
+                }
+                feature("Help AI",
+                        detail: "Answers your questions in Help.",
+                        isOn: $isAskAIEnabled, button: "settings_ask_ai")
+
+                Button {
+                    AnalyticsEvents.logButtonClick("settings_apple_intelligence_report", screen: screen)
+                    openURL(AppLinks.appleIntelligenceReport)
+                } label: {
+                    Text("Report an Issue")
+                }
+            } header: {
+                Text("AI Features")
+            }
+        }
+    }
+
+    /// A feature's switch, with a line below its name on what it does.
+    private func feature(_ title: LocalizedStringKey, detail: LocalizedStringKey,
+                         isOn: Binding<Bool>, button: String) -> some View {
+        Toggle(isOn: isOn.loggingToggle(button, screen: screen)) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(title)
+                    BetaBadge()
+                }
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+/// Apple Watch first, then share and review, with no header. How big the
+/// watch app draws cards, once it's installed, or a way to install it on a
+/// paired watch without it.
+///
+/// Each row is a plain button whose action does the work. A Link or ShareLink
+/// with a tap gesture laid over it for analytics competes with the row for the
+/// tap, which is what used to take several tries to get through.
+private struct WatchAndAboutSection: View {
+    @EnvironmentObject var settingsService: SettingsService
+    @ObservedObject private var watch = WatchSessionService.shared
+    @Environment(\.colorScheme) var colorScheme
+    @Environment(\.openURL) private var openURL
+
+    let screen: String
+
+    /// The Watch app on the iPhone, open on its App Store.
+    private static let watchAppURL = URL(string: "itms-watchs://")!
+
+    var body: some View {
+        Section {
+            if watch.isWatchAppInstalled {
+                Picker(selection: $settingsService.settings.watch.cardTextSize.loggingClicks("settings_watch_text_size", screen: screen)) {
+                    ForEach(WatchCardTextSize.allCases, id: \.self) { size in
+                        Text(size.displayName).tag(size)
+                    }
+                } label: {
+                    SettingLabel("Card Text Size", detail: "Size of cards on your Apple Watch.")
+                }
+            } else if watch.isPaired {
+                Button {
+                    AnalyticsEvents.logButtonClick("watch_install", screen: screen)
+                    openURL(Self.watchAppURL)
+                } label: {
+                    row("Install on Apple Watch", systemImage: "applewatch",
+                        detail: "Opens the Watch app. Scroll to Available Apps, then tap Install next to CueCard.")
+                }
+            }
+
+            Button {
+                AnalyticsEvents.logButtonClick("share_app", screen: screen)
+                presentShareSheet(items: [AppLinks.shareMessage])
+            } label: {
+                row("Share CueCard", systemImage: "square.and.arrow.up")
+            }
+
+            Button {
+                AnalyticsEvents.logButtonClick("rate_app", screen: screen)
+                openURL(ReviewPromptService.writeReviewURL)
+            } label: {
+                row("Review on App Store", systemImage: "arrow.up.right")
+            }
+        }
+    }
+
+    private func row(_ title: LocalizedStringKey, systemImage: String,
+                     detail: LocalizedStringKey? = nil) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                if let detail {
+                    Text(detail)
+                        .font(.footnote)
+                        // Not the button's tint, like the other rows' descriptions.
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer()
+            Image(systemName: systemImage)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// Present the system share sheet over whatever is on screen, which here is
+    /// the Settings sheet itself.
+    private func presentShareSheet(items: [Any]) {
+        guard let root = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)?
+            .rootViewController else { return }
+        var top = root
+        while let presented = top.presentedViewController { top = presented }
+
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.popoverPresentationController?.sourceView = top.view
+        controller.popoverPresentationController?.sourceRect = CGRect(
+            x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0
+        )
+        top.present(controller, animated: true)
     }
 }
 
@@ -537,92 +1037,6 @@ private extension CameraSettings.Stabilization {
         case .extended: "Extended"
         case .enhanced: "Enhanced"
         case .automatic: "Automatic"
-        }
-    }
-}
-
-/// How big the watch app draws cards, once it's installed. Installing it is
-/// offered with Share and Review.
-private struct AppleWatchSection: View {
-    @EnvironmentObject var settingsService: SettingsService
-    @ObservedObject private var watch = WatchSessionService.shared
-
-    let screen: String
-
-    var body: some View {
-        if watch.isWatchAppInstalled {
-            Section {
-                Picker(selection: $settingsService.settings.watch.cardTextSize.loggingClicks("settings_watch_text_size", screen: screen)) {
-                    ForEach(WatchCardTextSize.allCases, id: \.self) { size in
-                        Text(size.displayName).tag(size)
-                    }
-                } label: {
-                    SettingLabel("Card Text Size", detail: "Cards on your wrist.")
-                }
-            } header: {
-                Text("Apple Watch")
-            }
-        }
-    }
-}
-
-/// The app's language, which lives in the Settings app, and a way to report
-/// a mistake in its translation.
-private struct LanguageSection: View {
-    @Environment(\.colorScheme) var colorScheme
-    @Environment(\.openURL) private var openURL
-    let screen: String
-
-    /// The language the app is showing, as its code.
-    private var languageCode: String { Bundle.main.preferredLocalizations.first ?? "en" }
-
-    /// The language the app is showing, named in that language.
-    private var languageName: String {
-        Locale(identifier: languageCode).localizedString(forIdentifier: languageCode)?.localizedCapitalized ?? languageCode
-    }
-
-    var body: some View {
-        Section {
-            // iOS keeps each app's language in the Settings app, which opens
-            // on CueCard's page; choosing one there relaunches the app in it.
-            // It's only offered once there is more than one language to
-            // choose from, and iOS doesn't tell the app whether it is.
-            Button {
-                AnalyticsEvents.logButtonClick("language", screen: screen)
-                openURL(URL(string: UIApplication.openSettingsURLString)!)
-            } label: {
-                HStack {
-                    SettingLabel("Language", detail: "Needs a second language added in iOS.")
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                    Spacer()
-                    Text(languageName)
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                }
-                .contentShape(Rectangle())
-            }
-
-            // English is the original, so there's no translation to get wrong.
-            if languageCode != "en" {
-                Button {
-                    AnalyticsEvents.logButtonClick("report_translation", screen: screen)
-                    openURL(AppLinks.translationReport(language: languageCode))
-                } label: {
-                    HStack {
-                        Text("Report a Translation Mistake")
-                            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        Spacer()
-                        Image(systemName: "envelope")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                    }
-                    .contentShape(Rectangle())
-                }
-            }
-        } header: {
-            Text("Language")
         }
     }
 }
@@ -768,111 +1182,6 @@ struct ColorSwatchRow: View {
     }
 }
 
-/// The last group: Reset to Defaults.
-private struct ResetSection: View {
-    @EnvironmentObject var settingsService: SettingsService
-
-    let screen: String
-
-    var body: some View {
-        Section {
-            Button("Reset to Defaults") {
-                AnalyticsEvents.logButtonClick("reset_to_defaults", screen: screen)
-                withAnimation { settingsService.resetSettings() }
-            }
-            // Greyed out once there's nothing left to reset, so a tap that
-            // changes nothing never looks like one that didn't register.
-            .disabled(!settingsService.canResetSettings)
-        }
-    }
-}
-
-/// Share, review, and installing on a paired watch without the app.
-///
-/// Each row is a plain button whose action does the work. A Link or ShareLink
-/// with a tap gesture laid over it for analytics competes with the row for the
-/// tap, which is what used to take several tries to get through.
-private struct AboutSection: View {
-    @EnvironmentObject var settingsService: SettingsService
-    @ObservedObject private var watch = WatchSessionService.shared
-    @Environment(\.colorScheme) var colorScheme
-    @Environment(\.openURL) private var openURL
-
-    let screen: String
-
-    /// The Watch app on the iPhone, open on its App Store.
-    private static let watchAppURL = URL(string: "itms-watchs://")!
-
-    var body: some View {
-        Section {
-            Button {
-                AnalyticsEvents.logButtonClick("share_app", screen: screen)
-                presentShareSheet(items: [AppLinks.shareMessage])
-            } label: {
-                row("Share CueCard", systemImage: "square.and.arrow.up")
-            }
-
-            Button {
-                AnalyticsEvents.logButtonClick("rate_app", screen: screen)
-                openURL(ReviewPromptService.writeReviewURL)
-            } label: {
-                row("Review on App Store", systemImage: "arrow.up.right")
-            }
-
-            if watch.isPaired && !watch.isWatchAppInstalled {
-                Button {
-                    AnalyticsEvents.logButtonClick("watch_install", screen: screen)
-                    openURL(Self.watchAppURL)
-                } label: {
-                    row("Install on Apple Watch", systemImage: "applewatch",
-                        detail: "Opens the Watch app. Scroll to Available Apps, then tap Install next to CueCard.")
-                }
-            }
-        }
-    }
-
-    private func row(_ title: LocalizedStringKey, systemImage: String,
-                     detail: LocalizedStringKey? = nil) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                if let detail {
-                    Text(detail)
-                        .font(.footnote)
-                        // Not the button's tint, like the other rows' descriptions.
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer()
-            Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-        }
-        .contentShape(Rectangle())
-    }
-
-    /// Present the system share sheet over whatever is on screen, which here is
-    /// the Settings sheet itself.
-    private func presentShareSheet(items: [Any]) {
-        guard let root = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow)?
-            .rootViewController else { return }
-        var top = root
-        while let presented = top.presentedViewController { top = presented }
-
-        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        controller.popoverPresentationController?.sourceView = top.view
-        controller.popoverPresentationController?.sourceRect = CGRect(
-            x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0
-        )
-        top.present(controller, animated: true)
-    }
-}
-
 // MARK: - Number Controls
 
 /// A text size picked from a menu of presets, the same kind of row as Theme.
@@ -913,7 +1222,7 @@ struct AspectRatioPicker: View {
                 Text(ratio.displayName).tag(ratio)
             }
         } label: {
-            SettingLabel("Floating Window Layout", detail: "Its shape over other apps.")
+            SettingLabel("Layout", detail: "Shape of the window.")
         }
     }
 }
@@ -1040,8 +1349,9 @@ extension View {
     }
 }
 
+
 #Preview {
-    SettingsView()
+    SettingsView(page: .library)
         .environmentObject(SettingsService.shared)
         .environmentObject(RemoteNotificationService.shared)
 }
