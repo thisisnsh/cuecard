@@ -64,9 +64,12 @@ final class CueTextView: UITextView {
     override func toggleItalics(_ sender: Any?) { onToggleStyle?(.italic) }
 
     /// A script has no underline to write, so it's left out of the menu.
-    /// An image can be pasted in as well as text.
+    /// Nor does it have sizes: the text is restyled as soon as one is set,
+    /// and doing so while UIKit is still resizing it crashes. An image can be
+    /// pasted in as well as text.
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if action == #selector(toggleUnderline(_:)) { return false }
+        if action == #selector(increaseSize(_:)) || action == #selector(decreaseSize(_:)) { return false }
         if action == #selector(paste(_:)), isEditable, UIPasteboard.general.hasImages { return true }
         return super.canPerformAction(action, withSender: sender)
     }
