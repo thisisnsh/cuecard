@@ -917,11 +917,18 @@ struct CueTextEditor: UIViewRepresentable {
         /// never eats the words it's next to — and past the end of the cue the
         /// caret is in, since nothing goes inside a cue.
         private func tagLocation(in textView: UITextView) -> Int {
-            let location = NSMaxRange(textView.selectedRange)
+            let location = caretLocation(in: textView)
             if let enclosing = TeleprompterParser.cueTag(containing: location, in: textView.text) {
                 return NSMaxRange(enclosing.range)
             }
             return location
+        }
+
+        /// The end of the selection, kept within the text: a selection left
+        /// from before the text changed can run past its end, and inserting
+        /// there raises an exception.
+        private func caretLocation(in textView: UITextView) -> Int {
+            min(NSMaxRange(textView.selectedRange), textView.textStorage.length)
         }
 
         /// Write a new cue in at the caret, as if it had been typed there, with
@@ -1199,7 +1206,7 @@ struct CueTextEditor: UIViewRepresentable {
 
         /// Where images go: after the selection, or after the cue the caret is in.
         private func imageLocation(in textView: UITextView) -> Int {
-            let location = NSMaxRange(textView.selectedRange)
+            let location = caretLocation(in: textView)
             if let enclosing = TeleprompterParser.cueTag(containing: location, in: textView.text) {
                 return NSMaxRange(enclosing.range)
             }
