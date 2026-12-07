@@ -367,7 +367,8 @@ private struct FullScreenCameraPicture: View {
     @EnvironmentObject private var settingsService: SettingsService
 
     var body: some View {
-        CameraPreview(session: recorder.capture.session, device: recorder.device) { [camera] in camera.preview = $0 }
+        CameraPreview(session: recorder.capture.session, device: recorder.device,
+                      isSwitching: recorder.isSwitchingCamera) { [camera] in camera.preview = $0 }
             .background(.black)
             // Dimmed only as far as the reader chose in the camera's
             // settings: at full visibility, the picture as it's recorded.
@@ -889,6 +890,8 @@ private struct CameraButtons {
 private struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
     let device: AVCaptureDevice?
+    /// Holds the last picture, blurred, while the camera flips.
+    var isSwitching = false
     /// Hands over the view drawing the picture, to map touches onto it.
     var onView: ((UIView) -> Void)? = nil
 
@@ -902,7 +905,10 @@ private struct CameraPreview: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: PreviewView, context: Context) { view.update(device: device) }
+    func updateUIView(_ view: PreviewView, context: Context) {
+        view.update(device: device)
+        view.update(isSwitching: isSwitching)
+    }
 
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
@@ -914,6 +920,11 @@ private struct CameraPreview: UIViewRepresentable {
         /// stopping at a hard line.
         private let edgeFade = CAGradientLayer()
         private static let fadeLength: CGFloat = 48
+        /// The last picture before a flip, blurred, over the new camera
+        /// until it's turned and mirrored as it should be.
+        private var cover: UIView?
+        private var isSwitching = false
+        private var reveal: DispatchWorkItem?
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -977,6 +988,46 @@ private struct CameraPreview: UIViewRepresentable {
             }
         }
 
+        func update(isSwitching: Bool) {
+            guard self.isSwitching != isSwitching else { return }
+            self.isSwitching = isSwitching
+            if isSwitching { freeze() } else { scheduleReveal() }
+        }
+
+        private func freeze() {
+            reveal?.cancel()
+            reveal = nil
+            guard cover == nil, let snapshot = snapshotView(afterScreenUpdates: false) else { return }
+            let cover = UIView(frame: bounds)
+            cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            cover.backgroundColor = .black
+            snapshot.frame = cover.bounds
+            snapshot.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            let blur = UIVisualEffectView(effect: nil)
+            blur.frame = cover.bounds
+            blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            cover.addSubview(snapshot)
+            cover.addSubview(blur)
+            addSubview(cover)
+            self.cover = cover
+            UIView.animate(withDuration: 0.2) { blur.effect = UIBlurEffect(style: .dark) }
+        }
+
+        /// Waits for the new camera's first frames, turned and mirrored,
+        /// before the cover lifts. Each late turn starts the wait again.
+        private func scheduleReveal() {
+            guard cover != nil, !isSwitching else { return }
+            reveal?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, let cover = self.cover else { return }
+                self.cover = nil
+                self.reveal = nil
+                UIView.animate(withDuration: 0.25, animations: { cover.alpha = 0 }) { _ in cover.removeFromSuperview() }
+            }
+            reveal = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+        }
+
         private func apply(angle: CGFloat) {
             guard let connection = previewLayer.connection else { return }
             if connection.isVideoRotationAngleSupported(angle) { connection.videoRotationAngle = angle }
@@ -985,6 +1036,7 @@ private struct CameraPreview: UIViewRepresentable {
                 connection.isVideoMirrored = device?.position == .front
             }
             updateEdgeFade()
+            scheduleReveal()
         }
     }
 }

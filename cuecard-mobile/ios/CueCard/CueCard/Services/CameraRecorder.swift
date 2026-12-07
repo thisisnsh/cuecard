@@ -78,6 +78,9 @@ final class CameraRecorder: ObservableObject {
     @Published private(set) var maxZoom: Double = 1
     @Published private(set) var activeSettings = CameraSettings()
     @Published private(set) var cinematicNeedsMoreLight = false
+    /// From the flip until the other camera is in place. The preview holds
+    /// the last picture meanwhile, so the switch never shows half-turned frames.
+    @Published private(set) var isSwitchingCamera = false
     /// Center Stage keeps the reader framed as they move, on a camera that
     /// has it. Turned on and off in the camera's settings or Control Center.
     private var centerStageEnabled = AVCaptureDevice.isCenterStageEnabled
@@ -332,7 +335,11 @@ final class CameraRecorder: ObservableObject {
     func switchCamera() async {
         guard isReady, !isBusy, !isRecording else { return }
         isBusy = true
-        defer { isBusy = false }
+        isSwitchingCamera = true
+        defer {
+            isBusy = false
+            isSwitchingCamera = false
+        }
         do { update(try await capture.switchCamera()) }
         catch { show(error.localizedDescription) }
     }
