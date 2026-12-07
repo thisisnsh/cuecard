@@ -120,14 +120,6 @@ struct TeleprompterView: View {
         return min(max(line, highest), lowest)
     }
 
-    /// The lane the camera's controls keep down the right of the script.
-    private static let cameraLane: CGFloat = 64
-
-    /// How wide the script's column can be, before its margins.
-    private func scriptWidth(in width: CGFloat) -> CGFloat {
-        width - (showingCamera ? Self.cameraLane : 0)
-    }
-
     /// How far the script sits in from each side: the reader's margin, held
     /// so the lines keep at least 40% of the width.
     private func scriptMargin(in width: CGFloat) -> CGFloat {
@@ -173,7 +165,7 @@ struct TeleprompterView: View {
                             camera: camera,
                             topPadding: readingLine(in: geometry.size.height),
                             bottomPadding: geometry.size.height - readingLine(in: geometry.size.height),
-                            horizontalPadding: scriptMargin(in: scriptWidth(in: geometry.size.width)),
+                            horizontalPadding: scriptMargin(in: geometry.size.width),
                             snapToken: pipManager.playback.snapToken,
                             restorationRequest: pipManager.restorationRequest,
                             onRestorationReady: { request in
@@ -189,9 +181,6 @@ struct TeleprompterView: View {
                             onTap: toggleControls
                         )
                         .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
-                        // Leave a dedicated lane for camera controls, even
-                        // when the script itself is mirrored.
-                        .padding(.trailing, showingCamera ? Self.cameraLane : 0)
                         // Lines arrive and leave through a fade rather than being cut
                         // off flat against the header and the controls. A mask,
                         // not a painted fade, so the camera behind stays clear.
@@ -204,14 +193,12 @@ struct TeleprompterView: View {
                     // script: the margins are the same on both sides, so it
                     // stays at the top left, where a drag right always widens them.
                     marginLine(in: geometry.size)
-                        .padding(.trailing, showingCamera ? Self.cameraLane : 0)
                         .fadedOut(hidesMarginLine)
 
                     if settings.showsReadingGuide {
                         readingGuide(in: geometry.size)
                             // Flipped with the script, so it stays beside the same line.
                             .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
-                            .padding(.trailing, showingCamera ? Self.cameraLane : 0)
                     }
 
                     // Controls overlay. Always laid out and faded rather than
@@ -563,7 +550,7 @@ struct TeleprompterView: View {
         let line = draggedReadingLine ?? readingLine(in: height)
         return ReadingGuide(
             y: line + lineHeight / 2,
-            margin: draggedMargin ?? scriptMargin(in: scriptWidth(in: size.width)),
+            margin: draggedMargin ?? scriptMargin(in: size.width),
             colorScheme: colorScheme,
             onDrag: { translation in
                 let start = readingLineAtDragStart ?? line
@@ -590,7 +577,7 @@ struct TeleprompterView: View {
     // MARK: - Margin Line
 
     private func marginLine(in size: CGSize) -> some View {
-        let width = scriptWidth(in: size.width)
+        let width = size.width
         let margin = draggedMargin ?? scriptMargin(in: width)
         return MarginLine(
             x: margin,

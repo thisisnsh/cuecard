@@ -40,6 +40,8 @@ struct CueCardsView: View {
     @State private var voicePlace: VoicePlace?
     /// Some of the deck has been read aloud since listening began.
     @State private var hasHeardReader = false
+    /// Turns the card once the reader has paused at its end.
+    @State private var endOfCardTurn: Task<Void, Never>?
 
     private var settings: TeleprompterSettings { settingsService.settings }
     /// What the deck's takes are filed under: its saved note, or the ID it
@@ -240,6 +242,7 @@ struct CueCardsView: View {
             ])
         }
         .onDisappear {
+            endOfCardTurn?.cancel()
             voice.stop()
             if followsVoice { UIApplication.shared.isIdleTimerDisabled = false }
             TakeStore.shared.end()
@@ -463,7 +466,7 @@ struct CueCardsView: View {
         let unavailable = session.lockScreenUnavailable && !session.isOnLockScreen
 
         if followsVoice {
-            voiceControls
+            FollowVoiceStatus(voice: voice, isWaiting: !hasHeardReader)
         } else if session.isOnLockScreen || settings.cards.showOnLockScreen {
             Button {
                 AnalyticsEvents.logButtonClick("cards_lock_screen_help", screen: "cards")
@@ -493,27 +496,23 @@ struct CueCardsView: View {
         var card: Int
     }
 
-    /// What Follow Me AI is doing, beside Pause and Play, which stop and
-    /// start listening.
-    private var voiceControls: some View {
-        HStack(spacing: 10) {
-            FollowVoiceStatus(voice: voice, isWaiting: !hasHeardReader)
-
-            Button {
-                AnalyticsEvents.logButtonClick(voice.isListening ? "cards_follow_voice_stop" : "cards_follow_voice_listen",
-                                               screen: "cards")
-                if voice.isListening { voice.stop() } else { listen() }
-            } label: {
-                Image(systemName: voice.isListening ? "pause.fill" : "play.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppColors.purple(for: colorScheme))
-                    .frame(width: 44, height: 44)
-                    .glassedEffect(in: Circle())
-                    .aiGlow()
-                    .contentShape(Circle())
-            }
-            .accessibilityLabel(voice.isListening ? "Pause" : "Play")
+    /// Pause and Play while Follow Me AI is on, between Back and Next,
+    /// glowing to say so. They stop and start listening.
+    private var voicePlayButton: some View {
+        Button {
+            AnalyticsEvents.logButtonClick(voice.isListening ? "cards_follow_voice_stop" : "cards_follow_voice_listen",
+                                           screen: "cards")
+            if voice.isListening { voice.stop() } else { listen() }
+        } label: {
+            Image(systemName: voice.isListening ? "pause.fill" : "play.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(AppColors.purple(for: colorScheme))
+                .frame(width: 52, height: 52)
+                .readerControlSurface(in: Circle(), camera: showingCamera)
+                .aiGlow()
+                .contentShape(Circle())
         }
+        .accessibilityLabel(voice.isListening ? "Pause" : "Play")
     }
 
     /// Hand the turning of cards to the reader's voice, and start listening.
@@ -543,11 +542,37 @@ struct CueCardsView: View {
     private func voiceReached(_ character: Double) {
         guard let spokenDeck, spokenDeck.count == session.cards.count else { return }
         hasHeardReader = true
+        endOfCardTurn?.cancel()
+        endOfCardTurn = nil
         let card = spokenDeck.card(at: character)
         voicePlace = VoicePlace(character: character, card: card)
-        guard card != session.index else { return }
+        guard card != session.index else {
+            // The last word or two of a card are often missed or misheard,
+            // most of all as the reader slows down at its end, and the next
+            // card's words can't be heard until it's showing. A pause there
+            // finishes the card.
+            if spokenDeck.wordsLeft(onCard: card, from: character) <= Self.wordsLeftToTurn {
+                turnAfterPause(from: card)
+            }
+            return
+        }
         Analytics.logEvent(card > session.index ? "cards_next" : "cards_previous", parameters: ["source": "voice"])
         withAnimation(animation) { session.show(cardAt: card) }
+    }
+
+    /// Words a card can still have unheard when the reader pauses, and be done.
+    private static let wordsLeftToTurn = 2
+    private static let endOfCardPause = Duration.seconds(1.5)
+
+    /// Shows the card after `card`, unless the voice moves on, listening
+    /// stops, or the reader turns the card first.
+    private func turnAfterPause(from card: Int) {
+        endOfCardTurn = Task { @MainActor in
+            try? await Task.sleep(for: Self.endOfCardPause)
+            guard !Task.isCancelled, voice.isListening, session.index == card else { return }
+            Analytics.logEvent("cards_next", parameters: ["source": "voice_pause"])
+            withAnimation(animation) { session.show(cardAt: card + 1) }
+        }
     }
 
     /// After a session long enough to judge, ask how it went.
@@ -564,6 +589,8 @@ struct CueCardsView: View {
     // MARK: - Controls
 
     /// A stable back control and a wider primary action, within thumb reach.
+    /// With Follow Me AI on, its Play and Pause sit between them, and the
+    /// two share the rest of the row evenly, so it stays in the middle.
     private var controls: some View {
         HStack(spacing: 12) {
             Button(action: {
@@ -572,14 +599,20 @@ struct CueCardsView: View {
             }) {
                 Label("Back", systemImage: "chevron.left")
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     .padding(.horizontal, 16)
+                    .frame(maxWidth: followsVoice ? .infinity : nil)
                     .frame(height: 52)
                     .readerControlSurface(in: Capsule(), camera: showingCamera)
             }
             .disabled(session.index == 0)
             .opacity(session.index == 0 ? 0.4 : 1)
             .accessibilityLabel("Previous Card")
+
+            if followsVoice {
+                voicePlayButton
+            }
 
             Button(action: {
                 if session.isFinished {

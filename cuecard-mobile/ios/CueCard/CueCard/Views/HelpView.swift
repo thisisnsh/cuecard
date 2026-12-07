@@ -222,11 +222,13 @@ private enum AllHelp {
             HelpTopic("Record in Step with the Script",
                       detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),
             HelpTopic("Choose How Videos Record",
-                      detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Face Tracking or Mirror Front Camera. Drag Exposure to make the video brighter or darker, in any mode. Each change shows in the camera right away."),
+                      detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode or Mirror Front Camera. Each change shows in the camera right away."),
             HelpTopic("Blur the Background",
-                      detail: "Tap the gear at the side of the camera and turn on Face Tracking. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit."),
+                      detail: "Tap the gear at the side of the camera and turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit."),
             HelpTopic("Focus and Zoom the Camera",
-                      detail: "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Pinch to zoom, or tap the zoom button below the red button to switch lenses. With Face Tracking on, a tap picks who to keep in focus."),
+                      detail: "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Drag the sun beside the square up to brighten the video, or down to darken it. Pinch to zoom, or tap the zoom button below the red button to switch lenses. In Cinematic Mode, a tap picks who to keep in focus."),
+            HelpTopic("Stay in Frame with Center Stage",
+                      detail: "On a camera that has Center Stage, tap the person in a frame at the side of the camera. The camera pans and zooms to keep you in the picture as you move. It isn't available in Cinematic Mode, or at a frame rate Center Stage can't record."),
             HelpTopic("Read Over the Camera",
                       detail: "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera's settings.")
         ].compactMap { $0 })

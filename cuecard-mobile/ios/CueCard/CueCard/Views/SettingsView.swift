@@ -362,9 +362,9 @@ struct CameraSettingsView: View {
                 let resolution = recording.resolution == .uhd4K ? "4K" : "\(recording.resolution.rawValue)p"
                 let range = recording.dynamicRange.rawValue.uppercased()
                 let frameRate = String(localized: "\(recording.frameRate) fps")
-                let faceTracking = recording.cinematic ? " · " + String(localized: "Face Tracking") : ""
+                let cinematic = recording.cinematic ? " · " + String(localized: "Cinematic Mode") : ""
                 Section {
-                    Text(verbatim: "\(resolution) · \(frameRate) · \(range)" + faceTracking)
+                    Text(verbatim: "\(resolution) · \(frameRate) · \(range)" + cinematic)
                         .font(.subheadline.monospacedDigit().weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -395,11 +395,11 @@ struct CameraSettingsView: View {
             Section {
                 if options.cinematic {
                     Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
-                        SettingLabel("Face Tracking", detail: "Keeps your face in focus as you move and talk with your hands, and blurs the background, as Cinematic mode does in the Camera app.", wraps: true)
+                        SettingLabel("Cinematic Mode", detail: "Keeps your face in focus as you move.", wraps: true)
                     }
                 }
                 if settings.cinematic, !options.apertures.isEmpty {
-                    SettingPicker("Depth", detail: "Lower f-numbers blur the background more.",
+                    SettingPicker("Depth", detail: "Control the blur of the background.",
                                   selection: setting(\.cinematicAperture, "cinematic_aperture", shown: settings)) {
                         Text("Automatic").tag(Float?.none)
                         ForEach(options.apertures, id: \.self) { aperture in
@@ -408,7 +408,6 @@ struct CameraSettingsView: View {
                         }
                     }
                 }
-                exposureRow(settings: settings)
                 SettingPicker("Resolution", detail: "The size of each video.",
                               selection: setting(\.resolution, "resolution", shown: settings)) {
                     ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
@@ -431,42 +430,6 @@ struct CameraSettingsView: View {
             } header: {
                 Text("More")
             }
-        }
-    }
-
-    /// Brighter or darker than the camera chooses, in stops. The picture
-    /// follows as the slider moves.
-    private func exposureRow(settings: CameraSettings) -> some View {
-        let exposure = Binding {
-            settings.exposure
-        } set: { new in
-            // Exactly zero in the middle, not a rounding error beside it.
-            let stops = (new * 10).rounded() / 10
-            guard stops != preferred.exposure else { return }
-            preferred.exposure = stops
-            preferred.save()
-        }
-        let value = settings.exposure.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                SettingLabel("Exposure", detail: "Brighter or darker than the camera chooses.", wraps: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(verbatim: value)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-            Slider(value: exposure, in: CameraSettings.exposureRange, step: 0.1) {
-                Text("Exposure")
-            } minimumValueLabel: {
-                Image(systemName: "sun.min")
-            } maximumValueLabel: {
-                Image(systemName: "sun.max")
-            } onEditingChanged: { editing in
-                guard !editing else { return }
-                AnalyticsEvents.logButtonClick("camera_setting", screen: screen,
-                                               parameters: ["setting": "exposure", "value": "\(preferred.exposure)"])
-            }
-            .accessibilityValue(Text(verbatim: value))
         }
     }
 
@@ -841,16 +804,26 @@ private struct AboutSection: View {
                     AnalyticsEvents.logButtonClick("watch_install", screen: screen)
                     openURL(Self.watchAppURL)
                 } label: {
-                    row("Install on Apple Watch", systemImage: "applewatch")
+                    row("Install on Apple Watch", systemImage: "applewatch",
+                        detail: "Opens the Watch app. Scroll to Available Apps, then tap Install next to CueCard.")
                 }
             }
         }
     }
 
-    private func row(_ title: LocalizedStringKey, systemImage: String) -> some View {
+    private func row(_ title: LocalizedStringKey, systemImage: String,
+                     detail: LocalizedStringKey? = nil) -> some View {
         HStack {
-            Text(title)
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                if let detail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Spacer()
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .semibold))

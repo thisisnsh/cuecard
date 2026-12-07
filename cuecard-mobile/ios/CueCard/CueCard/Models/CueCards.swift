@@ -278,6 +278,20 @@ struct SpokenDeck: Equatable {
         index < count ? Double(starts[index]) : Double((text as NSString).length)
     }
 
+    /// How many of a card's words are still to be said once the voice
+    /// reaches `character`, the start of the word it expects next.
+    func wordsLeft(onCard index: Int, from character: Double) -> Int {
+        guard index < count else { return 0 }
+        let end = ends[index]
+        let start = min(max(Int(character.rounded(.down)), starts[index]), end)
+        var left = 0
+        (text as NSString).enumerateSubstrings(in: NSRange(location: start, length: end - start),
+                                               options: .byWords) { word, _, _, _ in
+            if let word, word.contains(where: { $0.isLetter || $0.isNumber }) { left += 1 }
+        }
+        return left
+    }
+
     /// The card to show once the voice reaches `character`, the start of the
     /// word it expects next. When every word of a card has been said, that's
     /// the card after it, even one with nothing to say, such as a picture:

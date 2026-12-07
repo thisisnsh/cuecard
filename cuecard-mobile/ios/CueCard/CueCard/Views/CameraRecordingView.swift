@@ -235,7 +235,19 @@ final class FullScreenCamera {
     @ObservationIgnored fileprivate weak var preview: UIView?
     /// The zoom when a pinch began.
     @ObservationIgnored private var pinchStart: Double?
+    /// The exposure when a drag on the sun began.
+    @ObservationIgnored private var exposureStart: Float?
     fileprivate(set) var mark: Mark?
+    /// Brighter or darker than the camera chooses, in stops, as the sun
+    /// beside the square shows it.
+    fileprivate(set) var exposure: Float = 0
+    /// The sun is being dragged: the square stays until it's let go.
+    fileprivate(set) var isAdjustingExposure = false
+    /// Counts the drags on the sun, so the square fades only after the last.
+    fileprivate(set) var exposureDrags = 0
+
+    /// How far the sun moves for one stop of exposure.
+    static let pointsPerStop: CGFloat = 40
 
     func focus(at point: CGPoint, locks: Bool) {
         guard let recorder, let preview, let layer = preview.layer as? AVCaptureVideoPreviewLayer else { return }
@@ -248,8 +260,47 @@ final class FullScreenCamera {
         AnalyticsEvents.logButtonClick(locks ? "camera_focus_lock" : "camera_focus", screen: "camera")
         Task {
             guard let focus = await recorder.focus(at: cameraPoint, locks: locks) else { return }
+            exposure = recorder.exposure
             withAnimation(.easeOut(duration: 0.15)) { mark = Mark(point: point, focus: focus) }
         }
+    }
+
+    /// Follows a drag on the sun beside the square, as in the Camera app:
+    /// up is brighter, down darker. `translation` is how far it has moved
+    /// down since it began.
+    func adjustExposure(by translation: CGFloat, ended: Bool) {
+        guard let recorder else { return }
+        let start = exposureStart ?? recorder.exposure
+        exposureStart = ended ? nil : start
+        let range = CameraSettings.exposureRange
+        // In tenths of a stop, so exactly zero can be found again.
+        let stops = ((start - Float(translation / Self.pointsPerStop)) * 10).rounded() / 10
+        exposure = min(max(stops, range.lowerBound), range.upperBound)
+        if ended {
+            finishExposureDrag()
+        } else {
+            recorder.setExposure(exposure, saves: false)
+            isAdjustingExposure = true
+        }
+    }
+
+    /// The sun was let go, or its drag was cut short: keep where it is.
+    func finishExposureDrag() {
+        guard isAdjustingExposure || exposureStart != nil else { return }
+        exposureStart = nil
+        isAdjustingExposure = false
+        exposureDrags += 1
+        recorder?.setExposure(exposure, saves: true)
+        AnalyticsEvents.logButtonClick("camera_exposure", screen: "camera", parameters: ["value": "\(exposure)"])
+    }
+
+    /// One step brighter or darker, for VoiceOver.
+    func stepExposure(by stops: Float) {
+        guard let recorder else { return }
+        let range = CameraSettings.exposureRange
+        exposure = min(max(((recorder.exposure + stops) * 10).rounded() / 10, range.lowerBound), range.upperBound)
+        recorder.setExposure(exposure, saves: true)
+        exposureDrags += 1
     }
 
     /// Follows a pinch: `scale` is how far it has spread since it began.
@@ -263,6 +314,8 @@ final class FullScreenCamera {
 
     fileprivate func resetFocus() {
         mark = nil
+        isAdjustingExposure = false
+        exposureStart = nil
         recorder?.resetFocus()
     }
 
@@ -271,7 +324,11 @@ final class FullScreenCamera {
         withAnimation(.easeOut(duration: 0.3)) { self.mark = nil }
     }
 
-    fileprivate func clearMark() { mark = nil }
+    fileprivate func clearMark() {
+        mark = nil
+        isAdjustingExposure = false
+        exposureStart = nil
+    }
 }
 
 /// The camera filling the screen, for the reader to draw under everything
@@ -295,16 +352,9 @@ private struct FullScreenCameraPicture: View {
     var body: some View {
         CameraPreview(session: recorder.capture.session, device: recorder.device) { [camera] in camera.preview = $0 }
             .background(.black)
-            // One continuous scrim keeps white type legible without a halo
-            // around each glyph. This affects only the preview, not the take.
-            .overlay {
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(0.64), location: 0),
-                    .init(color: .black.opacity(0.46), location: 0.25),
-                    .init(color: .black.opacity(0.46), location: 0.65),
-                    .init(color: .black.opacity(0.72), location: 1)
-                ], startPoint: .top, endPoint: .bottom)
-            }
+            // Dimmed only as far as the reader chose in the camera's
+            // settings: at full visibility, the picture as it's recorded.
+            // This affects only the preview, not the take.
             .overlay(.black.opacity(1 - settingsService.settings.cameraVisibility))
             .ignoresSafeArea()
             .allowsHitTesting(false)
@@ -382,9 +432,13 @@ private struct FullScreenCameraControls: View {
         let buttons = CameraButtons(recorder: recorder, onControl: onControl)
         ZStack(alignment: .topLeading) {
             if let mark = camera.mark, mark.focus != .automatic {
+                let point = CGPoint(x: mark.point.x - origin.x, y: mark.point.y - origin.y)
                 FocusSquare()
                     .id(mark.id)
-                    .position(x: mark.point.x - origin.x, y: mark.point.y - origin.y)
+                    .position(point)
+                    .transition(.opacity)
+                ExposureSun(camera: camera)
+                    .position(x: sunX(beside: point.x, in: area), y: point.y)
                     .transition(.opacity)
             }
 
@@ -407,6 +461,10 @@ private struct FullScreenCameraControls: View {
                         .transition(.opacity)
                     buttons.flip(size: size)
                         .transition(.opacity)
+                    if recorder.isReady, recorder.hasCenterStage {
+                        buttons.centerStage(size: size)
+                            .transition(.opacity)
+                    }
                 }
                 buttons.recordOrStop(diameter: size + 8)
                 if recorder.isReady, recorder.zoomSteps.count > 1 {
@@ -420,6 +478,7 @@ private struct FullScreenCameraControls: View {
             }
             .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
             .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.zoomSteps.count > 1)
+            .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.hasCenterStage)
             .font(.system(size: compact ? 16 : 18, weight: .semibold))
             .foregroundStyle(.white)
             .tint(.white)
@@ -439,10 +498,14 @@ private struct FullScreenCameraControls: View {
             CaptureButtons(isEnabled: recorder.isReady && !showingSettings && !showingTakes,
                            onPress: buttons.pressedCaptureButton)
         }
-        .task(id: camera.mark?.id) {
-            // A square fades once it has shown where; a lock stays.
-            guard let mark = camera.mark, mark.focus != .locked else { return }
-            try? await Task.sleep(for: .seconds(1.5))
+        .task(id: SquareFade(mark: camera.mark?.id, adjusting: camera.isAdjustingExposure,
+                             drags: camera.exposureDrags)) {
+            // A square fades once it has shown where, and left time to drag
+            // the sun beside it; a lock stays, and so does a square whose sun
+            // is held.
+            guard let mark = camera.mark, mark.focus != .locked, !camera.isAdjustingExposure else { return }
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
             camera.clear(mark)
         }
         // Focus starts over with each camera, and each time it's turned on.
@@ -459,6 +522,25 @@ private struct FullScreenCameraControls: View {
         .sheet(isPresented: $showingTakes) {
             if let scriptID { ScriptTakesSheet(scriptID: scriptID) }
         }
+    }
+
+    /// What restarts the square's fade: a new square, or the sun picked up
+    /// or let go.
+    private struct SquareFade: Equatable {
+        let mark: UUID?
+        let adjusting: Bool
+        let drags: Int
+    }
+
+    /// Where the sun goes beside a square at `x`: to its right, as in the
+    /// Camera app, unless that's under the camera's buttons or off the
+    /// screen, then to its left.
+    private func sunX(beside x: CGFloat, in area: CGRect) -> CGFloat {
+        let distance = FocusSquare.size / 2 + 26
+        let buttons: CGFloat = 72
+        let right = x + distance
+        let rightLimit = layoutDirection == .rightToLeft ? area.maxX : area.maxX - buttons
+        return right + 22 <= rightLimit ? right : x - distance
     }
 
     /// Any note, what a touch held or let go of, and the recording time,
@@ -578,16 +660,64 @@ private struct FocusSquare: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var settled = false
 
+    static let size: CGFloat = 76
+
     var body: some View {
         Rectangle()
             .stroke(.yellow, lineWidth: 1.5)
-            .frame(width: 76, height: 76)
+            .frame(width: Self.size, height: Self.size)
             .scaleEffect(settled || reduceMotion ? 1 : 1.35)
             .onAppear {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { settled = true }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// The Camera app's sun beside the focus square: drag it up to brighten the
+/// picture, down to darken it. Its line shows while it's held.
+private struct ExposureSun: View {
+    let camera: FullScreenCamera
+    /// Resets on its own when a drag is cut short, which skips its end.
+    @GestureState private var isDragging = false
+
+    var body: some View {
+        let range = CameraSettings.exposureRange
+        let track = CGFloat(range.upperBound - range.lowerBound) * FullScreenCamera.pointsPerStop
+        let value = camera.exposure.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
+        ZStack {
+            Capsule()
+                .fill(.yellow)
+                .frame(width: 1, height: track)
+                .opacity(camera.isAdjustingExposure ? 1 : 0)
+            Image(systemName: "sun.max.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.yellow)
+                .shadow(color: .black.opacity(0.4), radius: 2)
+                .offset(y: -CGFloat(camera.exposure) * FullScreenCamera.pointsPerStop)
+        }
+        .animation(.easeOut(duration: 0.15), value: camera.isAdjustingExposure)
+        // The whole of the sun's travel takes the drag.
+        .frame(width: 44, height: track + 44)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0)
+            .updating($isDragging) { _, dragging, _ in dragging = true }
+            .onChanged { camera.adjustExposure(by: $0.translation.height, ended: false) }
+            .onEnded { camera.adjustExposure(by: $0.translation.height, ended: true) })
+        .onChange(of: isDragging) { _, dragging in
+            if !dragging { camera.finishExposureDrag() }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Exposure")
+        .accessibilityValue(Text(verbatim: value))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: camera.stepExposure(by: 0.5)
+            case .decrement: camera.stepExposure(by: -0.5)
+            @unknown default: break
+            }
+        }
     }
 }
 
@@ -624,6 +754,22 @@ private struct CameraButtons {
             Self.circledIcon("arrow.triangle.2.circlepath.camera", size: size)
         }
         .accessibilityLabel("Flip Camera")
+        .disabled(!recorder.isReady || recorder.isBusy || recorder.isRecording)
+    }
+
+    /// Center Stage, which pans and zooms to keep the reader in the picture
+    /// as they move. Lit while it's on. Hidden mid-take, like Flip.
+    func centerStage(size: CGFloat) -> some View {
+        let enabled = recorder.centerStageEnabled
+        return Button {
+            AnalyticsEvents.logButtonClick(enabled ? "camera_center_stage_off" : "camera_center_stage_on", screen: "camera")
+            recorder.setCenterStage(!enabled)
+        } label: {
+            Self.circledIcon(enabled ? "person.crop.rectangle.fill" : "person.crop.rectangle", size: size)
+                .foregroundStyle(enabled ? Color.yellow : Color.white)
+        }
+        .accessibilityLabel("Center Stage")
+        .accessibilityAddTraits(enabled ? .isSelected : [])
         .disabled(!recorder.isReady || recorder.isBusy || recorder.isRecording)
     }
 
