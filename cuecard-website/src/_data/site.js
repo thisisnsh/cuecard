@@ -12,7 +12,7 @@ const products = {
     id: "https://cuecard.dev/#mobileapp", name: "CueCard Teleprompter",
     url: "https://cuecard.dev/mobile/", price: "0", currency: "USD",
     alternateName: "CueCard",
-    description: "Write scripts, record videos and review takes in a free teleprompter and cue cards app for iPhone and iPad. Float notes over other apps or read cards on Apple Watch.",
+    description: "A free teleprompter and cue cards app for iPhone, iPad and Apple Watch. Float a scrolling script over the app you film in, or speak from cards you turn on the screen, the Lock Screen or your wrist.",
     image: "https://cuecard.dev/assets/mobile-float.webp",
     screenshots: ["float", "record", "cards", "suggestions", "library", "settings"].map(n => `https://cuecard.dev/assets/mobile-${n}.webp`),
     // The same list as features.mobile, in a line each. Keep the two in step.
