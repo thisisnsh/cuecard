@@ -1047,8 +1047,13 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         options.dynamicRanges = ranges
 
         let colored = sized.filter { settings.dynamicRange.isSupported(by: $0) }
+        // ProRes, which Log is recorded in too, goes past 30 fps in 4K only
+        // to an external drive: recording it to the iPhone raises an exception.
+        let recordsProRes = !cinematic && (settings.codec == .proRes || settings.dynamicRange.isLog)
+        let maxRate = recordsProRes && settings.resolution == .uhd4K ? 30 : Int.max
         let rates = Settings.frameRates.filter { rate in
-            colored.contains { supports($0, frameRate: rate, cinematic: cinematic, centerStage: centerStage) }
+            rate <= maxRate
+                && colored.contains { supports($0, frameRate: rate, cinematic: cinematic, centerStage: centerStage) }
         }
         guard !rates.isEmpty else { return nil }
         if !rates.contains(settings.frameRate) {
