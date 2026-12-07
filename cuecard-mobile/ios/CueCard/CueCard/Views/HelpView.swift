@@ -134,7 +134,7 @@ private enum AllHelp {
                                     summary: "Text size, colors, theme, timer and language",
                                     systemImage: "gearshape", topics: [
         HelpTopic("Change Text Size and Colors",
-                  detail: "Tap the gear in your library or the editor. Under Teleprompter and Cards, each has its own text size for reading and for the editor, and its own cue color. The teleprompter also has Text Alignment. To type an exact size, use Exact Viewer Text Size or Exact Editor Text Size in the same group."),
+                  detail: "Tap the gear in your library or the editor. Under Teleprompter and Cards, each has its own text size for reading and for the editor, and its own cue color. The teleprompter also has Text Alignment. To type an exact size, tap Show Advanced in the same group, then use Exact Viewer Text Size or Exact Editor Text Size."),
         HelpTopic("Use Dark Mode",
                   detail: "In Settings, set Theme to Dark or Light, or to System to match your iPhone."),
         HelpTopic("Set a Timer",

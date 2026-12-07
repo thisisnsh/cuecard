@@ -6210,6 +6210,34 @@
         }
       }
     },
+    "Hide Advanced" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar opciones avanzadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les options avancées"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar opções avançadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть дополнительные"
+          }
+        }
+      }
+    },
     "Hide keyboard" : {
       "localizations" : {
         "es" : {
@@ -12147,6 +12175,34 @@
         }
       }
     },
+    "Show Advanced" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar opciones avanzadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les options avancées"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar opções avançadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать дополнительные"
+          }
+        }
+      }
+    },
     "Show Cards on Lock Screen?" : {
       "localizations" : {
         "es" : {
@@ -13631,30 +13687,30 @@
         }
       }
     },
-    "Tap the gear in your library or the editor. Under Teleprompter and Cards, each has its own text size for reading and for the editor, and its own cue color. The teleprompter also has Text Alignment. To type an exact size, use Exact Viewer Text Size or Exact Editor Text Size in the same group." : {
+    "Tap the gear in your library or the editor. Under Teleprompter and Cards, each has its own text size for reading and for the editor, and its own cue color. The teleprompter also has Text Alignment. To type an exact size, tap Show Advanced in the same group, then use Exact Viewer Text Size or Exact Editor Text Size." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el engranaje en tu biblioteca o en el editor. En Teleprompter y en Tarjetas, cada uno tiene tamaños de texto independientes para leer y para el editor, y su propio color de indicaciones. El teleprompter también tiene Alineación del texto. Para escribir un tamaño exacto, usa Tamaño exacto del texto al leer o Tamaño exacto del texto del editor en el mismo grupo."
+            "value" : "Toca el engranaje en tu biblioteca o en el editor. En Teleprompter y en Tarjetas, cada uno tiene tamaños de texto independientes para leer y para el editor, y su propio color de indicaciones. El teleprompter también tiene Alineación del texto. Para escribir un tamaño exacto, toca Mostrar opciones avanzadas en el mismo grupo y usa Tamaño exacto del texto al leer o Tamaño exacto del texto del editor."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'engrenage dans votre bibliothèque ou l'éditeur. Sous Prompteur et Fiches, chacun a des tailles de texte distinctes pour la lecture et pour l'éditeur, et sa propre couleur de repères. Le prompteur a aussi l'Alignement du texte. Pour saisir une taille exacte, utilisez Taille exacte du texte à la lecture ou Taille exacte du texte de l'éditeur dans le même groupe."
+            "value" : "Touchez l'engrenage dans votre bibliothèque ou l'éditeur. Sous Prompteur et Fiches, chacun a des tailles de texte distinctes pour la lecture et pour l'éditeur, et sa propre couleur de repères. Le prompteur a aussi l'Alignement du texte. Pour saisir une taille exacte, touchez Afficher les options avancées dans le même groupe, puis utilisez Taille exacte du texte à la lecture ou Taille exacte du texte de l'éditeur."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na engrenagem na biblioteca ou no editor. Em Teleprompter e Cartões, cada um tem tamanhos de texto separados para leitura e para o editor, e sua própria cor de deixas. O teleprompter também tem Alinhamento do texto. Para digitar um tamanho exato, use Tamanho exato do texto na leitura ou Tamanho exato do texto do editor no mesmo grupo."
+            "value" : "Toque na engrenagem na biblioteca ou no editor. Em Teleprompter e Cartões, cada um tem tamanhos de texto separados para leitura e para o editor, e sua própria cor de deixas. O teleprompter também tem Alinhamento do texto. Para digitar um tamanho exato, toque em Mostrar opções avançadas no mesmo grupo e use Tamanho exato do texto na leitura ou Tamanho exato do texto do editor."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь шестерёнки в библиотеке или редакторе. В разделах «Телесуфлёр» и «Карточки» у каждого отдельные размеры текста для чтения и для редактора и свой цвет подсказок. У телесуфлёра есть ещё «Выравнивание текста». Чтобы ввести точный размер, используйте «Точный размер текста при чтении» или «Точный размер текста редактора» в том же разделе."
+            "value" : "Коснитесь шестерёнки в библиотеке или редакторе. В разделах «Телесуфлёр» и «Карточки» у каждого отдельные размеры текста для чтения и для редактора и свой цвет подсказок. У телесуфлёра есть ещё «Выравнивание текста». Чтобы ввести точный размер, коснитесь «Показать дополнительные» в том же разделе и используйте «Точный размер текста при чтении» или «Точный размер текста редактора»."
           }
         }
       }

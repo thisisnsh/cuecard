@@ -8,8 +8,9 @@ import FirebaseCrashlytics
 
 /// The one Settings screen, opened from the library, the editor and both
 /// readers. It shows the settings in groups: the teleprompter's, the
-/// cards', then the rest, each with a line on what it does. Every setting
-/// is always shown. The teleprompter and the cards each keep their own text sizes
+/// cards', then the rest, each with a line on what it does. The exact text
+/// sizes are shown only after Show Advanced is tapped, in the teleprompter's
+/// and the cards' groups. The teleprompter and the cards each keep their own text sizes
 /// and cue color; the theme and the language are the same for both. The
 /// camera's are in `CameraSettingsView`, opened from the camera.
 struct SettingsView: View {
@@ -20,6 +21,9 @@ struct SettingsView: View {
     private static let screen = "settings"
 
     @State private var confirmingLockScreen = false
+    /// Whether the exact text sizes are shown, for each group. Kept between visits.
+    @AppStorage("settingsShowsAdvancedTeleprompter") private var showsAdvancedTeleprompter = false
+    @AppStorage("settingsShowsAdvancedCards") private var showsAdvancedCards = false
 
     private var isCrashlyticsTestEnabled: Bool {
         ProcessInfo.processInfo.environment["CRASHLYTICS_TEST_CRASH"] == "1"
@@ -43,8 +47,8 @@ struct SettingsView: View {
         .environmentObject(notifications)
     }
 
-    /// The teleprompter's reading, editor and floating window settings, then
-    /// typed sizes and how the text is turned and flipped.
+    /// The teleprompter's reading, editor and floating window settings, how
+    /// the text is turned and flipped, then exact sizes, when asked for.
     private var teleprompterSection: some View {
         Section("Teleprompter") {
             NumberRow(
@@ -96,24 +100,6 @@ struct SettingsView: View {
             Toggle(isOn: $settingsService.settings.showsTimer.loggingClicks("settings_show_timer", screen: Self.screen)) {
                 SettingLabel("Show Timer", detail: "While you read, and its button in the editor.")
             }
-            NumberRow(
-                title: "Exact Viewer Text Size",
-                showsRange: true,
-                value: $settingsService.settings.fontSize,
-                range: TeleprompterSettings.fontSizeRange
-            )
-            NumberRow(
-                title: "Exact Editor Text Size",
-                showsRange: true,
-                value: $settingsService.settings.editorFontSize,
-                range: TeleprompterSettings.editorFontSizeRange
-            )
-            NumberRow(
-                title: "Exact Floating Window Text Size",
-                showsRange: true,
-                value: $settingsService.settings.pipFontSize,
-                range: TeleprompterSettings.pipFontSizeRange
-            )
 
             Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: Self.screen)) {
                 ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
@@ -130,12 +116,34 @@ struct SettingsView: View {
             Toggle(isOn: $settingsService.settings.flipsTextVertically.loggingClicks("settings_flip_vertical", screen: Self.screen)) {
                 SettingLabel("Flip Vertically", detail: "For a screen lying the other way up.")
             }
+
+            AdvancedButton(isShown: $showsAdvancedTeleprompter, logName: "settings_advanced", screen: Self.screen)
+            if showsAdvancedTeleprompter {
+                NumberRow(
+                    title: "Exact Viewer Text Size",
+                    showsRange: true,
+                    value: $settingsService.settings.fontSize,
+                    range: TeleprompterSettings.fontSizeRange
+                )
+                NumberRow(
+                    title: "Exact Editor Text Size",
+                    showsRange: true,
+                    value: $settingsService.settings.editorFontSize,
+                    range: TeleprompterSettings.editorFontSizeRange
+                )
+                NumberRow(
+                    title: "Exact Floating Window Text Size",
+                    showsRange: true,
+                    value: $settingsService.settings.pipFontSize,
+                    range: TeleprompterSettings.pipFontSizeRange
+                )
+            }
         }
     }
 
     /// The cards' reading and editor settings, and the Lock Screen, which
     /// cuts long cards short. Turning it on asks first, since anyone who can
-    /// see the phone can read the card there. Then typed sizes.
+    /// see the phone can read the card there. Then exact sizes, when asked for.
     private var cardsSection: some View {
         Section("Cards") {
             SizePresetPicker(
@@ -184,18 +192,22 @@ struct SettingsView: View {
             } message: {
                 Text("While you read a deck, its title and the current card are shown on the Lock Screen, where anyone who can see your iPhone can read them, even while it's locked.")
             }
-            NumberRow(
-                title: "Exact Viewer Text Size",
-                showsRange: true,
-                value: $settingsService.settings.cards.fontSize,
-                range: TeleprompterSettings.fontSizeRange
-            )
-            NumberRow(
-                title: "Exact Editor Text Size",
-                showsRange: true,
-                value: $settingsService.settings.cards.editorFontSize,
-                range: TeleprompterSettings.editorFontSizeRange
-            )
+
+            AdvancedButton(isShown: $showsAdvancedCards, logName: "settings_cards_advanced", screen: Self.screen)
+            if showsAdvancedCards {
+                NumberRow(
+                    title: "Exact Viewer Text Size",
+                    showsRange: true,
+                    value: $settingsService.settings.cards.fontSize,
+                    range: TeleprompterSettings.fontSizeRange
+                )
+                NumberRow(
+                    title: "Exact Editor Text Size",
+                    showsRange: true,
+                    value: $settingsService.settings.cards.editorFontSize,
+                    range: TeleprompterSettings.editorFontSizeRange
+                )
+            }
         }
     }
 
@@ -902,6 +914,21 @@ struct AspectRatioPicker: View {
             }
         } label: {
             SettingLabel("Floating Window Layout", detail: "Its shape over other apps.")
+        }
+    }
+}
+
+/// Shows or hides a group's advanced settings below it. Logged as
+/// `<logName>_show` or `<logName>_hide`.
+private struct AdvancedButton: View {
+    @Binding var isShown: Bool
+    let logName: String
+    let screen: String
+
+    var body: some View {
+        Button(isShown ? LocalizedStringKey("Hide Advanced") : LocalizedStringKey("Show Advanced")) {
+            AnalyticsEvents.logButtonClick(isShown ? "\(logName)_hide" : "\(logName)_show", screen: screen)
+            withAnimation { isShown.toggle() }
         }
     }
 }
