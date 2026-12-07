@@ -239,7 +239,8 @@ final class CameraRecorder: ObservableObject {
     }
 
     func setZoom(_ value: Double, smoothly: Bool = false) {
-        guard isReady else { return }
+        // Nothing to move between, as on the front camera.
+        guard isReady, maxZoom > zoomSteps[0] else { return }
         zoom = min(max(zoomSteps[0], value), maxZoom)
         capture.setZoom(zoom * zoomBase, smoothly: smoothly)
     }
@@ -294,6 +295,14 @@ final class CameraRecorder: ObservableObject {
         rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
         zoomBase = Double(CameraCapture.mainLensZoomFactor(of: device))
         let minZoom = Double(state.zoomRange.lowerBound) / zoomBase
+        zoom = Double(device.videoZoomFactor) / zoomBase
+        // The front camera doesn't zoom, as in the Camera app: no stops, and
+        // a pinch does nothing.
+        guard device.position != .front else {
+            maxZoom = minZoom
+            zoomSteps = [minZoom]
+            return
+        }
         maxZoom = max(min(Double(state.zoomRange.upperBound) / zoomBase, 10), minZoom)
         // Only advertise real lens and native sensor-crop stops. Pinch still
         // permits digital zoom, but a fixed-focus selfie camera gets no fake 2× lens.
@@ -303,7 +312,6 @@ final class CameraRecorder: ObservableObject {
             .filter { $0 >= minZoom - 0.01 && $0 <= maxZoom + 0.01 }
             .sorted()
         if zoomSteps.isEmpty { zoomSteps = [minZoom] }
-        zoom = Double(device.videoZoomFactor) / zoomBase
     }
 
     func stop() {
