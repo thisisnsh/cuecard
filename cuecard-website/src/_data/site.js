@@ -19,8 +19,8 @@ const products = {
     features: [
       "Teleprompter mode: a script that scrolls at a speed you set, in lines per minute",
       "Floating window over other apps, in a 16:9, 4:3 or 1:1 layout that turns with the phone or stays locked to portrait or landscape",
-      "Video recording in a full-screen camera with the script over it, with takes saved to Photos and kept with their script",
-      "Cards mode: one card at a time, turned by swiping or with Back and Next",
+      "Video recording in a full-screen camera with the script over it, started from the screen, a volume button or AirPods, with takes saved to Photos and kept with their script",
+      "Cards mode: one card at a time, turned by swiping, with Back and Next, or by voice with Follow Me AI",
       "Cards on the Lock Screen in a Live Activity",
       "Apple Watch app: teleprompter remote, cards on the wrist, decks kept on the watch",
       "Timer with a warning time, overtime and colors you choose, or hidden when you don't need it",
@@ -31,9 +31,10 @@ const products = {
       "Version history to compare changes and restore earlier saves",
       "Optional storage folder that keeps the latest note files outside the app",
       "Collections, images, bold and italic text, and script anchors",
-      "Draggable reading guide, left, center or right text alignment, and horizontal or vertical text flipping for teleprompter glass",
-      "Camera settings for resolution, frame rate, dynamic range, codec, stabilization and front-camera mirroring, plus Cinematic Mode on supported iPhones",
-      "Follow Me AI beta: on-device voice-following with supported speech recognition",
+      "Draggable reading guide and margins, left, center or right text alignment, and horizontal or vertical text flipping for teleprompter glass",
+      "Camera settings for resolution, frame rate, dynamic range, codec, stabilization, camera visibility and front-camera mirroring, plus Cinematic Mode and Center Stage where the camera has them",
+      "Face-following focus, tap to focus, exposure control and back-camera zoom",
+      "Follow Me AI beta: on-device voice-following that scrolls the script or turns cards, with supported speech recognition",
       "Suggestions AI and Help AI beta on supported Apple Intelligence devices"
     ],
     platforms: [

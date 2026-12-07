@@ -17,11 +17,11 @@ const gh = "https://github.com/thisisnsh/cuecard";
 const mobile = [
   {
     question: "Can I record video inside CueCard?",
-    answer: 'Yes. Open a script or cards, tap the camera, and record with your words in view. Stop saves the video to Photos. Review it in Takes, add notes and favorite the strongest version. <a href="/help/recording-video/">See the recording steps</a>.'
+    answer: 'Yes. Open a script or cards, tap the camera, and record with your words in view. Tap the red button, a volume button or your AirPods to start and stop; stopping saves the video to Photos. Review it in Takes, add notes and favorite the strongest version. <a href="/help/recording-video/">See the recording steps</a>.'
   },
   {
     question: "Can the teleprompter follow my voice?",
-    answer: 'Follow Me AI (Beta) can move the script as you read aloud, using on-device speech recognition. It needs microphone and speech permissions and support for your script’s language. Fixed-speed scrolling remains available. <a href="/help/voice-following/">Check setup and availability</a>.'
+    answer: 'Follow Me AI (Beta) can move the script as you read aloud, or turn your cue cards once you have read each one, using on-device speech recognition. It needs microphone and speech permissions and support for your script’s language. Fixed-speed scrolling remains available. <a href="/help/voice-following/">Check setup and availability</a>.'
   },
   {
     question: "What is CueCard Teleprompter?",

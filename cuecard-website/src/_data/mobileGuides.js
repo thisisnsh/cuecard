@@ -140,8 +140,8 @@ const cameraSteps = () => [
   { title: "Create a script in the Library", body: "Choose Teleprompter, tap +, and type or paste your script. Tap Save at the top to keep your changes." },
   { title: "Rehearse your opening", body: "Open the teleprompter. Set text size and Scroll Speed in Settings, then read a few lines aloud." },
   { title: "Open CueCard’s camera", body: "Tap the camera at the top of the reading view, tapping the screen first if controls are hidden. Allow camera and microphone access." },
-  { title: "Frame and record", body: "The camera fills the screen with your script over it. Tap to focus and pinch to zoom. Tap the red button to record, the button below it to pause, and the red button again to stop and save to Photos. Sync with Teleprompter, in the camera's settings, links recording and playback." },
-  { title: "Review a take", body: "Open Takes at the side of the camera, above the reading controls or from the Library. Play the clip, add a note and favorite the version you want to keep. Deleting a take also deletes it from Photos." },
+  { title: "Frame and record", body: "The camera fills the screen with your script over it and keeps focus on your face. Tap to focus elsewhere and drag the sun to brighten or darken. Tap the red button to record, the pause button beside it to pause, and the red button again to stop and save to Photos. A volume button or AirPods start and stop a take too. Sync with Teleprompter, in the camera's settings, links recording and playback." },
+  { title: "Review a take", body: "Open Takes beside the camera's buttons, above the reading controls or from the Library. Play the clip, add a note and favorite the version you want to keep. Deleting a take also deletes it from Photos." },
   { title: "Or use another camera app", body: "Close CueCard’s camera, then tap Start Overlay in the teleprompter or leave CueCard to float the script. Open your recording app and test a short clip. Camera video excludes the script; screen recording can include it." },
 ];
 

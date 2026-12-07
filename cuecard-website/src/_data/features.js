@@ -40,12 +40,12 @@ const mobile = [
   },
   {
     h: "Record video right in CueCard",
-    p: "Open the camera full screen with your script or cards over it, and record with your words kept out of the video. Takes save to Photos and stay with their script, with tags and notes.",
+    p: "Open the camera full screen with your script or cards over it, and start a take with a tap, a volume button or your AirPods. Your words stay out of the video, and takes save to Photos and stay with their script, with tags and notes.",
     appleOnly: true,
   },
   {
     h: "Follow your voice (Beta)",
-    p: 'Follow Me AI moves the script as you speak, using on-device speech recognition where supported. <a href="/help/voice-following/">Check setup and requirements</a>.',
+    p: 'Follow Me AI moves the script, or turns your cards, as you speak, using on-device speech recognition where supported. <a href="/help/voice-following/">Check setup and requirements</a>.',
     appleOnly: true,
   },
   {
@@ -55,12 +55,12 @@ const mobile = [
   },
   {
     h: "Your camera, set for the next take",
-    p: 'Choose resolution, frame rate, dynamic range, codec and stabilization from the camera itself, or turn on Cinematic Mode to blur the background on supported iPhones. Tap to focus and pinch to zoom. <a href="/help/camera-settings/">See camera settings</a>.',
+    p: 'Choose resolution, frame rate, dynamic range, codec and stabilization from the camera itself. Cinematic Mode blurs the background and Center Stage keeps you in frame, on cameras that have them. Focus stays on your face, and a drag makes the picture brighter or darker. <a href="/help/camera-settings/">See camera settings</a>.',
     appleOnly: true,
   },
   {
     h: "Read through teleprompter glass",
-    p: 'Flip text horizontally or vertically, align it left, center or right, and drag the reading guide to a comfortable line. <a href="/teleprompter-mirror/">Set up your mirror</a>.',
+    p: 'Flip text horizontally or vertically, align it left, center or right, and drag the margins and the reading guide to where your eyes fall. <a href="/teleprompter-mirror/">Set up your mirror</a>.',
     appleOnly: true,
   },
   {

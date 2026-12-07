@@ -55,7 +55,7 @@ const teleprompter = {
     },
     {
       h: "Or record right in CueCard",
-      p: "Open the camera full screen with the script over it. Play starts recording and Pause pauses it, and the video saves to Photos without your script in it.",
+      p: "Open the camera full screen with the script over it. Play starts recording and Pause pauses it, or start a take with a volume button or AirPods. The video saves to Photos without your script in it.",
     },
     {
       h: "A window shaped to fit your shot",
@@ -127,7 +127,7 @@ const teleprompter = {
     {
       question: "Can I record video in CueCard?",
       answer:
-        "Yes. Tap the camera at the top of the teleprompter and it fills the screen, with your script over it. Tap the red button to record, or press Play and the recording starts with the script. Tap stop to save the video to Photos. Your script stays out of the video, and each take is kept with its script, where you can play it and add tags and notes.",
+        "Yes. Tap the camera at the top of the teleprompter and it fills the screen, with your script over it. Tap the red button to record, press Play and the recording starts with the script, or press a volume button or the button on your AirPods. Tap the red button again to save the video to Photos. Your script stays out of the video, and each take is kept with its script, where you can play it and add tags and notes.",
     },
     {
       question: "Can I control the teleprompter without touching my phone?",
@@ -179,7 +179,7 @@ const cards = {
     },
     {
       h: "Swipe to turn",
-      p: "Swipe or tap to move through the deck, with dots showing where you are.",
+      p: "Swipe or tap to move through the deck, with dots showing where you are. Or turn on Follow Me AI (Beta) and each card turns once you have read it aloud.",
     },
     {
       h: "Record while you speak",
@@ -633,7 +633,7 @@ const speeches = [
       {
         question: "Can I turn cards without looking at my phone?",
         answer:
-          'With the <a href="/watch/">Apple Watch app</a>, tap or swipe on the watch and the phone moves with it. On the Lock Screen, tap Back or Next.',
+          'With the <a href="/watch/">Apple Watch app</a>, tap or swipe on the watch and the phone moves with it. On the Lock Screen, tap Back or Next. Or turn on <a href="/help/voice-following/">Follow Me AI (Beta)</a> and each card turns once you have read it aloud.',
       },
     ],
   },
