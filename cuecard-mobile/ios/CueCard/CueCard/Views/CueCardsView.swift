@@ -81,6 +81,11 @@ struct CueCardsView: View {
 
                         VStack(spacing: 0) {
                             PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                // Glass, or the camera's quiet surface over it,
+                                // like the deck's other controls.
+                                .readerControlSurface(in: Capsule(), camera: showingCamera)
                                 .padding(.horizontal, 24)
                                 .padding(.top, 12)
                                 // The timer reads out where the deck is,
@@ -125,7 +130,8 @@ struct CueCardsView: View {
                     .fullScreenCameraGestures()
                 }
                 .cameraArea()
-                .navigationTitle("Cards")
+                // No title: the dots show where the deck is, and the middle
+                // of the bar is the timer's, or empty without it.
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(AppColors.background(for: colorScheme), for: .navigationBar)
                 // Clear over the full-screen camera, which runs up under it.
