@@ -73,6 +73,7 @@ struct CueCardsView: View {
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.cards),
+                            settingsColorScheme: deviceColorScheme,
                             isRecording: $cameraRecording) {
             NavigationStack {
                 GeometryReader { geometry in
@@ -197,6 +198,13 @@ struct CueCardsView: View {
                                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                             }
                             .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
+                        }
+                        // Settings in a group of its own, apart from Follow
+                        // Me AI and the camera.
+                        if #available(iOS 26.0, *) {
+                            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                        }
+                        ToolbarItem(placement: .topBarTrailing) {
                             Button {
                                 AnalyticsEvents.logButtonClick("cards_settings", screen: "cards")
                                 // Follow Me AI stops listening, so no card

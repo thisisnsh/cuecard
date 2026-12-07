@@ -144,6 +144,7 @@ struct TeleprompterView: View {
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.teleprompter),
+                            settingsColorScheme: deviceColorScheme,
                             link: cameraLink, isRecording: $cameraRecording, onControl: followCamera) {
             GeometryReader { geometry in
                 ZStack {
@@ -313,20 +314,24 @@ struct TeleprompterView: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 8) {
-                if isFollowVoiceEnabled {
-                    headerButton("waveform", tint: followsVoice ? AppColors.purple(for: colorScheme) : nil) {
-                        AnalyticsEvents.logButtonClick(followsVoice ? "teleprompter_follow_voice_off" : "teleprompter_follow_voice_on", screen: "teleprompter")
-                        followsVoice.toggle()
+                // Follow Me AI and the camera share one surface; Settings has its own.
+                HStack(spacing: 0) {
+                    if isFollowVoiceEnabled {
+                        headerIcon("waveform", tint: followsVoice ? AppColors.purple(for: colorScheme) : nil) {
+                            AnalyticsEvents.logButtonClick(followsVoice ? "teleprompter_follow_voice_off" : "teleprompter_follow_voice_on", screen: "teleprompter")
+                            followsVoice.toggle()
+                        }
+                        .accessibilityLabel(followsVoice ? "Turn Off Follow Me AI" : "Follow Me AI")
                     }
-                    .accessibilityLabel(followsVoice ? "Turn Off Follow Me AI" : "Follow Me AI")
-                }
 
-                headerButton(showingCamera ? "camera.fill" : "camera") {
-                    AnalyticsEvents.logButtonClick("teleprompter_camera", screen: "teleprompter")
-                    stopControlsTimer()
-                    showingCamera.toggle()
+                    headerIcon(showingCamera ? "camera.fill" : "camera") {
+                        AnalyticsEvents.logButtonClick("teleprompter_camera", screen: "teleprompter")
+                        stopControlsTimer()
+                        showingCamera.toggle()
+                    }
+                    .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
                 }
-                .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
+                .readerControlSurface(in: Capsule(), camera: showingCamera)
 
                 headerButton("gearshape") {
                     AnalyticsEvents.logButtonClick("teleprompter_settings", screen: "teleprompter")
@@ -371,12 +376,18 @@ struct TeleprompterView: View {
     }
 
     private func headerButton(_ systemImage: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
+        headerIcon(systemImage, tint: tint, action: action)
+            .readerControlSurface(in: Circle(), camera: showingCamera)
+    }
+
+    /// A header button with no surface of its own, for a group that shares one.
+    private func headerIcon(_ systemImage: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(tint ?? AppColors.textPrimary(for: colorScheme))
                 .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
-                .readerControlSurface(in: Circle(), camera: showingCamera)
+                .contentShape(Rectangle())
         }
     }
 

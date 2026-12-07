@@ -334,6 +334,8 @@ private struct StorageSection: View {
         HStack(spacing: 12) {
             SettingLabel("Storage Folder", detail: "Keeps your scripts as files in a folder you pick.", wraps: true)
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                // A menu's label centers its lines otherwise.
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(value)
                 .foregroundStyle(AppColors.textSecondary(for: colorScheme))

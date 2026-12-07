@@ -24,6 +24,9 @@ struct CameraRecordingView<Content: View>: View {
     @Binding var showingSettings: Bool
     /// Which reader's Settings they are.
     let settingsPage: SettingsPage
+    /// The appearance the app is in. The reader turns dark over the camera,
+    /// but its Settings stay like every other sheet.
+    let settingsColorScheme: ColorScheme
     /// Lets the reader start and pause the recording from its own buttons.
     let link: CameraLink?
     /// Called after the camera's record, pause or stop button is tapped.
@@ -43,7 +46,7 @@ struct CameraRecordingView<Content: View>: View {
     @State private var previousIdleTimerDisabled = false
 
     init(isPresented: Binding<Bool>, scriptID: UUID?,
-         showingSettings: Binding<Bool>, settingsPage: SettingsPage,
+         showingSettings: Binding<Bool>, settingsPage: SettingsPage, settingsColorScheme: ColorScheme,
          link: CameraLink? = nil,
          isRecording: Binding<Bool> = .constant(false),
          onControl: @escaping (CameraLink.Control) -> Void = { _ in },
@@ -52,6 +55,7 @@ struct CameraRecordingView<Content: View>: View {
         self.scriptID = scriptID
         _showingSettings = showingSettings
         self.settingsPage = settingsPage
+        self.settingsColorScheme = settingsColorScheme
         self.link = link
         _isRecording = isRecording
         self.onControl = onControl
@@ -85,6 +89,8 @@ struct CameraRecordingView<Content: View>: View {
                     .presentationDetents([.medium, .large])
                     // Passed on by hand: a reader's full screen cover may not.
                     .environmentObject(SettingsService.shared)
+                    .environment(\.colorScheme, settingsColorScheme)
+                    .preferredColorScheme(settingsColorScheme)
             }
             .onChange(of: recorder.isRecording, initial: true) { _, recording in
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isRecording = recording }
