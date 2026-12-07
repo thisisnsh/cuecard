@@ -48,6 +48,8 @@ struct CueCardsView: View {
     /// will be saved under.
     private var scriptID: UUID { session.deckID ?? settingsService.cardsScriptID }
 
+    /// The camera's buttons, 44 points with the record button 52, on their surface.
+    private static let cameraButtonRowHeight: CGFloat = 64
     /// How far a card has to be dragged to count as a swipe.
     private static let swipeDistance: CGFloat = 90
     private static let deckAnimation = Animation.spring(response: 0.4, dampingFraction: 0.84)
@@ -80,7 +82,6 @@ struct CueCardsView: View {
                         VStack(spacing: 0) {
                             PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
                                 .padding(.horizontal, 24)
-                                .padding(.trailing, showingCamera ? 64 : 0)
                                 .padding(.top, 12)
                                 // The timer reads out where the deck is,
                                 // while it's shown.
@@ -89,8 +90,7 @@ struct CueCardsView: View {
                                 .accessibilityHidden(settings.cards.showsTimer)
 
                             deck(width: geometry.size.width)
-                                .padding(.leading, 20)
-                                .padding(.trailing, showingCamera ? 84 : 20)
+                                .padding(.horizontal, 20)
                                 .padding(.top, 20)
                                 .padding(.bottom, Self.peek * 2)
                                 .frame(maxHeight: .infinity)
@@ -99,6 +99,15 @@ struct CueCardsView: View {
                                 hint
                                     .padding(.horizontal, 32)
                                     .padding(.top, 12)
+
+                                // The camera's buttons, in a row just above
+                                // the deck's own.
+                                if showingCamera {
+                                    Color.clear
+                                        .frame(height: Self.cameraButtonRowHeight)
+                                        .cameraButtonRow()
+                                        .padding(.top, 8)
+                                }
 
                                 controls
                                     .frame(maxWidth: 600)
@@ -171,7 +180,8 @@ struct CueCardsView: View {
                             }
                             Button {
                                 AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
-                                showingCamera.toggle()
+                                // The deck makes room for the camera's buttons smoothly.
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showingCamera.toggle() }
                             } label: {
                                 Image(systemName: showingCamera ? "camera.fill" : "camera")
                                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))

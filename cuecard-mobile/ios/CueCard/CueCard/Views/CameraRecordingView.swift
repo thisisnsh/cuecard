@@ -10,7 +10,8 @@ import SwiftUI
 /// The reader draws the picture with `CameraBackground`, under everything
 /// else, and hands its touches over to focus and zoom. The camera's buttons
 /// are in a column at the side of the area the reader marks with
-/// `cameraArea()`, below its navigation bar. The recording time and any note
+/// `cameraArea()`, below its navigation bar, or in a row in the room it
+/// marks with `cameraButtonRow()`. The recording time and any note
 /// are centered at the bottom, above the controls the reader marks with
 /// `cameraFooter()`.
 struct CameraRecordingView<Content: View>: View {
@@ -50,7 +51,8 @@ struct CameraRecordingView<Content: View>: View {
         let isShown = isPresented && !area.rect.isEmpty
         content()
             .environment(\.reportCameraArea, CameraAreaReporter(area: { [area] in area.rect = $0 },
-                                                                 footer: { [area] in area.footer = $0 }))
+                                                                 footer: { [area] in area.footer = $0 },
+                                                                 row: { [area] in area.row = $0 }))
             .environment(\.fullScreenCamera, isShown ? fullScreen : nil)
             .overlay(alignment: .topLeading) {
                 if isShown {
@@ -149,11 +151,15 @@ extension View {
 
     /// Marks the reader below its navigation bar: where the camera's buttons
     /// and notes go.
-    func cameraArea() -> some View { modifier(CameraAreaMarker(isFooter: false)) }
+    func cameraArea() -> some View { modifier(CameraAreaMarker(kind: .area)) }
 
     /// Marks the reader's own controls at the bottom: the camera's notes and
     /// recording time sit just above them.
-    func cameraFooter() -> some View { modifier(CameraAreaMarker(isFooter: true)) }
+    func cameraFooter() -> some View { modifier(CameraAreaMarker(kind: .footer)) }
+
+    /// Marks room the reader leaves for the camera's buttons, in a row,
+    /// instead of their column at the side. Taken away with the camera.
+    func cameraButtonRow() -> some View { modifier(CameraAreaMarker(kind: .row)) }
 }
 
 private struct CameraControlSurface<S: Shape>: ViewModifier {
@@ -169,17 +175,25 @@ private struct CameraControlSurface<S: Shape>: ViewModifier {
 }
 
 private struct CameraAreaMarker: ViewModifier {
-    let isFooter: Bool
+    enum Kind { case area, footer, row }
+
+    let kind: Kind
     @Environment(\.reportCameraArea) private var report
 
     func body(content: Content) -> some View {
         content.background {
             GeometryReader { geometry in
                 Color.clear.onChange(of: geometry.frame(in: .global), initial: true) { _, frame in
-                    if isFooter { report.footer(frame) } else { report.area(frame) }
+                    switch kind {
+                    case .area: report.area(frame)
+                    case .footer: report.footer(frame)
+                    case .row: report.row(frame)
+                    }
                 }
             }
         }
+        // The buttons go back to the side once the room for their row is gone.
+        .onDisappear { if kind == .row { report.row(.zero) } }
     }
 }
 
@@ -190,11 +204,14 @@ private struct CameraAreaMarker: ViewModifier {
 private final class CameraArea {
     var rect = CGRect.zero
     var footer = CGRect.zero
+    /// Where the reader wants the buttons in a row; empty for a column.
+    var row = CGRect.zero
 }
 
 private struct CameraAreaReporter {
     var area: @MainActor (CGRect) -> Void = { _ in }
     var footer: @MainActor (CGRect) -> Void = { _ in }
+    var row: @MainActor (CGRect) -> Void = { _ in }
 }
 
 private struct CameraAreaKey: EnvironmentKey {
@@ -422,6 +439,8 @@ private struct FullScreenCameraControls: View {
     private static let margin: CGFloat = 12
 
     var body: some View {
+        let row = area.row.offsetBy(dx: -origin.x, dy: -origin.y)
+        let inRow = !area.row.isEmpty
         let footer = area.footer.offsetBy(dx: -origin.x, dy: -origin.y)
         let area = area.rect.offsetBy(dx: -origin.x, dy: -origin.y)
         // Just above the reader's controls at the bottom.
@@ -438,7 +457,7 @@ private struct FullScreenCameraControls: View {
                     .position(point)
                     .transition(.opacity)
                 ExposureSun(camera: camera)
-                    .position(x: sunX(beside: point.x, in: area), y: point.y)
+                    .position(x: sunX(beside: point.x, in: area, buttonsAtSide: !inRow), y: point.y)
                     .transition(.opacity)
             }
 
@@ -447,12 +466,14 @@ private struct FullScreenCameraControls: View {
                        height: max(bottom - area.minY - 20, 0), alignment: .bottom)
                 .offset(x: area.minX + Self.margin, y: area.minY + 8)
 
-            // Not recording: settings and flip above record, zoom and takes
-            // below. Recording, only what works then: pause above and zoom
-            // below. Zoom is there only for a camera
-            // that has stops, and the rest close up around it.
-            let gap: CGFloat = compact ? 2 : 8
-            VStack(spacing: gap) {
+            // Not recording: settings and flip before record, zoom and takes
+            // after. Recording, only what works then: pause before and zoom
+            // after. Zoom is there only for a camera that has stops, and the
+            // rest close up around it. A column at the side, or a row where
+            // the reader left room for one.
+            let gap: CGFloat = compact && !inRow ? 2 : 8
+            let layout = inRow ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
+            layout {
                 if recorder.isRecording {
                     buttons.pause(size: size)
                         .transition(.opacity)
@@ -477,15 +498,17 @@ private struct FullScreenCameraControls: View {
             .font(.system(size: compact ? 16 : 18, weight: .semibold))
             .foregroundStyle(.white)
             .tint(.white)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 6)
+            .padding(.vertical, inRow ? 6 : 10)
+            .padding(.horizontal, inRow ? 10 : 6)
             .cameraControlSurface(in: Capsule())
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .fixedSize()
-            .position(x: layoutDirection == .rightToLeft
-                      ? area.minX + 8 + (size + 20) / 2
-                      : area.maxX - 8 - (size + 20) / 2,
-                      y: area.midY)
+            .position(inRow
+                      ? CGPoint(x: row.midX, y: row.midY)
+                      : CGPoint(x: layoutDirection == .rightToLeft
+                                ? area.minX + 8 + (size + 20) / 2
+                                : area.maxX - 8 - (size + 20) / 2,
+                                y: area.midY))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Not over Settings or Takes, where a press would act out of sight.
@@ -530,9 +553,9 @@ private struct FullScreenCameraControls: View {
     /// Where the sun goes beside a square at `x`: to its right, as in the
     /// Camera app, unless that's under the camera's buttons or off the
     /// screen, then to its left.
-    private func sunX(beside x: CGFloat, in area: CGRect) -> CGFloat {
+    private func sunX(beside x: CGFloat, in area: CGRect, buttonsAtSide: Bool) -> CGFloat {
         let distance = FocusSquare.size / 2 + 26
-        let buttons: CGFloat = 72
+        let buttons: CGFloat = buttonsAtSide ? 72 : 0
         let right = x + distance
         let rightLimit = layoutDirection == .rightToLeft ? area.maxX : area.maxX - buttons
         return right + 22 <= rightLimit ? right : x - distance
