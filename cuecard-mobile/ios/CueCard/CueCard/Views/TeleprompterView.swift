@@ -128,6 +128,13 @@ struct TeleprompterView: View {
         clampedMargin(CGFloat(settings.scriptMargin), in: width)
     }
 
+    /// How far the margin is set in past its narrowest, as a share of the
+    /// width, which is how the floating window sizes its own.
+    private func scriptMarginShare(in width: CGFloat) -> CGFloat {
+        guard width > 0 else { return 0 }
+        return (scriptMargin(in: width) - CGFloat(TeleprompterSettings.scriptMarginRange.lowerBound)) / width
+    }
+
     private func clampedMargin(_ margin: CGFloat, in width: CGFloat) -> CGFloat {
         let range = TeleprompterSettings.scriptMarginRange
         let lowest = CGFloat(range.lowerBound)
@@ -198,6 +205,10 @@ struct TeleprompterView: View {
                     // stays at the top left, where a drag right always widens them.
                     marginLine(in: geometry.size)
                         .fadedOut(hidesMarginLine)
+                        // The floating window sets its script in to match.
+                        .onChange(of: scriptMarginShare(in: geometry.size.width), initial: true) { _, share in
+                            pipManager.updateMargin(share: share)
+                        }
 
                     if settings.showsReadingGuide {
                         readingGuide(in: geometry.size)

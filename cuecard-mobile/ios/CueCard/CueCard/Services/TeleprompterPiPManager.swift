@@ -37,6 +37,9 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     private var text = ""
     private var isDarkMode = false
     private var referenceLineStarts: [Int] = []
+    /// How far the reader's margin is set in past its narrowest, as a share of
+    /// the reader's width. The floating window sets its own in as far.
+    private var marginShare: CGFloat = 0
     private var clockTimer: Timer?
     private var playbackAnchor: CFTimeInterval?
     private var elapsedAtAnchor: Double = 0
@@ -137,7 +140,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         isDarkMode = colorScheme == .dark
         playback = TeleprompterPlaybackState()
         referenceLineStarts = []
-        renderer = TeleprompterOverlayRenderer(text: text, settings: settings,
+        renderer = TeleprompterOverlayRenderer(text: text, settings: settings, marginShare: marginShare,
                                             timerDuration: timerDuration, isDarkMode: isDarkMode)
         setupPiP()
         syncWatch()
@@ -170,16 +173,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             state.scriptTime = line / linesPerSecond
             playback = state
         }
-        if needsRedraw && renderer != nil {
-            let redrawn = TeleprompterOverlayRenderer(text: text, settings: settings,
-                                                    timerDuration: settings.timerDurationSeconds, isDarkMode: isDarkMode)
-            renderer = redrawn
-            displayedOverlayLine = nil
-            sourceView?.backgroundColor = redrawn.backgroundColor
-            contentView?.renderer = redrawn
-            pipViewController?.view.backgroundColor = redrawn.backgroundColor
-            applyPreferredContentSize()
-        }
+        if needsRedraw && renderer != nil { rebuildRenderer() }
         if speedChanged || needsRedraw {
             // A new overlay layout changes its line count and pace as well.
             reanchorPlayback()
@@ -187,6 +181,30 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
             renderFrame(force: true)
         }
         if rotationChanged { updatePageTurns() }
+    }
+
+    /// The reader's margin changed, or the width it's measured against did.
+    func updateMargin(share: CGFloat) {
+        guard share != marginShare else { return }
+        marginShare = share
+        guard renderer != nil else { return }
+        advanceClock()
+        rebuildRenderer()
+        // New margins rewrap the overlay, which changes its line count and pace.
+        reanchorPlayback()
+        repaintOverlay()
+        renderFrame(force: true)
+    }
+
+    private func rebuildRenderer() {
+        let redrawn = TeleprompterOverlayRenderer(text: text, settings: settings, marginShare: marginShare,
+                                                timerDuration: settings.timerDurationSeconds, isDarkMode: isDarkMode)
+        renderer = redrawn
+        displayedOverlayLine = nil
+        sourceView?.backgroundColor = redrawn.backgroundColor
+        contentView?.renderer = redrawn
+        pipViewController?.view.backgroundColor = redrawn.backgroundColor
+        applyPreferredContentSize()
     }
 
     /// Full-screen line starts are the definition of the lines/minute setting.
@@ -1213,6 +1231,10 @@ enum TeleprompterTextLayout {
 private final class TeleprompterOverlayRenderer {
     let backgroundColor: UIColor
     let logicalSize: CGSize
+    /// How far the script sits in from each side of the window.
+    private let margin: CGFloat
+    /// The narrowest margin, which the reader's narrowest maps to.
+    private static let minimumMargin: CGFloat = 12
     /// The fade is rasterized at the resolution the page was drawn at when it
     /// was a video, which is comfortably above any size the overlay is shown at.
     private let rasterWidth: CGFloat = 1280
@@ -1238,7 +1260,11 @@ private final class TeleprompterOverlayRenderer {
     /// that proportion to its own text size, so the timer never outgrows it.
     private static let timerToTextRatio: CGFloat = 16.0 / 28.0
 
-    init(text: String, settings: TeleprompterSettings, timerDuration: Int, isDarkMode: Bool) {
+    /// - Parameter marginShare: How far the reader's margin is set in past its
+    ///   narrowest, as a share of the reader's width. The script here is set in
+    ///   as far again past this window's narrowest, and like the reader's, keeps
+    ///   at least 40% of the width.
+    init(text: String, settings: TeleprompterSettings, marginShare: CGFloat, timerDuration: Int, isDarkMode: Bool) {
         self.timerDuration = timerDuration
         timerStyle = settings.timerStyle
         showsTimer = settings.showsTimer
@@ -1249,6 +1275,8 @@ private final class TeleprompterOverlayRenderer {
         self.isDarkMode = isDarkMode
         backgroundColor = isDarkMode ? AppColors.UIColors.Dark.background : AppColors.UIColors.Light.background
         logicalSize = CGSize(width: 320, height: 320 / settings.overlayAspectRatio.ratio)
+        margin = min(Self.minimumMargin + max(marginShare, 0) * logicalSize.width, logicalSize.width * 0.3)
+        let textWidth = logicalSize.width - 2 * margin
         // The fade never changes during playback. Rasterize it once at video
         // resolution instead of evaluating two gradients on every frame.
         let fadeFormat = UIGraphicsImageRendererFormat()
@@ -1256,7 +1284,7 @@ private final class TeleprompterOverlayRenderer {
         fadeFormat.opaque = false
         fadeFormat.preferredRange = .standard
         let colors = [backgroundColor.cgColor, backgroundColor.withAlphaComponent(0).cgColor] as CFArray
-        edgeFade = UIGraphicsImageRenderer(size: CGSize(width: 296, height: Self.edgeFadeHeight), format: fadeFormat).image { context in
+        edgeFade = UIGraphicsImageRenderer(size: CGSize(width: textWidth, height: Self.edgeFadeHeight), format: fadeFormat).image { context in
             if let fade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
                 context.cgContext.drawLinearGradient(fade, start: .zero, end: CGPoint(x: 0, y: Self.edgeFadeHeight), options: [])
             }
@@ -1269,7 +1297,7 @@ private final class TeleprompterOverlayRenderer {
         )
         textStorage = NSTextStorage(attributedString: script)
         anchorPositions = TeleprompterTextLayout.anchorPositions(in: script)
-        textContainer = NSTextContainer(size: CGSize(width: 296, height: CGFloat.greatestFiniteMagnitude))
+        textContainer = NSTextContainer(size: CGSize(width: textWidth, height: CGFloat.greatestFiniteMagnitude))
         textContainer.lineFragmentPadding = 0
         layoutManager.addTextContainer(textContainer)
         textStorage.addLayoutManager(layoutManager)
@@ -1326,7 +1354,8 @@ private final class TeleprompterOverlayRenderer {
         }
 
         let viewportTop = Self.viewportTop(timerFont: timerFont, showsTimer: showsTimer)
-        let viewport = CGRect(x: 12, y: viewportTop, width: 296, height: logicalSize.height - viewportTop - 8)
+        let viewport = CGRect(x: margin, y: viewportTop, width: logicalSize.width - 2 * margin,
+                              height: logicalSize.height - viewportTop - 8)
         let readingY = readsFromTop ? Self.edgeFadeHeight : viewport.height * 0.45
         let position = min(max(linePosition, 0), Double(max(lineOffsets.count - 1, 0)))
         let line = min(Int(position), max(lineOffsets.count - 1, 0))
