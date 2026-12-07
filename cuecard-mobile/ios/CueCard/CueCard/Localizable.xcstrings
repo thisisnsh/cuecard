@@ -63,6 +63,35 @@
         }
       }
     },
+    "Camera Settings" : {
+      "comment" : "The button that opens the camera's video settings.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de la cámara"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages de l'appareil photo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes da câmera"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки камеры"
+          }
+        }
+      }
+    },
     "Can't Be Reached" : {
       "localizations" : {
         "es" : {
@@ -1324,6 +1353,90 @@
         }
       }
     },
+    "Tap the gear at the side of the camera and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje del lateral de la cámara y activa Encuadre centrado. La cámara se desplaza y hace zoom para mantenerte en la imagen mientras te mueves, en cualquiera de los dos modos. Está disponible en las cámaras con Encuadre centrado, y la cámara te avisa si tus otros ajustes no lo permiten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo et activez Cadre centré. La caméra se déplace et zoome pour vous garder dans l'image pendant que vous bougez, dans les deux modes. Cette option est disponible sur les caméras dotées de Cadre centré, et la caméra vous prévient si vos autres réglages ne le permettent pas."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem na lateral da câmera e ative Palco Central. A câmera se move e dá zoom para manter você na imagem enquanto você se move, em qualquer um dos modos. Está disponível nas câmeras com Palco Central, e a câmera avisa se seus outros ajustes não permitem usá-lo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки сбоку от камеры и включите «Объект в центре». Камера смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь, в любом из режимов. Функция доступна на камерах с «Объектом в центре», и камера сообщит, если ваши другие настройки не позволяют её использовать."
+          }
+        }
+      }
+    },
+    "Tap the gear at the side of the camera and turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje del lateral de la cámara y activa Modo Cine. La cámara te mantiene enfocado mientras te mueves y desenfoca el fondo, como el modo Cine de la app Cámara. Ajusta la intensidad del desenfoque en Profundidad. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior, y necesita buena luz. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo et activez Mode Cinématique. La caméra vous garde net pendant que vous bougez et floute l'arrière-plan, comme le mode Cinématique de l'app Appareil photo. Réglez l'intensité sous Profondeur. Cette option est disponible sur les iPhone qui enregistrent des vidéos en mode Cinématique, avec iOS 26 ou version ultérieure, et demande une bonne lumière. Ensuite, modifiez la mise au point ou le flou dans Photos en touchant Modifier."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem na lateral da câmera e ative Modo Cinema. A câmera mantém você em foco enquanto se move e desfoca o fundo, como o modo Cinema do app Câmera. Ajuste a intensidade em Profundidade. Está disponível nos iPhones que gravam vídeo no modo Cinema, com iOS 26 ou posterior, e precisa de boa luz. Depois, altere o foco ou o desfoque no Fotos tocando em Editar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки сбоку от камеры и включите «Киноэффект». Камера удерживает вас в фокусе, пока вы двигаетесь, и размывает фон, как режим «Киноэффект» в приложении «Камера». Силу размытия задаёт «Глубина». Функция доступна на iPhone, которые записывают видео в режиме «Киноэффект», с iOS 26 или новее, и ей нужно хорошее освещение. После записи можно изменить фокус или размытие в «Фото», нажав «Править»."
+          }
+        }
+      }
+    },
+    "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Modo Cine, Encuadre centrado o Reflejar cámara frontal. Cada cambio se ve en la cámara al instante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo pour choisir la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Mode Cinématique, Cadre centré ou Effet miroir caméra avant. Chaque changement s'affiche aussitôt dans l'appareil photo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Modo Cinema, Palco Central ou Espelhar câmera frontal. Cada mudança aparece na câmera na hora."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Киноэффект», «Объект в центре» или «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере."
+          }
+        }
+      }
+    },
     "Tap the gear at the top of the teleprompter, then under Mirroring, turn on Flip Horizontally or Flip Vertically to flip the text for a teleprompter's glass. The floating window flips too. Both are off by default." : {
       "localizations" : {
         "es" : {
@@ -1912,142 +2025,58 @@
         }
       }
     },
-    "With the camera on, tap the gear at the top, then under Camera, pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away." : {
+    "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con la cámara activa, toca el engranaje de la parte superior y, en Cámara, elige la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Modo Cine, Encuadre centrado o Reflejar cámara frontal. Cada cambio se ve en la cámara al instante."
+            "value" : "Con la cámara abierta, Reproducir y Pausa también graban y pausan, y los botones de la cámara reproducen y pausan el guion. Desactiva Sincronizar con el teleprompter en los ajustes de la cámara para usarlos por separado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec l'appareil photo allumé, touchez l'engrenage en haut, puis sous Appareil photo, choisissez la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Mode Cinématique, Cadre centré ou Effet miroir caméra avant. Chaque changement s'affiche aussitôt dans l'appareil photo."
+            "value" : "Quand l'appareil photo est ouvert, Lire et Pause filment et mettent en pause, et les boutons de l'appareil photo lancent et mettent en pause le script. Désactivez Synchroniser avec le prompteur dans les réglages de l'appareil photo pour les utiliser séparément."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a câmera ligada, toque na engrenagem no topo e, em Câmera, escolha a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Modo Cinema, Palco Central ou Espelhar câmera frontal. Cada mudança aparece na câmera na hora."
+            "value" : "Com a câmera aberta, Reproduzir e Pausar também gravam e pausam, e os botões da câmera reproduzem e pausam o roteiro. Desative Sincronizar com o teleprompter nos ajustes da câmera para usá-los separadamente."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При включённой камере коснитесь шестерёнки вверху и в разделе «Камера» выберите разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Киноэффект», «Объект в центре» или «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере."
+            "value" : "Когда камера открыта, «Пуск» и «Пауза» также запускают и приостанавливают запись, а кнопки камеры запускают и приостанавливают сценарий. Выключите «Синхронизация с телесуфлёром» в настройках камеры, чтобы управлять ими по отдельности."
           }
         }
       }
     },
-    "With the camera on, tap the gear at the top, then under Camera, turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it." : {
+    "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera's settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con la cámara activa, toca el engranaje de la parte superior y, en Cámara, activa Encuadre centrado. La cámara se desplaza y hace zoom para mantenerte en la imagen mientras te mueves, en cualquiera de los dos modos. Está disponible en las cámaras con Encuadre centrado, y la cámara te avisa si tus otros ajustes no lo permiten."
+            "value" : "Tus palabras se muestran sobre la cámara y no aparecen en el vídeo. Para ver más o menos la cámara detrás de ellas, arrastra Visibilidad de la cámara en los ajustes de la cámara."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec l'appareil photo allumé, touchez l'engrenage en haut, puis sous Appareil photo, activez Cadre centré. La caméra se déplace et zoome pour vous garder dans l'image pendant que vous bougez, dans les deux modes. Cette option est disponible sur les caméras dotées de Cadre centré, et la caméra vous prévient si vos autres réglages ne le permettent pas."
+            "value" : "Vos mots s'affichent par-dessus la caméra et n'apparaissent pas dans la vidéo. Pour voir plus ou moins la caméra derrière eux, faites glisser Visibilité de la caméra dans les réglages de l'appareil photo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a câmera ligada, toque na engrenagem no topo e, em Câmera, ative Palco Central. A câmera se move e dá zoom para manter você na imagem enquanto você se move, em qualquer um dos modos. Está disponível nas câmeras com Palco Central, e a câmera avisa se seus outros ajustes não permitem usá-lo."
+            "value" : "Suas palavras aparecem sobre a câmera e não entram no vídeo. Para ver mais ou menos a câmera atrás delas, arraste Visibilidade da câmera nos ajustes da câmera."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При включённой камере коснитесь шестерёнки вверху и в разделе «Камера» включите «Объект в центре». Камера смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь, в любом из режимов. Функция доступна на камерах с «Объектом в центре», и камера сообщит, если ваши другие настройки не позволяют её использовать."
-          }
-        }
-      }
-    },
-    "With the camera on, tap the gear at the top, then under Camera, turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con la cámara activa, toca el engranaje de la parte superior y, en Cámara, activa Modo Cine. La cámara te mantiene enfocado mientras te mueves y desenfoca el fondo, como el modo Cine de la app Cámara. Ajusta la intensidad del desenfoque en Profundidad. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior, y necesita buena luz. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec l'appareil photo allumé, touchez l'engrenage en haut, puis sous Appareil photo, activez Mode Cinématique. La caméra vous garde net pendant que vous bougez et floute l'arrière-plan, comme le mode Cinématique de l'app Appareil photo. Réglez l'intensité sous Profondeur. Cette option est disponible sur les iPhone qui enregistrent des vidéos en mode Cinématique, avec iOS 26 ou version ultérieure, et demande une bonne lumière. Ensuite, modifiez la mise au point ou le flou dans Photos en touchant Modifier."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com a câmera ligada, toque na engrenagem no topo e, em Câmera, ative Modo Cinema. A câmera mantém você em foco enquanto se move e desfoca o fundo, como o modo Cinema do app Câmera. Ajuste a intensidade em Profundidade. Está disponível nos iPhones que gravam vídeo no modo Cinema, com iOS 26 ou posterior, e precisa de boa luz. Depois, altere o foco ou o desfoque no Fotos tocando em Editar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "При включённой камере коснитесь шестерёнки вверху и в разделе «Камера» включите «Киноэффект». Камера удерживает вас в фокусе, пока вы двигаетесь, и размывает фон, как режим «Киноэффект» в приложении «Камера». Силу размытия задаёт «Глубина». Функция доступна на iPhone, которые записывают видео в режиме «Киноэффект», с iOS 26 или новее, и ей нужно хорошее освещение. После записи можно изменить фокус или размытие в «Фото», нажав «Править»."
-          }
-        }
-      }
-    },
-    "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in Settings, under Camera, to use them separately." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con la cámara abierta, Reproducir y Pausa también graban y pausan, y los botones de la cámara reproducen y pausan el guion. Desactiva Sincronizar con el teleprompter en Ajustes, en Cámara, para usarlos por separado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand l'appareil photo est ouvert, Lire et Pause filment et mettent en pause, et les boutons de l'appareil photo lancent et mettent en pause le script. Désactivez Synchroniser avec le prompteur dans Réglages, sous Appareil photo, pour les utiliser séparément."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com a câmera aberta, Reproduzir e Pausar também gravam e pausam, e os botões da câmera reproduzem e pausam o roteiro. Desative Sincronizar com o teleprompter nos Ajustes, em Câmera, para usá-los separadamente."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когда камера открыта, «Пуск» и «Пауза» также запускают и приостанавливают запись, а кнопки камеры запускают и приостанавливают сценарий. Выключите «Синхронизация с телесуфлёром» в настройках, в разделе «Камера», чтобы управлять ими по отдельности."
-          }
-        }
-      }
-    },
-    "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in Settings, under Camera." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus palabras se muestran sobre la cámara y no aparecen en el vídeo. Para ver más o menos la cámara detrás de ellas, arrastra Visibilidad de la cámara en Ajustes, en Cámara."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos mots s'affichent par-dessus la caméra et n'apparaissent pas dans la vidéo. Pour voir plus ou moins la caméra derrière eux, faites glisser Visibilité de la caméra dans Réglages, sous Appareil photo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suas palavras aparecem sobre a câmera e não entram no vídeo. Para ver mais ou menos a câmera atrás delas, arraste Visibilidade da câmera nos Ajustes, em Câmera."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Текст показывается поверх камеры и не попадает в видео. Чтобы камера за ним была видна больше или меньше, перетащите «Видимость камеры» в настройках, в разделе «Камера»."
+            "value" : "Текст показывается поверх камеры и не попадает в видео. Чтобы камера за ним была видна больше или меньше, перетащите «Видимость камеры» в настройках камеры."
           }
         }
       }

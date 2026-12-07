@@ -15,8 +15,9 @@ import SwiftUI
 /// are centered at the bottom, above the controls the reader marks with
 /// `cameraFooter()`.
 ///
-/// The reader's Settings open from here too, so they can show the camera's
-/// settings, for the camera on screen, while it's on.
+/// The reader's Settings open from here too, so Show All Settings can show
+/// the camera's for the camera on screen. The camera's own open from the
+/// gear in its column.
 struct CameraRecordingView<Content: View>: View {
     @Binding var isPresented: Bool
     let scriptID: UUID?
@@ -62,6 +63,12 @@ struct CameraRecordingView<Content: View>: View {
         self.content = content
     }
 
+    /// The camera's own Settings, for this reader.
+    private var cameraSettingsPage: SettingsPage {
+        if case .reader(let mode) = settingsPage { return .camera(mode) }
+        return .camera(.teleprompter)
+    }
+
     var body: some View {
         let isShown = isPresented && !area.rect.isEmpty
         content()
@@ -76,6 +83,8 @@ struct CameraRecordingView<Content: View>: View {
                                                  origin: geometry.frame(in: .global).origin,
                                                  scriptID: scriptID, showingTakes: $showingTakes,
                                                  showingSettings: showingSettings,
+                                                 settingsPage: cameraSettingsPage,
+                                                 settingsColorScheme: settingsColorScheme,
                                                  onControl: onControl)
                     }
                     .transition(.opacity)
@@ -460,9 +469,13 @@ private struct FullScreenCameraControls: View {
     @Binding var showingTakes: Bool
     /// The reader's Settings are open over the camera.
     let showingSettings: Bool
+    /// The camera's own Settings, opened from its gear.
+    let settingsPage: SettingsPage
+    let settingsColorScheme: ColorScheme
     let onControl: (CameraLink.Control) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
+    @State private var showingCameraSettings = false
 
     private static let margin: CGFloat = 12
 
@@ -494,8 +507,8 @@ private struct FullScreenCameraControls: View {
                        height: max(bottom - area.minY - 20, 0), alignment: .bottom)
                 .offset(x: area.minX + Self.margin, y: area.minY + 8)
 
-            // Not recording: flip before record, zoom and takes after. Its
-            // settings are in the reader's. Recording, only what works then: pause before and zoom
+            // Not recording: settings and flip before record, zoom and takes
+            // after. Recording, only what works then: pause before and zoom
             // after. Zoom is there only for a camera that has stops, and the
             // rest close up around it. A column at the side, or a row where
             // the reader left room for one.
@@ -506,6 +519,8 @@ private struct FullScreenCameraControls: View {
                     buttons.pause(size: size)
                         .transition(.opacity)
                 } else {
+                    settingsButton(size: size)
+                        .transition(.opacity)
                     buttons.flip(size: size)
                         .transition(.opacity)
                 }
@@ -541,7 +556,7 @@ private struct FullScreenCameraControls: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Not over Settings or Takes, where a press would act out of sight.
         .background {
-            CaptureButtons(isEnabled: recorder.isReady && !showingSettings && !showingTakes,
+            CaptureButtons(isEnabled: recorder.isReady && !showingSettings && !showingCameraSettings && !showingTakes,
                            onPress: buttons.pressedCaptureButton)
         }
         .task(id: SquareFade(mark: camera.mark?.id, adjusting: camera.isAdjustingExposure,
@@ -559,6 +574,15 @@ private struct FullScreenCameraControls: View {
         .onDisappear { camera.resetFocus() }
         .onChange(of: recorder.device) { camera.clearMark() }
         .onChange(of: recorder.activeSettings) { camera.clearMark() }
+        // Over the live picture, so a change shows as it's made, in the
+        // app's theme rather than the reader's dark over the camera.
+        .sheet(isPresented: $showingCameraSettings) {
+            SettingsView(page: settingsPage, camera: recorder)
+                .presentationDetents([.medium, .large])
+                .environmentObject(SettingsService.shared)
+                .environment(\.colorScheme, settingsColorScheme)
+                .preferredColorScheme(settingsColorScheme)
+        }
         .sheet(isPresented: $showingTakes) {
             if let scriptID { ScriptTakesSheet(scriptID: scriptID) }
         }
@@ -616,6 +640,18 @@ private struct FullScreenCameraControls: View {
         .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
         .allowsHitTesting(false)
+    }
+
+    /// How the camera records, and whether the teleprompter follows it.
+    /// Hidden mid-take: a new format would end it.
+    private func settingsButton(size: CGFloat) -> some View {
+        Button {
+            AnalyticsEvents.logButtonClick("camera_settings", screen: "camera")
+            showingCameraSettings = true
+        } label: {
+            CameraButtons.circledIcon("gearshape", size: size)
+        }
+        .accessibilityLabel("Camera Settings")
     }
 
     /// The videos recorded with this script, in Photos.

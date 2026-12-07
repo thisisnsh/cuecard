@@ -220,17 +220,17 @@ private enum AllHelp {
                       detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. The button above it switches between the front and back cameras, and while recording, pauses and resumes."),
             recordButtonsTopic,
             HelpTopic("Record in Step with the Script",
-                      detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in Settings, under Camera, to use them separately."),
+                      detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),
             HelpTopic("Choose How Videos Record",
-                      detail: "With the camera on, tap the gear at the top, then under Camera, pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away."),
+                      detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away."),
             HelpTopic("Blur the Background",
-                      detail: "With the camera on, tap the gear at the top, then under Camera, turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit."),
+                      detail: "Tap the gear at the side of the camera and turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit."),
             HelpTopic("Focus and Zoom the Camera",
                       detail: "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Drag the sun beside the square up to brighten the video, or down to darken it. On the back camera, pinch to zoom, or tap the zoom button next to the red button to switch lenses. In Cinematic Mode, a tap picks who to keep in focus."),
             HelpTopic("Stay in Frame with Center Stage",
-                      detail: "With the camera on, tap the gear at the top, then under Camera, turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it."),
+                      detail: "Tap the gear at the side of the camera and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it."),
             HelpTopic("Read Over the Camera",
-                      detail: "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in Settings, under Camera.")
+                      detail: "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera's settings.")
         ].compactMap { $0 })
     }
 

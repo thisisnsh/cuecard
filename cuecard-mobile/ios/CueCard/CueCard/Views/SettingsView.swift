@@ -8,10 +8,12 @@ import FirebaseCrashlytics
 // MARK: - Settings
 
 /// Which screen Settings was opened from. Each shows its own settings first.
+/// The camera's, from its gear in a reader, show only the camera's.
 enum SettingsPage: Equatable {
     case library
     case editor(ScriptMode)
     case reader(ScriptMode)
+    case camera(ScriptMode)
 
     var isEditor: Bool {
         if case .editor = self { return true }
@@ -37,11 +39,11 @@ private enum SettingsGroup: CaseIterable {
 /// Settings, opened from the library, the editor and both readers. Each
 /// shows the settings for its own screen, then AI Features, Apple Watch and
 /// About, which every one has. Show All Settings adds the groups of every
-/// other screen below, until Settings closes. In a reader with the camera
-/// on, the camera's settings are a group of their own.
+/// other screen below, until Settings closes. The camera's, opened from its
+/// own gear, show only the camera's settings.
 struct SettingsView: View {
     let page: SettingsPage
-    /// The camera under a reader, while it's on.
+    /// The camera under a reader, while it's on. Its group follows it.
     let camera: CameraRecorder?
 
     @EnvironmentObject var settingsService: SettingsService
@@ -67,6 +69,7 @@ struct SettingsView: View {
         case .editor: "editor_settings"
         case .reader(.teleprompter): "teleprompter_settings"
         case .reader(.cards): "cards_settings"
+        case .camera: "camera_settings"
         }
     }
 
@@ -77,18 +80,19 @@ struct SettingsView: View {
         case .editor(.cards): "Cards Editor"
         case .reader(.teleprompter): "Teleprompter"
         case .reader(.cards): "Cards"
+        case .camera: "Camera"
         }
     }
 
-    /// This screen's own groups, in order. The camera's only while it's on.
+    /// This screen's own groups, in order.
     private var ownGroups: [SettingsGroup] {
-        let camera: [SettingsGroup] = self.camera == nil ? [] : [.camera]
         switch page {
         case .library: return [.storage, .appearance]
         case .editor(.teleprompter): return [.teleprompterEditor]
         case .editor(.cards): return [.cardsEditor]
-        case .reader(.teleprompter): return [.teleprompterReading, .mirroring, .floatingWindow] + camera
-        case .reader(.cards): return [.cardsReading] + camera
+        case .reader(.teleprompter): return [.teleprompterReading, .mirroring, .floatingWindow]
+        case .reader(.cards): return [.cardsReading]
+        case .camera: return [.camera]
         }
     }
 
@@ -97,6 +101,16 @@ struct SettingsView: View {
     }
 
     var body: some View {
+        if case .camera = page {
+            SettingsScreen(screen: screen, title: title) {
+                section(for: .camera, isOwn: true)
+            }
+        } else {
+            pageSettings
+        }
+    }
+
+    private var pageSettings: some View {
         SettingsScreen(screen: screen, title: title) {
             if page == .library {
                 remoteMessageSection
@@ -149,7 +163,8 @@ struct SettingsView: View {
             CardsReadingSection(header: isOwn ? "Reading" : "Cards Reading", screen: screen)
         case .camera:
             // Sync with Teleprompter does nothing for cards.
-            CameraSection(recorder: camera, showsSync: page != .reader(.cards), screen: screen)
+            CameraSection(recorder: camera, showsSync: page != .reader(.cards) && page != .camera(.cards),
+                          screen: screen)
         }
     }
 
