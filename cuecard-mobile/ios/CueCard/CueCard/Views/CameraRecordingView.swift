@@ -509,9 +509,9 @@ private struct FullScreenCameraControls: View {
 
             // Not recording: settings and flip before record, zoom and takes
             // after. Recording, only what works then: pause before and zoom
-            // after. Zoom is there only for a camera that has stops, and the
-            // rest close up around it. A column at the side, or a row where
-            // the reader left room for one.
+            // after. Zoom is always there, at 1× for a camera with no other
+            // stops, so the capsule keeps its size. A column at the side, or
+            // a row where the reader left room for one.
             let gap: CGFloat = compact && !inRow ? 2 : 8
             let layout = inRow ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
             layout {
@@ -525,10 +525,7 @@ private struct FullScreenCameraControls: View {
                         .transition(.opacity)
                 }
                 buttons.recordOrStop(diameter: size + 8)
-                if recorder.isReady, recorder.zoomSteps.count > 1 {
-                    buttons.zoom(size: size)
-                        .transition(.opacity)
-                }
+                buttons.zoom(size: size)
                 if !recorder.isRecording {
                     takesButton(size: size)
                         .transition(.opacity)
@@ -551,7 +548,6 @@ private struct FullScreenCameraControls: View {
             // After the capsule and its place, so it grows and shrinks with
             // the buttons coming and going rather than jumping ahead of them.
             .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
-            .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.zoomSteps.count > 1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Not over Settings or Takes, where a press would act out of sight.
@@ -906,21 +902,24 @@ private struct CameraButtons {
     }
 
     /// Steps through the Camera app's stops this camera has, such as 0.5×, 1×,
-    /// 2× and 5×, switching lenses on the way.
+    /// 2× and 5×, switching lenses on the way. A camera with no other stops,
+    /// or one not ready yet, shows 1× and can't be tapped.
     func zoom(size: CGFloat) -> some View {
         let steps = recorder.zoomSteps
+        let canZoom = recorder.isReady && steps.count > 1
+        let shown = canZoom ? recorder.zoom : 1
         let next = steps.first { $0 > recorder.zoom + 0.05 } ?? steps[0]
         return Button {
             AnalyticsEvents.logButtonClick("camera_zoom", screen: "camera")
             recorder.setZoom(next, smoothly: true)
         } label: {
-            Text(verbatim: recorder.zoom.formatted(.number.precision(.fractionLength(0...1))) + "×")
+            Text(verbatim: shown.formatted(.number.precision(.fractionLength(0...1))) + "×")
                 .font(.caption.monospacedDigit().weight(.bold))
                 .frame(width: size, height: size)
                 .contentShape(Circle())
         }
         .accessibilityLabel("Camera Zoom")
-        .accessibilityValue(String(format: "%.1f×", recorder.zoom))
+        .accessibilityValue(String(format: "%.1f×", shown))
         .accessibilityAdjustableAction { [recorder] direction in
             switch direction {
             case .increment: recorder.setZoom(recorder.zoom + 0.5)
@@ -928,7 +927,7 @@ private struct CameraButtons {
             @unknown default: break
             }
         }
-        .disabled(!recorder.isReady || steps.count < 2)
+        .disabled(!canZoom)
     }
 }
 
