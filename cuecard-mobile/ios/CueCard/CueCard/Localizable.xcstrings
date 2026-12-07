@@ -16423,7 +16423,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La caméra garde la mise au point et la luminosité sur votre visage, même lorsque vos mains passent devant. Touchez l'écran pour faire plutôt la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Faites glisser le soleil à côté du carré vers le haut pour éclaircir la vidéo, ou vers le bas pour l'assombrir. Avec la caméra arrière, pincez pour zoomer, ou touchez le bouton de zoom à côté du bouton rouge pour changer d'objectif. En mode Cinématique, un toucher choisit qui garder net."
+            "value" : "La caméra garde la mise au point et la luminosité sur votre visage, même lorsque vos mains passent devant. Touchez l'écran pour faire plutôt la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Faites glisser le soleil à côté du carré vers le haut pour éclaircir la vidéo, ou vers le bas pour l'assombrir. Avec la caméra arrière, pincez pour zoomer, ou touchez le bouton de zoom à côté du bouton rouge pour changer d'objectif. En mode Cinématique, touchez la personne à garder nette."
           }
         },
         "pt-BR" : {
@@ -16435,7 +16435,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Камера удерживает фокус и яркость на вашем лице, даже когда руки оказываются перед ним. Коснитесь экрана, чтобы сфокусироваться в другой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Перетащите солнце рядом с квадратом вверх, чтобы сделать видео светлее, или вниз — чтобы темнее. На задней камере сведите или разведите пальцы, чтобы изменить масштаб, или коснитесь кнопки масштаба рядом с красной кнопкой, чтобы сменить объектив. В режиме «Киноэффект» касание выбирает, кого держать в фокусе."
+            "value" : "Камера удерживает фокус и яркость на вашем лице, даже когда руки оказываются перед ним. Коснитесь экрана, чтобы сфокусироваться в другой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Перетащите солнце рядом с квадратом вверх, чтобы сделать видео светлее, или вниз — чтобы сделать видео темнее. На задней камере сведите или разведите пальцы, чтобы изменить масштаб, или коснитесь кнопки масштаба рядом с красной кнопкой, чтобы сменить объектив. В режиме «Киноэффект» касание выбирает, кого держать в фокусе."
           }
         }
       }
@@ -17089,7 +17089,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantém o assunto em foco e desfoca o fundo."
+            "value" : "Mantém o objeto em foco e desfoca o fundo."
           }
         },
         "ru" : {
@@ -17117,7 +17117,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move e dá zoom para manter você na imagem enquanto você se move."
+            "value" : "Move-se e dá zoom para manter você na imagem enquanto você se move."
           }
         },
         "ru" : {
@@ -17189,7 +17189,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el engranaje del lateral de la cámara y activa Modo Cine. La cámara te mantiene enfocado mientras te mueves y desenfoca el fondo, como el modo Cine de la app Cámara. Ajusta cuánto en Profundidad. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior, y necesita buena luz. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
+            "value" : "Toca el engranaje del lateral de la cámara y activa Modo Cine. La cámara te mantiene enfocado mientras te mueves y desenfoca el fondo, como el modo Cine de la app Cámara. Ajusta la intensidad del desenfoque en Profundidad. Está disponible en los iPhone que graban vídeo en modo Cine, con iOS 26 o posterior, y necesita buena luz. Después, puedes cambiar el enfoque o el desenfoque en Fotos tocando Editar."
           }
         },
         "fr" : {
