@@ -16412,30 +16412,30 @@
         }
       }
     },
-    "On a camera that has Center Stage, tap the person in a frame at the side of the camera. The camera pans and zooms to keep you in the picture as you move. It isn't available in Cinematic Mode, or at a frame rate Center Stage can't record." : {
+    "Tap the gear at the side of the camera and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En una cámara con Encuadre centrado, toca la persona dentro de un marco en el lateral de la cámara. La cámara se desplaza y hace zoom para mantenerte en la imagen mientras te mueves. No está disponible en el modo Cine ni a una frecuencia de fotogramas que Encuadre centrado no pueda grabar."
+            "value" : "Toca el engranaje del lateral de la cámara y activa Encuadre centrado. La cámara se desplaza y hace zoom para mantenerte en la imagen mientras te mueves, en cualquiera de los dos modos. Está disponible en las cámaras con Encuadre centrado, y la cámara te avisa si tus otros ajustes no lo permiten."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur une caméra dotée de Cadre centré, touchez la personne dans un cadre sur le côté de l'appareil photo. La caméra se déplace et zoome pour vous garder dans l'image pendant que vous bougez. Cette option n'est pas disponible en mode Cinématique, ni à une fréquence d'images que Cadre centré ne peut pas enregistrer."
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo et activez Cadre centré. La caméra se déplace et zoome pour vous garder dans l'image pendant que vous bougez, dans les deux modes. Cette option est disponible sur les caméras dotées de Cadre centré, et la caméra vous prévient si vos autres réglages ne le permettent pas."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em uma câmera com Palco Central, toque na pessoa dentro de um quadro na lateral da câmera. A câmera se move e dá zoom para manter você na imagem enquanto você se move. Não está disponível no modo Cinema nem em uma taxa de quadros que o Palco Central não consegue gravar."
+            "value" : "Toque na engrenagem na lateral da câmera e ative Palco Central. A câmera se move e dá zoom para manter você na imagem enquanto você se move, em qualquer um dos modos. Está disponível nas câmeras com Palco Central, e a câmera avisa se seus outros ajustes não permitem usá-lo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На камере с функцией «Объект в центре» коснитесь значка человека в рамке сбоку от камеры. Камера смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь. Функция недоступна в режиме «Киноэффект» и при частоте кадров, которую «Объект в центре» не поддерживает."
+            "value" : "Коснитесь шестерёнки сбоку от камеры и включите «Объект в центре». Камера смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь, в любом из режимов. Функция доступна на камерах с «Объектом в центре», и камера сообщит, если ваши другие настройки не позволяют её использовать."
           }
         }
       }
@@ -17016,30 +17016,58 @@
         }
       }
     },
-    "Keeps your face in focus as you move." : {
+    "Keeps the subject in focus and blurs the background." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantiene tu rostro enfocado mientras te mueves."
+            "value" : "Mantiene el sujeto enfocado y desenfoca el fondo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garde votre visage net pendant que vous bougez."
+            "value" : "Garde le sujet net et floute l'arrière-plan."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantém seu rosto em foco enquanto você se move."
+            "value" : "Mantém o assunto em foco e desfoca o fundo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удерживает ваше лицо в фокусе, пока вы двигаетесь."
+            "value" : "Удерживает объект в фокусе и размывает фон."
+          }
+        }
+      }
+    },
+    "Pans and zooms to keep you in the picture as you move." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se desplaza y hace zoom para mantenerte en la imagen mientras te mueves."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se déplace et zoome pour vous garder dans l'image pendant que vous bougez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move e dá zoom para manter você na imagem enquanto você se move."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь."
           }
         }
       }
@@ -17072,30 +17100,30 @@
         }
       }
     },
-    "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode or Mirror Front Camera. Each change shows in the camera right away." : {
+    "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Modo Cine o Reflejar cámara frontal. Cada cambio se ve en la cámara al instante."
+            "value" : "Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico, el códec y la estabilización. Ahí también puedes activar Modo Cine, Encuadre centrado o Reflejar cámara frontal. Cada cambio se ve en la cámara al instante."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'engrenage sur le côté de l'appareil photo pour choisir la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Mode Cinématique ou Effet miroir caméra avant. Chaque changement s'affiche aussitôt dans l'appareil photo."
+            "value" : "Touchez l'engrenage sur le côté de l'appareil photo pour choisir la résolution, la fréquence d'images, la plage dynamique, le codec et la stabilisation. Vous pouvez aussi y activer Mode Cinématique, Cadre centré ou Effet miroir caméra avant. Chaque changement s'affiche aussitôt dans l'appareil photo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Modo Cinema ou Espelhar câmera frontal. Cada mudança aparece na câmera na hora."
+            "value" : "Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico, o codec e a estabilização. Ali você também pode ativar Modo Cinema, Palco Central ou Espelhar câmera frontal. Cada mudança aparece na câmera na hora."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Киноэффект» или «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере."
+            "value" : "Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон, кодек и стабилизацию. Там же можно включить «Киноэффект», «Объект в центре» или «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере."
           }
         }
       }

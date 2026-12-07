@@ -32,6 +32,12 @@ extension CameraSettings.Stabilization {
     }
 }
 
+private extension AVFrameRateRange {
+    func contains(_ frameRate: Int) -> Bool {
+        minFrameRate <= Double(frameRate) + 0.01 && Double(frameRate) <= maxFrameRate + 0.01
+    }
+}
+
 /// The settings a camera can record with, given the rest.
 struct CameraOptions: Equatable, Sendable {
     var resolutions: [CameraSettings.Resolution] = [.hd1080]
@@ -73,9 +79,8 @@ final class CameraRecorder: ObservableObject {
     @Published private(set) var activeSettings = CameraSettings()
     @Published private(set) var cinematicNeedsMoreLight = false
     /// Center Stage keeps the reader framed as they move, on a camera that
-    /// has it. Turned on and off here or in Control Center.
-    @Published private(set) var centerStageEnabled = AVCaptureDevice.isCenterStageEnabled
-    @Published private(set) var hasCenterStage = false
+    /// has it. Turned on and off in the camera's settings or Control Center.
+    private var centerStageEnabled = AVCaptureDevice.isCenterStageEnabled
     /// Center Stage changed during a take; the camera follows once it's done.
     private var centerStageChangedMidTake = false
     /// The reader's choice in Settings; each camera records the nearest it can.
@@ -242,13 +247,6 @@ final class CameraRecorder: ObservableObject {
     /// Brighter or darker than the camera chooses, in stops.
     var exposure: Float { preferredSettings.exposure }
 
-    /// Turns Center Stage on or off, between takes. Control Center shows the change.
-    func setCenterStage(_ enabled: Bool) {
-        guard isReady, !isBusy, !isRecording, !isStartingRecording else { return }
-        centerStageEnabled = enabled
-        capture.setCenterStage(enabled)
-    }
-
     /// Picks the camera's format again for Center Stage, now on or off.
     private func applyCenterStage() {
         Task {
@@ -293,7 +291,6 @@ final class CameraRecorder: ObservableObject {
         let device = state.device
         self.device = device
         activeSettings = state.settings
-        hasCenterStage = state.hasCenterStage
         rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
         zoomBase = Double(CameraCapture.mainLensZoomFactor(of: device))
         let minZoom = Double(state.zoomRange.lowerBound) / zoomBase
@@ -385,6 +382,11 @@ final class CameraRecorder: ObservableObject {
         switch event {
         case let .cinematicLighting(needsMoreLight):
             cinematicNeedsMoreLight = needsMoreLight
+        case let .zoomRangeChanged(state):
+            // Center Stage narrows the zoom once it's running: only stops
+            // that still change the picture are offered.
+            guard isReady, state.device == device else { return }
+            update(state)
         case let .centerStage(enabled):
             centerStageEnabled = enabled
             // With the camera off, it follows the next time it's on.
@@ -485,8 +487,10 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         case resumed
         case cinematicLighting(Bool)
         case configurationFailed(String)
-        /// Center Stage was turned on or off, here or in Control Center.
+        /// Center Stage was turned on or off, in Settings or Control Center.
         case centerStage(Bool)
+        /// The camera's zoom can now reach less or more than before.
+        case zoomRangeChanged(CameraState)
     }
     let session = AVCaptureSession()
     var onEvent: ((Event) -> Void)?
@@ -519,6 +523,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     private var effective = CameraSettings()
     private var settingsApplied = false
     private var cinematicObservation: NSKeyValueObservation?
+    private var zoomRangeObservations: [NSKeyValueObservation] = []
     private var subjectAreaObserver: NSObjectProtocol?
     private let centerStageObserver = CenterStageObserver()
     /// Whether Center Stage was on when the format was last picked.
@@ -601,20 +606,25 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     private var state: CameraState? {
         guard let input = videoInput else { return nil }
         let device = input.device
-        let hasCenterStage = !effective.cinematic && device.formats.contains(where: \.isCenterStageSupported)
+        let hasCenterStage = device.formats.contains(where: \.isCenterStageSupported)
         return CameraState(device: device, zoomRange: Self.zoomRange(of: input), settings: effective,
                            hasCenterStage: hasCenterStage,
                            formatHasCenterStage: hasCenterStage && device.activeFormat.isCenterStageSupported)
     }
 
     /// Turns Center Stage on or off for every camera, as Control Center does.
-    /// The camera picks its format again once it hears of the change.
-    func setCenterStage(_ enabled: Bool) {
-        queue.async {
-            guard AVCaptureDevice.centerStageControlMode != .user,
-                  AVCaptureDevice.isCenterStageEnabled != enabled else { return }
-            AVCaptureDevice.isCenterStageEnabled = enabled
-        }
+    /// A camera that's on picks its format again once it hears of the change.
+    static func setCenterStageEnabled(_ enabled: Bool) {
+        if AVCaptureDevice.centerStageControlMode == .user { AVCaptureDevice.centerStageControlMode = .cooperative }
+        guard AVCaptureDevice.isCenterStageEnabled != enabled else { return }
+        AVCaptureDevice.isCenterStageEnabled = enabled
+    }
+
+    /// Whether a camera, on this side or either, has Center Stage, for Settings.
+    static func hasCenterStage(position: AVCaptureDevice.Position? = nil) -> Bool {
+        (cameras + cinematicCameras)
+            .filter { position == nil || $0.position == position }
+            .contains { $0.formats.contains(where: \.isCenterStageSupported) }
     }
 
     /// The device zoom factors the camera can use. Cinematic mode has fewer.
@@ -822,6 +832,24 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         settingsApplied = true
         resetFocusOnQueue()
         observeSubjectArea(on: device)
+        observeZoomRange(on: device)
+    }
+
+    /// Center Stage, once it's running, and Cinematic mode change how far the
+    /// camera can zoom, after its format is set.
+    private func observeZoomRange(on device: AVCaptureDevice) {
+        let changed: (AVCaptureDevice) -> Void = { [weak self] device in
+            guard let self else { return }
+            self.queue.async {
+                guard self.videoInput?.device == device, let state = self.state else { return }
+                self.onEvent?(.zoomRangeChanged(state))
+            }
+        }
+        zoomRangeObservations = [
+            device.observe(\.minAvailableVideoZoomFactor, options: [.new]) { device, _ in changed(device) },
+            device.observe(\.maxAvailableVideoZoomFactor, options: [.new]) { device, _ in changed(device) },
+            device.observe(\.isCenterStageActive, options: [.new]) { device, _ in changed(device) }
+        ]
     }
 
     private func observeSubjectArea(on device: AVCaptureDevice) {
@@ -988,7 +1016,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         let cinematic = settings.cinematic
         // Center Stage, when it's on, takes a format that has it, at a frame
         // rate it records: setting another would be refused.
-        let centerStage = !cinematic && AVCaptureDevice.isCenterStageEnabled
+        let centerStage = AVCaptureDevice.isCenterStageEnabled
         let byResolution = Dictionary(grouping: formats.filter { resolution(of: $0) != nil }) { resolution(of: $0)! }
         let resolutions = Settings.Resolution.allCases.filter { byResolution[$0] != nil }
         guard !resolutions.isEmpty else { return nil }
@@ -1081,12 +1109,12 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         var ranges = format.videoSupportedFrameRateRanges
         if cinematic, #available(iOS 26.0, *) {
             ranges = format.videoFrameRateRangeForCinematicVideo.map { [$0] } ?? []
-        } else if centerStage, format.isCenterStageSupported {
-            ranges = format.videoFrameRateRangeForCenterStage.map { [$0] } ?? []
         }
-        return ranges.contains {
-            $0.minFrameRate <= Double(frameRate) + 0.01 && Double(frameRate) <= $0.maxFrameRate + 0.01
+        // In Cinematic mode too: both limits hold at once.
+        if centerStage, format.isCenterStageSupported {
+            guard let range = format.videoFrameRateRangeForCenterStage, range.contains(frameRate) else { return false }
         }
+        return ranges.contains { $0.contains(frameRate) }
     }
 
     private static func is8Bit(_ format: AVCaptureDevice.Format) -> Bool {
@@ -1156,11 +1184,11 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
 
     /// The zoom factor of the main lens, the Camera app's 1×. A device with an
     /// ultra wide starts at it, 0.5×, and reaches the main lens at its first switch.
-    /// On iOS 18 and later the device says so itself. A camera that is only
-    /// an ultra wide, such as the iPhone 17's square front camera, is 1× at
-    /// its widest, as the Camera app shows it: counting its 2× crop as 1×
-    /// labeled every stop at half the zoom it showed.
+    /// On iOS 18 and later a back camera says so itself. A front camera is 1×
+    /// at its widest: the iPhone 17's square front camera reports its widest
+    /// as 0.5×, which labeled every stop at half the zoom it showed.
     static func mainLensZoomFactor(of device: AVCaptureDevice) -> CGFloat {
+        if device.position == .front { return 1 }
         if #available(iOS 18.0, *), device.displayVideoZoomFactorMultiplier > 0, device.displayVideoZoomFactorMultiplier != 1 {
             return 1 / device.displayVideoZoomFactorMultiplier
         }

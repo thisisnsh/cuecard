@@ -352,6 +352,8 @@ struct CameraSettingsView: View {
     private let screen = "camera_settings"
 
     @State private var preferred = CameraSettings.saved
+    /// The same for every camera and app session, and in Control Center.
+    @State private var centerStage = AVCaptureDevice.isCenterStageEnabled
 
     var body: some View {
         let offered = CameraCapture.offered(for: preferred, position: cameraPosition)
@@ -395,8 +397,14 @@ struct CameraSettingsView: View {
             Section {
                 if options.cinematic {
                     Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
-                        SettingLabel("Cinematic Mode", detail: "Keeps your face in focus as you move.", wraps: true)
+                        SettingLabel("Cinematic Mode", detail: "Keeps the subject in focus and blurs the background.", wraps: true)
                     }
+                }
+                if CameraCapture.hasCenterStage(position: cameraPosition) {
+                    Toggle(isOn: $centerStage.loggingClicks("camera_center_stage", screen: screen)) {
+                        SettingLabel("Center Stage", detail: "Pans and zooms to keep you in the picture as you move.", wraps: true)
+                    }
+                    .onChange(of: centerStage) { _, enabled in CameraCapture.setCenterStageEnabled(enabled) }
                 }
                 if settings.cinematic, !options.apertures.isEmpty {
                     SettingPicker("Depth", detail: "Control the blur of the background.",
@@ -820,7 +828,8 @@ private struct AboutSection: View {
                 if let detail {
                     Text(detail)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        // Not the button's tint, like the other rows' descriptions.
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -461,10 +461,6 @@ private struct FullScreenCameraControls: View {
                         .transition(.opacity)
                     buttons.flip(size: size)
                         .transition(.opacity)
-                    if recorder.isReady, recorder.hasCenterStage {
-                        buttons.centerStage(size: size)
-                            .transition(.opacity)
-                    }
                 }
                 buttons.recordOrStop(diameter: size + 8)
                 if recorder.isReady, recorder.zoomSteps.count > 1 {
@@ -478,7 +474,6 @@ private struct FullScreenCameraControls: View {
             }
             .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
             .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.zoomSteps.count > 1)
-            .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.hasCenterStage)
             .font(.system(size: compact ? 16 : 18, weight: .semibold))
             .foregroundStyle(.white)
             .tint(.white)
@@ -754,22 +749,6 @@ private struct CameraButtons {
             Self.circledIcon("arrow.triangle.2.circlepath.camera", size: size)
         }
         .accessibilityLabel("Flip Camera")
-        .disabled(!recorder.isReady || recorder.isBusy || recorder.isRecording)
-    }
-
-    /// Center Stage, which pans and zooms to keep the reader in the picture
-    /// as they move. Lit while it's on. Hidden mid-take, like Flip.
-    func centerStage(size: CGFloat) -> some View {
-        let enabled = recorder.centerStageEnabled
-        return Button {
-            AnalyticsEvents.logButtonClick(enabled ? "camera_center_stage_off" : "camera_center_stage_on", screen: "camera")
-            recorder.setCenterStage(!enabled)
-        } label: {
-            Self.circledIcon(enabled ? "person.crop.rectangle.fill" : "person.crop.rectangle", size: size)
-                .foregroundStyle(enabled ? Color.yellow : Color.white)
-        }
-        .accessibilityLabel("Center Stage")
-        .accessibilityAddTraits(enabled ? .isSelected : [])
         .disabled(!recorder.isReady || recorder.isBusy || recorder.isRecording)
     }
 

@@ -562,7 +562,7 @@ struct CueCardsView: View {
 
     /// Words a card can still have unheard when the reader pauses, and be done.
     private static let wordsLeftToTurn = 2
-    private static let endOfCardPause = Duration.seconds(1.5)
+    private static let endOfCardPause = Duration.seconds(1)
 
     /// Shows the card after `card`, unless the voice moves on, listening
     /// stops, or the reader turns the card first.
