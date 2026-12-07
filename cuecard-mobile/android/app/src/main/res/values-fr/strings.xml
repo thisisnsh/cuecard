@@ -282,6 +282,16 @@
     <string name="help_mirror_detail">Activez Inverser horizontalement ou Inverser verticalement sous Prompteur dans Réglages pour inverser le texte et le lire sur la vitre d\'un prompteur. La fenêtre flottante utilise les mêmes réglages. Les deux sont désactivés par défaut.</string>
     <string name="help_keep_your_place_title">Ne perdez pas le fil</string>
     <string name="help_keep_your_place_detail">Le pointeur à côté du script indique la ligne à lire. Faites-le glisser vers le haut ou vers le bas pour lire là où c\'est le plus confortable, et le script s\'aligne dessus. Désactivez Ligne guide de lecture dans Réglages pour le masquer.</string>
+    <string name="help_set_margins_title">Régler les marges</string>
+    <string name="help_set_margins_detail">Faites glisser le petit pointeur en haut à gauche du script vers la gauche ou la droite pour régler en même temps les marges des deux côtés. Il se masque pendant que le script défile, tant que Suis-moi IA est activé et pendant que la caméra filme.</string>
+    <string name="margins">Marges</string>
+    <string name="widen_margins">Élargir les marges</string>
+    <string name="narrow_margins">Réduire les marges</string>
+    <plurals name="margin_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="many">%1$d points</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
     <string name="add_anchor">Ajouter une ancre</string>
     <string name="anchor_short">Ancre</string>
     <string name="next_anchor">Ancre suivante</string>
@@ -435,7 +445,7 @@
     <string name="help_your_privacy_title">Votre confidentialité</string>
     <string name="help_your_privacy_detail">Il n\'y a pas de compte et CueCard n\'envoie pas vos scripts sur un serveur. Ils sont conservés sur cet appareil et dans le dossier de stockage, si vous en choisissez un.</string>
     <string name="help_choose_how_videos_record_title">Choisir comment les vidéos sont filmées</string>
-    <string name="help_choose_how_videos_record_detail">Touchez l\'engrenage sur le côté de l\'appareil photo pour choisir la résolution, la fréquence d\'images, la plage dynamique et la stabilisation. Chaque caméra filme au plus près de ces réglages. Vous pouvez aussi y activer Effet miroir caméra avant. Faites glisser le curseur Exposition pour éclaircir ou assombrir la vidéo. Chaque changement s\'affiche aussitôt dans l\'appareil photo.</string>
+    <string name="help_choose_how_videos_record_detail">Touchez l\'engrenage sur le côté de l\'appareil photo pour choisir la résolution, la fréquence d\'images, la plage dynamique et la stabilisation. Chaque caméra filme au plus près de ces réglages. Vous pouvez aussi y activer Effet miroir caméra avant. Chaque changement s\'affiche aussitôt dans l\'appareil photo.</string>
     <string name="help_read_over_the_camera_title">Lire par-dessus la caméra</string>
     <string name="help_read_over_the_camera_detail">Votre script ou vos fiches s\'affichent par-dessus la caméra et n\'apparaissent pas dans la vidéo. Pour voir plus ou moins la caméra derrière eux, faites glisser Visibilité de la caméra dans les réglages de l\'appareil photo.</string>
 
@@ -469,7 +479,6 @@
     <string name="camera_visibility">Visibilité de la caméra</string>
     <string name="camera_visibility_detail">À quel point l\'image de la caméra est visible derrière votre script.</string>
     <string name="exposure">Exposition</string>
-    <string name="exposure_detail">Plus clair ou plus sombre que le réglage choisi par la caméra.</string>
     <string name="video">Vidéo</string>
     <string name="more">Plus</string>
     <string name="focus_locked">Mise au point verrouillée</string>
@@ -480,7 +489,7 @@
     <string name="help_record_buttons_title">Filmer sans toucher l\'écran</string>
     <string name="help_record_buttons_detail">Avec l\'appareil photo ouvert, appuyez sur un bouton de volume, ou sur le bouton d\'écouteurs filaires ou d\'un casque Bluetooth, pour commencer à filmer. Appuyez à nouveau pour arrêter.</string>
     <string name="help_focus_and_zoom_title">Faire la mise au point et zoomer</string>
-    <string name="help_focus_and_zoom_detail">Sur les téléphones qui détectent les visages, la caméra garde la mise au point et la luminosité sur le vôtre. Touchez l\'écran pour faire plutôt la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Pincez pour zoomer, ou touchez le bouton de zoom sous le bouton rouge pour passer d\'un niveau de zoom à l\'autre.</string>
+    <string name="help_focus_and_zoom_detail">Sur les téléphones qui détectent les visages, la caméra garde la mise au point et la luminosité sur le vôtre. Touchez l\'écran pour faire plutôt la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Faites glisser le soleil à côté du carré vers le haut pour éclaircir la vidéo, ou vers le bas pour l\'assombrir. Avec la caméra arrière, pincez pour zoomer, ou touchez le bouton de zoom à côté du bouton rouge pour passer d\'un niveau de zoom à l\'autre.</string>
     <string name="help_hide_the_timer_title">Masquer le minuteur</string>
     <string name="help_hide_the_timer_detail">Désactivez Afficher le minuteur dans Réglages, sous Prompteur ou Fiches. Le minuteur est masqué pendant la lecture, tout comme son bouton dans l\'éditeur.</string>
     <string name="help_turn_cards_with_voice_title">Tourner les fiches à la voix</string>

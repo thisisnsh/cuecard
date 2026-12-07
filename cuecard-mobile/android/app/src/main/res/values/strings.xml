@@ -281,6 +281,15 @@
     <string name="help_mirror_detail">Turn on Flip Horizontally or Flip Vertically under Teleprompter in Settings to flip the text for a teleprompter\'s glass. The floating window uses the same settings. Both are off by default.</string>
     <string name="help_keep_your_place_title">Keep Your Place</string>
     <string name="help_keep_your_place_detail">The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it.</string>
+    <string name="help_set_margins_title">Set the Margins</string>
+    <string name="help_set_margins_detail">Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Follow Me AI is on and while the camera records.</string>
+    <string name="margins">Margins</string>
+    <string name="widen_margins">Widen Margins</string>
+    <string name="narrow_margins">Narrow Margins</string>
+    <plurals name="margin_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
     <string name="add_anchor">Add Anchor</string>
     <string name="anchor_short">Anchor</string>
     <string name="next_anchor">Next Anchor</string>
@@ -433,7 +442,7 @@
     <string name="help_your_privacy_title">Your Privacy</string>
     <string name="help_your_privacy_detail">There\'s no account, and CueCard doesn\'t upload your scripts. They\'re kept on this device, and in the storage folder if you choose one.</string>
     <string name="help_choose_how_videos_record_title">Choose How Videos Record</string>
-    <string name="help_choose_how_videos_record_detail">Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range and stabilization. Each camera records as close to them as it can. There you can also turn on Mirror Front Camera. Drag Exposure to make the video brighter or darker. Each change shows in the camera right away.</string>
+    <string name="help_choose_how_videos_record_detail">Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range and stabilization. Each camera records as close to them as it can. There you can also turn on Mirror Front Camera. Each change shows in the camera right away.</string>
     <string name="help_read_over_the_camera_title">Read Over the Camera</string>
     <string name="help_read_over_the_camera_detail">Your script or cards are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera\'s settings.</string>
 
@@ -467,7 +476,6 @@
     <string name="camera_visibility">Camera Visibility</string>
     <string name="camera_visibility_detail">How much the camera shows behind your script.</string>
     <string name="exposure">Exposure</string>
-    <string name="exposure_detail">Brighter or darker than the camera chooses.</string>
     <string name="video">Video</string>
     <string name="more">More</string>
     <string name="focus_locked">Focus Locked</string>
@@ -478,7 +486,7 @@
     <string name="help_record_buttons_title">Record Without Touching the Screen</string>
     <string name="help_record_buttons_detail">With the camera open, press a volume button, or the button on wired headphones or a Bluetooth headset, to start recording. Press it again to stop.</string>
     <string name="help_focus_and_zoom_title">Focus and Zoom the Camera</string>
-    <string name="help_focus_and_zoom_detail">On phones that can find faces, the camera keeps focus and brightness on yours. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Pinch to zoom, or tap the zoom button below the red button to step through zoom levels.</string>
+    <string name="help_focus_and_zoom_detail">On phones that can find faces, the camera keeps focus and brightness on yours. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Drag the sun beside the square up to brighten the video, or down to darken it. On the back camera, pinch to zoom, or tap the zoom button next to the red button to step through zoom levels.</string>
     <string name="help_hide_the_timer_title">Hide the Timer</string>
     <string name="help_hide_the_timer_detail">Turn off Show Timer in Settings, under Teleprompter or Cards. The timer is hidden while you read, and so is its button in the editor.</string>
     <string name="help_turn_cards_with_voice_title">Turn Cards with Your Voice</string>

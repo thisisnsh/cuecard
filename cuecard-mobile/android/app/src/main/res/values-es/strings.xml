@@ -282,6 +282,16 @@
     <string name="help_mirror_detail">Activa Invertir horizontalmente o Invertir verticalmente en Teleprompter, en Ajustes, para invertir el texto y leerlo en el cristal de un teleprompter. La ventana flotante usa los mismos ajustes. Ambos están desactivados de forma predeterminada.</string>
     <string name="help_keep_your_place_title">No pierdas el hilo</string>
     <string name="help_keep_your_place_detail">El puntero al lado del guion marca la línea que hay que leer. Arrástralo hacia arriba o hacia abajo para leer donde te resulte más cómodo, y el guion se alinea con él. Desactiva Línea guía de lectura en Ajustes para ocultarlo.</string>
+    <string name="help_set_margins_title">Ajusta los márgenes</string>
+    <string name="help_set_margins_detail">Arrastra el pequeño puntero de la parte superior izquierda del guion hacia la izquierda o la derecha para ajustar a la vez los márgenes de ambos lados. Se oculta mientras el guion se desplaza, mientras Sígueme IA está activado y mientras la cámara graba.</string>
+    <string name="margins">Márgenes</string>
+    <string name="widen_margins">Ampliar márgenes</string>
+    <string name="narrow_margins">Reducir márgenes</string>
+    <plurals name="margin_points">
+        <item quantity="one">%1$d punto</item>
+        <item quantity="many">%1$d puntos</item>
+        <item quantity="other">%1$d puntos</item>
+    </plurals>
     <string name="add_anchor">Añadir ancla</string>
     <string name="anchor_short">Ancla</string>
     <string name="next_anchor">Ancla siguiente</string>
@@ -435,7 +445,7 @@
     <string name="help_your_privacy_title">Tu privacidad</string>
     <string name="help_your_privacy_detail">No hay cuentas y CueCard no sube tus guiones a ningún servidor. Se guardan en este dispositivo y en la carpeta de almacenamiento, si eliges una.</string>
     <string name="help_choose_how_videos_record_title">Elige cómo se graban los vídeos</string>
-    <string name="help_choose_how_videos_record_detail">Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico y la estabilización. Cada cámara graba lo más parecido posible. Ahí también puedes activar Reflejar cámara frontal. Arrastra el control de Exposición para aclarar u oscurecer el vídeo. Cada cambio se ve en la cámara al instante.</string>
+    <string name="help_choose_how_videos_record_detail">Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico y la estabilización. Cada cámara graba lo más parecido posible. Ahí también puedes activar Reflejar cámara frontal. Cada cambio se ve en la cámara al instante.</string>
     <string name="help_read_over_the_camera_title">Lee sobre la cámara</string>
     <string name="help_read_over_the_camera_detail">Tu guion o tus tarjetas se muestran sobre la cámara y no aparecen en el vídeo. Para ver más o menos la cámara detrás de ellos, arrastra Visibilidad de la cámara en los ajustes de la cámara.</string>
 
@@ -469,7 +479,6 @@
     <string name="camera_visibility">Visibilidad de la cámara</string>
     <string name="camera_visibility_detail">Cuánto se ve la cámara detrás del guion.</string>
     <string name="exposure">Exposición</string>
-    <string name="exposure_detail">Más claro o más oscuro de lo que elige la cámara.</string>
     <string name="video">Vídeo</string>
     <string name="more">Más</string>
     <string name="focus_locked">Enfoque bloqueado</string>
@@ -480,7 +489,7 @@
     <string name="help_record_buttons_title">Grabar sin tocar la pantalla</string>
     <string name="help_record_buttons_detail">Con la cámara abierta, pulsa un botón de volumen, o el botón de unos auriculares con cable o de unos auriculares Bluetooth, para empezar a grabar. Vuelve a pulsarlo para detener.</string>
     <string name="help_focus_and_zoom_title">Enfoca y haz zoom con la cámara</string>
-    <string name="help_focus_and_zoom_detail">En los teléfonos que pueden detectar rostros, la cámara mantiene el enfoque y el brillo en el tuyo. Toca la pantalla para enfocar ahí, y mantén pulsado para bloquear el enfoque y el brillo. Pellizca para hacer zoom, o toca el botón de zoom debajo del botón rojo para pasar de un nivel de zoom a otro.</string>
+    <string name="help_focus_and_zoom_detail">En los teléfonos que pueden detectar rostros, la cámara mantiene el enfoque y el brillo en el tuyo. Toca la pantalla para enfocar ahí, y mantén pulsado para bloquear el enfoque y el brillo. Arrastra el sol junto al cuadrado hacia arriba para aclarar el vídeo, o hacia abajo para oscurecerlo. Con la cámara trasera, pellizca para hacer zoom, o toca el botón de zoom junto al botón rojo para pasar de un nivel de zoom a otro.</string>
     <string name="help_hide_the_timer_title">Ocultar el temporizador</string>
     <string name="help_hide_the_timer_detail">Desactiva Mostrar temporizador en Ajustes, en Teleprompter o en Tarjetas. El temporizador se oculta mientras lees, y también su botón en el editor.</string>
     <string name="help_turn_cards_with_voice_title">Pasa las tarjetas con la voz</string>

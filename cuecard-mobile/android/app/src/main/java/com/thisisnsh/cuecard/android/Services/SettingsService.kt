@@ -240,6 +240,12 @@ data class TeleprompterSettings(
      * below the top fade — so the most of the script is in view under it.
      */
     val readingGuidePosition: Float = 0f,
+    /**
+     * How far the script sits in from each side of the teleprompter, in dp.
+     * The same on both sides, so the lines stay centred on the screen and on
+     * a teleprompter's glass.
+     */
+    val scriptMargin: Float = SCRIPT_MARGIN_RANGE.start,
     /** How the teleprompter and floating window set the script's lines. */
     val textAlignment: TeleprompterTextAlignment = TeleprompterTextAlignment.LEFT,
     /**
@@ -316,6 +322,12 @@ data class TeleprompterSettings(
 
         /** Scroll speed range (multiplier) */
         val SCROLL_SPEED_RANGE = 0.5..3.0
+
+        /**
+         * The margins a dragged margin is held to, in dp. The teleprompter also
+         * keeps the script at least 40% of the screen wide, whatever this allows.
+         */
+        val SCRIPT_MARGIN_RANGE = 24f..400f
 
         /** The speeds a typed lines-a-minute figure is held to. */
         val LPM_RANGE = 1..300
@@ -453,6 +465,7 @@ class SettingsService(private val context: Context) {
         private val FLIPS_TEXT_VERTICALLY = booleanPreferencesKey("flips_text_vertically")
         private val SHOWS_READING_GUIDE = booleanPreferencesKey("shows_reading_guide")
         private val READING_GUIDE_POSITION = floatPreferencesKey("reading_guide_position")
+        private val SCRIPT_MARGIN = floatPreferencesKey("script_margin")
         private val SYNCS_CAMERA = booleanPreferencesKey("syncs_camera")
         private val CAMERA_VISIBILITY = floatPreferencesKey("camera_visibility")
         private val SHOWS_TIMER = booleanPreferencesKey("shows_timer")
@@ -644,6 +657,7 @@ class SettingsService(private val context: Context) {
             flipsTextVertically = prefs[FLIPS_TEXT_VERTICALLY] ?: defaults.flipsTextVertically,
             showsReadingGuide = prefs[SHOWS_READING_GUIDE] ?: defaults.showsReadingGuide,
             readingGuidePosition = (prefs[READING_GUIDE_POSITION] ?: defaults.readingGuidePosition).coerceIn(0f, 1f),
+            scriptMargin = (prefs[SCRIPT_MARGIN] ?: defaults.scriptMargin).coerceIn(TeleprompterSettings.SCRIPT_MARGIN_RANGE),
             textAlignment = TeleprompterTextAlignment.fromString(prefs[TEXT_ALIGNMENT]),
             syncsCamera = prefs[SYNCS_CAMERA] ?: defaults.syncsCamera,
             cameraVisibility = (prefs[CAMERA_VISIBILITY] ?: defaults.cameraVisibility).coerceIn(0f, 1f),
@@ -800,6 +814,7 @@ class SettingsService(private val context: Context) {
             prefs[FLIPS_TEXT_VERTICALLY] = newSettings.flipsTextVertically
             prefs[SHOWS_READING_GUIDE] = newSettings.showsReadingGuide
             prefs[READING_GUIDE_POSITION] = newSettings.readingGuidePosition
+            prefs[SCRIPT_MARGIN] = newSettings.scriptMargin
             prefs[TEXT_ALIGNMENT] = newSettings.textAlignment.rawValue
             prefs[SYNCS_CAMERA] = newSettings.syncsCamera
             prefs[CAMERA_VISIBILITY] = newSettings.cameraVisibility

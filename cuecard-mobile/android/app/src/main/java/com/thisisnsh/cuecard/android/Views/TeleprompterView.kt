@@ -148,6 +148,12 @@ import kotlin.math.abs
 import kotlin.math.exp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
@@ -756,9 +762,49 @@ fun TeleprompterView(
     }
 
     var viewportWidthPx by remember { mutableFloatStateOf(0f) }
+
+    // MARK: - Margins
+
+    /**
+     * How far the script sits in from each side, in dp. Kept here as well as
+     * in Settings, which saves it a moment later, so the script rewraps in the
+     * same frame the margin line is let go.
+     */
+    var scriptMargin by remember { mutableFloatStateOf(settings.scriptMargin) }
+    LaunchedEffect(settings.scriptMargin) { scriptMargin = settings.scriptMargin }
+    /**
+     * Where the margin line is while it's being dragged, in pixels from the
+     * edge. The script only rewraps to it once it's let go.
+     */
+    var draggedMargin by remember { mutableStateOf<Float?>(null) }
+
+    /** A margin held to the range, and so the lines keep at least 40% of the width. */
+    fun clampedMargin(marginPx: Float): Float {
+        val range = TeleprompterSettings.SCRIPT_MARGIN_RANGE
+        val lowest = with(density) { range.start.dp.toPx() }
+        val highest = maxOf(lowest, minOf(with(density) { range.endInclusive.dp.toPx() }, viewportWidthPx * 0.3f))
+        return marginPx.coerceIn(lowest, highest)
+    }
+
+    /** How far the script sits in from each side, in pixels: the reader's margin, held to the width. */
+    fun scriptMarginPx(): Float = clampedMargin(with(density) { scriptMargin.dp.toPx() })
+
+    /** Sets both margins to `marginPx`, and keeps them for next time. */
+    fun moveMargin(marginPx: Float) {
+        val margin = with(density) { clampedMargin(marginPx).toDp().value }
+        scriptMargin = margin
+        scope.launch { SettingsService.getInstance(context).update { it.copy(scriptMargin = margin) } }
+    }
+
+    /**
+     * The margin line is for setting up a read: it steps aside while the
+     * script moves, Follow Me AI is on, or the camera is recording.
+     */
+    val hidesMarginLine = isPlaying || isCountingDown || followsVoice || cameraRecording
+
     // An image is as wide as the text, and at most half the screen tall, so the
     // reading line and the image passing it are in view together.
-    val imageWidth = with(density) { (viewportWidthPx - 48.dp.toPx()).coerceAtLeast(1f).toSp() }
+    val imageWidth = with(density) { (viewportWidthPx - 2 * scriptMarginPx()).coerceAtLeast(1f).toSp() }
     val maxImageHeight = with(density) { (viewportHeightPx * 0.5f).coerceAtLeast(1f).toSp() }
     val script = remember(
         content.fullText, settings.cueColor, settings.fontSize, settings.textAlignment, isDark,
@@ -988,10 +1034,7 @@ fun TeleprompterView(
                             inlineContent = script.inlineContent,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                // A lane of its own for the camera's buttons, even
-                                // with the script mirrored.
-                                .padding(end = if (showingCamera) CAMERA_RAIL_LANE else 0.dp)
-                                .padding(horizontal = 24.dp)
+                                .padding(horizontal = with(density) { scriptMarginPx().toDp() })
                                 // Flipped for reading off a teleprompter's mirror.
                                 .graphicsLayer { scaleX = if (settings.mirrorsText) -1f else 1f },
                             onTextLayout = { layout ->
@@ -1009,11 +1052,39 @@ fun TeleprompterView(
                     }
                 }
 
+                // Under the reading guide, so where their touch areas meet at
+                // the top, the guide wins. Not flipped with the script: the
+                // margins are the same on both sides, so it stays at the top
+                // left, where a drag right always widens them.
+                if (viewportWidthPx > 0f && viewportHeightPx > 0f) {
+                    AnimatedVisibility(
+                        visible = !hidesMarginLine,
+                        modifier = Modifier.fillMaxSize(),
+                        enter = fadeIn(controlsFade()),
+                        exit = fadeOut(controlsFade())
+                    ) {
+                        MarginLine(
+                            x = draggedMargin ?: scriptMarginPx(),
+                            bottom = viewportHeightPx - bottomFadePx,
+                            handleHeight = topFadePx,
+                            isDark = isDark,
+                            onDrag = { amount -> draggedMargin = clampedMargin((draggedMargin ?: scriptMarginPx()) + amount) },
+                            onDragEnd = {
+                                draggedMargin?.let(::moveMargin)
+                                draggedMargin = null
+                            },
+                            onStep = { amount -> moveMargin(scriptMarginPx() + amount) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+
                 // Stays up while the buttons fade: it's there to read by.
                 if (settings.showsReadingGuide && viewportHeightPx > 0f) {
                     val line = draggedReadingLine ?: readingLine()
                     ReadingGuide(
                         y = line + lineHeightPx / 2,
+                        margin = draggedMargin ?: scriptMarginPx(),
                         isDark = isDark,
                         onDrag = { amount ->
                             draggedReadingLine = clampedReadingLine((draggedReadingLine ?: readingLine()) + amount)
@@ -1026,7 +1097,6 @@ fun TeleprompterView(
                         isFlippedVertically = settings.flipsTextVertically,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(end = if (showingCamera) CAMERA_RAIL_LANE else 0.dp)
                             // Flipped with the script, so it stays beside the same line.
                             .graphicsLayer {
                                 scaleX = if (settings.mirrorsText) -1f else 1f
@@ -1535,6 +1605,8 @@ private fun AnchorButton(
 private fun ReadingGuide(
     /** Where the pointer's tip sits, in pixels from the top. */
     y: Float,
+    /** How far the script sits in from each side, in pixels. */
+    margin: Float,
     isDark: Boolean,
     /** How far the pointer has been dragged since the last call, in pixels down the script. */
     onDrag: (Float) -> Unit,
@@ -1555,22 +1627,27 @@ private fun ReadingGuide(
     val moveDown = stringResource(R.string.move_down)
     val up = if (isFlippedVertically) 1 else -1
 
+    val marginDp = with(density) { margin.toDp() }
+
     Box(modifier = modifier) {
+        // Across the script's column, a little past its start. Out to the edge
+        // with the narrowest margin.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp)
+                .padding(start = marginDp - 4.dp, end = marginDp - 24.dp)
                 .height(1.dp)
                 .offset { IntOffset(0, (y - 0.5f).roundToInt()) }
                 .background(ruleColor)
         )
 
-        // Centred in the script's 24 dp margin, with the touch area running off
-        // the edge of the screen. Dragged in the guide's own coordinates, which
-        // flip with it, so a drag always follows the finger.
+        // In the 24 dp just before the script, with the touch area running off
+        // the edge of the screen at the narrowest margin. Dragged in the
+        // guide's own coordinates, which flip with it, so a drag always
+        // follows the finger.
         Box(
             modifier = Modifier
-                .offset { IntOffset((12.dp.toPx() - touchPx / 2).roundToInt(), (y - touchPx / 2).roundToInt()) }
+                .offset { IntOffset((margin - 12.dp.toPx() - touchPx / 2).roundToInt(), (y - touchPx / 2).roundToInt()) }
                 .size(touchSize)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
@@ -1595,6 +1672,95 @@ private fun ReadingGuide(
                     moveTo(0f, 0f)
                     lineTo(size.width, size.height / 2)
                     lineTo(0f, size.height)
+                    close()
+                }
+                drawPath(path, pointerColor)
+            }
+        }
+    }
+}
+
+/**
+ * A faint rule down the start edge of the script, with a pointer at its top in
+ * the top fade, like a margin marker on a ruler. Dragging the pointer sets both
+ * margins at once. Only the pointer takes touches, so the script beside the
+ * rule still scrolls by hand.
+ */
+@Composable
+private fun MarginLine(
+    /** Where the rule sits, in pixels from the edge. */
+    x: Float,
+    /** Where the rule stops, clear of the controls at the bottom, in pixels from the top. */
+    bottom: Float,
+    /** How tall the strip at the top the pointer sits in is, in pixels. */
+    handleHeight: Float,
+    isDark: Boolean,
+    /** How far the pointer has been dragged since the last call, in pixels: positive widens. */
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    /** Moves the margins by this many pixels, for TalkBack. */
+    onStep: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    // Laid out from the right in a right-to-left language, where a drag left widens.
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val touchWidth = 44.dp
+    val touchPx = with(density) { touchWidth.toPx() }
+    val ruleColor = AppColors.textPrimary(isDark).copy(alpha = 0.15f)
+    val pointerColor = AppColors.green(isDark)
+    val label = stringResource(R.string.margins)
+    val points = with(density) { x.toDp().value.roundToInt() }
+    val value = pluralStringResource(R.plurals.margin_points, points, points)
+    val widen = stringResource(R.string.widen_margins)
+    val narrow = stringResource(R.string.narrow_margins)
+    val drag by rememberUpdatedState(onDrag)
+    val dragEnd by rememberUpdatedState(onDragEnd)
+    // How far one TalkBack step moves the margins.
+    val stepPx = with(density) { 8.dp.toPx() }
+
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .offset { IntOffset((x - 0.5f).roundToInt(), (handleHeight / 2).roundToInt()) }
+                .size(width = 1.dp, height = with(density) { (bottom - handleHeight / 2).coerceAtLeast(0f).toDp() })
+                .background(ruleColor)
+        )
+
+        // The touch area runs a little below the strip; where it meets the
+        // reading guide's, the guide is on top.
+        Box(
+            modifier = Modifier
+                .offset { IntOffset((x - touchPx / 2).roundToInt(), 0) }
+                .size(width = touchWidth, height = with(density) { handleHeight.toDp() } + 8.dp)
+                .pointerInput(isRtl) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { dragEnd() },
+                        onDragCancel = { dragEnd() }
+                    ) { change, amount ->
+                        change.consume()
+                        drag(if (isRtl) -amount else amount)
+                    }
+                }
+                .semantics {
+                    contentDescription = label
+                    stateDescription = value
+                    customActions = listOf(
+                        CustomAccessibilityAction(widen) { onStep(stepPx); true },
+                        CustomAccessibilityAction(narrow) { onStep(-stepPx); true }
+                    )
+                },
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .padding(top = with(density) { (handleHeight / 2).toDp() } - 5.5.dp)
+                    .size(width = 13.dp, height = 11.dp)
+            ) {
+                val path = Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, 0f)
+                    lineTo(size.width / 2, size.height)
                     close()
                 }
                 drawPath(path, pointerColor)

@@ -96,8 +96,6 @@ import com.thisisnsh.cuecard.android.services.CameraRecorder
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
 import com.thisisnsh.cuecard.android.services.CameraOptions
@@ -471,31 +469,6 @@ internal fun CameraSettingsSheet(recorder: CameraRecorder, onDismiss: () -> Unit
             }
 
             SettingsSection(title = stringResource(R.string.video), isDark = isDark) {
-                val exposure = String.format(Locale.getDefault(), "%+.1f", shown.exposure)
-                    .let { if (shown.exposure == 0f) String.format(Locale.getDefault(), "%.1f", 0f) else it }
-                SliderRow(
-                    label = stringResource(R.string.exposure),
-                    detail = stringResource(R.string.exposure_detail),
-                    valueLabel = exposure,
-                    value = shown.exposure,
-                    range = CameraSettings.EXPOSURE_RANGE,
-                    steps = 39,
-                    isDark = isDark,
-                    startIcon = Icons.Outlined.WbSunny,
-                    endIcon = Icons.Filled.WbSunny,
-                    onChange = { value ->
-                        // Exactly zero in the middle, not a rounding error beside it.
-                        val stops = (value * 10).roundToInt() / 10f
-                        if (stops != preferred.exposure) change("exposure", stops, logs = false) { it.copy(exposure = stops) }
-                    },
-                    onChangeFinished = {
-                        AnalyticsEvents.logButtonClick(
-                            "camera_setting", screen,
-                            mapOf("setting" to "exposure", "value" to preferred.exposure.toString())
-                        )
-                    }
-                )
-
                 MenuPickerRow(
                     label = stringResource(R.string.resolution),
                     detail = stringResource(R.string.resolution_detail),
@@ -580,8 +553,6 @@ private fun SliderRow(
     range: ClosedFloatingPointRange<Float>,
     steps: Int,
     isDark: Boolean,
-    startIcon: ImageVector? = null,
-    endIcon: ImageVector? = null,
     onChange: (Float) -> Unit,
     onChangeFinished: () -> Unit
 ) {
@@ -599,32 +570,22 @@ private fun SliderRow(
                 color = AppColors.textSecondary(isDark)
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            startIcon?.let {
-                Icon(imageVector = it, contentDescription = null, tint = AppColors.textSecondary(isDark), modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Slider(
-                value = value,
-                onValueChange = onChange,
-                valueRange = range,
-                steps = steps,
-                onValueChangeFinished = onChangeFinished,
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
-                    activeTrackColor = AppColors.green(isDark),
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { stateDescription = valueLabel }
-            )
-            endIcon?.let {
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(imageVector = it, contentDescription = null, tint = AppColors.textSecondary(isDark), modifier = Modifier.size(20.dp))
-            }
-        }
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = range,
+            steps = steps,
+            onValueChangeFinished = onChangeFinished,
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = AppColors.green(isDark),
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { stateDescription = valueLabel }
+        )
     }
 }
 

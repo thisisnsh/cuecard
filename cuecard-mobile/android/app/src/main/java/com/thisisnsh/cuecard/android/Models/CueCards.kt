@@ -311,6 +311,27 @@ class SpokenDeck(cards: List<String>) {
     fun start(ofCard: Int): Int = if (ofCard < count) starts[ofCard] else text.length
 
     /**
+     * How many of a card's words are still to be said once the voice reaches
+     * `character`, the start of the word it expects next.
+     */
+    fun wordsLeft(onCard: Int, character: Int): Int {
+        if (onCard >= count) return 0
+        val end = ends[onCard]
+        val start = character.coerceIn(starts[onCard], end)
+        val words = BreakIterator.getWordInstance()
+        words.setText(text.substring(start, end))
+        var left = 0
+        var wordStart = words.first()
+        var wordEnd = words.next()
+        while (wordEnd != BreakIterator.DONE) {
+            if ((start + wordStart until start + wordEnd).any { text[it].isLetterOrDigit() }) left++
+            wordStart = wordEnd
+            wordEnd = words.next()
+        }
+        return left
+    }
+
+    /**
      * The card to show once the voice reaches `character`, the start of the
      * word it expects next. When every word of a card has been said, that's
      * the card after it, even one with nothing to say, such as a picture: it

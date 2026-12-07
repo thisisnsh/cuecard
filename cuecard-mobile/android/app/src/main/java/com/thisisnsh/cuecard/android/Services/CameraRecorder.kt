@@ -13,6 +13,7 @@ import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.hardware.camera2.params.Face
 import android.hardware.camera2.params.MeteringRectangle
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
@@ -20,6 +21,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Range
+import android.util.Size
 import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraControl
@@ -52,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Observer
 import com.thisisnsh.cuecard.android.AppStrings
 import com.thisisnsh.cuecard.android.R
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -328,6 +331,19 @@ class CameraRecorder(context: Context) {
     var message by mutableStateOf<String?>(null)
         private set
     private val fadeMessage = Runnable { message = null }
+    /**
+     * From the flip until the other camera's picture is showing. The last
+     * picture, `lastPicture`, covers the switch meanwhile, so it never shows
+     * half-turned frames.
+     */
+    var isSwitchingCamera by mutableStateOf(false)
+        private set
+    /** The picture as it was shown just before the last flip. */
+    var lastPicture by mutableStateOf<Bitmap?>(null)
+        private set
+    private val endSwitch = Runnable { isSwitchingCamera = false }
+    /** The size of the picture the camera sends, as its sensor sees it; null until it first shows. */
+    private var pictureSize by mutableStateOf<Size?>(null)
 
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
@@ -367,13 +383,37 @@ class CameraRecorder(context: Context) {
     var previewView: PreviewView? = null
         private set
 
+    /** The picture showing, for its shape, and after a flip, that the other camera is in place. */
+    private val streamObserver = Observer<PreviewView.StreamState> { state ->
+        if (state != PreviewView.StreamState.STREAMING) return@Observer
+        preview.resolutionInfo?.resolution?.let { pictureSize = it }
+        if (isSwitchingCamera) {
+            handler.removeCallbacks(endSwitch)
+            isSwitchingCamera = false
+        }
+    }
+
     fun attach(view: PreviewView) {
         previewView = view
         preview.surfaceProvider = view.surfaceProvider
+        view.previewStreamState.observeForever(streamObserver)
     }
 
     fun detach(view: PreviewView) {
+        view.previewStreamState.removeObserver(streamObserver)
         if (previewView === view) previewView = null
+    }
+
+    /**
+     * The width of the picture over its height, as it shows on a screen turned
+     * to `displayRotation`. Null until the camera's picture has shown.
+     */
+    fun pictureAspect(displayRotation: Int): Float? {
+        val size = pictureSize ?: return null
+        val camera = camera ?: return null
+        if (size.width <= 0 || size.height <= 0) return null
+        val turned = camera.cameraInfo.getSensorRotationDegrees(displayRotation) % 180 != 0
+        return if (turned) size.height.toFloat() / size.width else size.width.toFloat() / size.height
     }
 
     /** Open the camera for `owner`, which closes it whenever it stops. */
@@ -475,20 +515,21 @@ class CameraRecorder(context: Context) {
             camera.cameraInfo.zoomState.value?.let { state ->
                 minZoom = state.minZoomRatio.toDouble()
                 maxZoom = maxOf(minOf(state.maxZoomRatio.toDouble(), MAX_ZOOM), minZoom)
-                // The stops a camera app offers, rounded the way it labels
-                // them. A front camera has no second lens, so it gets no 2×
-                // or 5×; pinching still zooms it.
-                val stops = if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
-                    listOf(minZoom, 1.0)
+                if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
+                    // The front camera doesn't zoom, as in a camera app: it
+                    // stays at 1×, with no stops, and a pinch does nothing.
+                    minZoom = 1.0.coerceIn(minZoom, maxZoom)
+                    maxZoom = minZoom
+                    zoomSteps = listOf(minZoom)
                 } else {
-                    listOf(minZoom, 1.0, 2.0, 5.0)
+                    // The stops a camera app offers, rounded the way it labels them.
+                    zoomSteps = listOf(minZoom, 1.0, 2.0, 5.0)
+                        .map { (it * 10).roundToInt() / 10.0 }
+                        .filter { it >= minZoom - 0.01 && it <= maxZoom + 0.01 }
+                        .distinct()
+                        .sorted()
+                        .ifEmpty { listOf(minZoom) }
                 }
-                zoomSteps = stops
-                    .map { (it * 10).roundToInt() / 10.0 }
-                    .filter { it >= minZoom - 0.01 && it <= maxZoom + 0.01 }
-                    .distinct()
-                    .sorted()
-                    .ifEmpty { listOf(minZoom) }
             }
             zoom = keptZoom.coerceIn(minZoom, maxZoom)
             camera.cameraControl.setZoomRatio(zoom.toFloat())
@@ -499,6 +540,8 @@ class CameraRecorder(context: Context) {
         } catch (e: Exception) {
             isReady = false
             activeSettings = null
+            handler.removeCallbacks(endSwitch)
+            isSwitchingCamera = false
             // The only word on why there's no picture.
             show(AppStrings.get(R.string.camera_unavailable), fadesAfterMillis = null)
         }
@@ -523,6 +566,26 @@ class CameraRecorder(context: Context) {
         val provider = provider ?: return
         val owner = owner ?: return
         bind(provider, owner)
+    }
+
+    /** Brighter or darker than the camera chooses, in stops: the reader's choice. */
+    val exposure: Float get() = boundWith.exposure
+
+    /**
+     * Makes the picture brighter or darker at once, mid-take too. Kept for
+     * next time once `saves` says the reader has let go.
+     */
+    fun setExposure(stops: Float, saves: Boolean) {
+        val camera = camera ?: return
+        if (!isReady) return
+        val clamped = if (stops.isFinite()) stops.coerceIn(CameraSettings.EXPOSURE_RANGE) else 0f
+        if (clamped != boundWith.exposure) {
+            boundWith = boundWith.copy(exposure = clamped)
+            activeSettings = activeSettings?.copy(exposure = setExposure(camera, clamped))
+        }
+        if (!saves) return
+        val saved = CameraSettings.saved(context)
+        if (saved.exposure != clamped) saved.copy(exposure = clamped).save(context)
     }
 
     /** Brighter or darker by `stops`, as near as the camera's steps go. Returns the stops set. */
@@ -680,7 +743,8 @@ class CameraRecorder(context: Context) {
     /** Zooms to `value`, as the Camera app counts it, within what the camera has. */
     fun zoomTo(value: Double) {
         val camera = camera ?: return
-        if (!isReady) return
+        // Nothing to move between, as on the front camera.
+        if (!isReady || maxZoom <= zoomSteps.first()) return
         zoom = value.coerceIn(minZoom, maxZoom)
         camera.cameraControl.setZoomRatio(zoom.toFloat())
     }
@@ -694,6 +758,11 @@ class CameraRecorder(context: Context) {
         } else {
             CameraSelector.LENS_FACING_FRONT
         }
+        // The last picture holds, until the other camera's shows.
+        lastPicture = previewView?.bitmap
+        isSwitchingCamera = true
+        handler.removeCallbacks(endSwitch)
+        handler.postDelayed(endSwitch, 3_000)
         // Each camera starts at its main lens.
         isReady = false
         zoom = 1.0
@@ -709,6 +778,9 @@ class CameraRecorder(context: Context) {
         isReady = false
         activeSettings = null
         handler.removeCallbacks(followAgain)
+        handler.removeCallbacks(endSwitch)
+        isSwitchingCamera = false
+        lastPicture = null
         recording?.stop()
         provider?.unbindAll()
         camera = null

@@ -2,6 +2,29 @@ package com.thisisnsh.cuecard.android.views
 
 import android.app.Activity
 import android.view.KeyEvent
+import android.view.Surface
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.round
+import com.thisisnsh.cuecard.android.services.CameraSettings
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -99,8 +122,16 @@ enum class CameraControl { RECORD, PAUSE, STOP }
 
 private const val CAMERA_SCREEN = "camera"
 
-/** The width of the camera's column of buttons, which a reader keeps its words clear of. */
-val CAMERA_RAIL_LANE = 64.dp
+/** How far the sun beside the focus square moves for one stop of exposure. */
+private val POINTS_PER_STOP = 40.dp
+
+/** The side of the focus square. */
+private val FOCUS_SQUARE_SIZE = 76.dp
+
+/** How far the picture fades into the dark space beside it, at most. */
+private val PICTURE_EDGE_FADE = 48.dp
+
+private val CAMERA_YELLOW = Color(0xFFFFD60A)
 
 /**
  * The camera filling the screen under a reader's words, while it's on, and
@@ -126,6 +157,17 @@ class CameraSession internal constructor(
     var showingTakes by mutableStateOf(false)
     var mark by mutableStateOf<Mark?>(null)
         private set
+    /** Brighter or darker than the camera chooses, in stops, as the sun beside the square shows it. */
+    var exposure by mutableFloatStateOf(0f)
+        private set
+    /** The sun is being dragged: the square stays until it's let go. */
+    var isAdjustingExposure by mutableStateOf(false)
+        private set
+    /** Counts the drags on the sun, so the square fades only after the last. */
+    var exposureDrags by mutableIntStateOf(0)
+        private set
+    /** The exposure when a drag on the sun began. */
+    private var exposureStart: Float? = null
 
     /** Where the picture is on screen, to find the camera's point under a touch. */
     internal var previewOrigin = Offset.Zero
@@ -137,7 +179,44 @@ class CameraSession internal constructor(
         val local = point - previewOrigin
         val focus = recorder.focus(local.x, local.y, locks) ?: return
         AnalyticsEvents.logButtonClick(if (locks) "camera_focus_lock" else "camera_focus", CAMERA_SCREEN)
+        exposure = recorder.exposure
         mark = Mark(System.nanoTime(), point, focus)
+    }
+
+    /**
+     * Follows a drag on the sun beside the square, as in a camera app: up is
+     * brighter, down darker. `translation` is how far it has moved down since
+     * it began, in dp.
+     */
+    fun adjustExposure(translation: Float, ended: Boolean) {
+        val start = exposureStart ?: recorder.exposure
+        exposureStart = if (ended) null else start
+        // In tenths of a stop, so exactly zero can be found again.
+        val stops = ((start - translation / POINTS_PER_STOP.value) * 10).roundToInt() / 10f
+        exposure = stops.coerceIn(CameraSettings.EXPOSURE_RANGE)
+        if (ended) {
+            finishExposureDrag()
+        } else {
+            recorder.setExposure(exposure, saves = false)
+            isAdjustingExposure = true
+        }
+    }
+
+    /** The sun was let go, or its drag was cut short: keep where it is. */
+    fun finishExposureDrag() {
+        if (!isAdjustingExposure && exposureStart == null) return
+        exposureStart = null
+        isAdjustingExposure = false
+        exposureDrags += 1
+        recorder.setExposure(exposure, saves = true)
+        AnalyticsEvents.logButtonClick("camera_exposure", CAMERA_SCREEN, mapOf("value" to exposure.toString()))
+    }
+
+    /** Brighter or darker by `stops`, for TalkBack. */
+    fun stepExposure(stops: Float) {
+        exposure = (((recorder.exposure + stops) * 10).roundToInt() / 10f).coerceIn(CameraSettings.EXPOSURE_RANGE)
+        recorder.setExposure(exposure, saves = true)
+        exposureDrags += 1
     }
 
     /** Follows a pinch: `scale` is how far it has spread since it began. */
@@ -149,11 +228,17 @@ class CameraSession internal constructor(
     }
 
     internal fun clear(mark: Mark) {
-        if (this.mark == mark) this.mark = null
+        if (this.mark == mark) clearMark()
+    }
+
+    internal fun clearMark() {
+        mark = null
+        isAdjustingExposure = false
+        exposureStart = null
     }
 
     internal fun resetFocus() {
-        mark = null
+        clearMark()
         recorder.resetFocus()
     }
 }
@@ -214,47 +299,112 @@ fun rememberCameraSession(isPresented: Boolean, scriptId: String?): CameraSessio
 /**
  * The camera filling the screen, for a reader to draw under everything else.
  * The whole of what's recorded shows, as in a camera app, with dark space
- * where the screen's shape differs from the video's. A scrim keeps white type
- * legible over it, and `visibility` dims it toward black; neither is in the
- * take.
+ * where the screen's shape differs from the video's, and the picture fades
+ * into it rather than stopping at a hard line. `visibility` dims it toward
+ * black; neither is in the take. While the camera flips, the last picture
+ * holds, blurred, until the other camera's shows.
  */
 @Composable
 fun CameraBackground(session: CameraSession, visibility: Float, modifier: Modifier = Modifier) {
     val recorder = session.recorder
+    // The picture's shape changes with the camera, and with the screen's turn.
+    LocalConfiguration.current
+    val displayRotation = LocalView.current.display?.rotation ?: Surface.ROTATION_0
+    val aspect = recorder.pictureAspect(displayRotation)
+
+    // The cover lifts once the other camera's first frames are in, turned
+    // and mirrored as they should be.
+    var covered by remember { mutableStateOf(false) }
+    LaunchedEffect(recorder.isSwitchingCamera) {
+        if (recorder.isSwitchingCamera) {
+            covered = recorder.lastPicture != null
+        } else if (covered) {
+            delay(300)
+            covered = false
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
             .onGloballyPositioned { session.previewOrigin = it.positionInRoot() }
     ) {
-        AndroidView(
-            factory = { context ->
-                PreviewView(context).apply {
-                    // A texture, so the reader's words and the scrim draw over it.
-                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-                    scaleType = PreviewView.ScaleType.FIT_CENTER
-                    recorder.attach(this)
-                }
-            },
-            onRelease = { recorder.detach(it) },
-            modifier = Modifier.fillMaxSize()
-        )
-        // One continuous scrim keeps white type legible without a halo around
-        // each glyph. It darkens only the preview, not the take.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.64f),
-                        0.25f to Color.Black.copy(alpha = 0.46f),
-                        0.65f to Color.Black.copy(alpha = 0.46f),
-                        1f to Color.Black.copy(alpha = 0.72f)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    pictureEdgeFade(aspect, PICTURE_EDGE_FADE.toPx())?.let { drawRect(it, blendMode = BlendMode.DstIn) }
+                }
+        ) {
+            AndroidView(
+                factory = { context ->
+                    PreviewView(context).apply {
+                        // A texture, so the reader's words draw over it.
+                        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                        scaleType = PreviewView.ScaleType.FIT_CENTER
+                        recorder.attach(this)
+                    }
+                },
+                onRelease = { recorder.detach(it) },
+                modifier = Modifier.fillMaxSize()
+            )
+            AnimatedVisibility(
+                visible = covered,
+                enter = EnterTransition.None,
+                exit = fadeOut(tween(250))
+            ) {
+                val picture = rememberLast(recorder.lastPicture) ?: return@AnimatedVisibility
+                val image = remember(picture) { picture.asImageBitmap() }
+                val blur = remember { Animatable(0f) }
+                LaunchedEffect(Unit) { blur.animateTo(24f, tween(200)) }
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    Image(
+                        bitmap = image,
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .blur(blur.value.dp, BlurredEdgeTreatment.Rectangle)
                     )
-                )
+                    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = blur.value / 24f * 0.3f)))
+                }
+            }
+        }
+        // Dimmed only as far as the reader chose in the camera's settings: at
+        // full visibility, the picture as it's recorded. It darkens only the
+        // preview, not the take.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
                 .background(Color.Black.copy(alpha = 1 - visibility.coerceIn(0f, 1f)))
         )
     }
+}
+
+/**
+ * Fades only the edges of a picture `aspect` wide, fitted in the middle, that
+ * meet the dark space: top and bottom with bars above and below, the sides
+ * with bars beside. Null where it fills the space.
+ */
+private fun DrawScope.pictureEdgeFade(aspect: Float?, fadeLength: Float): Brush? {
+    if (aspect == null || !aspect.isFinite() || aspect <= 0f || size.width <= 0f || size.height <= 0f) return null
+    val vertical = size.width / size.height < aspect
+    val length = if (vertical) size.height else size.width
+    val picture = if (vertical) size.width / aspect else size.height * aspect
+    if (length - picture <= 1f) return null
+    val start = (length - picture) / 2
+    val end = start + picture
+    val fade = minOf(fadeLength, picture / 4)
+    val stops = arrayOf(
+        start / length to Color.Transparent,
+        (start + fade) / length to Color.Black,
+        (end - fade) / length to Color.Black,
+        end / length to Color.Transparent
+    )
+    return if (vertical) Brush.verticalGradient(*stops) else Brush.horizontalGradient(*stops)
 }
 
 /**
@@ -302,20 +452,25 @@ fun Modifier.cameraGestures(session: CameraSession?, onTap: () -> Unit = {}): Mo
 
 /**
  * The camera's controls, over the reader's area below its header: its
- * buttons in a column at the side, the recording time and any note centered
- * at the bottom, `footer` above the bottom of the area, and a square where
- * the reader last focused. The reader takes every other touch.
+ * buttons in a column at the side, or in a row centered in `buttonRow`, room
+ * on screen the reader leaves for them; the recording time and any note
+ * centered at the bottom, `footer` above the bottom of the area; and a square
+ * where the reader last focused, with a sun beside it to drag. The reader
+ * takes every other touch.
  */
 @Composable
 fun BoxScope.CameraControls(
     session: CameraSession,
     footer: Dp,
+    buttonRow: Rect = Rect.Zero,
     onControl: (CameraControl) -> Unit
 ) {
     val recorder = session.recorder
     var origin by remember { mutableStateOf(Offset.Zero) }
     val buttons = CameraButtons(recorder, onControl)
     var areaHeight by remember { mutableIntStateOf(0) }
+    var areaWidth by remember { mutableIntStateOf(0) }
+    val inRow = !buttonRow.isEmpty
 
     // Focus starts over with each camera, and each time it's turned on.
     DisposableEffect(Unit) {
@@ -324,11 +479,12 @@ fun BoxScope.CameraControls(
     }
     LaunchedEffect(recorder.lensFacing, recorder.activeSettings) { session.clear(session.mark ?: return@LaunchedEffect) }
 
-    // A square fades once it has shown where; a lock stays.
+    // A square fades once it has shown where, and left time to drag the sun
+    // beside it; a lock stays, and so does a square whose sun is held.
     val mark = session.mark
-    LaunchedEffect(mark?.id) {
-        if (mark == null || mark.focus == CameraRecorder.Focus.LOCKED) return@LaunchedEffect
-        delay(1_500)
+    LaunchedEffect(mark?.id, session.isAdjustingExposure, session.exposureDrags) {
+        if (mark == null || mark.focus == CameraRecorder.Focus.LOCKED || session.isAdjustingExposure) return@LaunchedEffect
+        delay(3_000)
         session.clear(mark)
     }
 
@@ -347,6 +503,7 @@ fun BoxScope.CameraControls(
             .onGloballyPositioned {
                 origin = it.positionInRoot()
                 areaHeight = it.size.height
+                areaWidth = it.size.width
             }
     ) {
         AnimatedVisibility(
@@ -355,7 +512,9 @@ fun BoxScope.CameraControls(
             exit = fadeOut(tween(300))
         ) {
             val shown = rememberLast(mark) ?: return@AnimatedVisibility
-            FocusSquare(key = shown.id, center = shown.point - origin)
+            val center = shown.point - origin
+            FocusSquare(key = shown.id, center = center)
+            ExposureSun(session = session, center = Offset(sunX(center.x, areaWidth.toFloat(), buttonsAtSide = !inRow), center.y))
         }
 
         // Any note, what a touch held, and the recording time, centered at
@@ -383,7 +542,7 @@ fun BoxScope.CameraControls(
                     color = Color.Black,
                     modifier = Modifier
                         .clip(Capsule)
-                        .background(Color(0xFFFFD60A))
+                        .background(CAMERA_YELLOW)
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
@@ -392,20 +551,15 @@ fun BoxScope.CameraControls(
             }
         }
 
-        // Not recording: settings and flip above record, zoom and takes below.
-        // Recording, only what works then: pause above and zoom below. Zoom is
-        // there only for a camera that has stops, and the rest close up around
-        // it. Closer together when the device lies on its side, to fit.
+        // Not recording: settings and flip before record, zoom and takes
+        // after. Recording, only what works then: pause before and zoom after.
+        // Zoom is there only for a camera that has stops, and the rest close
+        // up around it. A column at the side, closer together when the device
+        // lies on its side, to fit; or a row where the reader left room for
+        // one. The capsule grows and shrinks with the buttons coming and going.
         val compact = with(LocalDensity.current) { areaHeight.toDp() } < 420.dp
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 8.dp)
-                .cameraControlSurface(Capsule)
-                .padding(vertical = 10.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 8.dp)
-        ) {
+        val gap = if (compact && !inRow) 2.dp else 8.dp
+        val content: @Composable () -> Unit = {
             if (recorder.isRecording) {
                 buttons.Pause()
             } else {
@@ -431,7 +585,49 @@ fun BoxScope.CameraControls(
                 }
             }
         }
+        if (inRow) {
+            val density = LocalDensity.current
+            Box(
+                modifier = Modifier
+                    .offset { (buttonRow.topLeft - origin).round() }
+                    .size(with(density) { buttonRow.width.toDp() }, with(density) { buttonRow.height.toDp() }),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier
+                        .animateContentSize(tween(200))
+                        .cameraControlSurface(Capsule)
+                        .padding(vertical = 6.dp, horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically
+                ) { content() }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp)
+                    .animateContentSize(tween(200))
+                    .cameraControlSurface(Capsule)
+                    .padding(vertical = 10.dp, horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap)
+            ) { content() }
+        }
     }
+}
+
+/**
+ * Where the sun goes beside a square at `x`: to its right, as in a camera
+ * app, unless that's under the camera's buttons or off the screen, then to
+ * its left.
+ */
+@Composable
+private fun sunX(x: Float, width: Float, buttonsAtSide: Boolean): Float = with(LocalDensity.current) {
+    val distance = (FOCUS_SQUARE_SIZE / 2 + 26.dp).toPx()
+    val buttons = if (buttonsAtSide) 72.dp.toPx() else 0f
+    val right = x + distance
+    if (right + 22.dp.toPx() <= width - buttons) right else x - distance
 }
 
 /**
@@ -495,7 +691,7 @@ internal fun <T : Any> rememberLast(value: T?): T? {
 @Composable
 private fun FocusSquare(key: Long, center: Offset) {
     val density = LocalDensity.current
-    val size = 76.dp
+    val size = FOCUS_SQUARE_SIZE
     val scale = remember(key) { Animatable(1.35f) }
     LaunchedEffect(key) { scale.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 400f)) }
     val half = with(density) { size.toPx() / 2 }
@@ -507,8 +703,85 @@ private fun FocusSquare(key: Long, center: Offset) {
                 scaleX = scale.value
                 scaleY = scale.value
             }
-            .border(1.5.dp, Color(0xFFFFD60A))
+            .border(1.5.dp, CAMERA_YELLOW)
     )
+}
+
+/**
+ * A camera app's sun beside the focus square, centered on `center`: drag it up
+ * to brighten the picture, down to darken it. Its line shows while it's held.
+ */
+@Composable
+private fun ExposureSun(session: CameraSession, center: Offset) {
+    val range = CameraSettings.EXPOSURE_RANGE
+    val track = POINTS_PER_STOP * (range.endInclusive - range.start)
+    val width = 44.dp
+    val height = track + 44.dp
+    val lineAlpha by animateFloatAsState(if (session.isAdjustingExposure) 1f else 0f, tween(150), label = "exposureLine")
+    val label = stringResource(R.string.exposure)
+    val value = if (session.exposure == 0f) {
+        String.format(Locale.getDefault(), "%.1f", 0f)
+    } else {
+        String.format(Locale.getDefault(), "%+.1f", session.exposure)
+    }
+    Box(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    (center.x - width.toPx() / 2).roundToInt(),
+                    (center.y - height.toPx() / 2).roundToInt()
+                )
+            }
+            .size(width, height)
+            // The whole of the sun's travel takes the drag.
+            .pointerInput(session) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    var moved = 0f
+                    try {
+                        session.adjustExposure(0f, ended = false)
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            moved += change.positionChange().y
+                            change.consume()
+                            if (!change.pressed) break
+                            session.adjustExposure(moved.toDp().value, ended = false)
+                        }
+                        session.adjustExposure(moved.toDp().value, ended = true)
+                    } finally {
+                        // A drag cut short keeps where it got to.
+                        session.finishExposureDrag()
+                    }
+                }
+            }
+            .semantics {
+                contentDescription = label
+                stateDescription = value
+                progressBarRangeInfo = ProgressBarRangeInfo(session.exposure, range, steps = 7)
+                setProgress { target ->
+                    session.stepExposure(((target - session.exposure) * 2).roundToInt() / 2f)
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 1.dp, height = track)
+                .alpha(lineAlpha)
+                .background(CAMERA_YELLOW)
+        )
+        Icon(
+            imageVector = Icons.Filled.WbSunny,
+            contentDescription = null,
+            tint = CAMERA_YELLOW,
+            modifier = Modifier
+                .offset { IntOffset(0, (-session.exposure * POINTS_PER_STOP.toPx()).roundToInt()) }
+                .size(20.dp)
+        )
+    }
 }
 
 @Composable
@@ -671,7 +944,7 @@ private class CameraButtons(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(if (recorder.isPaused) Color(0xFFFFD60A) else Color.Red)
+                    .background(if (recorder.isPaused) CAMERA_YELLOW else Color.Red)
             )
             Text(
                 text = TeleprompterParser.formatTime(recorder.recordedSeconds.toInt()),

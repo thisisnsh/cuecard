@@ -170,6 +170,7 @@ private object AllHelp {
             HelpTopic(R.string.help_change_speed_title, R.string.help_change_speed_detail),
             HelpTopic(R.string.mirror, R.string.help_mirror_detail),
             HelpTopic(R.string.help_keep_your_place_title, R.string.help_keep_your_place_detail),
+            HelpTopic(R.string.help_set_margins_title, R.string.help_set_margins_detail),
             HelpTopic(R.string.help_use_over_other_apps_title, R.string.help_use_over_other_apps_detail),
             HelpTopic(R.string.help_watch_the_timer_title, R.string.help_watch_the_timer_detail),
             // Stays while Follow Me AI is turned off, so help can say how to turn it on.

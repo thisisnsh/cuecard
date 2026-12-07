@@ -282,6 +282,16 @@
     <string name="help_mirror_detail">Ative Inverter horizontalmente ou Inverter verticalmente em Teleprompter, nos Ajustes, para inverter o texto e lê-lo no vidro de um teleprompter. A janela flutuante usa os mesmos ajustes. Ambos ficam desativados por padrão.</string>
     <string name="help_keep_your_place_title">Não perca o fio</string>
     <string name="help_keep_your_place_detail">O ponteiro ao lado do roteiro marca a linha a ser lida. Arraste-o para cima ou para baixo para ler onde for mais confortável, e o roteiro se alinha a ele. Desative Linha-guia de leitura em Ajustes para ocultá-lo.</string>
+    <string name="help_set_margins_title">Ajuste as margens</string>
+    <string name="help_set_margins_detail">Arraste o pequeno ponteiro no canto superior esquerdo do roteiro para a esquerda ou para a direita para ajustar ao mesmo tempo as margens dos dois lados. Ele se oculta enquanto o roteiro rola, enquanto o Siga-me IA está ativado e enquanto a câmera grava.</string>
+    <string name="margins">Margens</string>
+    <string name="widen_margins">Aumentar margens</string>
+    <string name="narrow_margins">Diminuir margens</string>
+    <plurals name="margin_points">
+        <item quantity="one">%1$d ponto</item>
+        <item quantity="many">%1$d pontos</item>
+        <item quantity="other">%1$d pontos</item>
+    </plurals>
     <string name="add_anchor">Adicionar âncora</string>
     <string name="anchor_short">Âncora</string>
     <string name="next_anchor">Próxima âncora</string>
@@ -435,7 +445,7 @@
     <string name="help_your_privacy_title">Sua privacidade</string>
     <string name="help_your_privacy_detail">Não há conta, e o CueCard não envia seus roteiros para servidores. Eles ficam neste dispositivo e na pasta de armazenamento, se você escolher uma.</string>
     <string name="help_choose_how_videos_record_title">Escolher como os vídeos são gravados</string>
-    <string name="help_choose_how_videos_record_detail">Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico e a estabilização. Cada câmera grava o mais próximo possível disso. Ali você também pode ativar Espelhar câmera frontal. Arraste o controle de Exposição para deixar o vídeo mais claro ou mais escuro. Cada mudança aparece na câmera na hora.</string>
+    <string name="help_choose_how_videos_record_detail">Toque na engrenagem na lateral da câmera para escolher a resolução, a taxa de quadros, o alcance dinâmico e a estabilização. Cada câmera grava o mais próximo possível disso. Ali você também pode ativar Espelhar câmera frontal. Cada mudança aparece na câmera na hora.</string>
     <string name="help_read_over_the_camera_title">Ler sobre a câmera</string>
     <string name="help_read_over_the_camera_detail">Seu roteiro ou seus cartões aparecem sobre a câmera e não entram no vídeo. Para ver mais ou menos a câmera atrás deles, arraste Visibilidade da câmera nos ajustes da câmera.</string>
 
@@ -469,7 +479,6 @@
     <string name="camera_visibility">Visibilidade da câmera</string>
     <string name="camera_visibility_detail">O quanto a câmera fica visível atrás do roteiro.</string>
     <string name="exposure">Exposição</string>
-    <string name="exposure_detail">Mais claro ou mais escuro do que a câmera escolhe.</string>
     <string name="video">Vídeo</string>
     <string name="more">Mais</string>
     <string name="focus_locked">Foco bloqueado</string>
@@ -480,7 +489,7 @@
     <string name="help_record_buttons_title">Gravar sem tocar na tela</string>
     <string name="help_record_buttons_detail">Com a câmera aberta, aperte um botão de volume, ou o botão de fones com fio ou de um headset Bluetooth, para começar a gravar. Aperte de novo para parar.</string>
     <string name="help_focus_and_zoom_title">Focar e dar zoom com a câmera</string>
-    <string name="help_focus_and_zoom_detail">Nos celulares que detectam rostos, a câmera mantém o foco e o brilho no seu. Toque na tela para focar ali, e mantenha pressionado para bloquear o foco e o brilho. Faça o gesto de pinça para dar zoom, ou toque no botão de zoom abaixo do botão vermelho para passar pelos níveis de zoom.</string>
+    <string name="help_focus_and_zoom_detail">Nos celulares que detectam rostos, a câmera mantém o foco e o brilho no seu. Toque na tela para focar ali, e mantenha pressionado para bloquear o foco e o brilho. Arraste o sol ao lado do quadrado para cima para clarear o vídeo, ou para baixo para escurecê-lo. Na câmera traseira, faça o gesto de pinça para dar zoom, ou toque no botão de zoom ao lado do botão vermelho para passar pelos níveis de zoom.</string>
     <string name="help_hide_the_timer_title">Ocultar o timer</string>
     <string name="help_hide_the_timer_detail">Desative Mostrar timer nos Ajustes, em Teleprompter ou Cartões. O timer fica oculto enquanto você lê, assim como o botão dele no editor.</string>
     <string name="help_turn_cards_with_voice_title">Virar cartões com a voz</string>
