@@ -494,8 +494,6 @@ private struct FullScreenCameraControls: View {
                         .transition(.opacity)
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
-            .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.zoomSteps.count > 1)
             .font(.system(size: compact ? 16 : 18, weight: .semibold))
             .foregroundStyle(.white)
             .tint(.white)
@@ -510,6 +508,10 @@ private struct FullScreenCameraControls: View {
                                 ? area.minX + 8 + (size + 20) / 2
                                 : area.maxX - 8 - (size + 20) / 2,
                                 y: area.midY))
+            // After the capsule and its place, so it grows and shrinks with
+            // the buttons coming and going rather than jumping ahead of them.
+            .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
+            .animation(.easeInOut(duration: 0.2), value: recorder.isReady && recorder.zoomSteps.count > 1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Not over Settings or Takes, where a press would act out of sight.
