@@ -33,7 +33,11 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
     }
   },
   "bundle": {
@@ -58,7 +62,7 @@
     "shortDescription": "Speaker notes visible only to you during screen sharing — for presentations, meetings, and more.",
     "longDescription": "Speaker notes visible only to you during screen sharing — for presentations, meetings, and more.",
     "macOS": {
-      "minimumSystemVersion": "11.0",
+      "minimumSystemVersion": "13.0",
       "dmg": {
         "applicationFolderPosition": {
           "x": 480,

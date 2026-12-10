@@ -372,3 +372,31 @@ enum TeleprompterParser {
         return max(0, min(lineIndex, totalLines - 1))
     }
 }
+
+// MARK: - Cue insertion
+
+extension NSString {
+    /// The text to splice in for a new cue at `location`, spaced so it doesn't
+    /// collide with the words either side of it, and where in that text its
+    /// placeholder is — to be selected, ready for the cue to be typed over it.
+    func newCueInsertion(at location: Int) -> (text: String, placeholder: NSRange) {
+        let placeholder = TeleprompterParser.placeholderCueText
+        let insertion = spacedInsertion(of: TeleprompterParser.cueTag(text: placeholder), at: location)
+        let start = insertion.tagOffset + (TeleprompterParser.cueTagPrefix as NSString).length
+        return (insertion.text, NSRange(location: start, length: (placeholder as NSString).length))
+    }
+
+    /// The text to splice in for `tag` at `location`, spaced so it doesn't
+    /// collide with the words either side of it, and how far into that text
+    /// the tag starts.
+    func spacedInsertion(of tag: String, at location: Int) -> (text: String, tagOffset: Int) {
+        let previous = location > 0 ? substring(with: NSRange(location: location - 1, length: 1)) : ""
+        let next = location < length ? substring(with: NSRange(location: location, length: 1)) : ""
+
+        let needsLeadingSpace = !previous.isEmpty && previous.rangeOfCharacter(from: .whitespacesAndNewlines) == nil
+        let needsTrailingSpace = !next.isEmpty && next.rangeOfCharacter(from: .whitespacesAndNewlines) == nil
+
+        let leading = needsLeadingSpace ? " " : ""
+        return (leading + tag + (needsTrailingSpace ? " " : ""), (leading as NSString).length)
+    }
+}

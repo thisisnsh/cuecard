@@ -13,7 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2.10", features = ["macos-private-api"] }
+tauri = { version = "2.10", features = ["macos-private-api", "protocol-asset"] }
 tauri-plugin-opener = "2"
 tauri-plugin-store = "2"
 tauri-plugin-updater = "2"
@@ -52,4 +52,11 @@ objc2-foundation = { version = "0.3", features = ["NSArray", "NSData", "NSError"
 
 # Windows-specific dependencies
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.58", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }
+windows = { version = "0.58", features = [
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_Foundation",
+  "Win32_System_WinRT",
+  "Foundation",
+  "Foundation_Collections",
+  "Media_SpeechRecognition",
+] }

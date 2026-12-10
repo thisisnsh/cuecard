@@ -12,6 +12,9 @@ on:
       - develop
     paths:
       - 'cuecard-desktop/**'
+      # The iPhone app's sources the Mac app compiles in (see src-tauri/build.rs)
+      - 'cuecard-mobile/ios/CueCard/CueCard/Services/ScriptSuggestions.swift'
+      - 'cuecard-mobile/ios/CueCard/CueCard/Models/**'
       - '.github/workflows/build-desktop-mac.yml'
   workflow_dispatch:
 

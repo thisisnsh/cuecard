@@ -1,0 +1,255 @@
+import AVFoundation
+import NaturalLanguage
+import Speech
+
+/// Follow Me AI on the Mac: listens to the reader and passes on the words it
+/// hears, for the window to find in the script. Speech is recognized on this
+/// Mac and never leaves it, as on the iPhone (see the iOS app's
+/// `VoiceFollower`, which this follows).
+///
+/// Events, through `emit`:
+/// - `{"type": "voice", "status": "listening" | "idle"}`
+/// - `{"type": "voice", "status": "unavailable", "reason": "…"}`
+/// - `{"type": "voice-words", "words": ["…"]}`: every word of the utterance
+///   recognized so far. A new utterance starts its list over.
+@MainActor
+final class SpeechListener {
+    static let shared = SpeechListener()
+
+    private let engine = AVAudioEngine()
+    private let audioTarget = AudioTarget()
+    private var recognizer: SFSpeechRecognizer?
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var contextualWords: [String] = []
+    private var isListening = false
+    private var configurationObserver: NSObjectProtocol?
+    private var pendingRestart: Task<Void, Never>?
+    /// Bumped for every start, stop and recognition task, so a late result
+    /// from a task that was replaced is ignored, and a start still waiting on
+    /// permission gives up if it was stopped or started again.
+    private var generation = 0
+
+    func start(text: String) async {
+        guard !isListening else { return }
+        generation += 1
+        let current = generation
+        contextualWords = Self.distinctiveWords(in: text)
+
+        guard await Self.requestPermissions() else {
+            guard current == generation else { return }
+            unavailable("Allow the microphone and speech recognition in System Settings")
+            return
+        }
+        guard current == generation else { return }
+        guard let recognizer = Self.recognizer(for: text) else {
+            unavailable("This language isn't supported yet")
+            return
+        }
+        self.recognizer = recognizer
+
+        do {
+            try startEngine()
+        } catch {
+            unavailable("The microphone couldn't start")
+            return
+        }
+
+        // Another app taking the microphone, or a mic plugged in or out,
+        // stops the engine. It's started again once things settle.
+        configurationObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.audioChanged() }
+        }
+
+        isListening = true
+        emit(["type": "voice", "status": "listening"])
+        beginRecognition()
+    }
+
+    func stop() {
+        generation += 1
+        let wasListening = isListening
+        isListening = false
+        task?.cancel()
+        task = nil
+        request?.endAudio()
+        request = nil
+        audioTarget.set(nil)
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        pendingRestart?.cancel()
+        pendingRestart = nil
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        configurationObserver = nil
+        if wasListening { emit(["type": "voice", "status": "idle"]) }
+    }
+
+    private func unavailable(_ reason: String) {
+        stop()
+        emit(["type": "voice", "status": "unavailable", "reason": reason])
+    }
+
+    // MARK: Recognition
+
+    /// A recognition task runs until the recognizer decides an utterance is
+    /// over, then another takes its place, for as long as listening goes on.
+    private func beginRecognition() {
+        guard isListening, let recognizer else { return }
+        generation += 1
+        let current = generation
+
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = true
+        request.taskHint = .dictation
+        request.contextualStrings = contextualWords
+        self.request = request
+        audioTarget.set(request)
+
+        task = recognizer.recognitionTask(with: request, resultHandler: Self.results { [weak self] words, isOver in
+            Task { @MainActor in
+                guard let self, current == self.generation else { return }
+                if !words.isEmpty { emit(["type": "voice-words", "words": words]) }
+                if isOver {
+                    self.task = nil
+                    self.request?.endAudio()
+                    self.beginRecognition()
+                }
+            }
+        })
+    }
+
+    nonisolated private static func results(
+        _ deliver: @escaping @Sendable ([String], Bool) -> Void
+    ) -> (SFSpeechRecognitionResult?, Error?) -> Void {
+        { result, error in
+            deliver(result?.bestTranscription.segments.map(\.substring) ?? [],
+                    (result?.isFinal ?? false) || error != nil)
+        }
+    }
+
+    // MARK: Audio
+
+    private func startEngine() throws {
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw SpeechError.noInput }
+        input.removeTap(onBus: 0)
+        // No format of its own: the tap takes whatever the microphone gives,
+        // and speech recognition takes any format.
+        let target = audioTarget
+        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+            target.append(buffer)
+        }
+        engine.prepare()
+        try engine.start()
+    }
+
+    private func audioChanged() {
+        guard isListening else { return }
+        pendingRestart?.cancel()
+        pendingRestart = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard !Task.isCancelled, let self, self.isListening else { return }
+            self.pendingRestart = nil
+            guard !self.engine.isRunning else { return }
+            do {
+                try self.startEngine()
+                // The audio may come in a new format now, which a request
+                // already under way can't take.
+                self.task?.cancel()
+                self.task = nil
+                self.request?.endAudio()
+                self.beginRecognition()
+            } catch {
+                self.unavailable("Microphone stopped. Click Play.")
+            }
+        }
+    }
+
+    private enum SpeechError: Error {
+        case noInput
+    }
+
+    // MARK: Setup
+
+    private static func requestPermissions() async -> Bool {
+        let speech = await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
+        }
+        guard speech else { return false }
+        return await withCheckedContinuation { continuation in
+            AVCaptureDevice.requestAccess(for: .audio) { continuation.resume(returning: $0) }
+        }
+    }
+
+    /// A recognizer for the script's language that works on this Mac. It has
+    /// to write the way the script is written, since what it hears is matched
+    /// against the script's words. Among those, the reader's own way of
+    /// speaking comes first, from the Mac's languages, then its region.
+    private static func recognizer(for text: String) -> SFSpeechRecognizer? {
+        let language = NLLanguageRecognizer.dominantLanguage(for: text).map { Locale.Language(identifier: $0.rawValue) }
+            ?? Locale.current.language
+        let script = writing(of: language)
+        let preferred = Locale.preferredLanguages.map { Locale.Language(identifier: $0) }
+        let region = Locale.current.region
+        func rank(_ locale: Locale) -> Int {
+            if let index = preferred.firstIndex(where: {
+                $0.languageCode == locale.language.languageCode && $0.region == locale.region
+            }) { return index }
+            let sameLanguage = locale.language.languageCode == language.languageCode
+            if sameLanguage && locale.region == region { return preferred.count }
+            return preferred.count + (sameLanguage ? 1 : 2)
+        }
+        let ordered = SFSpeechRecognizer.supportedLocales()
+            .filter { writing(of: $0.language) == script }
+            .map { (locale: $0, rank: rank($0)) }
+            .sorted { $0.rank != $1.rank ? $0.rank < $1.rank : $0.locale.identifier < $1.locale.identifier }
+        for (locale, _) in ordered {
+            if let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition {
+                return recognizer
+            }
+        }
+        return nil
+    }
+
+    /// A language and the script it's written in, such as "zh-Hant".
+    /// Cantonese and Shanghainese are written in Chinese characters, so they
+    /// count as Chinese.
+    private static func writing(of language: Locale.Language) -> String {
+        let full = Locale.Language(identifier: language.maximalIdentifier)
+        var code = full.languageCode?.identifier ?? ""
+        if code == "yue" || code == "wuu" { code = "zh" }
+        return "\(code)-\(full.script?.identifier ?? "")"
+    }
+
+    /// Words worth telling the recognizer to expect: the script's longer and
+    /// rarer ones, like names, which it would otherwise mishear.
+    private static func distinctiveWords(in text: String) -> [String] {
+        var counts: [String: Int] = [:]
+        (text as NSString).enumerateSubstrings(in: NSRange(location: 0, length: (text as NSString).length),
+                                              options: .byWords) { word, _, _, _ in
+            guard let word, word.count >= 5 else { return }
+            counts[word, default: 0] += 1
+        }
+        return counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value < $1.value }
+            .prefix(100).map(\.key)
+    }
+}
+
+/// The request the microphone's audio goes to, set on the main thread and
+/// read on the audio thread.
+private final class AudioTarget: @unchecked Sendable {
+    private let lock = NSLock()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+
+    func set(_ request: SFSpeechAudioBufferRecognitionRequest?) {
+        lock.withLock { self.request = request }
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        lock.withLock { request }?.append(buffer)
+    }
+}

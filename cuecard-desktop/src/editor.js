@@ -32,7 +32,7 @@ import { cachedImageURL, imageFiles, imageURL, onImageLoaded } from './images.js
 /**
  * @param options.auto Grow to fit the text instead of scrolling, for a card.
  */
-export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImages, auto = false } = {}) {
+export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImages, onMarkClick, auto = false } = {}) {
   root.classList.add('editor');
   root.classList.toggle('is-auto', auto);
   root.innerHTML = `
@@ -44,6 +44,10 @@ export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImage
   const highlight = root.querySelector('.editor-highlight');
   const input = root.querySelector('.editor-input');
   const placeholder = root.querySelector('.editor-placeholder');
+
+  /** Suggestions AI's marks: `{ start, end, id, focused }`, an empty one
+   *  where words would go in. */
+  let marks = [];
 
   /**
    * Draw the text. Every character takes the classes of whatever it belongs
@@ -69,10 +73,17 @@ export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImage
     for (const match of reserved) add(match.index, match.index + match.length, 'tag-reserved');
 
     // Each picture's tag is a run of its own, with the picture after it.
-    const pictures = new Map();
+    // Anything else drawn between characters, taking no room, goes in too.
+    const extras = new Map();
+    const putAt = (at, html) => extras.set(at, (extras.get(at) || '') + html);
     for (const match of imageMatches(text)) {
       add(match.index, match.index + match.length, 'tag-image');
-      pictures.set(match.index + match.length, match.name);
+      putAt(match.index + match.length, thumbnail(match.name));
+    }
+    for (const mark of marks) {
+      const focused = mark.focused ? ' is-focused' : '';
+      if (mark.end > mark.start) add(mark.start, Math.min(mark.end, text.length), `ai-mark${focused}`);
+      else if (mark.start <= text.length) putAt(mark.start, `<span class="ai-insert${focused}"></span>`);
     }
 
     const skipping = [...cues, ...reserved];
@@ -82,13 +93,13 @@ export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImage
       add(emphasis.content.index, emphasis.content.index + emphasis.content.length, `em-${emphasis.style}`);
     }
 
-    let html = '';
+    let html = extras.get(0) || '';
     let runStart = 0;
     for (let i = 1; i <= text.length; i += 1) {
-      if (i < text.length && classes[i] === classes[runStart] && !pictures.has(i)) continue;
+      if (i < text.length && classes[i] === classes[runStart] && !extras.has(i)) continue;
       const piece = escapeHtml(text.slice(runStart, i));
       html += classes[runStart] ? `<span class="${classes[runStart].trim()}">${piece}</span>` : piece;
-      if (pictures.has(i)) html += thumbnail(pictures.get(i));
+      if (extras.has(i)) html += extras.get(i);
       runStart = i;
     }
 
@@ -137,6 +148,14 @@ export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImage
   input.addEventListener('input', () => {
     paint();
     onChange?.(input.value);
+  });
+
+  // A click on a suggestion's words, or right where words would go in, picks it.
+  input.addEventListener('click', () => {
+    if (!marks.length || input.selectionStart !== input.selectionEnd) return;
+    const at = input.selectionStart;
+    const hit = marks.find((m) => (m.end > m.start ? at >= m.start && at <= m.end : at === m.start));
+    if (hit) onMarkClick?.(hit.id);
   });
   input.addEventListener('scroll', syncScroll);
 
@@ -301,6 +320,24 @@ export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImage
     /** Put the caret at the very start. */
     caretToStart() {
       input.setSelectionRange(0, 0);
+    },
+
+    /** Replace `[start, end)` with `text`, as typing would, so Undo takes it back. */
+    replaceRange(start, end, text) {
+      replace(start, end, text, start + text.length);
+    },
+
+    /** Select `[start, end)` and bring it into view. */
+    select(start, end) {
+      input.blur();
+      input.focus({ preventScroll: auto });
+      input.setSelectionRange(start, end);
+    },
+
+    setMarks(list) {
+      if (!list.length && !marks.length) return;
+      marks = list;
+      paint();
     },
 
     repaint: paint,

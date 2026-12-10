@@ -96,6 +96,14 @@
 
           <!-- The deck you are writing, a box a card -->
           <div class="pane" id="pane-cards" hidden>
+            <div class="select-bar" id="select-bar" hidden>
+              <button class="text-btn" id="btn-select-all">Select All</button>
+              <span class="select-count" id="select-count">Select Cards</span>
+              <span class="select-actions">
+                <button class="text-btn is-destructive" id="btn-remove-cards" disabled>Remove</button>
+                <button class="text-btn is-strong" id="btn-select-done">Done</button>
+              </span>
+            </div>
             <div class="cards-scroll" id="card-editor"></div>
           </div>
 
@@ -143,6 +151,9 @@
             </div>
 
             <div class="controls-trailing">
+              <button class="ai-btn" id="btn-suggest" aria-label="Suggestions AI" hidden>
+                <span data-icon="sparkles" data-icon-size="18"></span>
+              </button>
               <button class="pill-btn glass-pill" id="btn-sample" hidden>Add Sample Text</button>
               <button class="pill-btn glass-pill" id="btn-set-timer" title="Timer">
                 <span data-icon="timer" data-icon-size="15"></span>
@@ -267,6 +278,16 @@
                   <span class="switch-track"></span>
                 </label>
               </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Show Timer</span>
+                  <span class="cell-sub">While you read, and its button in the editor.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="showsTimer">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
             </div>
           </section>
 
@@ -294,6 +315,125 @@
                 </span>
                 <div class="swatches is-small" data-swatches="cardsCueColor"></div>
               </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Show Timer</span>
+                  <span class="cell-sub">While you read, and its button in the editor.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="cardsShowsTimer">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Paragraphs Become Cards</span>
+                  <span class="cell-sub">A blank line in a card starts a new card.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="cardsSplitsParagraphs">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" id="settings-ai" hidden>
+            <h3 class="group-title">AI Features</h3>
+            <div class="cells">
+              <div class="cell" id="cell-ai-status" hidden>
+                <span class="cell-label">
+                  <span class="cell-title">Apple Intelligence</span>
+                  <span class="cell-sub" id="ai-status-text"></span>
+                </span>
+              </div>
+              <div class="cell" id="cell-follow-voice">
+                <span class="cell-label">
+                  <span class="cell-title">Follow Me AI <span class="beta-badge">Beta</span></span>
+                  <span class="cell-sub">The script scrolls, and cards turn, with your voice.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="followVoice">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="cell" id="cell-ai-suggestions">
+                <span class="cell-label">
+                  <span class="cell-title">Suggestions AI <span class="beta-badge">Beta</span></span>
+                  <span class="cell-sub">Fixes, cues, line breaks and emphasis for your script.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="aiSuggestions">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="cell" id="cell-ai-help">
+                <span class="cell-label">
+                  <span class="cell-title">Help AI <span class="beta-badge">Beta</span></span>
+                  <span class="cell-sub">Answers your questions from Help.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="aiHelp">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <p class="group-footer" id="ai-settings-footer"></p>
+          </section>
+
+          <section class="group" id="settings-recording">
+            <h3 class="group-title">Recording</h3>
+            <div class="cells">
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Camera</span>
+                </span>
+                <select class="select-field" id="select-camera" aria-label="Camera"></select>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Microphone</span>
+                </span>
+                <select class="select-field" id="select-microphone" aria-label="Microphone"></select>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Video Quality</span>
+                  <span class="cell-sub">Higher takes more room.</span>
+                </span>
+                <div class="segmented" id="seg-resolution" role="group" aria-label="Video quality"></div>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Audio Quality</span>
+                  <span class="cell-sub">For audio-only takes.</span>
+                </span>
+                <div class="segmented" id="seg-audio-quality" role="group" aria-label="Audio quality"></div>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Play Starts Recording</span>
+                  <span class="cell-sub">With the camera on, Play and Pause in the teleprompter start and pause the take.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="syncsCamera">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Camera Visibility</span>
+                  <span class="cell-sub">How strongly the camera shows behind the script.</span>
+                </span>
+                <div class="slider-row">
+                  <input type="range" id="slider-camera-visibility" min="0" max="100" step="5" aria-label="Camera visibility">
+                  <span class="slider-value" id="camera-visibility-value">100%</span>
+                </div>
+              </div>
+              <button class="cell is-action" id="btn-all-takes">
+                <span class="cell-title">All Takes</span>
+                <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
+              </button>
             </div>
           </section>
 

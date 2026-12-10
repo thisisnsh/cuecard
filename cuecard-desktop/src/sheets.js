@@ -18,6 +18,7 @@ import {
 } from './settings.js';
 import { track, trackClick, trackScreen } from './tauri.js';
 import * as ui from './ui.js';
+import { aiAvailability, aiContextSize, aiReady, askModel } from './native.js';
 
 const esc = ui.escapeHtml;
 
@@ -537,6 +538,23 @@ const topic = (title, detail) => ({ title, detail });
 export function helpSections({ isMac }) {
   const mod = isMac ? '⌘' : 'Ctrl+';
   const global = isMac ? '⌃⌥' : 'Ctrl+Alt+';
+  const files = isMac ? 'Finder' : 'File Explorer';
+  const movies = isMac ? 'Movies' : 'Videos';
+  const privacy = isMac ? 'System Settings › Privacy & Security' : 'Windows Settings › Privacy & security';
+  const aiTopics = isMac
+    ? [
+        topic('Follow Me AI', 'Turn on Follow Me AI above Play in the teleprompter or in cards. The script scrolls with your voice, and cards turn as you finish them. Click Play to start listening; your first words start the timer. Speech is recognized on this Mac and never leaves it.'),
+        topic('Suggestions AI', 'Click the sparkles button beside the timer at the bottom of the editor. Apple Intelligence reads your script and suggests fixes, cues, line breaks and emphasis. Each one is marked in the script and listed beside it: click ✓ to accept it or ✕ to reject it, or Accept All. Editing the script puts them away.'),
+        topic('Help AI', 'At the top of Help, ask a question in your own words. Apple Intelligence answers from this help, on this Mac.'),
+        topic('What AI Features Need', 'Follow Me AI works on macOS 13 and later. Suggestions AI and Help AI need a Mac with Apple Intelligence turned on in System Settings, on macOS 26 or later. Nothing you write or say leaves your Mac.'),
+        topic('Turn AI Features Off', 'Turn off Follow Me AI, Suggestions AI or Help AI under AI Features in Settings. Off, each is gone everywhere.'),
+      ]
+    : [
+        topic('Follow Me AI', 'Turn on Follow Me AI above Play in the teleprompter or in cards. The script scrolls with your voice, and cards turn as you finish them. Click Play to start listening; your first words start the timer.'),
+        topic('What Follow Me AI Needs', 'Follow Me AI uses Windows speech recognition, in the language set for speech in Windows Settings. Turn on Online speech recognition in Windows Settings › Privacy & security › Speech, and allow the microphone.'),
+        topic('Suggestions AI and Help AI', 'Suggestions AI and Help AI use Apple Intelligence, so they are in CueCard for Mac and iPhone.'),
+        topic('Turn Follow Me AI Off', 'Turn off Follow Me AI under AI Features in Settings.'),
+      ];
   return [
     {
       id: 'writing',
@@ -550,7 +568,10 @@ export function helpSections({ isMac }) {
         topic('Add Anchors', 'Anchors mark spots in your script, like [anchor]. Type one or click the anchor button at the bottom left. In the teleprompter, the buttons at the far left and right jump to the anchor before or after.'),
         topic('Add Images', 'Click the photo button at the bottom left of the editor, or paste or drag a picture in. It goes in as [image …] on a line of its own, with the picture beside it, and shows in full in the teleprompter and on cards.'),
         topic('Add Cards', `Each box in the editor is one card. Click Create New Card, or press ${mod}Return in a card, to add another. Backspace in an empty card removes it.`),
+        topic('Split a Card', 'Type or paste [separator] in a card and it splits into two right there. Turn on Paragraphs Become Cards under Cards in Settings, and a blank line starts a new card too: press Return twice at the end of a card to begin the next one.'),
+        topic('Remove Several Cards', 'In cards mode, open ••• at the top and choose Select Cards. Click the cards to remove, or Select All, then click Remove.'),
         topic('Keep Cards Short', 'Each card shows how many characters it has. Past 280 the count turns red, as the card is getting long to read at a glance.'),
+        ...(isMac ? [topic('Get Suggestions', 'Click the sparkles button beside the timer for Suggestions AI: fixes, cues, line breaks and emphasis for your script, each accepted or rejected.')] : []),
       ],
     },
     {
@@ -582,6 +603,7 @@ export function helpSections({ isMac }) {
         topic('Change Text Size and Colors', `Click the gear, or press ${mod},. Text sizes and cue color are under Teleprompter and Cards, and each keeps its own. Show Advanced Settings to type in any size.`),
         topic('Set a Timer', 'Click the timer beside Play at the bottom of the editor to set how long you have, when it warns you, and the colors it turns. Teleprompter and Cards each keep their own.'),
         topic('Count Down Before Scrolling', "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling."),
+        topic('Hide the Timer', 'Turn off Show Timer under Teleprompter or Cards in Settings to hide the timer while you read, and its button in the editor. Play still shows the countdown.'),
       ],
     },
     {
@@ -596,6 +618,8 @@ export function helpSections({ isMac }) {
         topic('Jump Between Anchors', 'Press ← and →, or click the buttons at the far left and right, to jump to the anchor before or after. The top and the end of the script count as anchors too.'),
         topic('Keep Your Place', 'The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it.'),
         topic('Align the Text', 'Set Text Alignment under Teleprompter in Settings to Left, Center or Right. Images stay centered.'),
+        topic('Set the Margins', 'Drag the green pointer at the top left of the script to move both side margins at once, so the script stays centered. It hides while the script plays, follows your voice or records.'),
+        topic('Follow Your Voice', 'Turn on Follow Me AI above Play. The script moves as you read it aloud, keeping the line you are on at the reading line, and the timer starts with your first words. Click Play or press Space to start or stop listening. Scroll by hand and it carries on from there.'),
         topic('Mirror', "Turn on Flip Horizontally or Flip Vertically under Teleprompter in Settings to flip the text for a teleprompter's glass. Both are off by default."),
         topic('Know When Time Is Running Out', 'The timer changes color when you are near the end and again once you are over time. Pick the colors in the timer.'),
       ],
@@ -608,7 +632,41 @@ export function helpSections({ isMac }) {
       topics: [
         topic('Turn Cards', 'Click Next and Back, press → and ←, or swipe sideways with two fingers on the trackpad. The dots at the top show which card you are on.'),
         topic('Count Up Without a Timer', 'The time at the top counts down your cards timer. With no timer set, it counts up from when you opened the deck.'),
+        topic('Turn Cards With Your Voice', 'Turn on Follow Me AI above the buttons at the bottom, then click Play between Back and Next. Each card turns once you have read it, or after a pause on its last word or two.'),
       ],
+    },
+    {
+      id: 'camera',
+      title: 'Camera & Recording',
+      summary: 'Recording video or audio while you read',
+      icon: 'camera',
+      topics: [
+        topic('Record a Video', 'Click the camera at the top of the teleprompter or cards. Your camera shows behind the script; click the red button to record and again to stop. Pause and carry on in the same take.'),
+        topic('Record Audio Only', 'Click the microphone at the top of the teleprompter or cards, then the red button. The bar shows how long and how loud.'),
+        topic('Record as You Play', 'With Play Starts Recording on, Play starts the take in the teleprompter and Pause pauses it, and the record button plays the script. Turn it off in the camera\'s gear menu, or under Recording in Settings.'),
+        topic('Choose a Camera or Microphone', "Click the gear on the recording bar to pick the camera, the microphone, the video quality, or the audio quality: Standard, High or Lossless. They're also under Recording in Settings."),
+        topic('See Through the Camera', 'Camera Visibility under Recording in Settings sets how strongly the picture shows behind the script.'),
+        topic('Allow the Camera', `If the camera or microphone won't start, allow CueCard in ${privacy}.`),
+      ],
+    },
+    {
+      id: 'takes',
+      title: 'Takes',
+      summary: 'Playing, tagging and finding your recordings',
+      icon: 'takes',
+      topics: [
+        topic('Find Your Takes', `Click the takes button on the recording bar for the script's takes, or All Takes for every one. They're saved as files in ${movies} › CueCard.`),
+        topic('Play a Take', 'Click a take to play it, then give it a heart, tags or a note.'),
+        topic('Show a Take in Its Folder', `Open a take and click Show in ${files}.`),
+        topic('Delete a Take', 'Open a take and click Delete Take. The file is deleted from your computer.'),
+      ],
+    },
+    {
+      id: 'ai',
+      title: 'AI Features',
+      summary: isMac ? 'Follow Me AI, Suggestions AI and Help AI' : 'Follow Me AI',
+      icon: 'sparkles',
+      topics: aiTopics,
     },
     {
       id: 'slides',
@@ -653,11 +711,161 @@ function searchHelp(sections, query) {
   return results.sort((a, b) => b.count - a.count || a.order - b.order);
 }
 
-export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSupport, onFeature } = {}) {
+// =============================================================================
+// HELP AI
+// =============================================================================
+
+/** Room kept in the model's context for the answer, past the help and the question. */
+const ANSWER_ROOM = 600;
+
+const notFound = (isMac) =>
+  `I couldn't find that in Help. To ask for it, ${isMac ? 'click' : 'choose'} Ask for a Feature in Help, or Report a Problem if something isn't working.`;
+
+const helpText = (sections) =>
+  sections.map((s) => `# ${s.title}\n${s.topics.map((t) => `## ${t.title}\n${t.detail}`).join('\n')}`).join('\n\n');
+
+function helpInstructions(sections, isMac) {
+  return `You answer questions about CueCard, a ${isMac ? 'Mac' : 'Windows'} app for reading a script from a teleprompter \
+or from cards while speaking, presenting or recording. Answer from CueCard's help, below, even when the \
+question words things differently than the help does. Never name a button, setting or feature that isn't in \
+the help. Answer in one to three sentences of plain text, without Markdown, naming the buttons and settings to \
+click and where they are. If the question is too vague to answer, ask in one sentence what the user is trying to \
+do. If the help doesn't answer the question, or it isn't about CueCard, reply only with: "${notFound(isMac)}" \
+Always answer in the language of the question.
+
+CueCard's help:
+${helpText(sections)}`;
+}
+
+/** A guess at the tokens text takes: at least three characters each. */
+const tokens = (text) => Math.ceil(text.length / 3) + 1;
+
+/**
+ * The help to answer from: all of it where it fits in the model's context
+ * with the question and room for an answer, else the sections most like
+ * the question, as many as fit.
+ */
+function helpFor(question, sections, isMac, limit = aiContextSize()) {
+  const fits = (list) => tokens(helpInstructions(list, isMac)) + tokens(question) + ANSWER_ROOM <= limit;
+  if (fits(sections)) return sections;
+  const ranked = sections
+    .map((section, order) => ({ section, order, score: searchHelp([section], question).reduce((n, r) => n + r.count, 0) }))
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .map((r) => r.section);
+  const chosen = [];
+  for (const section of ranked) {
+    if (fits([...chosen, section])) chosen.push(section);
+  }
+  return chosen.length ? chosen : ranked.slice(0, 1);
+}
+
+/** What Help AI was asked while Help was open, for asking how it went. */
+function helpMetrics() {
+  return { questions: 0, answered: 0, failed: 0 };
+}
+
+export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSupport, onFeature, onHelpAIFinished } = {}) {
   track('screen_view', { screen_name: 'help', page });
   const sections = helpSections({ isMac });
-  const sheet = ui.presentSheet({ title: 'Help' });
+  const metrics = helpMetrics();
+  /** Questions and answers, in order: `{ question, answer, answering, failed }`. */
+  const chat = [];
+  let asking = null;
+  const sheet = ui.presentSheet({
+    title: 'Help',
+    onClose: () => {
+      asking?.cancel();
+      if (metrics.questions > 0) {
+        track('help_ai_session', { ...metrics });
+        onHelpAIFinished?.({ ...metrics });
+      }
+    },
+  });
   let query = '';
+
+  const helpAIShown = () => settings.aiHelp && aiAvailability().status !== 'unsupported';
+
+  function chatHtml() {
+    if (!helpAIShown()) return '';
+    const availability = aiAvailability();
+    const ready = aiReady();
+    return `
+      <section class="group help-ai">
+        <div class="cells">
+          <form class="cell help-ai-ask" data-role="ask">
+            <span class="ai-icon">${icon('sparkles', 15)}</span>
+            <input type="text" data-role="question" placeholder="${ready ? 'Ask Help AI a question' : 'Help AI isn’t ready'}" ${ready ? '' : 'disabled'} spellcheck="true" autocomplete="off">
+            <span class="beta-badge">Beta</span>
+            <button class="icon-btn is-small" type="submit" aria-label="Ask" title="Ask" ${ready ? '' : 'disabled'}>${icon('send', 14)}</button>
+          </form>
+          ${!ready && availability.reason ? `<p class="cell help-ai-note">${esc(availability.reason)}</p>` : ''}
+          ${chat.map((exchange, index) => `
+            <div class="cell help-ai-exchange" data-exchange="${index}">
+              <p class="help-ai-question">${esc(exchange.question)}</p>
+              <p class="help-ai-answer${exchange.failed ? ' is-failed' : ''}">${exchange.answer ? esc(exchange.answer) : '<span class="help-ai-thinking">Thinking…</span>'}</p>
+            </div>`).join('')}
+        </div>
+      </section>`;
+  }
+
+  function wireChat(content) {
+    const form = content.querySelector('[data-role="ask"]');
+    if (!form) return;
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const input = form.querySelector('[data-role="question"]');
+      const question = input.value.trim();
+      if (!question || asking) return;
+      input.value = '';
+      void ask(question);
+    });
+  }
+
+  function renderChat() {
+    const host = sheet.body.querySelector('[data-role="chat"]');
+    if (!host) return;
+    const focused = document.activeElement?.dataset?.role === 'question';
+    host.innerHTML = chatHtml();
+    wireChat(host);
+    if (focused) host.querySelector('[data-role="question"]')?.focus();
+  }
+
+  async function ask(question) {
+    trackClick('help_ai_ask', 'help');
+    metrics.questions += 1;
+    const exchange = { question, answer: '', failed: false };
+    chat.push(exchange);
+    renderChat();
+
+    // A help too big for the model is cut down a section at a time.
+    let chosen = helpFor(question, sections, isMac);
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      asking = askModel(helpInstructions(chosen, isMac), question, {
+        onText: (text) => {
+          exchange.answer = text;
+          renderChat();
+        },
+      });
+      try {
+        const result = await asking.promise;
+        if (result.tooLong && chosen.length > 1) {
+          chosen = chosen.slice(0, -1);
+          continue;
+        }
+        if (result.tooLong) throw new Error('That question is too long to answer. Try asking it in fewer words.');
+        exchange.answer = result.text || notFound(isMac);
+        metrics.answered += 1;
+        break;
+      } catch (error) {
+        exchange.answer = String(error?.message || 'No answer could be found right now. Try again in a little while.');
+        exchange.failed = true;
+        metrics.failed += 1;
+        break;
+      }
+    }
+    asking = null;
+    renderChat();
+  }
 
   function topicRow(t, sectionTitle = '') {
     return `
@@ -682,9 +890,11 @@ export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSuppo
           ${icon('search', 14)}
           <input type="search" placeholder="Search Help" value="${ui.escapeAttribute(query)}" spellcheck="false">
         </label>
+        <div data-role="chat"></div>
         <div data-role="content"></div>
       </div>`;
-    const input = sheet.body.querySelector('input');
+    renderChat();
+    const input = sheet.body.querySelector('input[type="search"]');
     input.addEventListener('input', () => {
       query = input.value;
       renderContent();

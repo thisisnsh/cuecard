@@ -350,3 +350,43 @@ export async function installUpdate(update, onProgress) {
   });
   await relaunch?.();
 }
+
+// =============================================================================
+// TAKES
+// =============================================================================
+
+/** A take's file, for a `<video>` or `<audio>` to play. */
+export const fileSource = (path) => (T.core?.convertFileSrc ? T.core.convertFileSrc(path) : path);
+
+export const takes = {
+  /** Start a take's file. Resolves to `{ id }`. */
+  begin: (extension) => call('take_begin', { extension }),
+  /** The next piece of a take, as bytes. */
+  write: (id, bytes) => (invoke ? invoke('take_write', bytes, { headers: { 'x-take-id': id } }) : Promise.resolve()),
+  finish: (id, scriptId, kind, duration) => call('take_finish', { id, scriptId, kind, duration }),
+  abort: (id) => call('take_abort', { id }).catch(() => {}),
+  list: (scriptId = null) => call('takes_list', { scriptId }).then((list) => list || []),
+  counts: () => call('takes_counts').then((counts) => counts || {}).catch(() => ({})),
+  update: (id, change) => call('take_update', { id, change }),
+  remove: (id) => call('take_delete', { id }),
+  move: (from, to) => call('takes_move', { from, to }).catch(() => {}),
+  saveThumbnail: (id, bytes) =>
+    invoke ? invoke('take_thumbnail_save', bytes, { headers: { 'x-take-id': id } }).catch(() => {}) : Promise.resolve(),
+  async thumbnail(id) {
+    try {
+      const data = await call('take_thumbnail', { id });
+      return data ? URL.createObjectURL(new Blob([new Uint8Array(data)], { type: 'image/jpeg' })) : null;
+    } catch {
+      return null;
+    }
+  },
+};
+
+/** Show a file in Finder, or in Explorer. */
+export async function revealFile(path) {
+  try {
+    await T.opener?.revealItemInDir?.(path);
+  } catch (error) {
+    console.error('Error revealing a file:', error);
+  }
+}

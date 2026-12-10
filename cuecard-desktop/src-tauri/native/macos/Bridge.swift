@@ -1,0 +1,83 @@
+import Foundation
+
+// The C interface the Rust side calls. Everything that comes back later —
+// words heard, suggestions found, an answer as it's written — goes through
+// one callback as a line of JSON, which Rust hands to the window as an event.
+
+public typealias CCEventCallback = @convention(c) (UnsafePointer<CChar>) -> Void
+
+private let callbackLock = NSLock()
+nonisolated(unsafe) private var eventCallback: CCEventCallback?
+
+/// Send an event to the window.
+func emit(_ event: [String: Any]) {
+    guard let data = try? JSONSerialization.data(withJSONObject: event),
+          let json = String(data: data, encoding: .utf8) else { return }
+    let callback = callbackLock.withLock { eventCallback }
+    json.withCString { callback?($0) }
+}
+
+/// A string for Rust to own, handed back through `cc_free`.
+private func owned(_ string: String) -> UnsafeMutablePointer<CChar> {
+    strdup(string)
+}
+
+private func json(_ value: [String: Any]) -> String {
+    guard let data = try? JSONSerialization.data(withJSONObject: value),
+          let string = String(data: data, encoding: .utf8) else { return "{}" }
+    return string
+}
+
+@_cdecl("cc_init")
+public func cc_init(_ callback: CCEventCallback) {
+    callbackLock.withLock { eventCallback = callback }
+}
+
+@_cdecl("cc_free")
+public func cc_free(_ pointer: UnsafeMutablePointer<CChar>?) {
+    free(pointer)
+}
+
+// MARK: Follow Me AI
+
+@_cdecl("cc_voice_start")
+public func cc_voice_start(_ text: UnsafePointer<CChar>) {
+    let script = String(cString: text)
+    Task { @MainActor in await SpeechListener.shared.start(text: script) }
+}
+
+@_cdecl("cc_voice_stop")
+public func cc_voice_stop() {
+    Task { @MainActor in SpeechListener.shared.stop() }
+}
+
+// MARK: Apple Intelligence
+
+/// What the on-device model can do here, as JSON: `status` is available,
+/// unavailable (with a `reason` the reader can act on) or unsupported.
+@_cdecl("cc_ai_availability")
+public func cc_ai_availability() -> UnsafeMutablePointer<CChar> {
+    owned(json(Intelligence.availability()))
+}
+
+@_cdecl("cc_suggestions_start")
+public func cc_suggestions_start(_ id: UnsafePointer<CChar>, _ script: UnsafePointer<CChar>, _ cardLimit: Int32) {
+    let id = String(cString: id)
+    let script = String(cString: script)
+    let limit = cardLimit > 0 ? Int(cardLimit) : nil
+    Task { @MainActor in Intelligence.suggest(id: id, script: script, cardLimit: limit) }
+}
+
+@_cdecl("cc_help_answer")
+public func cc_help_answer(_ id: UnsafePointer<CChar>, _ instructions: UnsafePointer<CChar>, _ question: UnsafePointer<CChar>) {
+    let id = String(cString: id)
+    let instructions = String(cString: instructions)
+    let question = String(cString: question)
+    Task { @MainActor in Intelligence.answer(id: id, instructions: instructions, question: question) }
+}
+
+@_cdecl("cc_ai_cancel")
+public func cc_ai_cancel(_ id: UnsafePointer<CChar>) {
+    let id = String(cString: id)
+    Task { @MainActor in Intelligence.cancel(id: id) }
+}

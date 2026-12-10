@@ -49,9 +49,9 @@ npm run tauri dev
 
 ### Build for Production
 
-#### macOS (Universal, macOS 11+)
+#### macOS (Universal, macOS 13+)
 
-CueCard targets macOS 11.0 and later and ships as a universal binary (Intel + Apple Silicon), through the Mac App Store only. See [Mac App Store](#mac-app-store) below.
+CueCard targets macOS 13.0 and later and ships as a universal binary (Intel + Apple Silicon), through the Mac App Store only. See [Mac App Store](#mac-app-store) below.
 
 For a local build to try out:
 

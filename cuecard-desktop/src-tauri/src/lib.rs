@@ -34,6 +34,10 @@ use uuid::Uuid;
 
 mod api;
 mod files;
+mod native;
+mod takes;
+#[cfg(target_os = "windows")]
+mod voice_windows;
 
 // =============================================================================
 // CONSTANTS
@@ -1427,6 +1431,8 @@ pub fn run() {
             load_tokens_from_store(app.handle());
             api::init_token(app.handle());
             files::restore_folder_access(app.handle());
+            native::init(app.handle());
+            takes::init(app.handle());
 
             // Platform-specific window initialization
             #[cfg(target_os = "macos")]
@@ -1490,7 +1496,25 @@ pub fn run() {
             files::folder_images_list,
             files::folder_image_read,
             files::folder_image_write,
-            files::folder_image_remove
+            files::folder_image_remove,
+            native::native_capabilities,
+            native::voice_start,
+            native::voice_stop,
+            native::ai_availability,
+            native::suggestions_start,
+            native::ai_answer,
+            native::ai_cancel,
+            takes::take_begin,
+            takes::take_write,
+            takes::take_finish,
+            takes::take_abort,
+            takes::takes_list,
+            takes::takes_counts,
+            takes::take_update,
+            takes::take_delete,
+            takes::takes_move,
+            takes::take_thumbnail_save,
+            takes::take_thumbnail
         ])
         .run(context)
         .expect("error while running tauri application");

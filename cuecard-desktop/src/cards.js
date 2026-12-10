@@ -4,6 +4,9 @@
  *
  * The time at the top counts down the cards timer, or up from when the deck
  * was opened when none is set, as on the phone.
+ *
+ * With Follow Me AI on, the cards turn themselves as the reader's voice
+ * reaches the next one; the camera or the microphone can record a take.
  */
 
 import { cards as cardsOf, formatTime, wordCount } from './parser.js';
@@ -12,11 +15,18 @@ import { cardHtml } from './ui.js';
 import { hydrateImages } from './images.js';
 import { icon } from './icons.js';
 import { track, trackClick } from './tauri.js';
+import { canFollowVoice } from './native.js';
+import { createVoiceFollower, finishVoiceSession, followVoiceSwitchHtml, spokenDeck, trackFollowSwitch } from './voice.js';
+import { createReaderRecording } from './recording.js';
+
+/** Words a card can still have unheard when the reader pauses, and be done. */
+const WORDS_LEFT_TO_TURN = 2;
+const END_OF_CARD_PAUSE = 1000;
 
 /** How much sideways scrolling counts as a swipe. */
 const SWIPE_DISTANCE = 90;
 
-export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
+export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scriptId, onVoiceSession } = {}) {
   root.innerHTML = `
     <div class="prompter-bar" data-tauri-drag-region>
       <div class="prompter-bar-side" data-tauri-drag-region>
@@ -43,8 +53,13 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
       </div>
     </div>
 
+    <div class="follow-row is-deck" hidden>
+      <button class="follow-switch" data-role="follow"></button>
+    </div>
+
     <div class="deck-controls">
       <button class="glass-btn is-round" data-role="back" aria-label="Previous Card" title="Previous card (←)">${icon('chevronLeft', 21)}</button>
+      <button class="play-btn is-voice" data-role="listen" aria-label="Play" title="Play (Space)" hidden></button>
       <button class="deck-next" data-role="next"><span></span>${icon('chevronRight', 18, 2.2)}</button>
     </div>`;
 
@@ -59,6 +74,10 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
     back: root.querySelector('[data-role="back"]'),
     next: root.querySelector('[data-role="next"]'),
     nextLabel: root.querySelector('[data-role="next"] span'),
+    listen: root.querySelector('[data-role="listen"]'),
+    followRow: root.querySelector('.follow-row'),
+    follow: root.querySelector('[data-role="follow"]'),
+    trailing: root.querySelector('.prompter-bar-side.is-trailing'),
   };
 
   const deck = {
@@ -70,7 +89,28 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
     timer: null,
     swipe: 0,
     swipeTimer: null,
+    /** Follow Me AI is turning the cards. */
+    follows: false,
+    spoken: null,
+    /** Where the voice reached in the deck's words, and the card it showed. */
+    voicePlace: null,
+    endOfCardTurn: null,
   };
+
+  const voice = createVoiceFollower({
+    mode: 'cards',
+    onStatus: () => renderFollow(),
+    onProgress: (character) => voiceReached(character),
+    readingCharacter: () => readingCharacter(),
+  });
+
+  const recording = createReaderRecording({
+    root,
+    mode: 'cards',
+    scriptId: () => scriptId?.() ?? 'draft-cards',
+    onSettings: () => onSettings?.('recording'),
+  });
+  el.trailing.prepend(recording.buttons);
 
   const isDone = () => deck.index >= deck.cards.length;
 
@@ -139,13 +179,110 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
     el.timer.style.color = `var(--color-${timerColor(style, remaining, duration)})`;
   }
 
-  function go(by) {
+  function go(by, source = 'tap') {
     const next = Math.min(Math.max(deck.index + by, 0), deck.cards.length);
     if (next === deck.index) return;
+    clearTimeout(deck.endOfCardTurn);
+    deck.endOfCardTurn = null;
     deck.index = next;
-    track('card_turn', { card_index: deck.index, total_cards: deck.cards.length });
+    track('card_turn', { card_index: deck.index, total_cards: deck.cards.length, source });
     render(by);
   }
+
+  // =============================================================================
+  // FOLLOW ME AI
+  // =============================================================================
+
+  const canFollow = () => settings.followVoice && canFollowVoice();
+
+  /** Where the reader is in the deck's words: where the voice last was, on
+   *  the card it turned to, or else the start of the card turned to by hand. */
+  function readingCharacter() {
+    if (!deck.spoken) return 0;
+    if (deck.voicePlace && deck.voicePlace.card === deck.index) return deck.voicePlace.character;
+    return deck.spoken.start(deck.index);
+  }
+
+  /** The voice moved on to `character` in the deck's words: show its card. */
+  function voiceReached(character) {
+    const spoken = deck.spoken;
+    if (!deck.follows || !spoken || spoken.count !== deck.cards.length) return;
+    clearTimeout(deck.endOfCardTurn);
+    deck.endOfCardTurn = null;
+    const card = spoken.card(character);
+    deck.voicePlace = { character, card };
+    if (card === deck.index) {
+      // The last word or two of a card are often missed or misheard, most of
+      // all as the reader slows down at its end, and the next card's words
+      // can't be heard until it's showing. A pause there finishes the card.
+      if (spoken.wordsLeft(card, character) <= WORDS_LEFT_TO_TURN) turnAfterPause(card);
+      return;
+    }
+    go(card - deck.index, 'voice');
+  }
+
+  function turnAfterPause(card) {
+    deck.endOfCardTurn = setTimeout(() => {
+      deck.endOfCardTurn = null;
+      if (!voice.isListening || deck.index !== card) return;
+      go(1, 'voice_pause');
+    }, END_OF_CARD_PAUSE);
+  }
+
+  function listen() {
+    deck.spoken = spokenDeck(deck.cards);
+    voice.start(deck.spoken.text);
+    renderFollow();
+  }
+
+  function toggleListening() {
+    trackClick(voice.isActive ? 'cards_follow_voice_stop' : 'cards_follow_voice_listen', 'cards');
+    if (voice.isActive) {
+      voice.stop();
+      clearTimeout(deck.endOfCardTurn);
+    } else {
+      listen();
+    }
+    renderFollow();
+  }
+
+  function setFollows(follows) {
+    if (follows === deck.follows) return;
+    trackFollowSwitch(follows, 'cards');
+    if (follows) {
+      deck.follows = true;
+      deck.voicePlace = null;
+      listen();
+    } else {
+      finishFollowing();
+      deck.follows = false;
+      clearTimeout(deck.endOfCardTurn);
+    }
+    renderFollow();
+  }
+
+  function finishFollowing() {
+    if (!deck.follows) return;
+    const metrics = voice.finish();
+    if (finishVoiceSession(metrics)) onVoiceSession?.(metrics);
+  }
+
+  function renderFollow() {
+    const shown = canFollow();
+    el.followRow.hidden = !shown;
+    root.classList.toggle('has-follow', shown);
+    el.listen.hidden = !(shown && deck.follows);
+    if (!shown) return;
+    el.follow.classList.toggle('is-on', deck.follows);
+    el.follow.innerHTML = followVoiceSwitchHtml({ on: deck.follows, status: voice.status, waiting: !deck.voicePlace });
+    el.follow.setAttribute('aria-label', deck.follows ? 'Turn Off Follow Me AI' : 'Turn On Follow Me AI');
+    el.follow.title = el.follow.getAttribute('aria-label');
+    el.listen.innerHTML = icon(voice.isActive ? 'pause' : 'play', 20);
+    el.listen.setAttribute('aria-label', voice.isActive ? 'Pause' : 'Play');
+  }
+
+  el.follow.addEventListener('click', () => setFollows(!deck.follows));
+  el.listen.addEventListener('click', toggleListening);
 
   const next = () => go(1);
   const previous = () => go(-1);
@@ -153,6 +290,8 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
   function startOver() {
     trackClick('start_over', 'cards');
     deck.index = 0;
+    deck.voicePlace = null;
+    voice.restart();
     render(-1);
   }
 
@@ -202,6 +341,9 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
     if (key === 'Escape') {
       event.preventDefault();
       close();
+    } else if (key === ' ' && deck.follows) {
+      event.preventDefault();
+      toggleListening();
     } else if (key === 'ArrowRight' || key === 'ArrowDown' || key === ' ' || key === 'PageDown' || key === 'Enter') {
       event.preventDefault();
       next();
@@ -228,6 +370,12 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
     deck.open = true;
     deck.index = 0;
     deck.openedAt = performance.now();
+    deck.follows = false;
+    deck.voicePlace = null;
+    deck.spoken = null;
+    voice.restart();
+    renderTimerVisibility();
+    renderFollow();
     root.hidden = false;
     document.addEventListener('keydown', onKeyDown, true);
     track('cards_started', { card_count: deck.cards.length, word_count: wordCount(text), timer_duration: timerDuration('cards') });
@@ -243,11 +391,20 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
       elapsed_time: Math.floor((performance.now() - deck.openedAt) / 1000),
       cards_seen: Math.min(deck.index + 1, deck.cards.length),
     });
+    finishFollowing();
+    deck.follows = false;
+    clearTimeout(deck.endOfCardTurn);
+    void recording.close();
     deck.open = false;
     clearInterval(deck.timer);
     document.removeEventListener('keydown', onKeyDown, true);
     root.hidden = true;
     onClose?.();
+  }
+
+  /** The timer can be hidden from Settings. */
+  function renderTimerVisibility() {
+    el.timer.classList.toggle('is-gone', !settings.cardsShowsTimer);
   }
 
   return {
@@ -258,10 +415,23 @@ export function createCardsViewer(root, { onClose, onShortcuts } = {}) {
     restart: () => {
       deck.index = 0;
       deck.openedAt = performance.now();
+      deck.voicePlace = null;
+      voice.restart();
       render(-1);
       updateTimer();
     },
     isOpen: () => deck.open,
-    restyle: () => deck.open && render(),
+    restyle: () => {
+      if (!deck.open) return;
+      render();
+      renderTimerVisibility();
+      renderFollow();
+      recording.restyle();
+    },
+    refreshFollow() {
+      if (!deck.open) return;
+      if (deck.follows && !canFollow()) setFollows(false);
+      renderFollow();
+    },
   };
 }

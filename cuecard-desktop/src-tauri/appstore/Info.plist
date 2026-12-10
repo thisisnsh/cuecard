@@ -4,5 +4,11 @@
 <dict>
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
+    <key>NSCameraUsageDescription</key>
+    <string>CueCard uses your camera to record videos while you read your script or cards.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>CueCard uses your microphone to record audio and videos, and to follow your voice through your script.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>CueCard recognizes your speech on this Mac to keep your script in step with your voice.</string>
 </dict>
 </plist>

@@ -17,7 +17,10 @@ import {
   OPACITY_RANGE,
   VIEWER_SIZE_PRESETS,
   VIEWER_SIZE_RANGE,
+  AUDIO_QUALITIES,
+  VIDEO_RESOLUTIONS,
   canResetSettings,
+  showsTimer,
   clamp,
   hadStoredTimer,
   loadSettings,
@@ -39,6 +42,11 @@ import * as ui from './ui.js';
 import * as notices from './notifications.js';
 import { addImage, removeUnusedImages, retryMissing, setImageFallback } from './images.js';
 import * as folder from './folder.js';
+import * as native from './native.js';
+import { createSuggestionsReview } from './suggestions.js';
+import { askForAIFeedback } from './ai-feedback.js';
+import { draftTakesId, openTakesSheet } from './takes.js';
+import { QUALITY_NAMES, RESOLUTION_NAMES, mediaDevices } from './recording.js';
 import {
   CUE_COLORS,
   cards as cardsOf,
@@ -88,6 +96,7 @@ let cardEditor;
 let prompter;
 let cardsViewer;
 let library;
+let suggestions;
 
 const mode = () => notes.state.mode;
 const kindName = (m = mode()) => (m === 'cards' ? 'deck' : 'script');
@@ -104,6 +113,7 @@ async function boot() {
   await T.initAnalytics();
 
   await loadSettings();
+  await native.loadCapabilities();
   watchSystemTheme();
   await notes.loadNotes({ seedTimer: seedTimerFromTimeTags });
   await folder.loadFolder();
@@ -111,21 +121,65 @@ async function boot() {
   installFolderHooks();
 
   editor = createEditor($('editor'), {
-    onChange: (text) => notes.setDraft(text, { mode: 'teleprompter' }),
+    onChange: (text) => {
+      notes.setDraft(text, { mode: 'teleprompter' });
+      suggestions?.scriptChanged(text);
+    },
     onImages: insertImages,
+    onMarkClick: (id) => suggestions?.focus(id),
   });
   editor.setPlaceholder(PLACEHOLDERS.teleprompter);
 
   cardEditor = createCardEditor($('card-editor'), {
-    onChange: (script) => notes.setDraft(script, { mode: 'cards' }),
+    onChange: (script) => {
+      notes.setDraft(script, { mode: 'cards' });
+      suggestions?.scriptChanged(script);
+    },
     onImages: insertImages,
+    onMarkClick: (id) => suggestions?.focus(id),
+    splitsParagraphs: () => settings.cardsSplitsParagraphs,
+    onSelectionChange: renderCardSelection,
   });
   cardEditor.setPlaceholder(PLACEHOLDERS.cards);
 
   syncEditors();
 
-  prompter = createPrompter($('screen-prompter'), { onClose: onViewerClosed, onShortcuts: openShortcuts });
-  cardsViewer = createCardsViewer($('screen-cards'), { onClose: onViewerClosed, onShortcuts: openShortcuts });
+  suggestions = createSuggestionsReview({
+    host: document.querySelector('.detail-body'),
+    getMode: mode,
+    getScript: () => (mode() === 'cards' ? cardEditor.getText() : editor.getText()),
+    applyEdit: (start, end, replacement, script) => {
+      if (mode() === 'cards') {
+        cardEditor.setText(script);
+        notes.setDraft(script, { mode: 'cards' });
+      } else {
+        editor.replaceRange(start, end, replacement);
+      }
+    },
+    setMarks: (marks) => {
+      editor.setMarks(mode() === 'teleprompter' ? marks : []);
+      cardEditor.setMarks(mode() === 'cards' ? marks : []);
+    },
+    onFocus: (start, end) => (mode() === 'cards' ? cardEditor : editor).select(start, end),
+    onFinished: (metrics) => askForAIFeedback({ kind: 'suggestions', metrics }),
+    onChange: () => renderControls(),
+  });
+
+  const takesId = (m) => notes.draft(m).noteId || draftTakesId(m);
+  prompter = createPrompter($('screen-prompter'), {
+    onClose: onViewerClosed,
+    onShortcuts: openShortcuts,
+    onSettings: openSettingsAt,
+    scriptId: () => takesId('teleprompter'),
+    onVoiceSession: (metrics) => askForAIFeedback({ kind: 'voice', metrics }),
+  });
+  cardsViewer = createCardsViewer($('screen-cards'), {
+    onClose: onViewerClosed,
+    onShortcuts: openShortcuts,
+    onSettings: openSettingsAt,
+    scriptId: () => takesId('cards'),
+    onVoiceSession: (metrics) => askForAIFeedback({ kind: 'voice', metrics }),
+  });
 
   library = createLibrary(
     {
@@ -173,6 +227,13 @@ async function boot() {
   void runFolderSync();
   setInterval(() => void runFolderSync(), 15 * 1000);
   window.addEventListener('focus', () => void runFolderSync());
+  // Apple Intelligence may have been turned on, or finished getting ready.
+  window.addEventListener('focus', () => {
+    void native.refreshAIAvailability().then(() => {
+      renderControls();
+      if (!$('sheet-settings').hidden) syncSettings();
+    });
+  });
   document.addEventListener('visibilitychange', () => document.hidden || void runFolderSync());
 
   // Pictures no script places any more go, once everything's had a chance to load.
@@ -237,10 +298,20 @@ async function saveScriptAsNew() {
     confirmLabel: 'Save',
   });
   if (!title) return;
-  await notes.saveAsNew(title);
+  const m = mode();
+  const saved = await notes.saveAsNew(title);
+  // Takes recorded before it had a name go with it.
+  if (saved && !note) void T.takes.move(draftTakesId(m), saved.id);
   flashSaved();
   renderAll();
   T.trackClick(note ? 'save_as_new' : 'save_note', 'home');
+}
+
+/** A draft that's let go of without being saved leaves its takes in All Takes,
+ *  rather than passing them on to the next draft. */
+function releaseDraftTakes(m = mode()) {
+  if (notes.draft(m).noteId) return;
+  void T.takes.move(draftTakesId(m), `unsaved-${Date.now()}`);
 }
 
 /**
@@ -299,6 +370,8 @@ async function closeApp() {
 async function newScript() {
   T.trackClick(mode() === 'cards' ? 'new_deck' : 'new_script', 'library');
   if (!(await confirmLeavingScript())) return;
+  suggestions.end();
+  releaseDraftTakes();
   await notes.newScript(mode(), library.collection());
   syncEditors();
   selectSource('script');
@@ -317,6 +390,8 @@ async function openScript(id) {
     return;
   }
   if (!(await confirmLeavingScript(note.mode))) return;
+  suggestions.end();
+  releaseDraftTakes(note.mode);
   await notes.openNote(id);
   syncEditors();
   editor.reset();
@@ -339,6 +414,8 @@ async function discardDraft() {
   });
   T.trackClick(sure ? 'discard_draft' : 'discard_draft_cancel', 'library');
   if (!sure) return;
+  suggestions.end();
+  releaseDraftTakes();
   await notes.discardDraft();
   syncEditors();
 }
@@ -419,6 +496,8 @@ async function deleteAllScripts() {
 
 /** Teleprompter, Cards, or the live deck's notes. */
 async function switchMode(m) {
+  suggestions?.end();
+  if (cardEditor?.isSelecting()) cardEditor.setSelecting(false);
   if (m === 'slides') return selectSource('slides');
   await notes.setMode(m);
   selectSource('script');
@@ -1058,9 +1137,17 @@ function renderControls() {
   // Nothing written yet means nothing to time, so the pill offers the one thing
   // that helps: something to read.
   const offerSample = isScript && !notes.hasScript();
-  $('btn-sample').hidden = !offerSample;
-  $('btn-set-timer').hidden = offerSample;
   const timerMode = app.source === 'slides' ? 'teleprompter' : mode();
+  $('btn-sample').hidden = !offerSample;
+  $('btn-set-timer').hidden = offerSample || !showsTimer(timerMode);
+
+  // Suggestions AI: where Apple Intelligence is, and Settings leave it on.
+  const suggest = $('btn-suggest');
+  suggest.hidden = !isScript || !settings.aiSuggestions || !native.aiSupported();
+  suggest.disabled = !notes.hasScript() || cardEditor.isSelecting();
+  suggest.classList.toggle('is-on', suggestions.isActive());
+  suggest.setAttribute('aria-label', suggestions.isActive() ? 'Turn Off Suggestions AI' : 'Suggestions AI');
+  suggest.title = suggestions.isActive() ? 'Turn Off Suggestions AI' : 'Suggestions AI: fixes, cues, line breaks and emphasis';
   const duration = timerDuration(timerMode);
   $('timer-label').textContent = duration > 0 ? formatDuration(duration) : 'Set Timer';
   $('btn-set-timer').setAttribute('aria-label', duration > 0 ? `Timer, ${formatDuration(duration)}` : 'Timer, not set');
@@ -1129,12 +1216,76 @@ function supportMail(subject) {
 
 function openHelp(page = 'home') {
   T.trackClick('help', page);
+  void native.refreshAIAvailability();
   openHelpSheet({
     isMac: T.isMac,
     page,
     onSupport: () => supportMail('CueCard Desktop: a problem'),
     onFeature: () => supportMail('CueCard Desktop: a feature request'),
+    onHelpAIFinished: (metrics) => askForAIFeedback({ kind: 'help', metrics }),
   });
+}
+
+// =============================================================================
+// SUGGESTIONS AI AND CARDS TO REMOVE
+// =============================================================================
+
+async function toggleSuggestions() {
+  if (app.source !== 'script' || !notes.hasScript()) return;
+  if (!suggestions.isActive()) {
+    const availability = await native.refreshAIAvailability();
+    if (availability.status !== 'available') {
+      T.trackClick('suggestions_unavailable', 'home');
+      await ui.showAlert({
+        title: 'Suggestions AI',
+        message: availability.reason || 'Suggestions AI needs a Mac with Apple Intelligence, on macOS 26 or later.',
+        actions: [{ id: 'ok', label: 'OK', style: 'preferred' }],
+      });
+      renderControls();
+      return;
+    }
+    // A deck's script as its cards have it, so the places line up.
+    if (mode() === 'cards') {
+      const script = cardEditor.getText();
+      if (script !== notes.draft('cards').text) notes.setDraft(script, { mode: 'cards' });
+    }
+  }
+  suggestions.toggle();
+  renderControls();
+}
+
+function startSelectingCards() {
+  T.trackClick('select_cards', 'home');
+  suggestions.end();
+  cardEditor.setSelecting(true);
+}
+
+/** Select Cards' bar: Select All, how many, Remove and Done. */
+function renderCardSelection({ selecting, count, total }) {
+  const bar = $('select-bar');
+  bar.hidden = !selecting;
+  $('format-bar').classList.toggle('is-disabled', selecting);
+  if (!selecting) {
+    renderControls();
+    return;
+  }
+  $('select-count').textContent = count ? `${count} Selected` : 'Select Cards';
+  $('btn-select-all').textContent = count === total && total > 0 ? 'Deselect All' : 'Select All';
+  $('btn-remove-cards').disabled = count === 0;
+  renderControls();
+}
+
+async function removeSelectedCards() {
+  const count = cardEditor.pickedCount();
+  if (!count) return;
+  const sure = await ui.confirmAction({
+    title: count === 1 ? 'Remove This Card?' : `Remove ${count} Cards?`,
+    message: "They're taken out of the deck. Save the deck to keep the change.",
+    confirmLabel: 'Remove',
+    destructive: true,
+  });
+  T.trackClick(sure ? 'remove_cards' : 'remove_cards_cancel', 'home', { count });
+  if (sure) cardEditor.removePicked();
 }
 
 function openMenu() {
@@ -1152,7 +1303,9 @@ function openMenu() {
       { label: isCards ? 'New Deck' : 'New Script', icon: 'compose', shortcut: 'mod+n', onSelect: newScript },
       { label: 'Rename…', icon: 'pencil', disabled: !note, onSelect: () => note && renameScript(note.id) },
       { label: isCards ? 'Create New Card' : 'Add Anchor', icon: isCards ? 'plus' : 'anchor', onSelect: () => (isCards ? cardEditor.addCard() : insertFormat('anchor')) },
+      ...(isCards ? [{ label: 'Select Cards', icon: 'checklist', disabled: !notes.hasScript(), onSelect: startSelectingCards }] : []),
       { label: 'Add Image…', icon: 'photo', onSelect: pickImages },
+      { label: 'Takes', icon: 'takes', onSelect: () => openTakesSheet({ scriptId: notes.draft().noteId || draftTakesId(mode()) }) },
       { divider: true },
       { label: 'Import File…', icon: 'docDown', onSelect: importScript },
       { label: 'Export to File…', icon: 'docUp', disabled: !notes.hasScript(), onSelect: exportScript },
@@ -1206,8 +1359,17 @@ function insertFormat(kind) {
 
 let closeSettingsSheet = null;
 
+/** Settings, opened at a group of them, as the recorder's gear does. */
+function openSettingsAt(group) {
+  openSettings('settings');
+  if (group === 'recording') {
+    requestAnimationFrame(() => $('settings-recording')?.scrollIntoView({ block: 'start' }));
+  }
+}
+
 function openSettings(page = 'settings') {
   syncSettings();
+  void fillDeviceChoices();
   renderNotices();
   showSettingsPage(page);
   if (!closeSettingsSheet) {
@@ -1276,6 +1438,46 @@ function buildSettingsControls() {
     input.addEventListener('blur', () => commitNumberField(input, key, range));
     input.addEventListener('keydown', (e) => e.key === 'Enter' && input.blur());
   });
+
+  // Recording: the devices are filled in as Settings opens.
+  const resolution = $('seg-resolution');
+  resolution.innerHTML = VIDEO_RESOLUTIONS.map((r) => `<button class="segment" data-value="${r}">${RESOLUTION_NAMES[r].replace(' HD', '')}</button>`).join('');
+  resolution.addEventListener('click', (event) => {
+    const segment = event.target.closest('.segment');
+    if (segment) void setSetting('videoResolution', Number(segment.dataset.value));
+  });
+  const quality = $('seg-audio-quality');
+  quality.innerHTML = AUDIO_QUALITIES.map((q) => `<button class="segment" data-value="${q}">${QUALITY_NAMES[q]}</button>`).join('');
+  quality.addEventListener('click', (event) => {
+    const segment = event.target.closest('.segment');
+    if (segment) void setSetting('audioQuality', segment.dataset.value);
+  });
+  $('select-camera').addEventListener('change', (e) => setSetting('cameraId', e.target.value));
+  $('select-microphone').addEventListener('change', (e) => setSetting('microphoneId', e.target.value));
+  const visibility = $('slider-camera-visibility');
+  visibility.addEventListener('input', () => {
+    $('camera-visibility-value').textContent = `${visibility.value}%`;
+    void setSetting('cameraVisibility', Number(visibility.value) / 100, { track: false });
+  });
+  visibility.addEventListener('change', () => T.trackSetting('cameraVisibility', visibility.value));
+  $('btn-all-takes').addEventListener('click', () => {
+    T.trackClick('all_takes', 'settings');
+    openTakesSheet();
+  });
+}
+
+/** The cameras and microphones to choose from, by name once they've been allowed. */
+async function fillDeviceChoices() {
+  const { cameras, microphones } = await mediaDevices();
+  const fill = (select, devices, chosen) => {
+    const options = [{ id: '', name: 'System Default' }, ...devices];
+    // One chosen before but not plugged in now stays chosen, by its old place.
+    if (chosen && !devices.some((d) => d.id === chosen)) options.push({ id: chosen, name: 'Not Connected' });
+    select.innerHTML = options.map((d) => `<option value="${ui.escapeAttribute(d.id)}">${ui.escapeHtml(d.name)}</option>`).join('');
+    select.value = chosen;
+  };
+  fill($('select-camera'), cameras, settings.cameraId);
+  fill($('select-microphone'), microphones, settings.microphoneId);
 }
 
 let showsAdvanced = false;
@@ -1305,6 +1507,24 @@ function syncSettings() {
   });
   selectSegment('seg-theme', settings.theme);
   selectSegment('seg-alignment', settings.textAlignment);
+  selectSegment('seg-resolution', String(settings.videoResolution));
+  selectSegment('seg-audio-quality', settings.audioQuality);
+  $('slider-camera-visibility').value = String(Math.round(settings.cameraVisibility * 100));
+  $('camera-visibility-value').textContent = `${Math.round(settings.cameraVisibility * 100)}%`;
+  if ($('select-camera').options.length) $('select-camera').value = settings.cameraId;
+  if ($('select-microphone').options.length) $('select-microphone').value = settings.microphoneId;
+
+  // AI Features: each switch shows only where this computer can do it.
+  const ai = native.aiAvailability();
+  $('settings-ai').hidden = !native.canFollowVoice() && !native.aiSupported();
+  $('cell-follow-voice').hidden = !native.canFollowVoice();
+  $('cell-ai-suggestions').hidden = !native.aiSupported();
+  $('cell-ai-help').hidden = !native.aiSupported();
+  $('cell-ai-status').hidden = ai.status !== 'unavailable';
+  $('ai-status-text').textContent = ai.reason || '';
+  $('ai-settings-footer').textContent = T.isMac
+    ? 'Speech is recognized, and Apple Intelligence runs, on this Mac. Nothing you write or say leaves it.'
+    : 'Follow Me AI uses Windows speech recognition. It needs Online speech recognition turned on in Windows Settings › Privacy & security › Speech.';
 
   $('advanced-fields').hidden = !showsAdvanced;
   $('advanced-label').textContent = showsAdvanced ? 'Hide Advanced Settings' : 'Show Advanced Settings';
@@ -1329,13 +1549,21 @@ function selectSegment(id, value) {
 
 const PROMPTER_KEYS = new Set([
   'fontSize', 'cueColor', 'textAlignment', 'mirrorsText', 'flipsTextVertically', 'showsReadingGuide',
-  'timerStyle', 'timerMinutes', 'timerSeconds', '*',
+  'timerStyle', 'timerMinutes', 'timerSeconds', 'showsTimer', 'scriptMargin', 'cameraVisibility', '*',
 ]);
-const CARDS_KEYS = new Set(['cardsFontSize', 'cardsCueColor', 'cardsTimerStyle', 'cardsTimerMinutes', 'cardsTimerSeconds', '*']);
+const CARDS_KEYS = new Set([
+  'cardsFontSize', 'cardsCueColor', 'cardsTimerStyle', 'cardsTimerMinutes', 'cardsTimerSeconds', 'cardsShowsTimer',
+  'cameraVisibility', '*',
+]);
 
 function onSettingChanged(key) {
   if (PROMPTER_KEYS.has(key)) prompter.restyle();
   if (CARDS_KEYS.has(key)) cardsViewer.restyle();
+  if (key === 'followVoice' || key === '*') {
+    prompter.refreshFollow();
+    cardsViewer.refreshFollow();
+  }
+  if ((key === 'aiSuggestions' || key === '*') && !settings.aiSuggestions) suggestions.end();
   renderControls();
   if (!$('sheet-settings').hidden) syncSettings();
 }
@@ -1481,6 +1709,16 @@ function wireHome() {
   $('btn-close').addEventListener('click', closeApp);
 
   $('btn-play').addEventListener('click', () => start());
+  $('btn-suggest').addEventListener('click', () => void toggleSuggestions());
+  $('btn-select-all').addEventListener('click', () => {
+    T.trackClick('select_all_cards', 'home');
+    cardEditor.selectAll();
+  });
+  $('btn-remove-cards').addEventListener('click', () => void removeSelectedCards());
+  $('btn-select-done').addEventListener('click', () => {
+    T.trackClick('select_cards_done', 'home');
+    cardEditor.setSelecting(false);
+  });
   $('btn-sample').addEventListener('click', () => {
     notes.addSampleText();
     syncEditors();

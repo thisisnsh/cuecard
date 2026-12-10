@@ -102,7 +102,7 @@ enum OnDeviceModelAvailability: Equatable {
 
     /// What this iPhone can do, whatever the switches in Settings say.
     static var onDevice: OnDeviceModelAvailability {
-        guard #available(iOS 26.0, *) else { return .unsupported }
+        guard #available(iOS 26.0, macOS 26.0, *) else { return .unsupported }
         switch SystemLanguageModel.default.availability {
         case .available:
             return .available
@@ -153,7 +153,7 @@ final class ScriptReview: ObservableObject {
     /// Review `script`. A deck of cards comes with the characters a card
     /// holds, so nothing suggested runs a card past it.
     func start(script: String, cardLimit: Int? = nil) {
-        guard #available(iOS 26.0, *) else { return }
+        guard #available(iOS 26.0, macOS 26.0, *) else { return }
         end()
         metrics.isDeck = cardLimit != nil
         self.script = script
@@ -297,7 +297,7 @@ extension ScriptSuggestion.Kind {
 /// paragraphs.
 /// The model does far better asked for one thing than for all of them at
 /// once.
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 enum ScriptSuggester {
     /// About how much script goes to the model at once. Its context holds a
     /// few thousand tokens, instructions and answer included.
@@ -944,21 +944,21 @@ private struct CardBudget {
 
 // MARK: - What the model writes
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private struct ModelRepair {
     @Guide(description: "The whole line again as a complete sentence, with the missing words put back.")
     var line: String
 }
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private struct ModelRewrites {
     @Guide(description: "The rewrites worth making, in the order they appear.", .maximumCount(6))
     var changes: [ModelRewrite]
 }
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private struct ModelRewrite {
     @Guide(description: "The words to replace, copied exactly from the passage: at most one sentence, all on one line.")
@@ -967,7 +967,7 @@ private struct ModelRewrite {
     var rewrite: String
 }
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private struct ModelProofread {
     @Guide(description: "The typing mistakes, in the order they appear. Empty when there are none.",
@@ -975,7 +975,7 @@ private struct ModelProofread {
     var changes: [ModelFix]
 }
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private struct ModelFix {
     @Guide(description: "A few words with a typing mistake, copied exactly from the passage, all on one line.")
@@ -984,14 +984,14 @@ private struct ModelFix {
     var correction: String
 }
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private struct ModelDelivery {
     @Guide(description: "The marks worth adding, in the order they appear.", .maximumCount(8))
     var marks: [ModelMark]
 }
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private struct ModelMark {
     @Guide(description: "The kind of mark.")
@@ -1002,7 +1002,7 @@ private struct ModelMark {
     var cue: String
 }
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private enum ModelMarkKind {
     case cue, anchor, bold, italic
@@ -1017,7 +1017,7 @@ private enum ModelMarkKind {
     }
 }
 
-@available(iOS 26.0, *)
+@available(iOS 26.0, macOS 26.0, *)
 @Generable
 private struct ModelParagraphs {
     @Guide(description: "The first few words of each sentence that should start a new paragraph, copied exactly, in order.",
