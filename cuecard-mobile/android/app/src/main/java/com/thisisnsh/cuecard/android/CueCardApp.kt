@@ -29,6 +29,8 @@ import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.services.ScriptImages
 import com.thisisnsh.cuecard.android.services.ThemePreference
 import com.thisisnsh.cuecard.android.services.VoiceSessionMetrics
+import com.thisisnsh.cuecard.android.views.HelpChatMetrics
+import com.thisisnsh.cuecard.android.services.SuggestionsMetrics
 
 class CueCardApplication : Application() {
 
@@ -140,6 +142,19 @@ object AppLinks {
         val session = "Follow Me AI (beta) · ${metrics.listenedSeconds.toInt()}s listened · " +
             "${Math.round(metrics.progress * 100)}% of script" + if (stars > 0) " · $stars/5" else ""
         return supportEmail("CueCard Follow Me AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
+    }
+
+    fun suggestionsReport(metrics: SuggestionsMetrics, stars: Int): String {
+        val session = "Suggestions AI (beta) · ${if (metrics.isDeck) "cards" else "teleprompter"} · " +
+            "${metrics.found} found · ${metrics.accepted} accepted · ${metrics.rejected} rejected" +
+            if (stars > 0) " · $stars/5" else ""
+        return supportEmail("CueCard Suggestions AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
+    }
+
+    fun helpAIReport(metrics: HelpChatMetrics, stars: Int): String {
+        val session = "Help AI (beta) · ${metrics.questions} asked · ${metrics.answered} answered · ${metrics.failed} failed" +
+            if (stars > 0) " · $stars/5" else ""
+        return supportEmail("CueCard Help AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
     }
 
     /**

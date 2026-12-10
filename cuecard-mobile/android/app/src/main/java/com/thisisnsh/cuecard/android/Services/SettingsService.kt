@@ -188,7 +188,12 @@ data class CardsSettings(
     /** When and how the cards timer changes color. */
     val timerStyle: TimerStyle = TimerStyle.DEFAULT,
     /** The timer shows while a deck is read, and its button in the editor. */
-    val showsTimer: Boolean = true
+    val showsTimer: Boolean = true,
+    /**
+     * A blank line in a card, typed or pasted, starts a new card there. Off
+     * unless turned on: a card can hold paragraphs of its own.
+     */
+    val splitsParagraphs: Boolean = false
 ) {
     val timerDurationSeconds: Int
         get() = timerMinutes * 60 + timerSeconds
@@ -264,6 +269,10 @@ data class TeleprompterSettings(
      * script with the reader's voice. Turned on or off under AI Features.
      */
     val followsVoiceEnabled: Boolean = true,
+    /** Suggestions AI's button is in the editor, where the phone has Gemini Nano. Turned on or off under AI Features. */
+    val suggestionsEnabled: Boolean = true,
+    /** Help AI answers questions in Help, where the phone has Gemini Nano. Turned on or off under AI Features. */
+    val askAIEnabled: Boolean = true,
     /**
      * What the editor writes and the Play button opens. Chosen on the home
      * screen, like the timer.
@@ -472,6 +481,8 @@ class SettingsService(private val context: Context) {
         /** Replaced by `CAMERA_VISIBILITY`, with the camera filling the screen. */
         private val RETIRED_SHOWS_TEXT_ABOVE_CAMERA = booleanPreferencesKey("shows_text_above_camera")
         private val FOLLOWS_VOICE_ENABLED = booleanPreferencesKey("follows_voice_enabled")
+        private val SUGGESTIONS_ENABLED = booleanPreferencesKey("ai_suggestions_enabled")
+        private val ASK_AI_ENABLED = booleanPreferencesKey("ai_ask_enabled")
         private val CARDS = stringPreferencesKey("cards")
         /** The teleprompter's script. Named from when it was the only one. */
         private val NOTES = stringPreferencesKey("notes")
@@ -662,6 +673,8 @@ class SettingsService(private val context: Context) {
             syncsCamera = prefs[SYNCS_CAMERA] ?: defaults.syncsCamera,
             cameraVisibility = (prefs[CAMERA_VISIBILITY] ?: defaults.cameraVisibility).coerceIn(0f, 1f),
             followsVoiceEnabled = prefs[FOLLOWS_VOICE_ENABLED] ?: defaults.followsVoiceEnabled,
+            suggestionsEnabled = prefs[SUGGESTIONS_ENABLED] ?: defaults.suggestionsEnabled,
+            askAIEnabled = prefs[ASK_AI_ENABLED] ?: defaults.askAIEnabled,
             scriptMode = ScriptMode.fromString(prefs[SCRIPT_MODE]),
             // From before cards kept their own: start them on what both used.
             cards = decodeOrNull<CardsSettings>(prefs[CARDS]) ?: CardsSettings(
@@ -819,6 +832,8 @@ class SettingsService(private val context: Context) {
             prefs[SYNCS_CAMERA] = newSettings.syncsCamera
             prefs[CAMERA_VISIBILITY] = newSettings.cameraVisibility
             prefs[FOLLOWS_VOICE_ENABLED] = newSettings.followsVoiceEnabled
+            prefs[SUGGESTIONS_ENABLED] = newSettings.suggestionsEnabled
+            prefs[ASK_AI_ENABLED] = newSettings.askAIEnabled
             prefs[CARDS] = json.encodeToString(newSettings.cards)
             prefs.remove(RETIRED_WORDS_PER_MINUTE)
             prefs.remove(RETIRED_AUTO_SCROLL)

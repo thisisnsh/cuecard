@@ -59,6 +59,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -224,6 +226,8 @@ fun TeleprompterView(
     settings: TeleprompterSettings,
     /** What the script is filed under for its takes, if it can be. */
     scriptId: String?,
+    /** The script's name, for its audio takes' files. */
+    title: String,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -257,6 +261,10 @@ fun TeleprompterView(
      * and the timer takes the middle until it stops.
      */
     val cameraRecording = camera?.recorder?.isRecording == true
+    /** The microphone's recorder is up. The camera and it are never on together. */
+    var showingMic by remember { mutableStateOf(false) }
+    /** Records sound alone, from the microphone button at the top. Kept through the floating window. */
+    val audio = rememberAudioRecorder(showingMic, scriptId, title)
     /** Light text on the dark camera, whatever the theme. */
     val isDark = LocalIsDarkTheme.current || showingCamera
     var countdownValue by remember { mutableIntStateOf(0) }
@@ -512,6 +520,8 @@ fun TeleprompterView(
             mapOf("elapsed_time" to clock.doubleValue.toInt())
         )
         ReviewPromptService.getInstance(context).recordCompletedSession()
+        // A take still recording is filed before the editor looks for new takes.
+        audio.stop()
         onDismiss()
     }
 
@@ -789,6 +799,18 @@ fun TeleprompterView(
     /** How far the script sits in from each side, in pixels: the reader's margin, held to the width. */
     fun scriptMarginPx(): Float = clampedMargin(with(density) { scriptMargin.dp.toPx() })
 
+    /**
+     * How far the margin is set in past its narrowest, as a share of the
+     * width, which is how the floating window sizes its own. Kept from the
+     * full screen: in the window, the screen is the window.
+     */
+    var marginShare by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(scriptMargin, viewportWidthPx, pipManager.isPiPActive) {
+        if (pipManager.isPiPActive || viewportWidthPx <= 0f) return@LaunchedEffect
+        val lowest = with(density) { TeleprompterSettings.SCRIPT_MARGIN_RANGE.start.dp.toPx() }
+        marginShare = ((scriptMarginPx() - lowest) / viewportWidthPx).coerceAtLeast(0f)
+    }
+
     /** Sets both margins to `marginPx`, and keeps them for next time. */
     fun moveMargin(marginPx: Float) {
         val margin = with(density) { clampedMargin(marginPx).toDp().value }
@@ -924,6 +946,7 @@ fun TeleprompterView(
             isFlippedVertically = settings.flipsTextVertically,
             quarterTurns = pipManager.pageTurns,
             voiceCharacter = { if (followsVoice) readingCharacter() else null },
+            marginShare = marginShare,
             isDark = isDark
         )
         return
@@ -956,15 +979,16 @@ fun TeleprompterView(
                     showsTimer = settings.showsTimer,
                     buttonsHidden = headerButtonsHidden,
                     showingCamera = showingCamera,
-                    showsVoiceButton = offersVoice,
-                    followsVoice = followsVoice,
+                    showingMic = showingMic,
+                    isRecordingAudio = audio.isRecording,
                     isDark = isDark,
-                    onVoice = {
+                    onMic = {
                         AnalyticsEvents.logButtonClick(
-                            if (followsVoice) "teleprompter_follow_voice_off" else "teleprompter_follow_voice_on",
+                            if (showingMic) "teleprompter_audio_close" else "teleprompter_audio",
                             "teleprompter"
                         )
-                        if (followsVoice) stopFollowingVoice() else startFollowingVoice()
+                        if (!showingMic) showingCamera = false
+                        showingMic = !showingMic
                     },
                     onClose = {
                         AnalyticsEvents.logButtonClick("teleprompter_close", "teleprompter")
@@ -972,6 +996,7 @@ fun TeleprompterView(
                     },
                     onCamera = {
                         AnalyticsEvents.logButtonClick("teleprompter_camera", "teleprompter")
+                        if (!showingCamera) showingMic = false
                         showingCamera = !showingCamera
                     },
                     onTap = ::toggleControls
@@ -1120,16 +1145,24 @@ fun TeleprompterView(
                     exit = fadeOut(controlsFade())
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        // What Follow Me AI is doing, or why it can't, over the play button.
-                        if (followsVoice) {
-                            FollowVoiceStatus(
+                        // Follow Me AI's switch over the play button: its name while
+                        // it's off, and what it's doing, or why it can't, while it's on.
+                        if (offersVoice) {
+                            FollowVoiceButton(
                                 status = voice.status,
+                                isOn = followsVoice,
                                 isWaiting = !hasStarted,
                                 isDark = isDark,
                                 camera = showingCamera,
                                 // Clear of the play button's glow.
                                 modifier = Modifier.padding(start = 44.dp, end = 44.dp, bottom = 16.dp)
-                            )
+                            ) {
+                                AnalyticsEvents.logButtonClick(
+                                    if (followsVoice) "teleprompter_follow_voice_off" else "teleprompter_follow_voice_on",
+                                    "teleprompter"
+                                )
+                                if (followsVoice) stopFollowingVoice() else startFollowingVoice()
+                            }
                         }
 
                         Row(
@@ -1306,13 +1339,26 @@ fun TeleprompterView(
             }
         }
 
+        // The microphone's controls stay up while they're open, just below the header.
+        AnimatedVisibility(
+            visible = showingMic,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = HEADER_BUTTON_SIZE + 16.dp),
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            AudioRecorderBar(recorder = audio, scriptId = scriptId, screen = "teleprompter_audio", isDark = isDark)
+        }
+
         CameraSheets(camera)
     }
 }
 
 /**
- * Close and the timer on the left; Follow Me AI's waveform, where it's on, and
- * the camera on the right. The buttons fade
+ * Close and the timer on the left; the microphone and the camera on the
+ * right. The buttons fade
  * like the ones below, in place. The timer stays up, and moves to the middle of
  * the row while they're gone. A tap anywhere else on the row does what a tap
  * on the script does.
@@ -1325,10 +1371,11 @@ private fun TeleprompterHeader(
     showsTimer: Boolean,
     buttonsHidden: Boolean,
     showingCamera: Boolean,
-    showsVoiceButton: Boolean,
-    followsVoice: Boolean,
+    showingMic: Boolean,
+    /** While audio records, neither the microphone nor the camera can be switched: Stop is on its own bar. */
+    isRecordingAudio: Boolean,
     isDark: Boolean,
-    onVoice: () -> Unit,
+    onMic: () -> Unit,
     onClose: () -> Unit,
     onCamera: () -> Unit,
     onTap: () -> Unit
@@ -1362,24 +1409,21 @@ private fun TeleprompterHeader(
                 onClick = onClose
             )
             Spacer(modifier = Modifier.weight(1f))
-            if (showsVoiceButton) {
-                HeaderButton(
-                    icon = Icons.Filled.GraphicEq,
-                    description = stringResource(if (followsVoice) R.string.turn_off_follow_me_ai else R.string.follow_me_ai),
-                    isDark = isDark,
-                    modifier = Modifier.alpha(buttonsAlpha),
-                    isEnabled = !buttonsHidden,
-                    tint = if (followsVoice) AppColors.purple(isDark) else null,
-                    camera = showingCamera,
-                    onClick = onVoice
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
+            MicButton(
+                isOn = showingMic,
+                isRecording = isRecordingAudio,
+                isDark = isDark,
+                camera = showingCamera,
+                modifier = Modifier.alpha(buttonsAlpha),
+                isEnabled = !buttonsHidden && !isRecordingAudio,
+                onClick = onMic
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             CameraButton(
                 isOn = showingCamera,
                 isDark = isDark,
-                modifier = Modifier.alpha(buttonsAlpha),
-                isEnabled = !buttonsHidden,
+                modifier = Modifier.alpha(if (isRecordingAudio) buttonsAlpha * 0.4f else buttonsAlpha),
+                isEnabled = !buttonsHidden && !isRecordingAudio,
                 onClick = onCamera
             )
         }
@@ -1498,7 +1542,9 @@ internal fun FollowVoiceStatus(
     isWaiting: Boolean,
     isDark: Boolean,
     modifier: Modifier = Modifier,
-    camera: Boolean = false
+    camera: Boolean = false,
+    /** After the badge: a cross, where a tap turns it off. */
+    trailing: (@Composable () -> Unit)? = null
 ) {
     val (text, icon) = when (status) {
         is VoiceFollower.Status.Unavailable -> status.reason to Icons.Filled.WarningAmber
@@ -1539,7 +1585,31 @@ internal fun FollowVoiceStatus(
             modifier = Modifier.weight(1f, fill = false)
         )
         BetaBadge(isDark = isDark)
+        trailing?.invoke()
     }
+}
+
+/** Opens the microphone's recorder in a reader, or closes it: red while it records. */
+@Composable
+internal fun MicButton(
+    isOn: Boolean,
+    isRecording: Boolean,
+    isDark: Boolean,
+    camera: Boolean,
+    modifier: Modifier = Modifier,
+    isEnabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    HeaderButton(
+        icon = if (isOn) Icons.Filled.Mic else Icons.Outlined.Mic,
+        description = stringResource(if (isOn) R.string.close_audio_recorder else R.string.record_audio),
+        isDark = isDark,
+        modifier = modifier,
+        isEnabled = isEnabled,
+        tint = if (isRecording) AppColors.red(isDark) else null,
+        camera = camera,
+        onClick = onClick
+    )
 }
 
 /** Opens the camera behind a reader, or closes it. Not shown on a device without a camera. */
@@ -1769,6 +1839,9 @@ private fun MarginLine(
     }
 }
 
+/** The floating window's narrowest margin, which the reader's narrowest maps to. */
+private val OVERLAY_MINIMUM_MARGIN = 12.dp
+
 /**
  * The overlay form of the same screen: the timer above the script, and nothing
  * else. The window is small, so everything in it is smaller.
@@ -1800,12 +1873,21 @@ private fun TeleprompterOverlay(
      * saying how far down the script to be.
      */
     voiceCharacter: () -> Int?,
+    /**
+     * How far the reader's margin is set in past its narrowest, as a share of
+     * its width. The script here is set in as far again past this window's
+     * narrowest, and like the reader's, keeps at least 40% of the width.
+     */
+    marginShare: Float,
     isDark: Boolean
 ) {
     val density = LocalDensity.current
     var viewportHeightPx by remember { mutableFloatStateOf(0f) }
     var viewportWidthPx by remember { mutableFloatStateOf(0f) }
-    val imageWidth = with(density) { (viewportWidthPx - 24.dp.toPx()).coerceAtLeast(1f).toSp() }
+    val marginPx = with(density) {
+        minOf(OVERLAY_MINIMUM_MARGIN.toPx() + marginShare * viewportWidthPx, viewportWidthPx * 0.3f)
+    }
+    val imageWidth = with(density) { (viewportWidthPx - 2 * marginPx).coerceAtLeast(1f).toSp() }
     val maxImageHeight = with(density) { (viewportHeightPx * 0.5f).coerceAtLeast(1f).toSp() }
     val built = remember(script, imageWidth, maxImageHeight) { script(imageWidth, maxImageHeight) }
     /** How far the script scrolls: the last line's own position in the text. */
@@ -1912,7 +1994,7 @@ private fun TeleprompterOverlay(
                     .fillMaxWidth()
                     .wrapContentHeight(align = Alignment.Top, unbounded = true)
                     .graphicsLayer { translationY = -scrollPx }
-                    .padding(start = 12.dp, end = 12.dp)
+                    .padding(horizontal = with(density) { marginPx.toDp() })
             ) {
                 Spacer(modifier = Modifier.height(topPadding))
 

@@ -108,6 +108,13 @@ object CueCards {
             .filter { it.isNotEmpty() }
     }
 
+    /**
+     * A separator in place of each blank line, so every paragraph is a card of
+     * its own. A blank line at the end leaves an empty card after.
+     */
+    fun separatingParagraphs(text: String): String =
+        Regex("""\n[ \t]*\n\s*""").replace(normalizingLineBreaks(text), "\n$SEPARATOR_TAG\n")
+
     /** Separators swapped for line breaks, for the teleprompter. */
     fun removingSeparators(text: String): String = separatorRegex.replace(text, "\n")
 

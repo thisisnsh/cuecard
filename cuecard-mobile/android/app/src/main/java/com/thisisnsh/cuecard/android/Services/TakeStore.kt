@@ -24,6 +24,23 @@ data class TeleprompterSession(val start: Long, val end: Long) {
     fun overlaps(start: Long, end: Long): Boolean = start <= this.end && this.start <= end
 }
 
+/**
+ * A take recorded as sound only: a file in the device's recordings, which
+ * CueCard keeps track of itself, since nothing ties it to a script the way a
+ * video's recording time does.
+ */
+@Serializable
+data class AudioTakeRecord(
+    val id: String,
+    /** The file, as a content URI. */
+    val uri: String,
+    /** When it started recording, in milliseconds. */
+    val recordedAt: Long,
+    /** In milliseconds. */
+    val duration: Long,
+    val isFavorite: Boolean = false
+)
+
 /** What the user has said about a take. */
 @Serializable
 data class TakeDetails(val tags: List<String> = emptyList(), val note: String = "") {
@@ -152,6 +169,34 @@ class TakeStore private constructor(context: Context) {
         writeOpenSessions()
     }
 
+    // MARK: - Audio takes
+
+    /** A script's audio takes, oldest first, whether or not their files are still there. */
+    fun audioTakes(scriptId: String): List<AudioTakeRecord> {
+        val file = audioFile(scriptId) ?: return emptyList()
+        if (!file.exists()) return emptyList()
+        return runCatching { json.decodeFromString<List<AudioTakeRecord>>(file.readText()) }
+            .getOrDefault(emptyList())
+            .sortedBy { it.recordedAt }
+    }
+
+    fun addAudioTake(take: AudioTakeRecord, scriptId: String) {
+        writeAudioTakes(audioTakes(scriptId) + take, scriptId)
+    }
+
+    fun setAudioFavorite(isFavorite: Boolean, takeId: String, scriptId: String) {
+        writeAudioTakes(audioTakes(scriptId).map { if (it.id == takeId) it.copy(isFavorite = isFavorite) else it }, scriptId)
+    }
+
+    /** Forgets the take. Its file is the caller's to delete. */
+    fun removeAudioTake(takeId: String, scriptId: String) {
+        writeAudioTakes(audioTakes(scriptId).filter { it.id != takeId }, scriptId)
+    }
+
+    private fun writeAudioTakes(takes: List<AudioTakeRecord>, scriptId: String) {
+        audioFile(scriptId)?.let { write(it, json.encodeToString(takes)) }
+    }
+
     fun remove(scriptId: String) {
         folder(scriptId)?.deleteRecursively()
     }
@@ -169,6 +214,8 @@ class TakeStore private constructor(context: Context) {
     private fun sessionsFile(scriptId: String): File? = folder(scriptId)?.let { File(it, "sessions.json") }
 
     private fun detailsFile(scriptId: String): File? = folder(scriptId)?.let { File(it, "details.json") }
+
+    private fun audioFile(scriptId: String): File? = folder(scriptId)?.let { File(it, "audio.json") }
 
     private fun writeOpenSessions() {
         val id = openScriptId ?: return

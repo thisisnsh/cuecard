@@ -162,6 +162,8 @@ fun CueCardsView(
     settings: TeleprompterSettings,
     /** What the deck is filed under for its takes, if it can be. */
     scriptId: String?,
+    /** The deck's name, for its audio takes' files. */
+    title: String,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -181,6 +183,10 @@ fun CueCardsView(
     val camera = rememberCameraSession(showingCamera, scriptId)
     /** The camera is recording, paused or not: Close and the buttons beside the timer step aside until it stops. */
     val cameraRecording = camera?.recorder?.isRecording == true
+    /** The microphone's recorder is up. The camera and it are never on together. */
+    var showingMic by remember { mutableStateOf(false) }
+    /** Records sound alone, from the microphone button at the top. */
+    val audio = rememberAudioRecorder(showingMic, scriptId, title)
     /** Light text on the dark camera, whatever the theme. */
     val isDark = LocalIsDarkTheme.current || showingCamera
 
@@ -230,7 +236,7 @@ fun CueCardsView(
     val voice = remember { VoiceFollower(context, ScriptMode.CARDS) }
     /** The phone can follow a voice, and Follow Me AI is on under AI Features. */
     val offersVoice = remember { VoiceFollower.isSupported(context) } && settings.followsVoiceEnabled
-    /** Follow Me AI is on for this deck. Off every time a deck opens: it's turned on with the waveform at the top. */
+    /** Follow Me AI is on for this deck. Off every time a deck opens: it's turned on with its button above the deck's controls. */
     var followsVoice by remember { mutableStateOf(false) }
     /** The deck's words, as Follow Me AI listens for them. */
     val spokenDeck = remember(cards) { SpokenDeck(cards) }
@@ -340,6 +346,8 @@ fun CueCardsView(
     fun close() {
         AnalyticsEvents.logButtonClick("cards_close", CARDS_SCREEN)
         finishFollowingVoice()
+        // A take still recording is filed before the editor looks for new takes.
+        audio.stop()
         onDismiss()
     }
 
@@ -439,29 +447,30 @@ fun CueCardsView(
                     },
                     actions = {
                         if (!cameraRecording) {
-                            if (offersVoice) {
-                                HeaderButton(
-                                    icon = Icons.Filled.GraphicEq,
-                                    description = stringResource(if (followsVoice) R.string.turn_off_follow_me_ai else R.string.follow_me_ai),
-                                    isDark = isDark,
-                                    tint = if (followsVoice) AppColors.purple(isDark) else null,
-                                    camera = showingCamera,
-                                    modifier = Modifier.padding(end = 8.dp)
-                                ) {
-                                    AnalyticsEvents.logButtonClick(
-                                        if (followsVoice) "cards_follow_voice_off" else "cards_follow_voice_on",
-                                        CARDS_SCREEN
-                                    )
-                                    if (followsVoice) {
-                                        voice.stop()
-                                        followsVoice = false
-                                    } else {
-                                        startFollowingVoice()
-                                    }
-                                }
+                            // While audio records, neither can be switched: Stop
+                            // is on the recorder's own bar.
+                            MicButton(
+                                isOn = showingMic,
+                                isRecording = audio.isRecording,
+                                isDark = isDark,
+                                camera = showingCamera,
+                                isEnabled = !audio.isRecording,
+                                modifier = Modifier.padding(end = 8.dp)
+                            ) {
+                                AnalyticsEvents.logButtonClick(if (showingMic) "cards_audio_close" else "cards_audio", CARDS_SCREEN)
+                                if (!showingMic) showingCamera = false
+                                showingMic = !showingMic
                             }
-                            CameraButton(isOn = showingCamera, isDark = isDark, modifier = Modifier.padding(end = 12.dp)) {
+                            CameraButton(
+                                isOn = showingCamera,
+                                isDark = isDark,
+                                isEnabled = !audio.isRecording,
+                                modifier = Modifier
+                                    .padding(end = 12.dp)
+                                    .alpha(if (audio.isRecording) 0.4f else 1f)
+                            ) {
                                 AnalyticsEvents.logButtonClick("cards_camera", CARDS_SCREEN)
+                                if (!showingCamera) showingMic = false
                                 showingCamera = !showingCamera
                             }
                         }
@@ -548,7 +557,19 @@ fun CueCardsView(
                     Column(
                         modifier = Modifier.onSizeChanged { footerHeight = with(density) { it.height.toDp() } }
                     ) {
-                        // How to move through the deck, or what Follow Me AI is doing.
+                        // The microphone's controls, just above the deck's own.
+                        AnimatedVisibility(
+                            visible = showingMic,
+                            modifier = Modifier.fillMaxWidth(),
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                                AudioRecorderBar(recorder = audio, scriptId = scriptId, screen = "cards_audio", isDark = isDark)
+                            }
+                        }
+
+                        // Follow Me AI's switch, or how to move through the deck.
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -557,13 +578,25 @@ fun CueCardsView(
                                 .padding(top = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (followsVoice) {
-                                FollowVoiceStatus(
+                            if (offersVoice) {
+                                FollowVoiceButton(
                                     status = voice.status,
+                                    isOn = followsVoice,
                                     isWaiting = !hasHeardReader,
                                     isDark = isDark,
                                     camera = showingCamera
-                                )
+                                ) {
+                                    AnalyticsEvents.logButtonClick(
+                                        if (followsVoice) "cards_follow_voice_off" else "cards_follow_voice_on",
+                                        CARDS_SCREEN
+                                    )
+                                    if (followsVoice) {
+                                        voice.stop()
+                                        followsVoice = false
+                                    } else {
+                                        startFollowingVoice()
+                                    }
+                                }
                             } else if (!isFinished) {
                                 Text(
                                     text = stringResource(R.string.swipe_to_turn),

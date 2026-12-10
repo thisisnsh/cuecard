@@ -30,11 +30,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * A video on the device that was being recorded, for any part of it, while
- * the teleprompter or a deck was open on a script.
+ * A take of a script: a video on the device that was being recorded, for any
+ * part of it, while the teleprompter or a deck was open on the script, or
+ * sound alone recorded with a reader's microphone button.
  */
 data class Take(
-    /** The video's MediaStore ID. */
+    /** The video's MediaStore ID, or the audio take's own. */
     val id: String,
     val uri: Uri,
     /** 1 for the script's first take, counting up. */
@@ -43,9 +44,14 @@ data class Take(
     val recordedAt: Long,
     /** In milliseconds. */
     val duration: Long,
-    /** Marked as a favorite in the gallery. */
-    val isFavorite: Boolean
-)
+    /** Marked as a favorite: in the gallery, for a video. */
+    val isFavorite: Boolean,
+    /** Sound alone, kept track of by CueCard rather than found among the videos. */
+    val isAudio: Boolean = false
+) {
+    /** A video's favorite lives in the gallery, from Android 11; an audio take's is CueCard's own. */
+    val canFavorite: Boolean get() = isAudio || TakesLibrary.canFavorite
+}
 
 /** Whether CueCard can look through the device's videos. */
 enum class VideoAccess {
@@ -164,15 +170,18 @@ class TakesLibrary(context: Context) {
         prefs.edit { putBoolean(ASKED_KEY, true) }
     }
 
-    /** Look again, for a session just ended or a video just recorded. */
+    /** Look again, for a session just ended or a take just recorded. */
     suspend fun reload() {
         updateStatus()
         val scriptId = scriptId ?: return
         val sessions = takeStore.sessions(scriptId)
         _hasSessions.value = sessions.isNotEmpty()
         _details.value = takeStore.details(scriptId)
+        // Audio takes are CueCard's own: they show without access to the videos.
+        val records = takeStore.audioTakes(scriptId)
+        val audio = withContext(Dispatchers.IO) { audioTakes(records) }
         if (!_status.value.canRead || sessions.isEmpty()) {
-            _takes.value = emptyList()
+            _takes.value = numbered(audio)
             return
         }
 
@@ -182,8 +191,35 @@ class TakesLibrary(context: Context) {
                 MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer
             )
         }
-        _takes.value = withContext(Dispatchers.IO) { videos(sessions) }
-            .mapIndexed { index, take -> take.copy(number = index + 1) }
+        _takes.value = numbered(audio + withContext(Dispatchers.IO) { videos(sessions) })
+    }
+
+    private fun numbered(takes: List<Take>): List<Take> =
+        takes.sortedBy { it.recordedAt }.mapIndexed { index, take -> take.copy(number = index + 1) }
+
+    /** The script has audio takes, which need no access to the videos. */
+    val hasAudioTakes: Boolean get() = _takes.value.any { it.isAudio }
+
+    /** The audio takes whose files are still there. One deleted from the device is gone from its takes too. */
+    internal fun audioTakes(records: List<AudioTakeRecord>): List<Take> = records.mapNotNull { record ->
+        val uri = Uri.parse(record.uri)
+        if (!exists(uri)) return@mapNotNull null
+        Take(
+            id = record.id,
+            uri = uri,
+            number = 0,
+            recordedAt = record.recordedAt,
+            duration = record.duration,
+            isFavorite = record.isFavorite,
+            isAudio = true
+        )
+    }
+
+    private fun exists(uri: Uri): Boolean = when (uri.scheme) {
+        "file" -> uri.path?.let { java.io.File(it).exists() } == true
+        else -> runCatching {
+            context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)?.use { it.count > 0 }
+        }.getOrNull() == true
     }
 
     fun details(take: Take): TakeDetails = _details.value[take.id] ?: TakeDetails()
@@ -207,6 +243,11 @@ class TakesLibrary(context: Context) {
      * record needs the user to agree, so that comes back as a request to show.
      */
     suspend fun setFavorite(isFavorite: Boolean, take: Take): IntentSender? {
+        if (take.isAudio) {
+            scriptId?.let { takeStore.setAudioFavorite(isFavorite, take.id, it) }
+            reload()
+            return null
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_FAVORITE, if (isFavorite) 1 else 0) }
         val updated = withContext(Dispatchers.IO) {
@@ -225,6 +266,21 @@ class TakesLibrary(context: Context) {
      * it was deleted straight away, or couldn't be.
      */
     suspend fun delete(take: Take): IntentSender? {
+        // CueCard's own recording: the Takes list has asked already.
+        if (take.isAudio) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    if (take.uri.scheme == "file") {
+                        take.uri.path?.let { java.io.File(it).delete() }
+                    } else {
+                        context.contentResolver.delete(take.uri, null, null)
+                    }
+                }
+            }
+            scriptId?.let { takeStore.removeAudioTake(take.id, it) }
+            forget(take)
+            return null
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return MediaStore.createDeleteRequest(context.contentResolver, listOf(take.uri)).intentSender
         }
@@ -254,6 +310,7 @@ class TakesLibrary(context: Context) {
 
     /** The video's first frame, or as near as the device has, `width` by `height` pixels. */
     suspend fun thumbnail(take: Take, width: Int, height: Int): Bitmap? = withContext(Dispatchers.IO) {
+        if (take.isAudio) return@withContext null
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 context.contentResolver.loadThumbnail(take.uri, Size(width, height), null)
@@ -376,26 +433,30 @@ class TakeCounts(context: Context) {
         }
     }
 
-    /** Count again, for a session just ended or a video just recorded. */
+    /**
+     * Count again, for a session just ended or a take just recorded. Videos
+     * only once they can be read: the library never asks for access itself.
+     * Audio takes are CueCard's own, and always count.
+     */
     fun reload() {
         library.updateStatus()
-        if (!library.status.value.canRead) {
-            _counts.value = emptyMap()
-            _recent.value = emptyMap()
-            return
-        }
-        if (!isObserving) {
+        val canRead = library.status.value.canRead
+        if (canRead && !isObserving) {
             isObserving = true
             context.contentResolver.registerContentObserver(
                 MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer
             )
         }
-        val sessions = takeStore.scriptIdsWithSessions().associateWith { takeStore.sessions(it) }
+        val ids = takeStore.scriptIdsWithSessions()
+        val sessions = ids.associateWith { takeStore.sessions(it) }
+        val audio = ids.associateWith { takeStore.audioTakes(it) }.filterValues { it.isNotEmpty() }
         loading?.cancel()
         loading = scope.launch {
             val counted = withContext(Dispatchers.IO) {
-                sessions.filterValues { it.isNotEmpty() }.mapValues { (_, sessions) -> library.videos(sessions) }
-                    .filterValues { it.isNotEmpty() }
+                ids.associateWith { id ->
+                    val videos = sessions[id].orEmpty().takeIf { canRead && it.isNotEmpty() }?.let(library::videos).orEmpty()
+                    (library.audioTakes(audio[id].orEmpty()) + videos).sortedBy { it.recordedAt }
+                }.filterValues { it.isNotEmpty() }
             }
             val counts = counted.mapValues { it.value.size }
             val recent = counted.mapValues { it.value.takeLast(RECENT_LIMIT).reversed() }

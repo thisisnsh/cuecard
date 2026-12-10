@@ -111,6 +111,8 @@ import com.thisisnsh.cuecard.android.services.TeleprompterTextAlignment
 import com.thisisnsh.cuecard.android.services.ThemePreference
 import com.thisisnsh.cuecard.android.services.VoiceFollower
 import kotlinx.coroutines.launch
+import com.thisisnsh.cuecard.android.services.OnDeviceModelAvailability
+import com.thisisnsh.cuecard.android.services.OnDeviceModel
 
 // MARK: - Settings
 
@@ -163,6 +165,7 @@ fun SettingsView(
 
         TeleprompterSection(settings = settings, isDark = isDark, update = ::update)
         CardsSection(settings = settings, isDark = isDark, update = ::update)
+        AudioSection(screen = SETTINGS_SCREEN, isDark = isDark)
         AIFeaturesSection(settings = settings, isDark = isDark, update = ::update)
         LanguageSection(screen = SETTINGS_SCREEN, isDark = isDark)
         AboutSection(screen = SETTINGS_SCREEN, isDark = isDark)
@@ -638,6 +641,14 @@ private fun CardsSection(
             onChange = { isOn -> updateCards("settings_cards_show_timer") { it.copy(showsTimer = isOn) } }
         )
 
+        ToggleRow(
+            label = stringResource(R.string.paragraphs_become_cards),
+            detail = stringResource(R.string.paragraphs_become_cards_detail),
+            isOn = settings.cards.splitsParagraphs,
+            isDark = isDark,
+            onChange = { isOn -> updateCards("settings_cards_split_paragraphs") { it.copy(splitsParagraphs = isOn) } }
+        )
+
         NumberRow(
             label = stringResource(R.string.exact_viewer_text_size),
             detail = stringResource(R.string.size_range, prompter.first, prompter.last),
@@ -795,9 +806,10 @@ private fun openLanguageSettings(context: Context, hasAppLanguage: Boolean) {
 }
 
 /**
- * A switch for each of CueCard's beta AI features, with a line on what it
- * does, and a way to report a problem with them. Only on a phone that can
- * recognize speech without the internet.
+ * A switch for each of CueCard's beta AI features the phone can run, with a
+ * line on what it does, and a way to report a problem with them: Follow Me
+ * AI where speech is recognized without the internet, and Suggestions AI
+ * and Help AI where the phone has Gemini Nano.
  */
 @Composable
 private fun AIFeaturesSection(
@@ -806,23 +818,55 @@ private fun AIFeaturesSection(
     update: ((TeleprompterSettings) -> TeleprompterSettings) -> Unit
 ) {
     val context = LocalContext.current
-    val isSupported = remember { VoiceFollower.isSupported(context) }
-    if (!isSupported) return
+    val hasVoice = remember { VoiceFollower.isSupported(context) }
+    val model by OnDeviceModel.availability.collectAsState()
+    val hasModel = model != OnDeviceModelAvailability.Unsupported
+    if (!hasVoice && !hasModel) return
 
     SettingsSection(title = stringResource(R.string.ai_features), isDark = isDark) {
-        ToggleRow(
-            label = stringResource(R.string.follow_me_ai),
-            detail = stringResource(R.string.follow_me_ai_detail),
-            isOn = settings.followsVoiceEnabled,
-            isDark = isDark,
-            showsBetaBadge = true,
-            onChange = { isOn ->
-                AnalyticsEvents.logButtonClick(
-                    "settings_follow_voice", SETTINGS_SCREEN, mapOf("enabled" to isOn.toString())
-                )
-                update { it.copy(followsVoiceEnabled = isOn) }
-            }
-        )
+        if (hasVoice) {
+            ToggleRow(
+                label = stringResource(R.string.follow_me_ai),
+                detail = stringResource(R.string.follow_me_ai_detail),
+                isOn = settings.followsVoiceEnabled,
+                isDark = isDark,
+                showsBetaBadge = true,
+                onChange = { isOn ->
+                    AnalyticsEvents.logButtonClick(
+                        "settings_follow_voice", SETTINGS_SCREEN, mapOf("enabled" to isOn.toString())
+                    )
+                    update { it.copy(followsVoiceEnabled = isOn) }
+                }
+            )
+        }
+        if (hasModel) {
+            ToggleRow(
+                label = stringResource(R.string.suggestions_ai),
+                detail = stringResource(R.string.suggestions_ai_detail),
+                isOn = settings.suggestionsEnabled,
+                isDark = isDark,
+                showsBetaBadge = true,
+                onChange = { isOn ->
+                    AnalyticsEvents.logButtonClick(
+                        "settings_ai_suggestions", SETTINGS_SCREEN, mapOf("enabled" to isOn.toString())
+                    )
+                    update { it.copy(suggestionsEnabled = isOn) }
+                }
+            )
+            ToggleRow(
+                label = stringResource(R.string.help_ai),
+                detail = stringResource(R.string.help_ai_detail),
+                isOn = settings.askAIEnabled,
+                isDark = isDark,
+                showsBetaBadge = true,
+                onChange = { isOn ->
+                    AnalyticsEvents.logButtonClick(
+                        "settings_ask_ai", SETTINGS_SCREEN, mapOf("enabled" to isOn.toString())
+                    )
+                    update { it.copy(askAIEnabled = isOn) }
+                }
+            )
+        }
 
         LinkRow(title = stringResource(R.string.report_an_issue), icon = Icons.Filled.ArrowOutward, isDark = isDark) {
             AnalyticsEvents.logButtonClick("settings_ai_features_report", SETTINGS_SCREEN)
@@ -1148,7 +1192,7 @@ internal fun ColorSwatchRow(title: String, selected: CueColor, isDark: Boolean, 
  * edge — the parallel to a SwiftUI menu picker.
  */
 @Composable
-private fun <T> MenuPickerRow(
+internal fun <T> MenuPickerRow(
     label: String,
     detail: String? = null,
     options: List<T>,

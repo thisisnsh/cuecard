@@ -573,7 +573,9 @@ fun BoxScope.CameraControls(
                 buttons.Flip()
             }
             buttons.RecordOrStop()
-            if (recorder.isReady && recorder.zoomSteps.size > 1) buttons.Zoom()
+            // Always there, at 1× where the camera has no other stops or isn't
+            // ready, so the rail doesn't change size as it comes and goes.
+            buttons.Zoom()
             if (!recorder.isRecording) {
                 RailButton(
                     icon = Icons.Filled.VideoLibrary,
@@ -962,15 +964,18 @@ private class CameraButtons(
      */
     @Composable
     fun Zoom() {
-        val steps = recorder.zoomSteps
-        val next = steps.firstOrNull { it > recorder.zoom + 0.05 } ?: steps.first()
-        val label = String.format(Locale.getDefault(), if (recorder.zoom % 1.0 == 0.0) "%.0f×" else "%.1f×", recorder.zoom)
+        val steps = if (recorder.isReady) recorder.zoomSteps else emptyList()
+        val canZoom = steps.size > 1
+        val zoom = if (recorder.isReady) recorder.zoom else 1.0
+        val next = steps.firstOrNull { it > zoom + 0.05 } ?: steps.firstOrNull() ?: 1.0
+        val label = String.format(Locale.getDefault(), if (zoom % 1.0 == 0.0) "%.0f×" else "%.1f×", zoom)
         val description = stringResource(R.string.camera_zoom)
         Box(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
                 .clickableWithoutRipple {
+                    if (!canZoom) return@clickableWithoutRipple
                     AnalyticsEvents.logButtonClick("camera_zoom", CAMERA_SCREEN)
                     recorder.zoomTo(next)
                 }

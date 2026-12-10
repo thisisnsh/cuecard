@@ -98,9 +98,25 @@ import com.thisisnsh.cuecard.android.models.CueColor
 import com.thisisnsh.cuecard.android.models.CueFontFamily
 import com.thisisnsh.cuecard.android.models.Emphasis
 import com.thisisnsh.cuecard.android.models.EmphasisStyle
+import com.thisisnsh.cuecard.android.models.TeleprompterParser
+import com.thisisnsh.cuecard.android.services.ScriptSuggestion
+import com.thisisnsh.cuecard.android.services.actionName
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.thisisnsh.cuecard.android.models.RichText
 import com.thisisnsh.cuecard.android.models.spanStyle
-import com.thisisnsh.cuecard.android.models.TeleprompterParser
 import com.thisisnsh.cuecard.android.models.WideScript
 import com.thisisnsh.cuecard.android.models.hasWideScript
 import com.thisisnsh.cuecard.android.modifiers.Capsule
@@ -190,7 +206,12 @@ fun CueTextEditor(
     /** In a card, the characters it holds before the rest is marked. */
     cardLimit: Int? = null,
     /** Sized to its text, without scrolling, for a card in a list of them. */
-    growsWithText: Boolean = false
+    growsWithText: Boolean = false,
+    /**
+     * Suggestions being reviewed, shown in the text. Nothing can be typed
+     * meanwhile: a tap on one offers Accept and Reject.
+     */
+    suggestionMarks: SuggestionMarks? = null
 ) {
     var value by remember { mutableStateOf(TextFieldValue(text)) }
     /**
@@ -294,6 +315,31 @@ fun CueTextEditor(
     val images = remember(value.text, fieldWidth, maxImageHeight) {
         editorImages(value.text, fieldWidth.takeIf { it > 0 } ?: with(density) { 300.dp.roundToPx() }, maxImageHeight)
     }
+    // While suggestions are shown, the script is read, not written.
+    val isReviewing = suggestionMarks != null
+    LaunchedEffect(isReviewing) {
+        if (isReviewing && hasFocus) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
+    val shownSuggestions = suggestionMarks?.let { marks ->
+        remember(value.text, marks.suggestions, marks.focused, cueColor, isDark, fontSize, cardLimit, images) {
+            suggested(
+                value.text,
+                highlighted(value.text, cueColor, isDark, fontSize, cardLimit, images, density),
+                marks, cueColor, isDark, fontSize
+            )
+        }
+    }
+    // Images are drawn over the lines held open for them, wherever the
+    // suggestions put in ahead of them have moved those.
+    val drawnImages = shownSuggestions?.let { shown ->
+        images.map { image ->
+            val start = shown.mapping.originalToTransformed(image.range.first)
+            image.copy(range = start..(start + image.range.last - image.range.first))
+        }
+    } ?: images
     val baseStyle = TextStyle(
         fontSize = fontSize,
         fontWeight = FontWeight.Medium,
@@ -314,7 +360,7 @@ fun CueTextEditor(
                     .drawWithContent {
                         drawContent()
                         val laidOut = layout ?: return@drawWithContent
-                        for (image in images) drawEditorImage(image, laidOut)
+                        for (image in drawnImages) drawEditorImage(image, laidOut)
                     }
                     .focusRequester(focusRequester)
                     // Ctrl+B and Ctrl+I on a hardware keyboard write the markers too.
@@ -335,12 +381,19 @@ fun CueTextEditor(
                         }
                     },
                 textStyle = baseStyle,
+                readOnly = isReviewing,
+                enabled = !isReviewing,
                 cursorBrush = SolidColor(AppColors.textPrimary(isDark)),
                 visualTransformation = { original ->
-                    androidx.compose.ui.text.input.TransformedText(
-                        highlighted(original.text, cueColor, isDark, fontSize, cardLimit, images, density),
-                        androidx.compose.ui.text.input.OffsetMapping.Identity
-                    )
+                    val shown = shownSuggestions
+                    if (shown != null && original.text == value.text) {
+                        androidx.compose.ui.text.input.TransformedText(shown.text, shown.mapping)
+                    } else {
+                        androidx.compose.ui.text.input.TransformedText(
+                            highlighted(original.text, cueColor, isDark, fontSize, cardLimit, images, density),
+                            androidx.compose.ui.text.input.OffsetMapping.Identity
+                        )
+                    }
                 }
             )
         }
@@ -351,6 +404,51 @@ fun CueTextEditor(
     val withProgress: @Composable (Modifier) -> Unit = { fieldModifier ->
         Box(modifier = fieldModifier) {
             field(Modifier)
+            // While reviewing, a tap on a suggestion offers Accept and
+            // Reject, and a tap anywhere else puts them away. TalkBack has
+            // them as actions on the text.
+            val marks = suggestionMarks
+            val shown = shownSuggestions
+            if (marks != null && shown != null) {
+                val actions = marks.suggestions.flatMap { suggestion ->
+                    val change = suggestion.replacement.trim()
+                    val about = suggestion.kind.actionName(context) + ", " + change.ifEmpty { suggestion.original }
+                    listOf(
+                        CustomAccessibilityAction(context.getString(R.string.accept) + ": " + about) {
+                            marks.onAccept(suggestion.id); true
+                        },
+                        CustomAccessibilityAction(context.getString(R.string.reject) + ": " + about) {
+                            marks.onReject(suggestion.id); true
+                        }
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .pointerInput(shown, marks.focused) {
+                            detectTapGestures { position ->
+                                val laidOut = layout ?: return@detectTapGestures
+                                val id = suggestionAt(position, shown, laidOut)
+                                when {
+                                    id != null -> marks.onFocus(id)
+                                    else -> marks.focused?.let(marks.onUnfocus)
+                                }
+                            }
+                        }
+                        .semantics { customActions = actions }
+                )
+                val focused = marks.focused
+                val laidOut = layout
+                val bounds = if (focused != null && laidOut != null) suggestionBounds(focused, shown, laidOut) else null
+                if (focused != null && bounds != null) {
+                    SuggestionMenu(
+                        bounds = bounds,
+                        isDark = isDark,
+                        onAccept = { marks.onAccept(focused) },
+                        onReject = { marks.onReject(focused) }
+                    )
+                }
+            }
             val laidOut = layout
             if ((isPastingImages || (controller.isAddingImages && isFocused)) && laidOut != null) {
                 val location = imageLocation(value)
@@ -1036,3 +1134,267 @@ internal fun Modifier.clickableWithoutRipple(onClick: () -> Unit): Modifier =
         indication = null,
         onClick = onClick
     )
+
+// MARK: - Suggestions
+
+/** The suggestions being reviewed, as an editor shows them. */
+class SuggestionMarks(
+    /** Each with its range in this editor's text. */
+    val suggestions: List<ScriptSuggestion>,
+    /** The one tapped on, with Accept and Reject showing by it. */
+    val focused: String?,
+    val onFocus: (String) -> Unit,
+    /** Accept and Reject were put away from over this one. */
+    val onUnfocus: (String) -> Unit,
+    val onAccept: (String) -> Unit,
+    val onReject: (String) -> Unit
+) {
+    /** The ones between `start` and `end` of the script, moved to where they are in that stretch. */
+    fun within(start: Int, end: Int): SuggestionMarks = SuggestionMarks(
+        suggestions = suggestions
+            .filter { it.range.location >= start && it.range.end <= end }
+            .map { it.copy(range = it.range.copy(location = it.range.location - start)) },
+        focused = focused,
+        onFocus = onFocus,
+        onUnfocus = onUnfocus,
+        onAccept = onAccept,
+        onReject = onReject
+    )
+}
+
+/**
+ * The script with each suggestion shown where it is, as it would change it,
+ * tinted so it stands out from the script itself: a misspelling struck
+ * through with the fix or rewrite after it, missing words in green, a cue or
+ * an anchor faint where it would go, a line break as a return mark, words to
+ * emphasize already set that way. The one tapped is tinted deeper and
+ * underlined. What's shown that isn't in the script is only drawn: the
+ * mapping keeps every offset in the script where it was.
+ */
+private class SuggestedText(
+    val text: AnnotatedString,
+    val mapping: OffsetMapping,
+    /** Where each suggestion is drawn, in the shown text: its words and what's put in. */
+    val spans: List<Pair<String, IntRange>>
+)
+
+private fun suggested(
+    script: String,
+    styled: AnnotatedString,
+    marks: SuggestionMarks,
+    cueColor: CueColor,
+    isDark: Boolean,
+    fontSize: TextUnit
+): SuggestedText {
+    val tint = AppColors.purple(isDark)
+    val green = AppColors.green(isDark)
+    val red = AppColors.red(isDark)
+    val secondary = AppColors.textSecondary(isDark)
+    val cueStyle = SpanStyle(fontFamily = CueFontFamily, fontSize = fontSize * 0.85f, fontWeight = FontWeight.SemiBold)
+
+    class Insertion(val location: Int, val text: AnnotatedString, val id: String)
+
+    val shown = marks.suggestions.filter { it.range.end <= script.length }
+    val insertions = mutableListOf<Insertion>()
+    for (suggestion in shown) {
+        val range = suggestion.range
+        val preview = androidx.compose.ui.text.buildAnnotatedString {
+            when (suggestion.kind) {
+                ScriptSuggestion.Kind.SPELLING, ScriptSuggestion.Kind.MISSING_WORDS, ScriptSuggestion.Kind.REWRITE ->
+                    // Words only put in bring their own space; a fix sits a
+                    // little apart from the words it replaces.
+                {
+                    pushStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = green))
+                    append((if (range.length > 0) "\u2009" else "") + suggestion.replacement)
+                    pop()
+                }
+                ScriptSuggestion.Kind.CUE -> {
+                    pushStyle(cueStyle.copy(color = cueColor.color(isDark)))
+                    append(suggestion.replacement)
+                    pop()
+                }
+                ScriptSuggestion.Kind.ANCHOR, ScriptSuggestion.Kind.LINE_BREAK -> {
+                    if (suggestion.replacement.startsWith("\n")) {
+                        // A new paragraph from these words on: a return mark
+                        // where the line would break.
+                        pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = green))
+                        append("\u21B5 ")
+                        pop()
+                        if (suggestion.kind == ScriptSuggestion.Kind.ANCHOR) {
+                            pushStyle(cueStyle.copy(color = secondary))
+                            append(TeleprompterParser.ANCHOR_TAG + " ")
+                            pop()
+                        }
+                    } else if (suggestion.replacement.length > suggestion.original.length &&
+                        suggestion.replacement.endsWith(suggestion.original)
+                    ) {
+                        // An anchor at the start of a line: put in ahead of the words.
+                        pushStyle(cueStyle.copy(color = secondary))
+                        append(suggestion.replacement.dropLast(suggestion.original.length))
+                        pop()
+                    }
+                }
+                ScriptSuggestion.Kind.BOLD, ScriptSuggestion.Kind.ITALIC -> Unit
+            }
+        }
+        if (preview.isEmpty()) continue
+        val location = when (suggestion.kind) {
+            ScriptSuggestion.Kind.SPELLING, ScriptSuggestion.Kind.MISSING_WORDS, ScriptSuggestion.Kind.REWRITE -> range.end
+            ScriptSuggestion.Kind.ANCHOR, ScriptSuggestion.Kind.LINE_BREAK ->
+                if (suggestion.replacement.startsWith("\n")) {
+                    // Past the space it takes the place of.
+                    range.location + suggestion.original.takeWhile { it == ' ' }.length
+                } else {
+                    range.location
+                }
+            else -> range.location
+        }
+        insertions.add(Insertion(location, preview, suggestion.id))
+    }
+    insertions.sortBy { it.location }
+
+    // Each script offset, past whatever is put in at or before it.
+    fun shownAt(offset: Int, before: Boolean = false): Int =
+        offset + insertions.filter { if (before) it.location < offset else it.location <= offset }.sumOf { it.text.length }
+
+    val spans = mutableListOf<Pair<String, IntRange>>()
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        var cursor = 0
+        for (insertion in insertions) {
+            append(styled.subSequence(cursor, insertion.location))
+            val start = length
+            append(insertion.text)
+            spans.add(insertion.id to (start until length))
+            cursor = insertion.location
+        }
+        append(styled.subSequence(cursor, styled.length))
+
+        for (suggestion in shown) {
+            val isFocused = suggestion.id == marks.focused
+            val mark = SpanStyle(
+                background = tint.copy(alpha = if (isFocused) 0.3f else 0.12f),
+                textDecoration = if (isFocused) androidx.compose.ui.text.style.TextDecoration.Underline else null
+            )
+            val range = suggestion.range
+            if (range.length > 0) {
+                val start = shownAt(range.location)
+                val end = shownAt(range.end, before = true)
+                when (suggestion.kind) {
+                    ScriptSuggestion.Kind.SPELLING, ScriptSuggestion.Kind.MISSING_WORDS, ScriptSuggestion.Kind.REWRITE ->
+                        addStyle(
+                            SpanStyle(color = red, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough),
+                            start, end
+                        )
+                    ScriptSuggestion.Kind.BOLD -> addStyle(SpanStyle(fontWeight = FontWeight.Bold, color = green), start, end)
+                    ScriptSuggestion.Kind.ITALIC ->
+                        addStyle(SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = green), start, end)
+                    else -> Unit
+                }
+                addStyle(mark, start, end)
+                spans.add(suggestion.id to (start until end))
+            }
+            spans.filter { it.first == suggestion.id }.forEach { (_, span) ->
+                if (!span.isEmpty()) addStyle(mark, span.first, span.last + 1)
+            }
+        }
+    }
+
+    val mapping = object : OffsetMapping {
+        override fun originalToTransformed(offset: Int): Int = shownAt(offset).coerceIn(0, text.length)
+
+        override fun transformedToOriginal(offset: Int): Int {
+            var shift = 0
+            for (insertion in insertions) {
+                val start = insertion.location + shift
+                if (offset < start) return (offset - shift).coerceIn(0, script.length)
+                if (offset < start + insertion.text.length) return insertion.location
+                shift += insertion.text.length
+            }
+            return (offset - shift).coerceIn(0, script.length)
+        }
+    }
+    return SuggestedText(text, mapping, spans)
+}
+
+/** The suggestion drawn where `position` is, if there's one there. */
+private fun suggestionAt(position: Offset, shown: SuggestedText, layout: TextLayoutResult): String? {
+    val offset = layout.getOffsetForPosition(position)
+    val slop = 12f
+    for (candidate in listOf(offset, offset - 1)) {
+        if (candidate !in 0 until layout.layoutInput.text.length) continue
+        val box = layout.getBoundingBox(candidate)
+        val near = Rect(box.left - slop, box.top - slop, box.right + slop, box.bottom + slop)
+        if (!near.contains(position)) continue
+        shown.spans.firstOrNull { candidate in it.second }?.let { return it.first }
+    }
+    return null
+}
+
+/** Where a suggestion is drawn, all of it, in the editor. */
+private fun suggestionBounds(id: String, shown: SuggestedText, layout: TextLayoutResult): Rect? {
+    val length = layout.layoutInput.text.length
+    return shown.spans.filter { it.first == id && !it.second.isEmpty() }
+        .flatMap { (_, span) -> listOf(span.first, span.last) }
+        .filter { it in 0 until length }
+        .map { layout.getBoundingBox(it) }
+        .reduceOrNull { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
+}
+
+/** Accept and Reject, over the suggestion tapped on: below it where there's no room above. */
+@Composable
+private fun SuggestionMenu(bounds: Rect, isDark: Boolean, onAccept: () -> Unit, onReject: () -> Unit) {
+    val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    Popup(
+        popupPositionProvider = object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize
+            ): IntOffset {
+                val centerX = anchorBounds.left + bounds.center.x.toInt()
+                val x = (centerX - popupContentSize.width / 2)
+                    .coerceIn(gap, maxOf(gap, windowSize.width - popupContentSize.width - gap))
+                val above = anchorBounds.top + bounds.top.toInt() - popupContentSize.height - gap
+                val y = if (above >= gap * 10) above else anchorBounds.top + bounds.bottom.toInt() + gap
+                return IntOffset(x, y)
+            }
+        },
+        properties = PopupProperties(focusable = false)
+    ) {
+        val foreground = if (isDark) Color.Black else Color.White
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(AppColors.textPrimary(isDark))
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.accept),
+                color = foreground,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clickable(onClick = onAccept)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .padding(vertical = 8.dp)
+                    .background(foreground.copy(alpha = 0.25f))
+            )
+            Text(
+                text = stringResource(R.string.reject),
+                color = foreground,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clickable(onClick = onReject)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            )
+        }
+    }
+}

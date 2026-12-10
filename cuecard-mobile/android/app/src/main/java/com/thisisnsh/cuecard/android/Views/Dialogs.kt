@@ -125,10 +125,10 @@ internal fun ConfirmDialog(
 
 /** Something that didn't work, with an OK to put it away. */
 @Composable
-internal fun ErrorDialog(message: String, isDark: Boolean, onDismiss: () -> Unit) {
+internal fun ErrorDialog(message: String, isDark: Boolean, title: String? = null, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.something_went_wrong)) },
+        title = { Text(title ?: stringResource(R.string.something_went_wrong)) },
         text = { Text(message) },
         confirmButton = {
             TextButton(onClick = onDismiss) {

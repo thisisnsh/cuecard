@@ -23,6 +23,8 @@ import com.thisisnsh.cuecard.android.services.SettingsService
 import com.thisisnsh.cuecard.android.services.TeleprompterPiPManager
 import com.thisisnsh.cuecard.android.services.WhatsNewService
 import com.thisisnsh.cuecard.android.views.ContentView
+import com.thisisnsh.cuecard.android.services.OnDeviceModel
+import androidx.lifecycle.repeatOnLifecycle
 
 class MainActivity : ComponentActivity() {
 
@@ -46,6 +48,15 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 settingsService.loadSettings()
                 onboarding.load()
+            }
+
+            // Whether Gemini Nano is on the phone, for Suggestions AI and
+            // Help AI: checked as the app opens and each time it comes back.
+            val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+            LaunchedEffect(lifecycle) {
+                lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                    OnDeviceModel.refresh()
+                }
             }
 
             CueCardTheme(themePreference = settings.themePreference) {

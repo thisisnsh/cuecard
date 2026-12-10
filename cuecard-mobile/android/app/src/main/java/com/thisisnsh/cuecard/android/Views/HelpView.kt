@@ -77,6 +77,10 @@ import com.thisisnsh.cuecard.android.models.ScriptMode
 import com.thisisnsh.cuecard.android.services.VoiceFollower
 import com.thisisnsh.cuecard.android.services.TakesLibrary
 import com.thisisnsh.cuecard.android.services.WhatsNewService
+import androidx.compose.runtime.collectAsState
+import com.thisisnsh.cuecard.android.services.OnDeviceModelAvailability
+import com.thisisnsh.cuecard.android.services.OnDeviceModel
+import com.thisisnsh.cuecard.android.services.SettingsService
 
 // MARK: - Pages
 
@@ -98,7 +102,7 @@ enum class HelpPage(val rawValue: String) {
     }
 }
 
-private data class HelpTopic(@StringRes val titleRes: Int, @StringRes val detailRes: Int) {
+internal data class HelpTopic(@StringRes val titleRes: Int, @StringRes val detailRes: Int) {
     val title: String get() = AppStrings.get(titleRes)
     val detail: String get() = AppStrings.get(detailRes)
 
@@ -107,7 +111,7 @@ private data class HelpTopic(@StringRes val titleRes: Int, @StringRes val detail
         words.count { title.contains(it, ignoreCase = true) || detail.contains(it, ignoreCase = true) }
 }
 
-private data class HelpSection(
+internal data class HelpSection(
     /** Names the section in analytics, the same in every language. */
     val id: String,
     @StringRes val titleRes: Int,
@@ -122,7 +126,7 @@ private data class HelpSection(
 
 // MARK: - Topics
 
-private object AllHelp {
+internal object AllHelp {
     val writing = HelpSection(
         "writing", R.string.help_writing, R.string.help_writing_summary, Icons.Filled.Edit,
         listOf(
@@ -134,6 +138,29 @@ private object AllHelp {
             HelpTopic(R.string.help_add_cards_title, R.string.help_add_cards_detail)
         )
     )
+
+    /** The phone has Gemini Nano, or is getting it, for Suggestions AI and Help AI. */
+    private val hasModel: Boolean
+        get() = OnDeviceModel.availability.value != OnDeviceModelAvailability.Unsupported
+
+    /**
+     * Suggestions are left out on a phone with no Gemini Nano. Turned off
+     * in Settings, they stay, so help can say how to turn them on.
+     */
+    private val writingNow: HelpSection
+        get() = if (hasModel) {
+            writing.copy(topics = writing.topics + HelpTopic(R.string.help_suggestions_ai_title, R.string.help_suggestions_ai_detail))
+        } else {
+            writing
+        }
+
+    /** Turning the AI features on and off, where Settings shows them. */
+    private val settingsNow: HelpSection
+        get() = if (hasModel || VoiceFollower.isSupported(AppStrings.context)) {
+            settings.copy(topics = settings.topics + HelpTopic(R.string.help_ai_features_title, R.string.help_ai_features_detail))
+        } else {
+            settings
+        }
 
     val notes = HelpSection(
         "notes", R.string.help_notes, R.string.help_notes_summary, Icons.Filled.CollectionsBookmark,
@@ -203,6 +230,7 @@ private object AllHelp {
             HelpTopic(R.string.help_record_buttons_title, R.string.help_record_buttons_detail),
             HelpTopic(R.string.help_record_in_step_title, R.string.help_record_in_step_detail),
             HelpTopic(R.string.help_choose_how_videos_record_title, R.string.help_choose_how_videos_record_detail),
+            HelpTopic(R.string.help_record_audio_only_title, R.string.help_record_audio_only_detail),
             HelpTopic(R.string.help_focus_and_zoom_title, R.string.help_focus_and_zoom_detail),
             HelpTopic(R.string.help_read_over_the_camera_title, R.string.help_read_over_the_camera_detail)
         )
@@ -224,7 +252,13 @@ private object AllHelp {
         )
     )
 
-    val sections = listOf(writing, notes, settings, teleprompter, cards, camera, takes)
+    val sections: List<HelpSection>
+        get() = listOf(writingNow, notes, settingsNow, teleprompter, cards, camera, takes)
+
+    /** `sections` as Help AI reads them: each title, then each topic's title and explanation. */
+    fun text(sections: List<HelpSection>): String = sections.joinToString("\n\n") { section ->
+        section.title + "\n" + section.topics.joinToString("\n") { "${it.title}: ${it.detail}" }
+    }
 
     /**
      * The topics with at least one of the words in `query`, those with the most
@@ -263,6 +297,13 @@ fun HelpView(page: HelpPage, onDismiss: () -> Unit) {
     /** The section open on its own page, or null on the front page. */
     var openSectionId by remember { mutableStateOf<String?>(null) }
     val openSection = AllHelp.sections.firstOrNull { it.id == openSectionId }
+    /** Help AI's chat is open in place of the front page. */
+    var showingAssistant by remember { mutableStateOf(false) }
+    val settingsService = remember { SettingsService.getInstance(context) }
+    val settings by settingsService.settings.collectAsState()
+    val modelAvailability by OnDeviceModel.availability.collectAsState()
+    /** Help AI is on, and the phone has Gemini Nano, or is getting it. */
+    val offersAssistant = settings.askAIEnabled && modelAvailability != OnDeviceModelAvailability.Unsupported
 
     val trimmed = query.trim()
     // The topics with any of the words searched for, best match first.
@@ -275,7 +316,10 @@ fun HelpView(page: HelpPage, onDismiss: () -> Unit) {
         )
     }
 
-    BackHandler(enabled = openSection != null) { openSectionId = null }
+    BackHandler(enabled = openSection != null || showingAssistant) {
+        openSectionId = null
+        showingAssistant = false
+    }
 
     /** Closes the whole of Help, from the front page or a section. */
     fun close() {
@@ -288,7 +332,7 @@ fun HelpView(page: HelpPage, onDismiss: () -> Unit) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    if (openSection != null) {
+                    if (openSection != null || showingAssistant) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back),
@@ -296,13 +340,17 @@ fun HelpView(page: HelpPage, onDismiss: () -> Unit) {
                             modifier = Modifier
                                 .padding(horizontal = 16.dp)
                                 .size(20.dp)
-                                .clickableWithoutRipple { openSectionId = null }
+                                .clickableWithoutRipple {
+                                    if (showingAssistant) AnalyticsEvents.logButtonClick("help_ask_back", HELP_SCREEN)
+                                    openSectionId = null
+                                    showingAssistant = false
+                                }
                         )
                     }
                 },
                 title = {
                     Text(
-                        text = openSection?.title ?: stringResource(R.string.help),
+                        text = openSection?.title ?: stringResource(if (showingAssistant) R.string.help_ai else R.string.help),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = AppColors.textPrimary(isDark)
@@ -329,6 +377,11 @@ fun HelpView(page: HelpPage, onDismiss: () -> Unit) {
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            if (showingAssistant) {
+                HelpAssistantPage(availability = modelAvailability, isDark = isDark)
+                return@Column
+            }
+
             if (openSection != null) {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     item { Spacer(modifier = Modifier.height(8.dp)) }
@@ -363,6 +416,13 @@ fun HelpView(page: HelpPage, onDismiss: () -> Unit) {
                 if (trimmed.isEmpty()) {
                     item {
                         Spacer(modifier = Modifier.height(8.dp))
+                        if (offersAssistant) {
+                            HelpAIRow(isDark = isDark) {
+                                AnalyticsEvents.logButtonClick("help_ai", HELP_SCREEN)
+                                showingAssistant = true
+                            }
+                            HelpDivider(isDark)
+                        }
                         LinkRow(title = stringResource(R.string.report_a_bug), icon = Icons.Filled.BugReport, isDark = isDark) {
                             AnalyticsEvents.logButtonClick("report_bug", HELP_SCREEN)
                             openLink(context, AppLinks.bugReport)
@@ -555,11 +615,20 @@ fun HelpButton(page: HelpPage, isDark: Boolean, modifier: Modifier = Modifier, o
  */
 @Composable
 fun HelpOverlay(page: HelpPage, visible: Boolean, onDismiss: () -> Unit) {
+    /** Help AI was asked something, and Help has closed: how helpful were the answers? */
+    var rating by remember { mutableStateOf<HelpChatMetrics?>(null) }
     AnimatedVisibility(
         visible = visible,
         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
     ) {
-        HelpView(page = page, onDismiss = onDismiss)
+        HelpView(page = page, onDismiss = {
+            rating = HelpFeedback.finish()
+            onDismiss()
+        })
+    }
+    val metrics = rating
+    if (metrics != null && !visible) {
+        AIFeedbackSheet(AIExperience.Help(metrics), LocalIsDarkTheme.current) { rating = null }
     }
 }

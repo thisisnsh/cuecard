@@ -35,6 +35,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -116,6 +125,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.thisisnsh.cuecard.android.services.OnDeviceModelAvailability
+import com.thisisnsh.cuecard.android.services.OnDeviceModel
+import com.thisisnsh.cuecard.android.services.ScriptReview
 
 private const val HOME_SCREEN = "home"
 
@@ -179,6 +191,8 @@ fun HomeView(
     var showsSaved by remember { mutableStateOf(false) }
     var savedJob by remember { mutableStateOf<Job?>(null) }
     var isEditorFocused by remember { mutableStateOf(false) }
+    /** Cards are being picked to remove together. */
+    var isSelectingCards by remember { mutableStateOf(false) }
     val editorController = remember { CueEditorController() }
 
     val hasNotes = notes.trim().isNotEmpty()
@@ -216,6 +230,10 @@ fun HomeView(
         scriptId?.let { takesLibrary.load(it) }
     }
 
+    // Another script, or the other mode, isn't the deck being picked from.
+    LaunchedEffect(currentNoteId, isCardsMode) { isSelectingCards = false }
+
+
     // Coming back to the app, a video may have been recorded or deleted.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -245,6 +263,84 @@ fun HomeView(
             delay(1000)
             showsSaved = false
         }
+    }
+
+    // MARK: Suggestions AI
+
+    /** Suggestions from Gemini Nano, while they're open. */
+    val review = remember { ScriptReview() }
+    val modelAvailability by OnDeviceModel.availability.collectAsState()
+    /** Why Suggestions AI can't help yet, once its button has been tapped. */
+    var suggestionsUnavailable by remember { mutableStateOf<String?>(null) }
+    /** What Suggestions AI is doing shows over the controls; how to take a suggestion only for a few seconds. */
+    var showsSuggestionsStatus by remember { mutableStateOf(true) }
+    /**
+     * Not shown where the phone has no model to ask, or Suggestions AI is
+     * turned off in Settings.
+     */
+    val showsSuggestions = hasNotes && settings.suggestionsEnabled &&
+        modelAvailability != OnDeviceModelAvailability.Unsupported
+
+    // Anything but an accepted suggestion changing the script, like another
+    // note opened, leaves the suggestions pointing at the wrong words.
+    LaunchedEffect(notes) { review.scriptDidChange(notes) }
+    LaunchedEffect(currentNoteId, isCardsMode, settings.suggestionsEnabled) { review.end() }
+    DisposableEffect(Unit) { onDispose { review.end() } }
+    // Once the script's read, how to take a suggestion shows for a few
+    // seconds. "No suggestions" stays until they're turned off.
+    LaunchedEffect(review.isActive && !review.isRunning) {
+        showsSuggestionsStatus = true
+        if (!review.isActive || review.isRunning || review.suggestions.isEmpty()) return@LaunchedEffect
+        delay(4000)
+        showsSuggestionsStatus = false
+    }
+    // A review seen through is rated, as Follow Me AI is.
+    LaunchedEffect(review.finished) {
+        val finished = review.finished ?: return@LaunchedEffect
+        review.finished = null
+        AIFeedback.pending = AIExperience.Suggestions(finished)
+    }
+
+    fun toggleSuggestions() {
+        if (review.isActive) {
+            AnalyticsEvents.logButtonClick(
+                if (review.isRunning) "suggestions_stop" else "suggestions_done", HOME_SCREEN,
+                mapOf("left" to review.suggestions.size)
+            )
+            review.finish()
+            return
+        }
+        AnalyticsEvents.logButtonClick("suggestions", HOME_SCREEN)
+        isEditorFocused = false
+        when (val availability = modelAvailability) {
+            is OnDeviceModelAvailability.Unavailable -> {
+                suggestionsUnavailable = availability.reason
+                OnDeviceModel.downloadIfNeeded(scope)
+            }
+            else -> if (isCardsMode) {
+                // The deck as the cards editor writes it, so where each card
+                // starts in the script is where the editor puts it.
+                val deck = CueCards.script(CueCards.editableCards(notes))
+                if (deck != notes) saveNotes(deck)
+                review.start(deck, scope, cardLimit = CueCards.CHARACTER_LIMIT)
+            } else {
+                review.start(notes, scope)
+            }
+        }
+    }
+
+    /** The suggestions being reviewed, for the editor to show, and what a tap on one does. */
+    val suggestionMarks = if (review.isActive) {
+        SuggestionMarks(
+            suggestions = review.suggestions,
+            focused = review.focusedId,
+            onFocus = { review.focusedId = it },
+            onUnfocus = { if (review.focusedId == it) review.focusedId = null },
+            onAccept = { id -> review.accept(id)?.let(::saveNotes) },
+            onReject = { review.reject(it) }
+        )
+    } else {
+        null
     }
 
     /**
@@ -309,7 +405,7 @@ fun HomeView(
 
     BackHandler(
         enabled = showingSettings || showingVersions || showingTeleprompter || showingCards ||
-            showingTimer || showingHelp || showingTakes || isEditorFocused
+            showingTimer || showingHelp || showingTakes || isEditorFocused || isSelectingCards
     ) {
         when {
             showingHelp -> showingHelp = false
@@ -320,6 +416,7 @@ fun HomeView(
             showingTimer -> showingTimer = false
             showingVersions -> showingVersions = false
             isEditorFocused -> isEditorFocused = false
+            isSelectingCards -> isSelectingCards = false
         }
     }
 
@@ -401,6 +498,17 @@ fun HomeView(
                                         }
                                     )
                                 }
+                                if (isCardsMode && hasNotes) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.select_cards)) },
+                                        onClick = {
+                                            showingMenu = false
+                                            AnalyticsEvents.logButtonClick("select_cards", HOME_SCREEN)
+                                            isEditorFocused = false
+                                            isSelectingCards = true
+                                        }
+                                    )
+                                }
                                 if (hasVersionHistory) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.version_history)) },
@@ -461,7 +569,11 @@ fun HomeView(
                         isDark = isDark,
                         fontSize = settings.cards.editorFontSize.sp,
                         cardLimit = CueCards.CHARACTER_LIMIT,
-                        bottomInset = bottomInset
+                        bottomInset = bottomInset,
+                        splitsParagraphs = settings.cards.splitsParagraphs,
+                        isSelecting = isSelectingCards,
+                        onSelectingChange = { isSelectingCards = it },
+                        suggestionMarks = suggestionMarks
                     )
                 } else {
                     NotesEditorView(
@@ -473,7 +585,8 @@ fun HomeView(
                         cueColor = settings.cueColor,
                         isDark = isDark,
                         fontSize = settings.editorFontSize.sp,
-                        bottomOverlayHeight = bottomInset
+                        bottomOverlayHeight = bottomInset,
+                        suggestionMarks = suggestionMarks
                     )
                 }
 
@@ -513,7 +626,8 @@ fun HomeView(
                             .align(Alignment.BottomCenter)
                             .imePadding()
                     )
-                } else {
+                } else if (!isSelectingCards) {
+                    // Picking cards, the editor's own buttons take their place.
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -521,6 +635,14 @@ fun HomeView(
                             .fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        // What Suggestions AI is doing, over the controls.
+                        AnimatedVisibility(
+                            visible = review.isActive && showsSuggestionsStatus,
+                            enter = fadeIn() + scaleIn(initialScale = 0.95f),
+                            exit = fadeOut() + scaleOut(targetScale = 0.95f)
+                        ) {
+                            SuggestionsStatus(review = review, isDark = isDark, modifier = Modifier.padding(top = 6.dp))
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -529,14 +651,22 @@ fun HomeView(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             if (hasNotes) {
-                                // The timer on the left; Takes and Play on the right.
-                                // Gone while the mode's timer is turned off in Settings.
-                                if (settings.activeShowsTimer) {
-                                    TimerButton(settings = settings, isDark = isDark) {
-                                        AnalyticsEvents.logButtonClick("set_timer", HOME_SCREEN)
-                                        isEditorFocused = false
-                                        showingTimer = true
+                                val timer: @Composable () -> Unit = {
+                                    // Gone while the mode's timer is turned off in Settings.
+                                    if (settings.activeShowsTimer) {
+                                        TimerButton(settings = settings, isDark = isDark) {
+                                            AnalyticsEvents.logButtonClick("set_timer", HOME_SCREEN)
+                                            isEditorFocused = false
+                                            showingTimer = true
+                                        }
                                     }
+                                }
+                                // Suggestions AI on the left, with the timer beside
+                                // Play; without it, the timer has the left to itself.
+                                if (showsSuggestions) {
+                                    SuggestionsButton(isOn = review.isActive, isDark = isDark, onClick = ::toggleSuggestions)
+                                } else {
+                                    timer()
                                 }
 
                                 Spacer(modifier = Modifier.weight(1f))
@@ -552,6 +682,8 @@ fun HomeView(
                                         showingTakes = true
                                     }
                                 }
+
+                                if (showsSuggestions) timer()
 
                                 StartButton(isCardsMode = isCardsMode, isEnabled = canStart, isDark = isDark) {
                                     isEditorFocused = false
@@ -660,6 +792,7 @@ fun HomeView(
                 content = content,
                 settings = settings,
                 scriptId = openScriptId,
+                title = currentNote?.title ?: stringResource(R.string.new_script),
                 onDismiss = {
                     showingTeleprompter = false
                     // Anything recorded while it was open is a take now.
@@ -683,6 +816,7 @@ fun HomeView(
                 cards = deck,
                 settings = settings,
                 scriptId = openScriptId,
+                title = currentNote?.title ?: stringResource(R.string.new_deck),
                 onDismiss = {
                     showingCards = false
                     scope.launch { takesLibrary.reload() }
@@ -714,6 +848,25 @@ fun HomeView(
     val voiceFeedback = VoiceFeedback.pending
     if (voiceFeedback != null && !showingTeleprompter && !showingCards) {
         VoiceFeedbackSheet(metrics = voiceFeedback, isDark = isDark, onDismiss = { VoiceFeedback.pending = null })
+    }
+    // After a suggestions review, or Help AI once Help has closed.
+    val aiFeedback = AIFeedback.pending
+    if (aiFeedback != null && voiceFeedback == null && !showingHelp) {
+        AIFeedbackSheet(experience = aiFeedback, isDark = isDark, onDismiss = { AIFeedback.pending = null })
+    }
+
+    val suggestionsAlert = suggestionsUnavailable ?: review.errorMessage
+    if (suggestionsAlert != null) {
+        ErrorDialog(
+            title = stringResource(R.string.suggestions_ai),
+            message = suggestionsAlert,
+            isDark = isDark,
+            onDismiss = {
+                AnalyticsEvents.logButtonClick("suggestions_alert_ok", HOME_SCREEN)
+                suggestionsUnavailable = null
+                review.errorMessage = null
+            }
+        )
     }
 
     if (showingSaveDialog) {
@@ -966,6 +1119,8 @@ fun NotesEditorView(
     isDark: Boolean,
     fontSize: TextUnit,
     bottomOverlayHeight: Dp,
+    /** Suggestions being reviewed, shown in the script. */
+    suggestionMarks: SuggestionMarks? = null,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -996,7 +1151,8 @@ fun NotesEditorView(
             cueColor = cueColor,
             isDark = isDark,
             fontSize = fontSize,
-            bottomOverlayHeight = bottomOverlayHeight
+            bottomOverlayHeight = bottomOverlayHeight,
+            suggestionMarks = suggestionMarks
         )
     }
 }
@@ -1031,11 +1187,27 @@ fun CardsEditorView(
     cardLimit: Int,
     /** Room kept clear below the last card for what floats over the list. */
     bottomInset: Dp,
+    /** A blank line, typed or pasted, starts a new card. */
+    splitsParagraphs: Boolean,
+    /**
+     * Cards are being picked, to remove them together. A tap picks a card
+     * instead of writing in it.
+     */
+    isSelecting: Boolean,
+    onSelectingChange: (Boolean) -> Unit,
+    /**
+     * Suggestions being reviewed, shown in the cards they're on. The deck
+     * can't be changed meanwhile, other than by taking one.
+     */
+    suggestionMarks: SuggestionMarks? = null,
     modifier: Modifier = Modifier
 ) {
+    val isReviewing = suggestionMarks != null
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var nextId by remember { mutableLongStateOf(0L) }
+    var selection by remember { mutableStateOf(emptySet<Long>()) }
+    var confirmingRemoval by remember { mutableStateOf(false) }
 
     fun editable(texts: List<String>): List<EditableCard> =
         texts.map { EditableCard(nextId++, it) }
@@ -1050,9 +1222,32 @@ fun CardsEditorView(
 
     LaunchedEffect(text) {
         if (text != writtenText) {
-            cards = editable(CueCards.editableCards(text))
+            val texts = CueCards.editableCards(text)
+            cards = if (isReviewing && texts.size == cards.size) {
+                // A suggestion taken in: the same cards, one of them changed.
+                cards.zip(texts) { card, new -> card.copy(text = new) }
+            } else {
+                // The cards are new, and none of them picked.
+                selection = emptySet()
+                editable(texts)
+            }
             writtenText = text
         }
+    }
+
+    LaunchedEffect(isReviewing) {
+        if (isReviewing) focusedCard = null
+    }
+
+    /** Where each card starts in the deck's script, as `CueCards.script` writes it. */
+    val cardStarts = remember(cards) {
+        var location = 0
+        cards.map { card -> location.also { location += card.text.length + CueCards.SEPARATOR_TAG.length + 2 } }
+    }
+
+    LaunchedEffect(isSelecting) {
+        selection = emptySet()
+        if (isSelecting) focusedCard = null
     }
 
     LaunchedEffect(focusedCard) {
@@ -1101,112 +1296,259 @@ fun CardsEditorView(
         writeScript()
     }
 
-    LazyColumn(
-        state = listState,
-        contentPadding = PaddingValues(top = CARDS_TOP_FADE, bottom = bottomInset + 16.dp),
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding()
-            // The bottom fade reaches up past what floats over the list, so a card
-            // is gone before it passes behind the controls or the cue bar.
-            .scriptEdgeFade(isDark = isDark, top = CARDS_TOP_FADE, bottom = bottomInset)
-    ) {
-        itemsIndexed(cards, key = { _, card -> card.id }) { index, card ->
-            val dismissState = rememberSwipeToDismissBoxState(
-                confirmValueChange = { value ->
-                    if (value == SwipeToDismissBoxValue.EndToStart) {
-                        AnalyticsEvents.logButtonClick("remove_card", "home")
-                        remove(card.id)
-                        true
-                    } else {
-                        false
-                    }
-                }
-            )
+    val allSelected = cards.isNotEmpty() && cards.all { it.id in selection }
 
-            SwipeToDismissBox(
-                state = dismissState,
-                enableDismissFromStartToEnd = false,
-                backgroundContent = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(CARD_EDITOR_CORNER_RADIUS))
-                            .background(AppColors.red(isDark))
-                            .padding(horizontal = 20.dp),
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Text(text = stringResource(R.string.remove), color = Color.White, fontWeight = FontWeight.SemiBold)
-                    }
-                },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            ) {
-                CardEditorRow(
-                    card = card,
-                    number = index + 1,
-                    isFocused = focusedCard == card.id,
-                    onFocusChange = { focused ->
-                        if (focused) {
-                            focusedCard = card.id
-                        } else if (focusedCard == card.id) {
-                            focusedCard = null
-                        }
-                    },
-                    onTextChange = { newText ->
-                        val position = cards.indexOfFirst { it.id == card.id }
-                        if (position != -1 && cards[position].text != newText) {
-                            cards = cards.toMutableList().also { it[position] = it[position].copy(text = newText) }
-                            writeScript()
-                        }
-                    },
-                    controller = controller,
-                    cueColor = cueColor,
-                    isDark = isDark,
-                    fontSize = fontSize,
-                    cardLimit = cardLimit
+    fun toggleSelection(id: Long) {
+        selection = if (id in selection) selection - id else selection + id
+    }
+
+    /**
+     * Takes the picked cards out of the deck. With none left, an empty one
+     * stays, so there is always a card to write in.
+     */
+    fun removeSelected() {
+        val removing = selection
+        cards = cards.filter { it.id !in removing }.ifEmpty { editable(listOf("")) }
+        writeScript()
+        onSelectingChange(false)
+    }
+
+    /**
+     * A card's new text. A [separator] pasted or typed in starts a new card
+     * there and then, not only once the script is opened again. So does a
+     * blank line, when paragraphs are cards.
+     */
+    fun change(id: Long, newText: String) {
+        val position = cards.indexOfFirst { it.id == id }
+        if (position == -1 || cards[position].text == newText) return
+        var pieces = CueCards.editableCards(
+            if (splitsParagraphs) CueCards.separatingParagraphs(newText) else newText
+        )
+        if (splitsParagraphs && pieces.size > 1) {
+            // No empty cards from blank lines at the start; one at the end is
+            // the next card, which return twice begins.
+            pieces = pieces.dropLast(1).filter { it.isNotBlank() } + pieces.last()
+        }
+        if (pieces.size <= 1) {
+            cards = cards.toMutableList().also { it[position] = it[position].copy(text = newText) }
+            writeScript()
+            return
+        }
+        val added = editable(pieces.drop(1))
+        cards = cards.toMutableList().also {
+            it[position] = it[position].copy(text = pieces.first())
+            it.addAll(position + 1, added)
+        }
+        writeScript()
+        // Writing goes on in the last of them, where the caret was.
+        focusedCard = added.last().id
+    }
+
+    if (confirmingRemoval) {
+        ConfirmDialog(
+            title = stringResource(R.string.remove_selected_cards_title),
+            message = "",
+            confirmLabel = stringResource(R.string.remove_cards),
+            isDark = isDark,
+            onDismiss = { confirmingRemoval = false },
+            onConfirm = {
+                confirmingRemoval = false
+                AnalyticsEvents.logButtonClick(
+                    "remove_selected_cards", "home", mapOf("count" to selection.size.toString())
                 )
+                removeSelected()
+            }
+        )
+    }
+
+    /** Room the buttons for picking cards take at the bottom. */
+    val listBottom = if (isSelecting) maxOf(bottomInset, SELECTION_BAR_ROOM) else bottomInset
+
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(top = CARDS_TOP_FADE, bottom = listBottom + 16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                // The bottom fade reaches up past what floats over the list, so a card
+                // is gone before it passes behind the controls or the cue bar.
+                .scriptEdgeFade(isDark = isDark, top = CARDS_TOP_FADE, bottom = listBottom)
+        ) {
+            itemsIndexed(cards, key = { _, card -> card.id }) { index, card ->
+                val dismissState = rememberSwipeToDismissBoxState(
+                    confirmValueChange = { value ->
+                        if (value == SwipeToDismissBoxValue.EndToStart && !isSelecting && !isReviewing) {
+                            AnalyticsEvents.logButtonClick("remove_card", "home")
+                            remove(card.id)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                )
+
+                SwipeToDismissBox(
+                    state = dismissState,
+                    enableDismissFromStartToEnd = false,
+                    enableDismissFromEndToStart = !isSelecting && !isReviewing,
+                    backgroundContent = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(CARD_EDITOR_CORNER_RADIUS))
+                                .background(AppColors.red(isDark))
+                                .padding(horizontal = 20.dp),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            Text(text = stringResource(R.string.remove), color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                ) {
+                    CardEditorRow(
+                        card = card,
+                        number = index + 1,
+                        isFocused = focusedCard == card.id,
+                        onFocusChange = { focused ->
+                            if (focused) {
+                                focusedCard = card.id
+                            } else if (focusedCard == card.id) {
+                                focusedCard = null
+                            }
+                        },
+                        onTextChange = { newText -> change(card.id, newText) },
+                        controller = controller,
+                        cueColor = cueColor,
+                        isDark = isDark,
+                        fontSize = fontSize,
+                        cardLimit = cardLimit,
+                        isSelecting = isSelecting,
+                        isSelected = isSelecting && card.id in selection,
+                        onToggleSelection = { toggleSelection(card.id) },
+                        // Every card gets marks while reviewing, none or some,
+                        // so none can be typed in.
+                        suggestionMarks = suggestionMarks?.let { marks ->
+                            val start = cardStarts.getOrElse(index) { 0 }
+                            marks.within(start, start + card.text.length)
+                        }
+                    )
+                }
+            }
+
+            item(key = "new-card") {
+                val outline = AppColors.textSecondary(isDark).copy(alpha = 0.35f)
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .drawBehind {
+                            val radius = CARD_EDITOR_CORNER_RADIUS.toPx()
+                            drawRoundRect(
+                                color = outline,
+                                cornerRadius = CornerRadius(radius, radius),
+                                style = Stroke(
+                                    width = 1.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))
+                                )
+                            )
+                        }
+                        .alpha(if (isSelecting || isReviewing) 0.4f else 1f)
+                        .clickableWithoutRipple {
+                            if (isSelecting || isReviewing) return@clickableWithoutRipple
+                            AnalyticsEvents.logButtonClick("insert_card", "home")
+                            addCard()
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        tint = AppColors.textPrimary(isDark),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.create_new_card),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.textPrimary(isDark)
+                    )
+                }
             }
         }
 
-        item(key = "new-card") {
-            val outline = AppColors.textSecondary(isDark).copy(alpha = 0.35f)
+        // Done, Select All and Remove, in place of the editor's own controls.
+        AnimatedVisibility(
+            visible = isSelecting,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
             Row(
                 modifier = Modifier
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .widthIn(max = 680.dp)
                     .fillMaxWidth()
-                    .height(52.dp)
-                    .drawBehind {
-                        val radius = CARD_EDITOR_CORNER_RADIUS.toPx()
-                        drawRoundRect(
-                            color = outline,
-                            cornerRadius = CornerRadius(radius, radius),
-                            style = Stroke(
-                                width = 1.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))
-                            )
-                        )
-                    }
-                    .clickableWithoutRipple {
-                        AnalyticsEvents.logButtonClick("insert_card", "home")
-                        addCard()
-                    },
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 30.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = AppColors.textPrimary(isDark),
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = stringResource(R.string.create_new_card),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.textPrimary(isDark)
-                )
+                SelectionBarButton(text = stringResource(R.string.done), color = AppColors.textPrimary(isDark), isDark = isDark) {
+                    AnalyticsEvents.logButtonClick("select_cards_done", "home")
+                    onSelectingChange(false)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                SelectionBarButton(
+                    text = stringResource(if (allSelected) R.string.deselect_all else R.string.select_all),
+                    color = AppColors.textPrimary(isDark),
+                    isDark = isDark
+                ) {
+                    AnalyticsEvents.logButtonClick(if (allSelected) "deselect_all_cards" else "select_all_cards", "home")
+                    selection = if (allSelected) emptySet() else cards.map { it.id }.toSet()
+                }
+                SelectionBarButton(
+                    text = stringResource(R.string.remove),
+                    icon = Icons.Filled.Delete,
+                    color = AppColors.red(isDark),
+                    isDark = isDark,
+                    isEnabled = selection.isNotEmpty()
+                ) {
+                    confirmingRemoval = true
+                }
             }
         }
+    }
+}
+
+/** Room the buttons for picking cards take at the bottom. */
+private val SELECTION_BAR_ROOM = 52.dp + 12.dp + 30.dp
+
+/** One of Select Cards' buttons, on a capsule of glass. */
+@Composable
+private fun SelectionBarButton(
+    text: String,
+    color: Color,
+    isDark: Boolean,
+    icon: ImageVector? = null,
+    isEnabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .height(52.dp)
+            .alpha(if (isEnabled) 1f else 0.4f)
+            .glassed(Capsule, isDark)
+            .clickableWithoutRipple { if (isEnabled) onClick() }
+            .semantics { role = Role.Button }
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+        }
+        Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
     }
 }
 
@@ -1221,9 +1563,15 @@ private fun CardEditorRow(
     cueColor: CueColor,
     isDark: Boolean,
     fontSize: TextUnit,
-    cardLimit: Int
+    cardLimit: Int,
+    isSelecting: Boolean,
+    isSelected: Boolean,
+    onToggleSelection: () -> Unit,
+    suggestionMarks: SuggestionMarks? = null
 ) {
     val measure = remember(card.text, cardLimit) { CueCards.measure(card.text, cardLimit) }
+    val selectLabel = stringResource(R.string.select)
+    val deselectLabel = stringResource(R.string.deselect)
     val isOver = measure.overflow != null
     // The count only shows once a card is getting close to full.
     val showsCount = measure.length * 5 >= cardLimit * 4
@@ -1236,16 +1584,50 @@ private fun CardEditorRow(
             .clip(shape)
             .background(cardBackground(isDark))
             .border(
-                width = if (isOver) 1.dp else 0.7.dp,
-                color = if (isOver) AppColors.red(isDark).copy(alpha = 0.6f) else secondary.copy(alpha = 0.2f),
+                width = if (isSelected) 2.dp else if (isOver) 1.dp else 0.7.dp,
+                color = when {
+                    isSelected -> AppColors.green(isDark)
+                    isOver -> AppColors.red(isDark).copy(alpha = 0.6f)
+                    else -> secondary.copy(alpha = 0.2f)
+                },
                 shape = shape
             )
-            // A tap on the card around the text still starts writing in it.
-            .clickableWithoutRipple { onFocusChange(true) }
+            // A tap on the card around the text still starts writing in it,
+            // and while picking, picks it.
+            .clickableWithoutRipple {
+                when {
+                    isSelecting -> onToggleSelection()
+                    suggestionMarks == null -> onFocusChange(true)
+                }
+            }
+            .semantics {
+                if (isSelecting) {
+                    selected = isSelected
+                    customActions = listOf(
+                        CustomAccessibilityAction(if (isSelected) deselectLabel else selectLabel) {
+                            onToggleSelection()
+                            true
+                        }
+                    )
+                }
+            }
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Row(
+            modifier = Modifier.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (isSelecting) {
+                Icon(
+                    imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                    contentDescription = null,
+                    tint = if (isSelected) AppColors.green(isDark) else secondary,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(18.dp)
+                )
+            }
             Text(
                 text = stringResource(R.string.card_number, number),
                 fontSize = 12.sp,
@@ -1290,8 +1672,17 @@ private fun CardEditorRow(
                 isDark = isDark,
                 fontSize = fontSize,
                 cardLimit = cardLimit,
-                growsWithText = true
+                growsWithText = true,
+                suggestionMarks = suggestionMarks
             )
+            // While picking, a tap anywhere on the card picks it.
+            if (isSelecting) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickableWithoutRipple(onToggleSelection)
+                )
+            }
         }
     }
 }

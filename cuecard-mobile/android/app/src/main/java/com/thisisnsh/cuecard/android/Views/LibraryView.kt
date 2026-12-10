@@ -143,6 +143,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import androidx.compose.material.icons.filled.GraphicEq
 
 private const val LIBRARY_SCREEN = "library"
 private const val LIBRARY_PREFS = "library"
@@ -2109,6 +2110,17 @@ private fun LibraryTakeThumbnail(take: Take, library: TakesLibrary, width: Dp, h
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
+            )
+        }
+        // A sound wave for an audio take.
+        if (take.isAudio) {
+            Icon(
+                imageVector = Icons.Filled.GraphicEq,
+                contentDescription = null,
+                tint = Color.Gray,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(minOf(width, height) * 0.5f)
             )
         }
     }

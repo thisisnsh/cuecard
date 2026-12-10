@@ -94,6 +94,9 @@ dependencies {
     // Play In-App Review
     implementation("com.google.android.play:review-ktx:2.0.2")
 
+    // Gemini Nano on the phone, for Suggestions AI and Help AI
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
+
     // CameraX, for recording takes in the app
     implementation("androidx.camera:camera-camera2:1.4.1")
     implementation("androidx.camera:camera-lifecycle:1.4.1")

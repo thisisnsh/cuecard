@@ -51,6 +51,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -113,6 +115,7 @@ import com.thisisnsh.cuecard.android.services.VideoAccess
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
+import com.thisisnsh.cuecard.android.services.AudioRecorder
 
 private const val TAKES_SCREEN = "takes"
 private const val PLAYER_SCREEN = "take_player"
@@ -206,6 +209,12 @@ fun TakesView(
     /** The take playing, by ID. */
     var playingId by remember { mutableStateOf<String?>(null) }
     val playing = takes.firstOrNull { it.id == playingId }
+    /**
+     * The audio take about to be deleted, once that's confirmed: unlike a
+     * video, nothing else asks first. With what to do once it's gone.
+     */
+    var deletingAudio by remember { mutableStateOf<Pair<Take, () -> Unit>?>(null) }
+    val hasAudio = takes.any { it.isAudio }
 
     LaunchedEffect(Unit) {
         AnalyticsEvents.logScreenView(TAKES_SCREEN)
@@ -219,6 +228,10 @@ fun TakesView(
 
     fun delete(take: Take, screen: String, then: () -> Unit = {}) {
         AnalyticsEvents.logButtonClick("delete_take", screen)
+        if (take.isAudio) {
+            deletingAudio = take to then
+            return
+        }
         scope.launch {
             library.delete(take)?.let { request ->
                 requests.confirm(request) {
@@ -232,6 +245,24 @@ fun TakesView(
     fun favorite(take: Take, screen: String) {
         AnalyticsEvents.logButtonClick("favorite_take", screen)
         scope.launch { library.setFavorite(!take.isFavorite, take)?.let { requests.confirm(it) {} } }
+    }
+
+    deletingAudio?.let { (take, then) ->
+        ConfirmDialog(
+            title = stringResource(R.string.delete_audio_take_title),
+            message = stringResource(R.string.delete_audio_take_detail),
+            confirmLabel = stringResource(R.string.delete),
+            isDark = isDark,
+            onDismiss = { deletingAudio = null },
+            onConfirm = {
+                deletingAudio = null
+                AnalyticsEvents.logButtonClick("delete_audio_take", TAKES_SCREEN)
+                scope.launch {
+                    library.delete(take)
+                    then()
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -269,7 +300,8 @@ fun TakesView(
                 .padding(padding)
         ) {
             when {
-                status == VideoAccess.NOT_DETERMINED -> TakesMessage(
+                // Audio takes are CueCard's own, so they show without access to the videos.
+                status == VideoAccess.NOT_DETERMINED && !hasAudio -> TakesMessage(
                     title = stringResource(R.string.find_your_takes),
                     detail = stringResource(R.string.find_takes_detail),
                     isDark = isDark
@@ -290,7 +322,7 @@ fun TakesView(
                     )
                 }
 
-                status == VideoAccess.DENIED -> TakesMessage(
+                status == VideoAccess.DENIED && !hasAudio -> TakesMessage(
                     title = stringResource(R.string.find_your_takes),
                     detail = stringResource(R.string.takes_denied),
                     isDark = isDark
@@ -333,12 +365,43 @@ fun TakesView(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             if (status == VideoAccess.LIMITED) LimitedAccessNote(isDark, requests.askForVideos)
+                            // With audio takes listed but no access to the videos, how to see those too.
+                            if (!status.canRead) {
+                                Text(
+                                    text = stringResource(R.string.videos_access_note),
+                                    fontSize = 12.sp,
+                                    color = AppColors.textSecondary(isDark),
+                                    textAlign = TextAlign.Center
+                                )
+                                if (status == VideoAccess.NOT_DETERMINED) {
+                                    TextLink(stringResource(R.string.allow_access_to_videos), isDark) {
+                                        AnalyticsEvents.logButtonClick("allow_videos_audio", TAKES_SCREEN)
+                                        requests.askForVideos()
+                                    }
+                                } else {
+                                    TextLink(stringResource(R.string.open_settings), isDark) {
+                                        AnalyticsEvents.logButtonClick("videos_settings_audio", TAKES_SCREEN)
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    }
+                                }
+                            }
                             Text(
                                 text = stringResource(R.string.takes_footer),
                                 fontSize = 12.sp,
                                 color = AppColors.textSecondary(isDark),
                                 textAlign = TextAlign.Center
                             )
+                            if (hasAudio) {
+                                Text(
+                                    text = stringResource(R.string.audio_takes_location, AudioRecorder.folderName),
+                                    fontSize = 12.sp,
+                                    color = AppColors.textSecondary(isDark),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
@@ -520,7 +583,7 @@ private fun TakeRow(
                     }
                 }
 
-                if (TakesLibrary.canFavorite) {
+                if (take.canFavorite) {
                     FavoriteButton(take.isFavorite, size = 36.dp, isDark = isDark, onClick = onFavorite)
                 }
             }
@@ -537,7 +600,7 @@ private fun TakeRow(
                         onPlay()
                     }
                 )
-                if (TakesLibrary.canFavorite) {
+                if (take.canFavorite) {
                     DropdownMenuItem(
                         text = { Text(stringResource(if (take.isFavorite) R.string.unfavorite else R.string.favorite)) },
                         onClick = {
@@ -581,11 +644,12 @@ private fun TakeThumbnail(take: Take, library: TakesLibrary, width: Dp, height: 
                 modifier = Modifier.fillMaxSize()
             )
         } else {
+            // A sound wave for an audio take.
             Icon(
-                imageVector = Icons.Filled.Videocam,
-                contentDescription = null,
+                imageVector = if (take.isAudio) Icons.Filled.GraphicEq else Icons.Filled.Videocam,
+                contentDescription = if (take.isAudio) stringResource(R.string.audio_take) else null,
                 tint = Color.Gray,
-                modifier = Modifier.size(minOf(width, height) * 0.3f)
+                modifier = Modifier.size(minOf(width, height) * if (take.isAudio) 0.4f else 0.3f)
             )
         }
     }
@@ -756,21 +820,35 @@ private fun TakePlayerView(
             }
         }
 
-        AndroidView(
-            factory = { context ->
-                VideoView(context).apply {
-                    val controller = MediaController(context)
-                    controller.setAnchorView(this)
-                    setMediaController(controller)
-                    setVideoURI(take.uri)
-                    setOnPreparedListener { start() }
-                    videoView = this
-                }
-            },
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
-        )
+                .weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            AndroidView(
+                factory = { context ->
+                    VideoView(context).apply {
+                        val controller = MediaController(context)
+                        controller.setAnchorView(this)
+                        setMediaController(controller)
+                        setVideoURI(take.uri)
+                        setOnPreparedListener { start() }
+                        videoView = this
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+            // Sound alone leaves the player black.
+            if (take.isAudio) {
+                Icon(
+                    imageVector = Icons.Filled.GraphicEq,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.5f),
+                    modifier = Modifier.size(72.dp)
+                )
+            }
+        }
 
         // Frequent organization tools sit together, with labels to explain each action.
         Row(
@@ -782,9 +860,33 @@ private fun TakePlayerView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (TakesLibrary.canFavorite) {
+            if (take.canFavorite) {
                 Box(modifier = Modifier.glassed(CircleShape, isDark = true)) {
                     FavoriteButton(take.isFavorite, size = 52.dp, isDark = true, unfilledColor = Color.White, onClick = onFavorite)
+                }
+            }
+
+            // A video is in the gallery already; an audio take is shared as a file.
+            if (take.isAudio) {
+                val context = LocalContext.current
+                val share = stringResource(R.string.share)
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .glassed(CircleShape, isDark = true)
+                        .clickableWithoutRipple {
+                            AnalyticsEvents.logButtonClick("share_audio_take", PLAYER_SCREEN)
+                            videoView?.pause()
+                            val send = Intent(Intent.ACTION_SEND)
+                                .setType(context.contentResolver.getType(take.uri) ?: "audio/*")
+                                .putExtra(Intent.EXTRA_STREAM, take.uri)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            context.startActivity(Intent.createChooser(send, share).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                        .semantics { contentDescription = share },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(imageVector = Icons.Filled.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
             }
 

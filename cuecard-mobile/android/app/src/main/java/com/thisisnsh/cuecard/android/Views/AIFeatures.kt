@@ -57,6 +57,17 @@ import com.thisisnsh.cuecard.android.R
 import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.services.VoiceFeedback
 import com.thisisnsh.cuecard.android.services.VoiceSessionMetrics
+import com.thisisnsh.cuecard.android.services.SuggestionsMetrics
+import com.thisisnsh.cuecard.android.services.ScriptReview
+import com.thisisnsh.cuecard.android.modifiers.Capsule
+import com.thisisnsh.cuecard.android.modifiers.glassed
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.AutoAwesome
 
 /** Marks a feature as still in beta. */
 @Composable
@@ -110,22 +121,88 @@ internal fun Modifier.aiGlow(isDark: Boolean): Modifier {
         }
 }
 
+/** What was asked of Help AI while Help was open. */
+data class HelpChatMetrics(
+    val questions: Int = 0,
+    val answered: Int = 0,
+    /** Questions with no answer: the model refused, or couldn't be reached. */
+    val failed: Int = 0
+)
+
 /**
- * Asked after Follow Me AI: a rating from one to five stars, and a way to
- * report what went wrong.
+ * A beta AI feature that has just been used, waiting on the user to say how
+ * it went. Each place it's used reports as its own metric.
+ */
+sealed interface AIExperience {
+    /** Suggestions in the editor, on a script or a deck. */
+    data class Suggestions(val metrics: SuggestionsMetrics) : AIExperience
+    /** Follow Me AI in a reader. */
+    data class Voice(val metrics: VoiceSessionMetrics) : AIExperience
+    /** Help AI, answering questions in Help. */
+    data class Help(val metrics: HelpChatMetrics) : AIExperience
+
+    /** What this experience's events start with. */
+    val metric: String
+        get() = when (this) {
+            is Suggestions -> if (metrics.isDeck) "suggestions_cards" else "suggestions_teleprompter"
+            is Voice -> "follow_voice"
+            is Help -> "help_ai"
+        }
+
+    val question: Int
+        get() = when (this) {
+            is Suggestions -> R.string.suggestions_feedback_question
+            is Voice -> R.string.voice_feedback_question
+            is Help -> R.string.help_feedback_question
+        }
+
+    /** The session as numbers, sent with every rating and report. */
+    val parameters: Map<String, Any>
+        get() = when (this) {
+            is Suggestions -> mapOf(
+                "mode" to if (metrics.isDeck) "cards" else "teleprompter",
+                "found" to metrics.found,
+                "accepted" to metrics.accepted,
+                "rejected" to metrics.rejected
+            )
+            is Voice -> VoiceFeedback.parameters(metrics)
+            is Help -> mapOf("questions" to metrics.questions, "answered" to metrics.answered, "failed" to metrics.failed)
+        }
+
+    fun reportLink(stars: Int): String = when (this) {
+        is Suggestions -> AppLinks.suggestionsReport(metrics, stars)
+        is Voice -> AppLinks.followVoiceReport(metrics, stars)
+        is Help -> AppLinks.helpAIReport(metrics, stars)
+    }
+}
+
+/** A Suggestions AI review or a Help AI chat waiting to be rated. Follow Me AI keeps its own. */
+object AIFeedback {
+    var pending: AIExperience? by mutableStateOf(null)
+}
+
+/** Asked after Follow Me AI. */
+@Composable
+internal fun VoiceFeedbackSheet(metrics: VoiceSessionMetrics, isDark: Boolean, onDismiss: () -> Unit) {
+    AIFeedbackSheet(AIExperience.Voice(metrics), isDark, onDismiss)
+}
+
+/**
+ * Asked after a beta AI feature: a rating from one to five stars, and a way
+ * to report what went wrong.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun VoiceFeedbackSheet(metrics: VoiceSessionMetrics, isDark: Boolean, onDismiss: () -> Unit) {
+internal fun AIFeedbackSheet(experience: AIExperience, isDark: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
     var stars by remember { mutableIntStateOf(0) }
     /** Something was sent, so closing the sheet doesn't count as skipping it. */
     var didRespond by remember { mutableStateOf(false) }
-    val metric = "follow_voice"
+    val metric = experience.metric
     val screen = "ai_feedback"
 
     fun close() {
-        if (!didRespond) AnalyticsEvents.logEvent("${metric}_rating_skipped", VoiceFeedback.parameters(metrics))
+        if (!didRespond) AnalyticsEvents.logEvent("${metric}_rating_skipped", experience.parameters)
         onDismiss()
     }
 
@@ -161,7 +238,7 @@ internal fun VoiceFeedbackSheet(metrics: VoiceSessionMetrics, isDark: Boolean, o
             }
 
             Text(
-                text = stringResource(R.string.voice_feedback_question),
+                text = stringResource(experience.question),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = AppColors.textPrimary(isDark),
@@ -204,11 +281,11 @@ internal fun VoiceFeedbackSheet(metrics: VoiceSessionMetrics, isDark: Boolean, o
                         .heightIn(min = 44.dp)
                         .clickableWithoutRipple {
                             AnalyticsEvents.logButtonClick("${metric}_rating_report", screen)
-                            val parameters = VoiceFeedback.parameters(metrics).toMutableMap()
+                            val parameters = experience.parameters.toMutableMap()
                             if (stars > 0) parameters["stars"] = stars
                             AnalyticsEvents.logEvent("${metric}_report", parameters)
                             didRespond = true
-                            openLink(context, AppLinks.followVoiceReport(metrics, stars))
+                            openLink(context, experience.reportLink(stars))
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -230,7 +307,7 @@ internal fun VoiceFeedbackSheet(metrics: VoiceSessionMetrics, isDark: Boolean, o
                         .clickableWithoutRipple {
                             if (stars == 0) return@clickableWithoutRipple
                             AnalyticsEvents.logButtonClick("${metric}_rating_send", screen, mapOf("stars" to stars))
-                            val parameters = VoiceFeedback.parameters(metrics).toMutableMap()
+                            val parameters = experience.parameters.toMutableMap()
                             parameters["stars"] = stars
                             AnalyticsEvents.logEvent("${metric}_rating", parameters)
                             didRespond = true
@@ -249,5 +326,79 @@ internal fun VoiceFeedbackSheet(metrics: VoiceSessionMetrics, isDark: Boolean, o
                 }
             }
         }
+    }
+}
+
+// MARK: - Suggestions AI
+
+/**
+ * The button that asks the on-device model for suggestions on the script,
+ * filled while they're showing. Tapped again, it puts them away.
+ */
+@Composable
+internal fun SuggestionsButton(isOn: Boolean, isDark: Boolean, onClick: () -> Unit) {
+    val purple = AppColors.purple(isDark)
+    val label = stringResource(if (isOn) R.string.turn_off_suggestions_ai else R.string.suggestions_ai)
+    val hint = stringResource(R.string.suggestions_ai_hint)
+    Box(
+        modifier = Modifier
+            .size(52.dp)
+            .aiGlow(isDark)
+            .glassed(CircleShape, isDark, tint = if (isOn) purple else null)
+            .clickableWithoutRipple(onClick)
+            .semantics {
+                contentDescription = label
+                if (!isOn) stateDescription = hint
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.AutoAwesome,
+            contentDescription = null,
+            tint = if (isOn) (if (isDark) Color.Black else Color.White) else purple,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
+/**
+ * What Suggestions AI is doing, centered over the home controls: reading the
+ * script, then what to do with what it found. The suggestions themselves are
+ * in the script, each accepted or rejected with a tap on it.
+ */
+@Composable
+internal fun SuggestionsStatus(review: ScriptReview, isDark: Boolean, modifier: Modifier = Modifier) {
+    val icon = when {
+        review.isRunning -> Icons.Filled.AutoAwesome
+        review.suggestions.isEmpty() -> Icons.Filled.CheckCircle
+        else -> Icons.Filled.TouchApp
+    }
+    val label = stringResource(
+        when {
+            review.isRunning -> R.string.suggesting_changes
+            review.suggestions.isNotEmpty() -> R.string.tap_suggestion
+            else -> R.string.no_suggestions
+        }
+    )
+    Row(
+        modifier = modifier
+            .padding(horizontal = 24.dp)
+            .glassed(Capsule, isDark)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = AppColors.textPrimary(isDark), modifier = Modifier.size(16.dp))
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppColors.textPrimary(isDark),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        if (review.isRunning) BetaBadge(isDark = isDark)
     }
 }
