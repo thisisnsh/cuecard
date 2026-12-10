@@ -600,7 +600,8 @@ struct HomeView: View {
                         bottomInset: isEditorFocused ? CueBar.height
                             : bottomControlsHeight,
                         topOverlap: Self.editorTopOverlap,
-                        suggestionMarks: suggestionMarks
+                        suggestionMarks: suggestionMarks,
+                        splitsParagraphs: settingsService.settings.cards.splitsParagraphs
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -939,6 +940,8 @@ struct CardsEditorView: View {
     /// Suggestions being reviewed, shown in the cards they're on. The deck
     /// can't be changed meanwhile, other than by taking one.
     var suggestionMarks: SuggestionMarks?
+    /// A blank line, typed or pasted, starts a new card.
+    var splitsParagraphs = false
 
     private var isReviewing: Bool { suggestionMarks != nil }
 
@@ -1142,8 +1145,16 @@ struct CardsEditorView: View {
                 guard let index = cards.firstIndex(where: { $0.id == id }),
                       cards[index].text != newText else { return }
                 // A [separator] pasted or typed in starts a new card there
-                // and then, not only once the script is opened again.
-                let pieces = CueCards.editableCards(in: newText)
+                // and then, not only once the script is opened again. So
+                // does a blank line, when paragraphs are cards.
+                var pieces = CueCards.editableCards(
+                    in: splitsParagraphs ? CueCards.separatingParagraphs(in: newText) : newText)
+                if splitsParagraphs, pieces.count > 1 {
+                    // No empty cards from blank lines at the start; one at
+                    // the end is the next card, which return twice begins.
+                    let last = pieces.removeLast()
+                    pieces = pieces.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } + [last]
+                }
                 guard pieces.count > 1 else {
                     cards[index].text = newText
                     writeScript()

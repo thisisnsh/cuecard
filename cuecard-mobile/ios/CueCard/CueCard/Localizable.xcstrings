@@ -7,6 +7,34 @@
     " %@ " : {
       "shouldTranslate" : false
     },
+    "A blank line starts a new card as you type or paste." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una línea en blanco empieza una tarjeta nueva al escribir o pegar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une ligne vide commence une nouvelle fiche quand vous tapez ou collez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma linha em branco começa um novo cartão ao digitar ou colar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пустая строка начинает новую карточку при вводе или вставке."
+          }
+        }
+      }
+    },
     "A line to read at. Drag it to move it." : {
       "localizations" : {
         "es" : {
@@ -817,6 +845,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Откройте набор на iPhone — он появится и на часах. Если перелистнуть карточку на одном устройстве, она перелистнётся на обоих, как и при «Следуй за мной ИИ» на iPhone. Коснитесь шестерёнки на любом экране, чтобы задать «Размер текста карточек»."
+          }
+        }
+      }
+    },
+    "Paragraphs Become Cards" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Párrafos como tarjetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paragraphes en fiches"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parágrafos viram cartões"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Абзацы — в карточки"
           }
         }
       }

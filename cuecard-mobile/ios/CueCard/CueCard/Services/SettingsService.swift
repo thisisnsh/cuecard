@@ -181,6 +181,9 @@ struct CardsSettings: Codable, Equatable {
     /// keeps cards short enough to read there. Off unless turned on, since
     /// anyone who can see the phone can read the card there.
     var showOnLockScreen: Bool
+    /// A blank line in a card, typed or pasted, starts a new card there.
+    /// Off unless turned on: a card can hold paragraphs of its own.
+    var splitsParagraphs: Bool
 
     var timerDurationSeconds: Int {
         timerMinutes * 60 + timerSeconds
@@ -193,7 +196,7 @@ struct CardsSettings: Codable, Equatable {
 
     init(editorFontSize: Int, fontSize: Int, cueColor: CueColor,
          timerMinutes: Int, timerSeconds: Int, timerStyle: TimerStyle = .default,
-         showsTimer: Bool = true, showOnLockScreen: Bool = false) {
+         showsTimer: Bool = true, showOnLockScreen: Bool = false, splitsParagraphs: Bool = false) {
         self.editorFontSize = editorFontSize
         self.fontSize = fontSize
         self.cueColor = cueColor
@@ -202,10 +205,12 @@ struct CardsSettings: Codable, Equatable {
         self.timerStyle = timerStyle
         self.showsTimer = showsTimer
         self.showOnLockScreen = showOnLockScreen
+        self.splitsParagraphs = splitsParagraphs
     }
 
     private enum CodingKeys: String, CodingKey {
         case editorFontSize, fontSize, cueColor, timerMinutes, timerSeconds, timerStyle, showsTimer, showOnLockScreen
+        case splitsParagraphs
     }
 
     init(from decoder: Decoder) throws {
@@ -218,6 +223,7 @@ struct CardsSettings: Codable, Equatable {
         timerStyle = try container.decodeIfPresent(TimerStyle.self, forKey: .timerStyle) ?? .default
         showsTimer = try container.decodeIfPresent(Bool.self, forKey: .showsTimer) ?? true
         showOnLockScreen = try container.decodeIfPresent(Bool.self, forKey: .showOnLockScreen) ?? false
+        splitsParagraphs = try container.decodeIfPresent(Bool.self, forKey: .splitsParagraphs) ?? false
     }
 }
 

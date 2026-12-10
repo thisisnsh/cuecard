@@ -86,6 +86,14 @@ enum CueCards {
             .filter { !$0.isEmpty }
     }
 
+    /// A separator in place of each blank line, so every paragraph is a
+    /// card of its own. A blank line at the end leaves an empty card after.
+    static func separatingParagraphs(in text: String) -> String {
+        text.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .replacingOccurrences(of: #"\n[ \t]*\n\s*"#, with: "\n\(separatorTag)\n", options: .regularExpression)
+    }
+
     /// Separators swapped for line breaks, for the teleprompter.
     static func removingSeparators(from text: String) -> String {
         let length = (text as NSString).length

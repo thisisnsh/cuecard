@@ -479,6 +479,14 @@ private struct EditorSection: View {
                 SettingLabel("Show Timer", detail: "Shows the timer as you read, and its button in the editor.", wraps: true)
             }
 
+            if isCards {
+                Toggle(isOn: $settingsService.settings.cards.splitsParagraphs
+                    .loggingClicks("settings_cards_split_paragraphs", screen: screen)) {
+                    SettingLabel("Paragraphs Become Cards",
+                                 detail: "A blank line starts a new card as you type or paste.", wraps: true)
+                }
+            }
+
             AdvancedButton(isShown: $showsAdvanced,
                            logName: isCards ? "settings_cards_editor_advanced" : "settings_editor_advanced", screen: screen)
             if showsAdvanced {
