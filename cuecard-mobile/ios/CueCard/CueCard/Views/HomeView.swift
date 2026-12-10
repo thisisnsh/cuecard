@@ -1141,8 +1141,20 @@ struct CardsEditorView: View {
             set: { newText in
                 guard let index = cards.firstIndex(where: { $0.id == id }),
                       cards[index].text != newText else { return }
-                cards[index].text = newText
+                // A [separator] pasted or typed in starts a new card there
+                // and then, not only once the script is opened again.
+                let pieces = CueCards.editableCards(in: newText)
+                guard pieces.count > 1 else {
+                    cards[index].text = newText
+                    writeScript()
+                    return
+                }
+                cards[index].text = pieces[0]
+                let added = pieces.dropFirst().map { EditableCard(text: $0) }
+                cards.insert(contentsOf: added, at: index + 1)
                 writeScript()
+                // Writing goes on in the last of them, where the caret was.
+                focusedCard = added.last?.id
             }
         )
     }
