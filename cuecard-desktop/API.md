@@ -12,8 +12,10 @@ Every request also has to carry a token. CueCard creates the token on first laun
 
 | Platform | Token file |
 |----------|------------|
-| macOS | `~/Library/Application Support/com.thisisnsh.cuecard/api-token` |
+| macOS | `~/Library/Containers/com.thisisnsh.cuecard.ios/Data/Library/Application Support/com.thisisnsh.cuecard.ios/api-token` |
 | Windows | `%APPDATA%\com.thisisnsh.cuecard\api-token` |
+
+The Mac app comes from the App Store, which keeps each app's files in its own container. The first time a script reads the token there, macOS may ask whether your terminal can access data from other apps. Allow it.
 
 You can also copy it from **Settings → Other Presentation Apps → Notes API Token**.
 
@@ -63,7 +65,7 @@ On failure: `{"error": "…"}` with status `400` (a missing or invalid field), `
 ## Examples
 
 ```bash
-TOKEN=$(cat ~/Library/Application\ Support/com.thisisnsh.cuecard/api-token)
+TOKEN=$(cat ~/Library/Containers/com.thisisnsh.cuecard.ios/Data/Library/Application\ Support/com.thisisnsh.cuecard.ios/api-token)
 
 curl -s http://127.0.0.1:3642/notes \
   -H "X-CueCard-Token: $TOKEN" -H "Content-Type: application/json" \
@@ -83,7 +85,7 @@ This script needs only the Python standard library. While Keynote is playing a s
 """Send Keynote's presenter notes to CueCard while you present."""
 import json, pathlib, subprocess, sys, time, urllib.request
 
-TOKEN_FILE = pathlib.Path.home() / "Library/Application Support/com.thisisnsh.cuecard/api-token"
+TOKEN_FILE = pathlib.Path.home() / "Library/Containers/com.thisisnsh.cuecard.ios/Data/Library/Application Support/com.thisisnsh.cuecard.ios/api-token"
 TOKEN = TOKEN_FILE.read_text().strip()
 RESEND_EVERY = 5  # seconds
 SCRIPT = """

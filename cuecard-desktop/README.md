@@ -9,7 +9,7 @@ Desktop client built with Tauri that keeps your speaker notes on top of every ot
 - Screenshot protection (notes won't appear in screen shares)
 - No sign-in: scripts and settings live on the device. Google sign-in is asked for only to read the notes of a Google Slides deck
 - Notes API: Keynote, PowerPoint, Deckset or any script can send speaker notes to the local server (see [API.md](API.md))
-- Auto-update support
+- Mac: from the Mac App Store, one purchase with the iPhone app. Windows: installers on GitHub releases, with auto-update
 
 ### Architecture
 
@@ -51,16 +51,15 @@ npm run tauri dev
 
 #### macOS (Universal, macOS 11+)
 
-CueCard targets macOS 11.0 and later and ships as a universal binary (Intel + Apple Silicon).
+CueCard targets macOS 11.0 and later and ships as a universal binary (Intel + Apple Silicon), through the Mac App Store only. See [Mac App Store](#mac-app-store) below.
+
+For a local build to try out:
 
 ```bash
 npm run tauri build -- --target universal-apple-darwin
 ```
 
 Build artifacts are written to: `src-tauri/target/universal-apple-darwin/release/bundle/`
-
-Artifacts:
-- `dmg/CueCard_<version>_universal.dmg` — distributable installer
 
 #### Windows (Windows 10+)
 
@@ -86,47 +85,40 @@ Note: 32-bit (x86) Windows builds are intentionally not supported.
 
 ## Release Process
 
-### macOS
+### Mac App Store
 
-1. Generate signing keys (first time only):
-   ```bash
-   npm run tauri signer generate -- -w ~/.tauri/cuecard.key
-   ```
+The Mac app is the same app with `src-tauri/tauri.appstore.conf.json` merged on top. It uses the iOS app's bundle ID, `com.thisisnsh.cuecard.ios`, so it is the macOS platform of the iPhone app's App Store Connect record, and one purchase covers both. It is sandboxed (`src-tauri/appstore/Entitlements.plist`) and leaves the updater out, since the App Store delivers updates. It is not notarized and there is no DMG.
 
-2. Build with signing:
-   ```bash
-   APPLE_SIGNING_IDENTITY="" \
-   APPLE_ID="" \
-   APPLE_PASSWORD="" \
-   APPLE_TEAM_ID="" \
-   TAURI_SIGNING_PRIVATE_KEY="" \
-   TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" \
-   npm run tauri build -- --target universal-apple-darwin
-   ```
+Pushing to `main` builds it and uploads it to App Store Connect (`.github/workflows/build-desktop-mac.yml`). Every build gets the date and time as its build number. Once a version is released, App Store Connect takes no more builds of it: the workflow warns, and the next upload needs the version bumped in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`. Pushes to `develop` build and sign without uploading.
 
-3. Locate build artifacts in `src-tauri/target/universal-apple-darwin/release/bundle/`:
-   - `dmg/CueCard_<version>_universal.dmg` - Disk image for distribution
-   - `macos/CueCard.app.tar.gz` - Updater payload
-   - `macos/CueCard.app.tar.gz.sig` - Updater signature
+1. One-time setup:
+   - In App Store Connect, open CueCard and add the **macOS** platform.
+   - In Xcode → Settings → Accounts → Manage Certificates, add an **Apple Distribution** and a **Mac Installer Distribution** certificate.
+   - In the developer portal, create a **Mac App Store Connect** provisioning profile for `com.thisisnsh.cuecard.ios` with the Apple Distribution certificate.
+   - In App Store Connect → Users and Access → Integrations, create a team API key with the App Manager role.
 
-4. Generate the updater manifest:
-   ```bash
-   cp src-tauri/latest/darwin-x86_64-latest.example.json src-tauri/latest/darwin-x86_64-latest.json
-   # Edit src-tauri/latest/darwin-x86_64-latest.json with correct version, notes, pub_date, and signature
-   ```
+2. GitHub secrets for the workflow:
+   | Secret | Value |
+   | ------ | ----- |
+   | `MAC_APP_STORE_CERTIFICATES` | Both certificates exported together from Keychain Access as one `.p12`, then `base64 -i certificates.p12 \| pbcopy` |
+   | `MAC_APP_STORE_CERTIFICATES_PASSWORD` | The password the `.p12` was exported with |
+   | `MAC_APP_STORE_PROVISIONING_PROFILE` | `base64 -i CueCard.provisionprofile \| pbcopy` |
+   | `APP_STORE_CONNECT_API_KEY_ID` | The API key's Key ID |
+   | `APP_STORE_CONNECT_API_ISSUER_ID` | The Issuer ID shown above the keys |
+   | `APP_STORE_CONNECT_API_KEY` | The contents of the downloaded `AuthKey_<id>.p8` |
 
-5. Create GitHub Release:
-   - Tag the release: `git tag v<version>`
-   - Push tag: `git push origin v<version>`
-   - Create release on GitHub
-   - Upload:
-      | Local build artifact path                                                                    | Upload as                         | Notes                      |
-      | -------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------- |
-      | `src-tauri/target/universal-apple-darwin/release/bundle/dmg/CueCard_<version>_universal.dmg` | `CueCard_<version>_universal.dmg` | Manual installer for users |
-      | `src-tauri/target/universal-apple-darwin/release/bundle/macos/CueCard.app.tar.gz`            | `CueCard.app.tar.gz`              | **Updater payload**        |
-      | `src-tauri/target/universal-apple-darwin/release/bundle/macos/CueCard.app.tar.gz.sig`        | `CueCard.app.tar.gz.sig`          | Updater signature          |
-      | `src-tauri/latest/darwin-x86_64-latest.json`                                                           | `darwin-x86_64-latest.json`       | macOS updater feed         |
+   `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_CERTIFICATE` and `APPLE_CERTIFICATE_PASSWORD` were for notarizing the DMG and are no longer used.
 
+3. In App Store Connect, pick the build under CueCard's macOS platform, then send it to TestFlight or submit it for review.
+
+To build the package on this Mac instead, save the profile as `src-tauri/appstore/embedded.provisionprofile` (git-ignored) and run:
+
+```bash
+scripts/build-appstore.sh            # writes bundle/appstore/CueCard_<version>_<build>.pkg
+scripts/build-appstore.sh --upload   # and uploads it, with APP_STORE_CONNECT_API_KEY_ID and APP_STORE_CONNECT_API_ISSUER_ID set
+```
+
+The package can also be uploaded with the Transporter app.
 
 ### Windows
 
@@ -222,7 +214,7 @@ Note: 32-bit (x86) Windows builds are intentionally not supported.
 Tauri 2.x no longer auto-generates `latest.json` files. You must create them manually for each platform/architecture before uploading to GitHub Releases.
 
 **Template files in `src-tauri/latest/` folder:**
-- `src-tauri/latest/darwin-x86_64-latest.example.json` — macOS (universal binary serves both x86_64 and aarch64)
+- `src-tauri/latest/darwin-x86_64-latest.example.json` — macOS, for copies installed from the DMG before the App Store
 - `src-tauri/latest/windows-x86_64-latest.example.json` — Windows x64
 - `src-tauri/latest/windows-aarch64-latest.example.json` — Windows ARM64
 
@@ -265,6 +257,6 @@ Tauri 2.x no longer auto-generates `latest.json` files. You must create them man
 
 ### Notes
 
-- macOS builds are signed and notarized as part of the macOS release process described above.
+- macOS builds are signed for the Mac App Store and reviewed by Apple; they are not notarized.
 - Windows installers (.exe and .msi) should be Authenticode code-signed to avoid SmartScreen warnings.
 - Tauri updater signatures (.sig files) are separate from OS-level code signing and are required for auto-updates.

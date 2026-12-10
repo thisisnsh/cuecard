@@ -291,18 +291,17 @@ pub async fn folder_remove(folder: String, name: String) -> Result<bool, String>
 pub async fn folder_download(folder: String, name: String) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
+        use objc2_foundation::{NSFileManager, NSString, NSURL};
         let path = if name.starts_with(FOLDER_IMAGES) {
             let image = name.trim_start_matches(FOLDER_IMAGES).trim_start_matches('/');
             folder_image(&folder, image)?
         } else {
             folder_file(&folder, &name)?
         };
-        let _ = std::process::Command::new("/usr/bin/brctl")
-            .arg("download")
-            .arg(&path)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn();
+        // Through the file manager rather than `brctl`, which the App Store
+        // build's sandbox keeps from reaching iCloud Drive.
+        let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
+        let _ = NSFileManager::defaultManager().startDownloadingUbiquitousItemAtURL_error(&url);
     }
     #[cfg(not(target_os = "macos"))]
     let _ = (folder, name);
@@ -365,4 +364,96 @@ pub async fn folder_image_remove(folder: String, name: String) -> Result<(), Str
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(format!("Couldn't delete “{}”: {}", name, e)),
     }
+}
+
+// =============================================================================
+// KEEPING THE FOLDER WITHIN REACH
+// =============================================================================
+
+/// The Mac App Store build is sandboxed: it can reach a folder the user picked
+/// only until it quits. A security-scoped bookmark of the folder, kept in the
+/// app's data folder, opens it again on every launch after. Outside the
+/// sandbox the bookmark is made and opened all the same, and changes nothing.
+const FOLDER_BOOKMARK: &str = "storage-folder.bookmark";
+
+fn bookmark_path(app: &AppHandle) -> Option<PathBuf> {
+    Some(app.path().app_data_dir().ok()?.join(FOLDER_BOOKMARK))
+}
+
+#[cfg(target_os = "macos")]
+mod bookmark {
+    use objc2::runtime::Bool;
+    use objc2_foundation::{NSData, NSString, NSURLBookmarkCreationOptions, NSURLBookmarkResolutionOptions, NSURL};
+
+    /// A security-scoped bookmark of the folder at `path`.
+    pub fn create(path: &str) -> Option<Vec<u8>> {
+        let url = NSURL::fileURLWithPath_isDirectory(&NSString::from_str(path), true);
+        url.bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(
+            NSURLBookmarkCreationOptions::WithSecurityScope,
+            None,
+            None,
+        )
+        .ok()
+        .map(|data| data.to_vec())
+    }
+
+    /// Open the bookmarked folder for as long as the app runs. A new bookmark
+    /// if the old one has gone stale, as it does when the folder is moved.
+    pub fn open(data: &[u8]) -> Option<Option<Vec<u8>>> {
+        let data = NSData::with_bytes(data);
+        let mut stale = Bool::NO;
+        let url = unsafe {
+            NSURL::URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(
+                &data,
+                NSURLBookmarkResolutionOptions::WithSecurityScope,
+                None,
+                &mut stale,
+            )
+        }
+        .ok()?;
+        // Never stopped: the folder is used until the app quits.
+        unsafe { url.startAccessingSecurityScopedResource() };
+        Some(if stale.as_bool() { create(&url.path()?.to_string()) } else { None })
+    }
+}
+
+/// Open the storage folder chosen on an earlier launch. Run once, at launch,
+/// before the window reads the folder.
+pub fn restore_folder_access(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        let Some(path) = bookmark_path(app) else { return };
+        let Ok(data) = fs::read(&path) else { return };
+        if let Some(Some(fresh)) = bookmark::open(&data) {
+            let _ = write_atomic(&path, &fresh);
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
+}
+
+/// Remember the folder just picked, so it can be reached after a relaunch.
+#[tauri::command]
+pub async fn folder_grant(app: AppHandle, folder: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let data = bookmark::create(&folder).ok_or("Couldn't remember the storage folder")?;
+        let path = bookmark_path(&app).ok_or("No app data folder")?;
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir).map_err(|e| format!("Couldn't make the app data folder: {}", e))?;
+        }
+        write_atomic(&path, &data)?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, folder);
+    Ok(())
+}
+
+/// Forget the folder once it's no longer used.
+#[tauri::command]
+pub async fn folder_forget(app: AppHandle) -> Result<(), String> {
+    if let Some(path) = bookmark_path(&app) {
+        let _ = fs::remove_file(path);
+    }
+    Ok(())
 }

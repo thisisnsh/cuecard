@@ -97,6 +97,7 @@ export async function choose(path) {
 export async function forget() {
   local.path = null;
   local.pending = new Set();
+  await T.forgetFolderAccess();
   await T.setStored(KEY_PATH, null);
   await persistPending();
   await setLibraryState(null, null);

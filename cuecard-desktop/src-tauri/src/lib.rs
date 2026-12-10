@@ -39,6 +39,10 @@ mod files;
 // CONSTANTS
 // =============================================================================
 
+/// Bundle identifier of the Mac App Store build, shared with the iOS app so
+/// the two are one purchase (see `tauri.appstore.conf.json`)
+const APP_STORE_IDENTIFIER: &str = "com.thisisnsh.cuecard.ios";
+
 // OAuth2 Configuration
 const GOOGLE_AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
@@ -1351,11 +1355,15 @@ fn init_nspanel(app_handle: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let context = tauri::generate_context!();
+
+    // The Mac App Store build updates through the store, which turns away apps
+    // that update themselves; without the plugin the window never offers one
+    let app_store_build = context.config().identifier == APP_STORE_IDENTIFIER;
+
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .plugin(tauri_plugin_updater::Builder::default().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -1382,6 +1390,10 @@ pub fn run() {
                 })
                 .build(),
         );
+
+    if !app_store_build {
+        builder = builder.plugin(tauri_plugin_updater::Builder::default().build());
+    }
 
     #[cfg(target_os = "macos")]
     {
@@ -1414,6 +1426,7 @@ pub fn run() {
             // Load stored tokens from persistent storage
             load_tokens_from_store(app.handle());
             api::init_token(app.handle());
+            files::restore_folder_access(app.handle());
 
             // Platform-specific window initialization
             #[cfg(target_os = "macos")]
@@ -1465,6 +1478,8 @@ pub fn run() {
             files::images_list,
             files::images_remove,
             files::folder_check,
+            files::folder_grant,
+            files::folder_forget,
             files::folder_is_icloud,
             files::folder_list,
             files::folder_read_text,
@@ -1477,6 +1492,6 @@ pub fn run() {
             files::folder_image_write,
             files::folder_image_remove
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }

@@ -1,5 +1,10 @@
 name: Build Desktop - macOS
 
+# Builds the Mac App Store version of the desktop app and, from main, uploads
+# it to App Store Connect, where it shows up under CueCard's macOS platform for
+# TestFlight and App Review. Not notarized and no DMG: the App Store is the
+# only way the Mac app is handed out. Windows still ships from GitHub releases.
+
 on:
   push:
     branches:
@@ -8,10 +13,25 @@ on:
     paths:
       - 'cuecard-desktop/**'
       - '.github/workflows/build-desktop-mac.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cut an upload off halfway; a later push waits its turn instead.
+concurrency:
+  group: build-desktop-mac-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-macos:
-    runs-on: macos-latest
+    # The same Xcode the iOS app is released with: App Store Connect only takes
+    # builds made with a recent SDK.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.app/Contents/Developer
+      APP_ID: com.thisisnsh.cuecard.ios
+      PROFILE_PATH: cuecard-desktop/src-tauri/appstore/embedded.provisionprofile
 
     steps:
       - name: Checkout
@@ -24,11 +44,8 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
-
-      - name: Install Rust targets
-        run: |
-          rustup target add x86_64-apple-darwin
-          rustup target add aarch64-apple-darwin
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
 
       - name: Install dependencies
         working-directory: cuecard-desktop
@@ -40,126 +57,129 @@ jobs:
         run: |
           echo '${{ secrets.FIREBASE_CONFIG }}' > firebase-config.json
 
-      - name: Import signing certificate
+      - name: Import signing certificates
         env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          CERTIFICATES_P12: ${{ secrets.MAC_APP_STORE_CERTIFICATES }}
+          CERTIFICATES_PASSWORD: ${{ secrets.MAC_APP_STORE_CERTIFICATES_PASSWORD }}
         run: |
-          # Create temporary keychain
-          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          set -euo pipefail
+          test -n "$CERTIFICATES_P12" || {
+            echo "::error::MAC_APP_STORE_CERTIFICATES is not set (see cuecard-desktop/README.md)"; exit 1; }
+
+          KEYCHAIN="$RUNNER_TEMP/app-signing.keychain-db"
           KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
 
-          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          # Apple Distribution and Mac Installer Distribution, exported together
+          printf '%s' "$CERTIFICATES_P12" | base64 --decode > "$RUNNER_TEMP/certificates.p12"
+          security import "$RUNNER_TEMP/certificates.p12" -k "$KEYCHAIN" -P "$CERTIFICATES_PASSWORD" \
+            -f pkcs12 -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/productsign
+          rm "$RUNNER_TEMP/certificates.p12"
 
-          # Import certificate
-          echo "$APPLE_CERTIFICATE" | base64 --decode > certificate.p12
-          security import certificate.p12 -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+          # The intermediate both certificates chain to, in case the runner lacks it
+          curl -fsSL https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer -o "$RUNNER_TEMP/AppleWWDRCAG3.cer"
+          security import "$RUNNER_TEMP/AppleWWDRCAG3.cer" -k "$KEYCHAIN" || true
 
-          # Allow codesign to access the certificate without user interaction
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security set-key-partition-list -S apple-tool:,apple:,codesign:,productbuild: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          # Search the new keychain first, keeping the ones already listed
+          OTHER_KEYCHAINS=()
+          while IFS= read -r line; do OTHER_KEYCHAINS+=("$line"); done \
+            < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"(.*)"$/\1/')
+          security list-keychains -d user -s "$KEYCHAIN" "${OTHER_KEYCHAINS[@]}"
 
-          security list-keychain -d user -s $KEYCHAIN_PATH
+          APP_SIGNING_IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" \
+            | sed -nE 's/.*"((Apple Distribution|3rd Party Mac Developer Application): .*)"$/\1/p' | head -n 1)
+          INSTALLER_IDENTITY=$(security find-identity -v -p basic "$KEYCHAIN" \
+            | sed -nE 's/.*"((3rd Party Mac Developer Installer|Mac Installer Distribution): .*)"$/\1/p' | head -n 1)
+          test -n "$APP_SIGNING_IDENTITY" || {
+            echo "::error::No Apple Distribution identity in MAC_APP_STORE_CERTIFICATES"; exit 1; }
+          test -n "$INSTALLER_IDENTITY" || {
+            echo "::error::No Mac Installer Distribution identity in MAC_APP_STORE_CERTIFICATES"; exit 1; }
+          echo "APP_SIGNING_IDENTITY=$APP_SIGNING_IDENTITY" >> "$GITHUB_ENV"
+          echo "INSTALLER_IDENTITY=$INSTALLER_IDENTITY" >> "$GITHUB_ENV"
 
-          # Clean up
-          rm certificate.p12
+      - name: Install provisioning profile
+        env:
+          PROFILE_B64: ${{ secrets.MAC_APP_STORE_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          test -n "$PROFILE_B64" || {
+            echo "::error::MAC_APP_STORE_PROVISIONING_PROFILE is not set (see cuecard-desktop/README.md)"; exit 1; }
+          printf '%s' "$PROFILE_B64" | base64 --decode > "$PROFILE_PATH"
 
-      - name: Build Universal macOS
+          # A profile for the wrong app or platform fails only once uploaded, as
+          # an email from App Store Connect. Check it here instead.
+          security cms -D -i "$PROFILE_PATH" > "$RUNNER_TEMP/profile.plist"
+          TEAM=$(plutil -extract TeamIdentifier.0 raw -o - "$RUNNER_TEMP/profile.plist")
+          APP_IDENTIFIER=$(plutil -extract 'Entitlements.com\.apple\.application-identifier' raw -o - "$RUNNER_TEMP/profile.plist")
+          PLATFORM=$(plutil -extract Platform json -o - "$RUNNER_TEMP/profile.plist")
+          EXPIRES=$(plutil -extract ExpirationDate raw -o - "$RUNNER_TEMP/profile.plist")
+          test "$APP_IDENTIFIER" = "$TEAM.$APP_ID" || {
+            echo "::error::The profile is for $APP_IDENTIFIER, not $TEAM.$APP_ID"; exit 1; }
+          [[ "$PLATFORM" == *OSX* ]] || {
+            echo "::error::The profile is for $PLATFORM, not macOS"; exit 1; }
+          grep -q "<string>$TEAM.$APP_ID</string>" cuecard-desktop/src-tauri/appstore/Entitlements.plist || {
+            echo "::error::Entitlements.plist doesn't name $TEAM.$APP_ID"; exit 1; }
+          if [[ "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$EXPIRES" ]]; then
+            echo "::error::The provisioning profile expired on $EXPIRES"; exit 1
+          fi
+          echo "Profile for $APP_IDENTIFIER, expires $EXPIRES"
+
+      - name: Build the App Store package
         working-directory: cuecard-desktop
+        run: |
+          set -euo pipefail
+          # Unique and always rising, as App Store Connect wants within a version
+          BUILD_NUMBER=$(date -u +%Y%m%d.%H%M)
+          export BUILD_NUMBER
+          export PKG_PATH_FILE="$RUNNER_TEMP/pkg-path"
+          scripts/build-appstore.sh
+          echo "PKG_PATH=$(cat "$PKG_PATH_FILE")" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Upload to App Store Connect
+        if: github.ref == 'refs/heads/main'
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npm run tauri build -- --target universal-apple-darwin
-
-      - name: Create DMG
-        working-directory: cuecard-desktop/src-tauri
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
         run: |
-          # Install create-dmg
-          brew install create-dmg
+          set -uo pipefail
+          test -n "$API_KEY_ID" -a -n "$API_ISSUER_ID" -a -n "$API_KEY" || {
+            echo "::error::The APP_STORE_CONNECT_API_KEY secrets are not set (see cuecard-desktop/README.md)"; exit 1; }
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/private_keys"
+          mkdir -p "$API_PRIVATE_KEYS_DIR"
+          printf '%s' "$API_KEY" > "$API_PRIVATE_KEYS_DIR/AuthKey_$API_KEY_ID.p8"
 
-          # Read version from tauri.conf.json
-          VERSION=$(node -p "require('./tauri.conf.json').version")
-
-          # Find the .app bundle
-          APP_PATH=$(find target/universal-apple-darwin/release/bundle/macos -name "*.app" -type d | head -n 1)
-          APP_NAME=$(basename "$APP_PATH")
-
-          # Create DMG with custom background and settings
-          create-dmg \
-            --volname "CueCard" \
-            --background "icons/dmg-background.png" \
-            --window-pos 200 120 \
-            --window-size 660 400 \
-            --icon-size 100 \
-            --icon "$APP_NAME" 180 170 \
-            --app-drop-link 480 170 \
-            "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg" \
-            "$APP_PATH"
-
-      - name: Notarize DMG
-        working-directory: cuecard-desktop/src-tauri
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          VERSION=$(node -p "require('./tauri.conf.json').version")
-
-          # Submit DMG for notarization
-          xcrun notarytool submit "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg" \
-            --apple-id "$APPLE_ID" \
-            --password "$APPLE_PASSWORD" \
-            --team-id "$APPLE_TEAM_ID" \
-            --wait
-
-          # Staple the notarization
-          xcrun stapler staple "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg"
-
-      - name: Generate latest.json
-        working-directory: cuecard-desktop/src-tauri
-        shell: bash
-        run: |
-          # Read version from tauri.conf.json
-          VERSION=$(node -p "require('./tauri.conf.json').version")
-
-          # Read signature from .sig file
-          SIGNATURE=$(cat target/universal-apple-darwin/release/bundle/macos/*.tar.gz.sig)
-
-          # Copy template and generate latest.json for x86_64
-          cp latest/darwin-x86_64-latest.example.json latest/darwin-x86_64-latest.json
-
-          # Update fields using node
-          node -e "
-            const fs = require('fs');
-            const latest = JSON.parse(fs.readFileSync('latest/darwin-x86_64-latest.json', 'utf8'));
-            latest.version = '$VERSION';
-            latest.pub_date = new Date().toISOString();
-            latest.signature = \`$SIGNATURE\`;
-            fs.writeFileSync('latest/darwin-x86_64-latest.json', JSON.stringify(latest, null, 2));
-          "
-
-          # Copy the same file for aarch64 (universal binary works for both architectures)
-          cp latest/darwin-x86_64-latest.json latest/darwin-aarch64-latest.json
-
-      - name: Prepare artifacts
-        run: |
           VERSION=$(node -p "require('./cuecard-desktop/src-tauri/tauri.conf.json').version")
-          mkdir -p artifacts
-          # Use own DMG instead of the one created by Tauri.
-          # One created by Tauri is notarized but does not contain the correct background image.
-          cp "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg" artifacts/
-          cp cuecard-desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.tar.gz artifacts/
-          cp cuecard-desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.tar.gz.sig artifacts/
-          cp cuecard-desktop/src-tauri/latest/darwin-x86_64-latest.json artifacts/
-          cp cuecard-desktop/src-tauri/latest/darwin-aarch64-latest.json artifacts/
+          xcrun altool --upload-package "$PKG_PATH" --api-key "$API_KEY_ID" --api-issuer "$API_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/upload.log"
+          STATUS=${PIPESTATUS[0]}
+          rm -rf "$API_PRIVATE_KEYS_DIR"
 
-      - name: Upload macOS artifacts
+          # Once a version is out, App Store Connect takes no more builds of it.
+          # That's not a broken build: the version just needs bumping.
+          if [[ $STATUS -ne 0 ]] && grep -qE "ITMS-90186|ITMS-90062|closed for new build submissions|must contain a higher version" "$RUNNER_TEMP/upload.log"; then
+            echo "::warning::$VERSION is already released on the Mac App Store. Bump the version in tauri.conf.json, Cargo.toml and package.json to upload a new build."
+            exit 0
+          fi
+          if [[ $STATUS -eq 0 ]]; then
+            echo "::notice::Uploaded CueCard $VERSION ($BUILD_NUMBER). It shows up in App Store Connect once processed."
+          fi
+          exit "$STATUS"
+
+      - name: Keep the package
         uses: actions/upload-artifact@v4
         with:
-          name: macos-universal
-          path: artifacts/
+          name: macos-app-store
+          path: ${{ env.PKG_PATH }}
+          retention-days: 14
+
+      - name: Clean up the keychain
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2>/dev/null || true
+          rm -f "$PROFILE_PATH"
