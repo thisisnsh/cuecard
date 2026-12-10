@@ -38,6 +38,8 @@ struct HomeView: View {
     @State private var suggestionsUnavailable: String?
     /// Measured so every line stays clear of the controls, including larger text.
     @State private var bottomControlsHeight: CGFloat = 128
+    /// Cards are being picked to remove together.
+    @State private var isSelectingCards = false
     /// The strip at the bottom edge, home indicator and all, where the
     /// script's status sits below the controls.
     @State private var bottomEdgeHeight: CGFloat = 0
@@ -601,7 +603,8 @@ struct HomeView: View {
                             : bottomControlsHeight,
                         topOverlap: Self.editorTopOverlap,
                         suggestionMarks: suggestionMarks,
-                        splitsParagraphs: settingsService.settings.cards.splitsParagraphs
+                        splitsParagraphs: settingsService.settings.cards.splitsParagraphs,
+                        isSelecting: $isSelectingCards
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -627,14 +630,17 @@ struct HomeView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            bottomControls
-                .frame(maxWidth: 680)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                    if !isEditorFocused { bottomControlsHeight = height }
-                }
+            // Picking cards, the editor's own buttons take their place.
+            if !isSelectingCards {
+                bottomControls
+                    .frame(maxWidth: 680)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        if !isEditorFocused { bottomControlsHeight = height }
+                    }
+            }
         }
         .overlay(alignment: .bottom) {
-            if !isEditorFocused {
+            if !isEditorFocused && !isSelectingCards {
                 statusFooter
                     .frame(height: max(bottomEdgeHeight, 24), alignment: .top)
                     .ignoresSafeArea(.container, edges: .bottom)
@@ -650,6 +656,8 @@ struct HomeView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: settingsService.hasUnsavedChanges)
         .animation(.easeInOut(duration: 0.2), value: isEditorFocused)
+        .animation(.easeInOut(duration: 0.2), value: isSelectingCards)
+        .onChange(of: isCardsMode) { isSelectingCards = false }
         .navigationBarTitleDisplayMode(.inline)
         // No bar background: the script's fade shows through its lower half.
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -698,6 +706,7 @@ struct HomeView: View {
             if scenePhase == .active { takes.reload() }
         }
         .onChange(of: settingsService.currentScriptID) {
+            isSelectingCards = false
             takes.load(scriptID: settingsService.currentScriptID)
         }
         .onAppear {
@@ -732,6 +741,15 @@ struct HomeView: View {
                             Label("Save as New", systemImage: "plus.square.on.square")
                         }
                         .disabled(!hasNotes)
+                    }
+                    if isCardsMode, hasNotes, suggestionMarks == nil {
+                        Button {
+                            AnalyticsEvents.logButtonClick("select_cards", screen: "home")
+                            isEditorFocused = false
+                            isSelectingCards = true
+                        } label: {
+                            Label("Select Cards", systemImage: "checkmark.circle")
+                        }
                     }
                     if hasVersionHistory {
                         Button {
@@ -942,6 +960,9 @@ struct CardsEditorView: View {
     var suggestionMarks: SuggestionMarks?
     /// A blank line, typed or pasted, starts a new card.
     var splitsParagraphs = false
+    /// Cards are being picked, to remove them together. A tap picks a card
+    /// instead of writing in it.
+    @Binding var isSelecting: Bool
 
     private var isReviewing: Bool { suggestionMarks != nil }
 
@@ -955,6 +976,8 @@ struct CardsEditorView: View {
     /// back in as a whole new deck.
     @State private var writtenText: String?
     @State private var focusedCard: UUID?
+    @State private var selection: Set<UUID> = []
+    @State private var confirmingRemoval = false
 
     static let cornerRadius: CGFloat = 22
     private static let newCardButtonID = "new-card"
@@ -971,7 +994,7 @@ struct CardsEditorView: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            if !isReviewing {
+                            if !isReviewing && !isSelecting {
                                 Button(role: .destructive) {
                                     AnalyticsEvents.logButtonClick("remove_card", screen: "home")
                                     remove(card.id)
@@ -999,8 +1022,8 @@ struct CardsEditorView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(isReviewing)
-                .opacity(isReviewing ? 0.4 : 1)
+                .disabled(isReviewing || isSelecting)
+                .opacity(isReviewing || isSelecting ? 0.4 : 1)
                 .id(Self.newCardButtonID)
                 .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                 .listRowSeparator(.hidden)
@@ -1011,7 +1034,8 @@ struct CardsEditorView: View {
             .scrollDismissesKeyboard(.interactively)
             .topScrollEdgeEffectHidden()
             .contentMargins(.top, topOverlap + Self.topFade - 8, for: .scrollContent)
-            .contentMargins(.bottom, bottomInset + 16, for: .scrollContent)
+            .contentMargins(.bottom, (isSelecting ? max(bottomInset, Self.selectionBarRoom) : bottomInset) + 16,
+                            for: .scrollContent)
         }
         // A list draws on past its frame into the home indicator's strip, below
         // where the fade ends. Kept inside it, the cards fade out before the
@@ -1019,8 +1043,27 @@ struct CardsEditorView: View {
         .clipped()
         // The bottom fade reaches up past what floats over the list, so a card
         // is gone before it passes behind the controls or the cue bar.
-        .scriptEdgeFade(for: colorScheme, top: topOverlap + Self.topFade, bottom: bottomInset)
+        .scriptEdgeFade(for: colorScheme, top: topOverlap + Self.topFade,
+                        bottom: isSelecting ? max(bottomInset, Self.selectionBarRoom) : bottomInset)
         .padding(.top, -topOverlap)
+        .overlay(alignment: .bottom) {
+            if isSelecting {
+                selectionBar
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .confirmationDialog("Remove Selected Cards?", isPresented: $confirmingRemoval, titleVisibility: .visible) {
+            Button("Remove Cards", role: .destructive) {
+                AnalyticsEvents.logButtonClick("remove_selected_cards", screen: "home",
+                                               parameters: ["count": "\(selection.count)"])
+                removeSelected()
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .onChange(of: isSelecting) {
+            selection = []
+            if isSelecting { focusedCard = nil }
+        }
         .onAppear(perform: loadCards)
         .onChange(of: text) {
             guard text != writtenText else { return }
@@ -1037,6 +1080,81 @@ struct CardsEditorView: View {
                 focusedCard = cards.last?.id
             }
         }
+    }
+
+    /// Room the buttons for picking cards take at the bottom.
+    private static let selectionBarRoom: CGFloat = 52 + 12 + 30
+
+    private var allSelected: Bool {
+        !cards.isEmpty && cards.allSatisfy { selection.contains($0.id) }
+    }
+
+    /// Done, Select All and Remove, in place of the editor's own controls.
+    private var selectionBar: some View {
+        HStack(spacing: 12) {
+            Button {
+                AnalyticsEvents.logButtonClick("select_cards_done", screen: "home")
+                isSelecting = false
+            } label: {
+                selectionBarLabel(Text("Done"), color: AppColors.textPrimary(for: colorScheme))
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 0)
+
+            Button {
+                AnalyticsEvents.logButtonClick(allSelected ? "deselect_all_cards" : "select_all_cards", screen: "home")
+                selection = allSelected ? [] : Set(cards.map(\.id))
+            } label: {
+                selectionBarLabel(allSelected ? Text("Deselect All") : Text("Select All"),
+                                  color: AppColors.textPrimary(for: colorScheme))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                confirmingRemoval = true
+            } label: {
+                selectionBarLabel(Text("Remove"), systemImage: "trash", color: AppColors.red(for: colorScheme))
+            }
+            .buttonStyle(.plain)
+            .disabled(selection.isEmpty)
+            .opacity(selection.isEmpty ? 0.4 : 1)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 30)
+        .frame(maxWidth: 680)
+    }
+
+    private func selectionBarLabel(_ text: Text, systemImage: String? = nil, color: Color) -> some View {
+        HStack(spacing: 8) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .font(.system(size: 16, weight: .semibold))
+            }
+            text.font(.subheadline.weight(.semibold))
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 16)
+        .frame(height: 52)
+        .fixedSize(horizontal: true, vertical: false)
+        .glassedEffect(in: Capsule())
+        .shadow(color: Color.black.opacity(0.1), radius: 10)
+        .contentShape(Capsule())
+    }
+
+    private func toggleSelection(of id: UUID) {
+        if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
+    }
+
+    /// Takes the picked cards out of the deck. With none left, an empty one
+    /// stays, so there is always a card to write in.
+    private func removeSelected() {
+        let removing = selection
+        cards.removeAll { removing.contains($0.id) }
+        if cards.isEmpty { cards = [EditableCard(text: "")] }
+        writeScript()
+        isSelecting = false
     }
 
     /// Where each card starts in the script the editor writes.
@@ -1069,6 +1187,7 @@ struct CardsEditorView: View {
     }
 
     private func cardRow(_ card: EditableCard, number: Int, marks: SuggestionMarks?) -> some View {
+        let isSelected = isSelecting && selection.contains(card.id)
         let measure = CueCards.measure(card: card.text, limit: cardLimit)
         let isOver = measure.overflow != nil
         // The count only shows once a card is getting close to full.
@@ -1077,6 +1196,12 @@ struct CardsEditorView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
+                if isSelecting {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(isSelected ? AppColors.green(for: colorScheme) : secondary)
+                        .accessibilityHidden(true)
+                }
                 Text("Card \(number)")
                     .foregroundStyle(secondary)
                 Spacer()
@@ -1111,6 +1236,8 @@ struct CardsEditorView: View {
                 )
             }
             .frame(minHeight: fontSize * 3, alignment: .topLeading)
+            // While picking, a tap anywhere on the card picks it.
+            .allowsHitTesting(!isSelecting)
         }
         .padding(18)
         .background(
@@ -1119,14 +1246,29 @@ struct CardsEditorView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-                .stroke(isOver ? AppColors.red(for: colorScheme).opacity(0.6)
-                               : AppColors.textSecondary(for: colorScheme).opacity(0.2),
-                        lineWidth: isOver ? 1 : 0.7)
+                .stroke(isSelected ? AppColors.green(for: colorScheme)
+                        : isOver ? AppColors.red(for: colorScheme).opacity(0.6)
+                        : AppColors.textSecondary(for: colorScheme).opacity(0.2),
+                        lineWidth: isSelected ? 2 : isOver ? 1 : 0.7)
         )
         .contentShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         // A tap on the card around the text still starts writing in it,
         // unless suggestions are open.
-        .onTapGesture { if !isReviewing { focusedCard = card.id } }
+        .onTapGesture {
+            if isSelecting {
+                toggleSelection(of: card.id)
+            } else if !isReviewing {
+                focusedCard = card.id
+            }
+        }
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityActions {
+            if isSelecting {
+                Button { toggleSelection(of: card.id) } label: {
+                    isSelected ? Text("Deselect") : Text("Select")
+                }
+            }
+        }
     }
 
     /// The first card explains the deck. Later ones only ask for the next
@@ -1215,6 +1357,8 @@ struct CardsEditorView: View {
     }
 
     private func loadCards() {
+        // The cards are new, and none of them picked.
+        selection = []
         cards = CueCards.editableCards(in: text).map { EditableCard(text: $0) }
         writtenText = text
     }
