@@ -14,6 +14,8 @@ enum SettingsPage: Equatable {
     case editor(ScriptMode)
     case reader(ScriptMode)
     case camera(ScriptMode)
+    /// The audio recorder's, opened from its gear.
+    case audio(ScriptMode)
 
     var isEditor: Bool {
         if case .editor = self { return true }
@@ -34,6 +36,7 @@ private enum SettingsGroup: CaseIterable {
     case teleprompterReading, mirroring, floatingWindow
     case cardsReading
     case camera
+    case audio
 }
 
 /// Settings, opened from the library, the editor and both readers. Each
@@ -70,6 +73,7 @@ struct SettingsView: View {
         case .reader(.teleprompter): "teleprompter_settings"
         case .reader(.cards): "cards_settings"
         case .camera: "camera_settings"
+        case .audio: "audio_settings"
         }
     }
 
@@ -81,6 +85,7 @@ struct SettingsView: View {
         case .reader(.teleprompter): "Teleprompter"
         case .reader(.cards): "Cards"
         case .camera: "Camera"
+        case .audio: "Audio"
         }
     }
 
@@ -93,6 +98,7 @@ struct SettingsView: View {
         case .reader(.teleprompter): return [.teleprompterReading, .mirroring, .floatingWindow]
         case .reader(.cards): return [.cardsReading]
         case .camera: return [.camera]
+        case .audio: return [.audio]
         }
     }
 
@@ -104,6 +110,10 @@ struct SettingsView: View {
         if case .camera = page {
             SettingsScreen(screen: screen, title: title) {
                 section(for: .camera, isOwn: true)
+            }
+        } else if case .audio = page {
+            SettingsScreen(screen: screen, title: title) {
+                section(for: .audio, isOwn: true)
             }
         } else {
             pageSettings
@@ -165,6 +175,8 @@ struct SettingsView: View {
             // Sync with Teleprompter does nothing for cards.
             CameraSection(recorder: camera, showsSync: page != .reader(.cards) && page != .camera(.cards),
                           screen: screen)
+        case .audio:
+            AudioSection(screen: screen)
         }
     }
 
@@ -686,6 +698,90 @@ private struct CardsReadingSection: View {
         } footer: {
             Text("Cards over \(CueCards.characterLimit(onLockScreen: true)) characters are cut short on the Lock Screen.")
         }
+    }
+}
+
+// MARK: - Audio
+
+/// How the microphone button records: the quality, and which microphone,
+/// as Voice Memos and the Camera app let you choose.
+private struct AudioSection: View {
+    let screen: String
+
+    /// A microphone iOS can record from now.
+    private struct Microphone: Hashable, Sendable {
+        let id: String
+        let name: String
+    }
+
+    @State private var settings = AudioSettings.saved
+    @State private var microphones: [Microphone] = []
+
+    var body: some View {
+        Section {
+            SettingPicker("Quality", detail: qualityDetail, selection: $settings.quality) {
+                ForEach(AudioSettings.Quality.allCases, id: \.self) { quality in
+                    Text(title(of: quality)).tag(quality)
+                }
+            }
+
+            SettingPicker("Microphone", detail: "Automatic uses the one connected last.",
+                          selection: $settings.microphoneID) {
+                Text("Automatic").tag(String?.none)
+                ForEach(microphones, id: \.self) { microphone in
+                    Text(verbatim: microphone.name).tag(String?.some(microphone.id))
+                }
+                // A microphone chosen before and not connected now stays
+                // chosen, for when it's back.
+                if let id = settings.microphoneID, !microphones.contains(where: { $0.id == id }) {
+                    Text("Not Connected").tag(String?.some(id))
+                }
+            }
+        } header: {
+            Text("Audio")
+        } footer: {
+            Text("Audio takes are saved in the Files app, in On My iPhone › CueCard.")
+        }
+        .onChange(of: settings) { old, new in
+            AnalyticsEvents.logButtonClick(old.quality != new.quality ? "settings_audio_quality" : "settings_audio_microphone",
+                                           screen: screen)
+            new.save()
+        }
+        .task { await loadMicrophones() }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { _ in
+            Task { await loadMicrophones() }
+        }
+    }
+
+    private var qualityDetail: LocalizedStringKey {
+        switch settings.quality {
+        case .standard: "AAC in mono. Small files, fine for voice notes."
+        case .high: "AAC at its best, in stereo from a mic that has it."
+        case .lossless: "Apple Lossless. Every detail, in much bigger files."
+        }
+    }
+
+    private func title(of quality: AudioSettings.Quality) -> LocalizedStringKey {
+        switch quality {
+        case .standard: "Standard"
+        case .high: "High"
+        case .lossless: "Lossless"
+        }
+    }
+
+    /// The microphones connected now: the iPhone's, and any wired, USB or
+    /// Bluetooth ones. iOS only lists them for a session that records, and
+    /// its calls can hang the main thread.
+    private func loadMicrophones() async {
+        let found = await Task.detached(priority: .userInitiated) { () -> [Microphone] in
+            let session = AVAudioSession.sharedInstance()
+            if session.category != .playAndRecord && session.category != .record {
+                try? session.setCategory(.playAndRecord, mode: .default,
+                                         options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothHFP])
+            }
+            return (session.availableInputs ?? []).map { Microphone(id: $0.uid, name: $0.portName) }
+        }.value
+        if found != microphones { microphones = found }
     }
 }
 

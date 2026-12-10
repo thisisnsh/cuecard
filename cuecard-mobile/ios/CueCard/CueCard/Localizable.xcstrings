@@ -63,6 +63,118 @@
         }
       }
     },
+    "AAC at its best, in stereo from a mic that has it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAC con la mejor calidad, en estéreo con un micrófono que lo admita."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAC en meilleure qualité, en stéréo avec un micro qui le permet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAC na melhor qualidade, em estéreo com um microfone que tenha."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAC в лучшем качестве, в стерео с микрофоном, который это умеет."
+          }
+        }
+      }
+    },
+    "AAC in mono. Small files, fine for voice notes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAC en mono. Archivos pequeños, ideales para notas de voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAC en mono. Petits fichiers, parfaits pour des notes vocales."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAC em mono. Arquivos pequenos, bons para notas de voz."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AAC в моно. Небольшие файлы, подходят для голосовых заметок."
+          }
+        }
+      }
+    },
+    "Allow access to Photos to see your video takes here too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el acceso a Fotos para ver aquí también tus tomas de vídeo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez l'accès à Photos pour voir aussi vos prises vidéo ici."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permita o acesso ao Fotos para ver aqui também seus takes em vídeo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите доступ к «Фото», чтобы видеть здесь и видеодубли."
+          }
+        }
+      }
+    },
+    "Allow microphone access in Settings to record audio." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el acceso al micrófono en Ajustes para grabar audio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez l'accès au micro dans Réglages pour enregistrer du son."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permita o acesso ao microfone nos Ajustes para gravar áudio."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите доступ к микрофону в Настройках, чтобы записывать звук."
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "es" : {
@@ -87,6 +199,230 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оформление"
+          }
+        }
+      }
+    },
+    "Apple Lossless. Every detail, in much bigger files." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Lossless. Cada detalle, en archivos mucho más grandes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Lossless. Chaque détail, dans des fichiers bien plus lourds."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Lossless. Todos os detalhes, em arquivos bem maiores."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Lossless. Каждая деталь, но файлы намного больше."
+          }
+        }
+      }
+    },
+    "Audio" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áudio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудио"
+          }
+        }
+      }
+    },
+    "Audio Only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son uniquement"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só áudio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только звук"
+          }
+        }
+      }
+    },
+    "Audio Settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages audio"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de áudio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки звука"
+          }
+        }
+      }
+    },
+    "Audio Takes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomas de audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prises audio"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes de áudio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудиодубли"
+          }
+        }
+      }
+    },
+    "Audio takes are in the Files app, in On My iPhone › CueCard." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tomas de audio están en la app Archivos, en En mi iPhone › CueCard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les prises audio sont dans l'app Fichiers, dans Sur mon iPhone › CueCard."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os takes de áudio ficam no app Arquivos, em No Meu iPhone › CueCard."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудиодубли находятся в приложении «Файлы», в разделе «На iPhone» › CueCard."
+          }
+        }
+      }
+    },
+    "Audio takes are saved in the Files app, in On My iPhone › CueCard." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tomas de audio se guardan en la app Archivos, en En mi iPhone › CueCard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les prises audio sont enregistrées dans l'app Fichiers, dans Sur mon iPhone › CueCard."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os takes de áudio são salvos no app Arquivos, em No Meu iPhone › CueCard."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аудиодубли сохраняются в приложении «Файлы», в разделе «На iPhone» › CueCard."
+          }
+        }
+      }
+    },
+    "Automatic uses the one connected last." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático usa el último que se conectó."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique utilise le dernier connecté."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático usa o último conectado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Автоматически» — последний подключённый."
           }
         }
       }
@@ -288,6 +624,34 @@
         }
       }
     },
+    "Close Audio Recorder" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar grabadora de audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer l'enregistreur audio"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar gravador de áudio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть диктофон"
+          }
+        }
+      }
+    },
     "Color of cues as you write and read." : {
       "localizations" : {
         "es" : {
@@ -312,6 +676,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Цвет подсказок при написании и чтении."
+          }
+        }
+      }
+    },
+    "Couldn't start recording. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo empezar a grabar. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lancer l'enregistrement. Réessayez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível começar a gravar. Tente de novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось начать запись. Попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Delete This Audio Take?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar esta toma de audio?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer cette prise audio ?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar este take de áudio?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить этот аудиодубль?"
           }
         }
       }
@@ -596,6 +1016,34 @@
         }
       }
     },
+    "High" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Élevée"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Высокое"
+          }
+        }
+      }
+    },
     "Higher is sharper and takes more space." : {
       "localizations" : {
         "es" : {
@@ -708,6 +1156,34 @@
         }
       }
     },
+    "Its file is deleted from the Files app too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su archivo también se elimina de la app Archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son fichier est aussi supprimé de l'app Fichiers."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo também é apagado do app Arquivos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Его файл также удаляется из приложения «Файлы»."
+          }
+        }
+      }
+    },
     "Keeps your scripts as files in a folder you pick." : {
       "localizations" : {
         "es" : {
@@ -788,6 +1264,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сколько строк прокручивается за минуту."
+          }
+        }
+      }
+    },
+    "Lossless" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin pérdida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans perte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem perdas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без потерь"
+          }
+        }
+      }
+    },
+    "Microphone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfone"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Микрофон"
           }
         }
       }
@@ -877,6 +1409,34 @@
         }
       }
     },
+    "Not Connected" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conectado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non connecté"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não conectado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не подключён"
+          }
+        }
+      }
+    },
     "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Follow Me AI on your iPhone. Tap the gear on any screen to set Card Text Size." : {
       "localizations" : {
         "es" : {
@@ -933,6 +1493,34 @@
         }
       }
     },
+    "Quality" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualité"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualidade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Качество"
+          }
+        }
+      }
+    },
     "Reading" : {
       "localizations" : {
         "es" : {
@@ -957,6 +1545,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Чтение"
+          }
+        }
+      }
+    },
+    "Record a video or audio while the script is open, even with the teleprompter floating over the camera, and it shows up here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graba un vídeo o audio con el guion abierto, aunque el teleprompter esté flotando sobre la cámara, y aparecerá aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmez une vidéo ou enregistrez du son pendant que le script est ouvert, même avec le prompteur au-dessus de l'appareil photo, et la prise apparaîtra ici."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grave um vídeo ou áudio com o roteiro aberto, mesmo com o teleprompter flutuando sobre a câmera, e ele aparece aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запишите видео или звук при открытом сценарии, даже если телесуфлёр плавает поверх камеры, и дубль появится здесь."
+          }
+        }
+      }
+    },
+    "Record Audio" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer du son"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gravar áudio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записать звук"
+          }
+        }
+      }
+    },
+    "Record Audio Only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar solo audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le son uniquement"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gravar só áudio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись только звука"
           }
         }
       }
@@ -1069,6 +1741,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поворот"
+          }
+        }
+      }
+    },
+    "Saved to Files › CueCard" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en Archivos › CueCard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré dans Fichiers › CueCard"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvo em Arquivos › CueCard"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранено в «Файлы» › CueCard"
           }
         }
       }
@@ -1577,6 +2277,62 @@
         }
       }
     },
+    "Tap Follow Me AI above Back and Next, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If Follow Me AI isn't there, tap the gear and turn it on, under AI Features." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Sígueme IA encima de Atrás y Siguiente tarjeta cada vez que abras un mazo y lee tus tarjetas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras, y tu Apple Watch y la pantalla bloqueada pasan con ella. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Sígueme IA escuchará desde la tarjeta en la que estés. Si no aparece Sígueme IA, toca el engranaje y actívalo, en Funciones de IA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Suis-moi IA au-dessus de Retour et Fiche suivante, à chaque ouverture d'un jeu, et lisez vos fiches à voix haute. Chaque fiche se tourne dès que vous avez dit ses derniers mots, et votre Apple Watch et l'écran verrouillé suivent. Une fiche qui n'a qu'une image reste affichée jusqu'à ce que vous commenciez la suivante. Balayez quand vous voulez, et Suis-moi IA écoute à partir de la fiche affichée. Si Suis-moi IA n'apparaît pas, touchez l'engrenage et activez-le, sous Fonctions d'IA."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Siga-me IA acima de Voltar e Próximo cartão sempre que abrir um conjunto e leia seus cartões em voz alta. Cada cartão vira assim que você diz as últimas palavras dele, e o Apple Watch e a Tela Bloqueada viram junto. Um cartão só com uma imagem fica na tela até você começar o próximo. Deslize quando quiser, e o Siga-me IA passa a ouvir a partir do cartão em que você está. Se Siga-me IA não aparecer, toque na engrenagem e ative-o, em Recursos de IA."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Касайтесь «Следуй за мной ИИ» над кнопками «Назад» и «Следующая карточка» при каждом открытии набора и читайте карточки вслух. Каждая карточка перелистывается, как только вы скажете её последние слова, а вместе с ней — Apple Watch и экран блокировки. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Следуй за мной ИИ» продолжит слушать с текущей карточки. Если этой кнопки нет, коснитесь шестерёнки и включите «Следуй за мной ИИ» в разделе «Функции ИИ»."
+          }
+        }
+      }
+    },
+    "Tap Follow Me AI above Play in the teleprompter, or above Back and Next in your cards, each time they open. If it isn't there, tap the gear and turn on Follow Me AI, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Sígueme IA encima de Reproducir en el teleprompter, o encima de Atrás y Siguiente tarjeta en tus tarjetas, cada vez que los abras. Si no aparece, toca el engranaje y activa Sígueme IA, en Funciones de IA. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz nunca sale de este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Suis-moi IA au-dessus de Lire dans le prompteur, ou au-dessus de Retour et Fiche suivante dans vos fiches, à chaque ouverture. S'il n'apparaît pas, touchez l'engrenage et activez Suis-moi IA, sous Fonctions d'IA. Dans le prompteur, le script avance à mesure que vous le lisez à voix haute, et le minuteur démarre dès vos premiers mots. Avec les fiches, chaque fiche se tourne dès que vous l'avez lue. Touchez Pause pour arrêter l'écoute et Lire pour la reprendre. Votre voix ne quitte jamais cet iPhone."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Siga-me IA acima de Reproduzir no teleprompter, ou acima de Voltar e Próximo cartão nos seus cartões, sempre que eles abrirem. Se ele não aparecer, toque na engrenagem e ative Siga-me IA, em Recursos de IA. No teleprompter, o roteiro avança conforme você lê em voz alta, e o timer começa com suas primeiras palavras. Nos cartões, cada cartão vira assim que você termina de lê-lo. Toque em Pausar para parar de ouvir e em Reproduzir para voltar a ouvir. Sua voz nunca sai deste iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Касайтесь «Следуй за мной ИИ» над кнопкой «Пуск» в телесуфлёре или над кнопками «Назад» и «Следующая карточка» в карточках при каждом их открытии. Если этой кнопки нет, коснитесь шестерёнки и включите «Следуй за мной ИИ» в разделе «Функции ИИ». В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить. Ваш голос никогда не покидает этот iPhone."
+          }
+        }
+      }
+    },
     "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set its Text Size, Layout and Rotation in the teleprompter's settings, under Floating Window." : {
       "localizations" : {
         "es" : {
@@ -1885,6 +2641,34 @@
         }
       }
     },
+    "Tap the microphone at the top of the teleprompter or your cards, then the red button to record sound without video, and the square to stop. Each take is saved in the Files app, in On My iPhone › CueCard, and shows with the script's takes. Tap the gear beside the red button to choose the quality and the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el micrófono en la parte superior del teleprompter o de tus tarjetas, luego el botón rojo para grabar sonido sin vídeo, y el cuadrado para detener. Cada toma se guarda en la app Archivos, en En mi iPhone › CueCard, y aparece con las tomas del guion. Toca el engranaje junto al botón rojo para elegir la calidad y el micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le micro en haut du prompteur ou de vos fiches, puis le bouton rouge pour enregistrer le son sans vidéo, et le carré pour arrêter. Chaque prise est enregistrée dans l'app Fichiers, dans Sur mon iPhone › CueCard, et apparaît avec les prises du script. Touchez l'engrenage à côté du bouton rouge pour choisir la qualité et le micro."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no microfone no topo do teleprompter ou dos seus cartões, depois no botão vermelho para gravar som sem vídeo, e no quadrado para parar. Cada take é salvo no app Arquivos, em No Meu iPhone › CueCard, e aparece com os takes do roteiro. Toque na engrenagem ao lado do botão vermelho para escolher a qualidade e o microfone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь микрофона вверху телесуфлёра или карточек, затем красной кнопки, чтобы записать звук без видео, и квадрата, чтобы остановить. Каждый дубль сохраняется в приложении «Файлы», в разделе «На iPhone» › CueCard, и появляется среди дублей сценария. Коснитесь шестерёнки рядом с красной кнопкой, чтобы выбрать качество и микрофон."
+          }
+        }
+      }
+    },
     "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence on this iPhone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs Apple Intelligence turned on, and Suggestions AI on in the editor's settings." : {
       "localizations" : {
         "es" : {
@@ -2137,6 +2921,62 @@
         }
       }
     },
+    "The recording couldn't be saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la grabación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'enregistrement n'a pas pu être sauvegardé."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar a gravação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить запись."
+          }
+        }
+      }
+    },
+    "The recording stopped." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'enregistrement s'est arrêté."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gravação parou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись остановилась."
+          }
+        }
+      }
+    },
     "Turn Cards with Your Voice" : {
       "localizations" : {
         "es" : {
@@ -2161,6 +3001,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Листайте карточки голосом"
+          }
+        }
+      }
+    },
+    "Turn On Follow Me AI" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar Sígueme IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer Suis-moi IA"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativar Siga-me IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить «Следуй за мной ИИ»"
           }
         }
       }

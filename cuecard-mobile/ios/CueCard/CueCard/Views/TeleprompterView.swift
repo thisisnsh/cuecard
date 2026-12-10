@@ -14,8 +14,12 @@ struct TeleprompterView: View {
     /// Listens for Follow Me AI, which moves the script with the reader's words.
     @StateObject private var voice = VoiceFollower()
     /// Follow Me AI is on for this read. Off every time the teleprompter
-    /// opens: it's turned on with the waveform at the top.
+    /// opens: it's turned on with its button above Play.
     @State private var followsVoice = false
+    /// Records sound alone, from the microphone button at the top.
+    @StateObject private var audio = AudioRecorder()
+    /// The microphone's controls are up. The camera and it are never on together.
+    @State private var showingMic = false
     /// Follow Me AI is turned on in Settings, under AI Features.
     @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
 
@@ -223,8 +227,8 @@ struct TeleprompterView: View {
                         Spacer()
 
                         VStack(spacing: 0) {
-                            if followsVoice {
-                                voiceStatus
+                            if isFollowVoiceEnabled {
+                                followVoiceButton
                                     .padding(.horizontal, 20)
                                     // Clear of the play button's glow.
                                     .padding(.bottom, 16)
@@ -240,6 +244,17 @@ struct TeleprompterView: View {
                     // Up the whole time the camera fills the screen: a tap
                     // there focuses it instead.
                     .fadedOut(!showControls && !showingCamera)
+
+                    // The microphone's controls stay up while they're open,
+                    // just below the header.
+                    if showingMic {
+                        AudioRecorderBar(recorder: audio, scriptID: settingsService.teleprompterScriptID,
+                                         mode: .teleprompter, settingsColorScheme: deviceColorScheme)
+                            .padding(.horizontal, 20)
+                            .padding(.top, 8)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .transition(.opacity)
+                    }
                 }
                 .onAppear {
                     setupPiP()
@@ -268,8 +283,19 @@ struct TeleprompterView: View {
             stopControlsTimer()
         }
         .persistentSystemOverlays(.hidden)
+        .onChange(of: showingMic) { _, showing in
+            if showing {
+                Task {
+                    await audio.prepare(scriptID: settingsService.teleprompterScriptID,
+                                        title: settingsService.currentNote?.title ?? String(localized: "New Script"))
+                }
+            } else {
+                audio.close()
+            }
+        }
         .onDisappear {
             voice.stop()
+            audio.close()
             stopControlsTimer()
             TakeStore.shared.end()
             UIApplication.shared.isIdleTimerDisabled = false
@@ -325,21 +351,30 @@ struct TeleprompterView: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 8) {
-                // Follow Me AI and the camera share one surface; Settings has its own.
+                // The microphone and the camera share one surface; Settings
+                // has its own. While audio records, neither can be switched:
+                // Stop is on the recorder's own bar.
                 HStack(spacing: 0) {
-                    if isFollowVoiceEnabled {
-                        headerIcon("waveform", tint: followsVoice ? AppColors.purple(for: colorScheme) : nil) {
-                            AnalyticsEvents.logButtonClick(followsVoice ? "teleprompter_follow_voice_off" : "teleprompter_follow_voice_on", screen: "teleprompter")
-                            followsVoice.toggle()
+                    headerIcon(showingMic ? "mic.fill" : "mic",
+                               tint: audio.isRecording ? AppColors.red(for: colorScheme) : nil) {
+                        AnalyticsEvents.logButtonClick(showingMic ? "teleprompter_audio_close" : "teleprompter_audio",
+                                                       screen: "teleprompter")
+                        stopControlsTimer()
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            if !showingMic { showingCamera = false }
+                            showingMic.toggle()
                         }
-                        .accessibilityLabel(followsVoice ? "Turn Off Follow Me AI" : "Follow Me AI")
                     }
+                    .disabled(audio.isRecording)
+                    .accessibilityLabel(showingMic ? "Close Audio Recorder" : "Record Audio")
 
                     headerIcon(showingCamera ? "camera.fill" : "camera") {
                         AnalyticsEvents.logButtonClick("teleprompter_camera", screen: "teleprompter")
                         stopControlsTimer()
+                        if !showingCamera { showingMic = false }
                         showingCamera.toggle()
                     }
+                    .disabled(audio.isRecording)
                     .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
                 }
                 .readerControlSurface(in: Capsule(), camera: showingCamera)
@@ -523,10 +558,11 @@ struct TeleprompterView: View {
         .accessibilityLabel(voice.isListening ? "Pause" : "Play")
     }
 
-    /// What Follow Me AI is doing, or why it can't. Floats centered over
-    /// the play button.
-    private var voiceStatus: some View {
-        FollowVoiceStatus(voice: voice, isWaiting: !pipManager.playback.hasStarted)
+    /// Follow Me AI's switch, centered over the play button: its name while
+    /// it's off, and what it's doing, or why it can't, while it's on.
+    private var followVoiceButton: some View {
+        FollowVoiceButton(voice: voice, isOn: $followsVoice, isWaiting: !pipManager.playback.hasStarted,
+                          screen: "teleprompter")
             .padding(.horizontal, 24)
     }
 
@@ -1506,10 +1542,53 @@ struct AttributedTextView: UIViewRepresentable {
 }
 
 /// What Follow Me AI is doing, or why it can't, on a capsule of glass.
+/// Turns Follow Me AI on and off for a read: a capsule with its name while
+/// it's off, and with what it's doing while it's on.
+struct FollowVoiceButton: View {
+    @ObservedObject var voice: VoiceFollower
+    @Binding var isOn: Bool
+    /// Listening, with nothing read yet.
+    var isWaiting = false
+    /// Where it is, for what a tap is logged as.
+    let screen: String
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Button {
+            AnalyticsEvents.logButtonClick(isOn ? "\(screen)_follow_voice_off" : "\(screen)_follow_voice_on", screen: screen)
+            isOn.toggle()
+        } label: {
+            if isOn {
+                FollowVoiceStatus(voice: voice, isWaiting: isWaiting, turnsOff: true)
+            } else {
+                HStack(spacing: 8) {
+                    Image(systemName: "waveform")
+                        .foregroundStyle(AppColors.purple(for: colorScheme))
+                    Text("Follow Me AI")
+                        .lineLimit(1)
+                    BetaBadge()
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .glassedEffect(in: Capsule())
+            }
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: 44)
+        .contentShape(Capsule())
+        .accessibilityLabel(isOn ? "Turn Off Follow Me AI" : "Turn On Follow Me AI")
+    }
+}
+
 struct FollowVoiceStatus: View {
     @ObservedObject var voice: VoiceFollower
     /// Listening, with nothing read yet.
     var isWaiting = false
+    /// A tap on it turns Follow Me AI off, which a cross at its end says.
+    var turnsOff = false
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -1530,6 +1609,12 @@ struct FollowVoiceStatus: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             BetaBadge()
+            if turnsOff {
+                Image(systemName: "xmark")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    .accessibilityHidden(true)
+            }
         }
         .font(.footnote.weight(.semibold))
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))

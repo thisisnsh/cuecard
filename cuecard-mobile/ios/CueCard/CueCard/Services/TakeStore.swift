@@ -21,6 +21,20 @@ struct TakeDetails: Codable, Equatable {
     var isEmpty: Bool { tags.isEmpty && note.isEmpty }
 }
 
+/// A take recorded as sound only. Photos can't keep sound alone, so it's a
+/// file in the app's Documents folder, which the Files app shows as
+/// On My iPhone › CueCard.
+struct AudioTakeRecord: Codable, Equatable, Identifiable {
+    let id: UUID
+    /// Where the file is, from the Documents folder.
+    let path: String
+    let recordedAt: Date
+    let duration: TimeInterval
+    var isFavorite = false
+
+    var url: URL { TakeStore.documents.appendingPathComponent(path) }
+}
+
 /// When the teleprompter was open on each script, and what's been said about
 /// its takes, kept in the app's own storage on this device, a folder for each
 /// script. A script is filed under its saved note's ID, or the ID it will be
@@ -138,6 +152,60 @@ final class TakeStore {
         writeOpenSessions()
     }
 
+    // MARK: - Audio takes
+
+    /// The app's Documents folder, shown in the Files app.
+    nonisolated static var documents: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    /// Where new audio takes are saved, in the Files app.
+    nonisolated static var audioFolder: URL {
+        documents.appendingPathComponent(String(localized: "Audio Takes", comment: "A folder in the Files app"),
+                                         isDirectory: true)
+    }
+
+    /// A script's audio takes whose files are still there, oldest first. One
+    /// deleted or moved in the Files app is gone from its takes too.
+    func audioTakes(for scriptID: UUID) -> [AudioTakeRecord] {
+        allAudioTakes(for: scriptID)
+            .filter { fileManager.fileExists(atPath: $0.url.path) }
+            .sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    func addAudioTake(_ take: AudioTakeRecord, scriptID: UUID) {
+        writeAudioTakes(allAudioTakes(for: scriptID) + [take], scriptID: scriptID)
+    }
+
+    func setFavorite(_ isFavorite: Bool, ofAudioTake id: UUID, scriptID: UUID) {
+        var takes = allAudioTakes(for: scriptID)
+        guard let index = takes.firstIndex(where: { $0.id == id }) else { return }
+        takes[index].isFavorite = isFavorite
+        writeAudioTakes(takes, scriptID: scriptID)
+    }
+
+    /// Deletes the take's file, and forgets it.
+    func removeAudioTake(_ id: UUID, scriptID: UUID) {
+        var takes = allAudioTakes(for: scriptID)
+        guard let index = takes.firstIndex(where: { $0.id == id }) else { return }
+        try? fileManager.removeItem(at: takes[index].url)
+        takes.remove(at: index)
+        writeAudioTakes(takes, scriptID: scriptID)
+    }
+
+    private func allAudioTakes(for scriptID: UUID) -> [AudioTakeRecord] {
+        guard let url = audioFile(of: scriptID), let data = try? Data(contentsOf: url) else { return [] }
+        return (try? JSONDecoder().decode([AudioTakeRecord].self, from: data)) ?? []
+    }
+
+    private func writeAudioTakes(_ takes: [AudioTakeRecord], scriptID: UUID) {
+        guard let folder = folder(of: scriptID), let url = audioFile(of: scriptID),
+              let data = try? JSONEncoder().encode(takes) else { return }
+        try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+    }
+
+    /// Forgets the script's takes. Its audio files stay in the Files app.
     func remove(scriptID: UUID) {
         guard let folder = folder(of: scriptID) else { return }
         try? fileManager.removeItem(at: folder)
@@ -160,6 +228,10 @@ final class TakeStore {
 
     private func detailsFile(of scriptID: UUID) -> URL? {
         folder(of: scriptID)?.appendingPathComponent("details.json")
+    }
+
+    private func audioFile(of scriptID: UUID) -> URL? {
+        folder(of: scriptID)?.appendingPathComponent("audio.json")
     }
 
     private func writeOpenSessions() {

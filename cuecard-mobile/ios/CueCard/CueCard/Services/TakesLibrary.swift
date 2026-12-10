@@ -2,18 +2,61 @@ import AVFoundation
 import Photos
 import UIKit
 
-/// A video in the photo library that was being recorded, for any part of it,
-/// while the teleprompter was open on a script.
+/// A take of a script: a video in the photo library that was being recorded,
+/// for any part of it, while a reader was open on the script, or sound alone
+/// recorded with its microphone button.
 struct Take: Identifiable {
-    let asset: PHAsset
+    enum Media {
+        case video(PHAsset)
+        case audio(AudioTakeRecord)
+    }
+
+    let media: Media
     /// 1 for the script's first take, counting up.
     let number: Int
 
-    var id: String { asset.localIdentifier }
-    var recordedAt: Date { asset.creationDate ?? .distantPast }
-    var duration: TimeInterval { asset.duration }
-    /// Marked as a favorite in Photos.
-    var isFavorite: Bool { asset.isFavorite }
+    var id: String {
+        switch media {
+        case .video(let asset): asset.localIdentifier
+        case .audio(let record): record.id.uuidString
+        }
+    }
+
+    var recordedAt: Date {
+        switch media {
+        case .video(let asset): asset.creationDate ?? .distantPast
+        case .audio(let record): record.recordedAt
+        }
+    }
+
+    var duration: TimeInterval {
+        switch media {
+        case .video(let asset): asset.duration
+        case .audio(let record): record.duration
+        }
+    }
+
+    /// Marked as a favorite: in Photos, for a video.
+    var isFavorite: Bool {
+        switch media {
+        case .video(let asset): asset.isFavorite
+        case .audio(let record): record.isFavorite
+        }
+    }
+
+    /// The video in Photos; nil for sound alone.
+    var asset: PHAsset? {
+        if case .video(let asset) = media { return asset }
+        return nil
+    }
+
+    /// The sound file, for an audio take.
+    var audioURL: URL? {
+        if case .audio(let record) = media { return record.url }
+        return nil
+    }
+
+    var isAudio: Bool { audioURL != nil }
 }
 
 /// The takes of one script, found in the photo library by when they were
@@ -47,26 +90,30 @@ final class TakesLibrary: NSObject, ObservableObject {
         reload()
     }
 
-    /// Look again, for a session just ended or a video just recorded.
+    /// Look again, for a session just ended or a take just recorded.
     func reload() {
         status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         guard let scriptID else { return }
         let sessions = TakeStore.shared.sessions(for: scriptID)
         hasSessions = !sessions.isEmpty
         details = TakeStore.shared.details(for: scriptID)
-        guard canRead, hasSessions else {
-            takes = []
-            return
+        // Audio takes are CueCard's own files: they show without Photos.
+        var media = TakeStore.shared.audioTakes(for: scriptID).map(Take.Media.audio)
+        if canRead, hasSessions {
+            if !isObservingLibrary {
+                isObservingLibrary = true
+                PHPhotoLibrary.shared().register(self)
+            }
+            media += Self.videos(recordedDuring: sessions).map(Take.Media.video)
         }
-
-        if !isObservingLibrary {
-            isObservingLibrary = true
-            PHPhotoLibrary.shared().register(self)
-        }
-        takes = Self.videos(recordedDuring: sessions).enumerated().map { index, asset in
-            Take(asset: asset, number: index + 1)
+        func date(_ media: Take.Media) -> Date { Take(media: media, number: 0).recordedAt }
+        takes = media.sorted { date($0) < date($1) }.enumerated().map { index, media in
+            Take(media: media, number: index + 1)
         }
     }
+
+    /// Whether the script has any audio takes, which need no Photos access.
+    var hasAudioTakes: Bool { takes.contains(where: \.isAudio) }
 
     func details(of take: Take) -> TakeDetails {
         details[take.id] ?? TakeDetails()
@@ -92,24 +139,37 @@ final class TakesLibrary: NSObject, ObservableObject {
         reload()
     }
 
-    /// Mark the take as a favorite in Photos, or take the mark off.
+    /// Mark the take as a favorite, in Photos for a video, or take the mark off.
     func setFavorite(_ isFavorite: Bool, of take: Take) async {
-        try? await PHPhotoLibrary.shared().performChanges {
-            PHAssetChangeRequest(for: take.asset).isFavorite = isFavorite
+        switch take.media {
+        case .video(let asset):
+            try? await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest(for: asset).isFavorite = isFavorite
+            }
+        case .audio(let record):
+            guard let scriptID else { return }
+            TakeStore.shared.setFavorite(isFavorite, ofAudioTake: record.id, scriptID: scriptID)
         }
         reload()
     }
 
-    /// Delete the take's video from Photos, once iOS has asked the user, and
-    /// forget its tags and notes. Whether it was deleted.
+    /// Delete the take: a video from Photos, once iOS has asked the user, or
+    /// an audio file, which the Takes list asks about itself. Its tags and
+    /// notes are forgotten. Whether it was deleted.
     @discardableResult
     func delete(_ take: Take) async -> Bool {
-        do {
-            try await PHPhotoLibrary.shared().performChanges {
-                PHAssetChangeRequest.deleteAssets([take.asset] as NSArray)
+        switch take.media {
+        case .video(let asset):
+            do {
+                try await PHPhotoLibrary.shared().performChanges {
+                    PHAssetChangeRequest.deleteAssets([asset] as NSArray)
+                }
+            } catch {
+                return false
             }
-        } catch {
-            return false
+        case .audio(let record):
+            guard let scriptID else { return false }
+            TakeStore.shared.removeAudioTake(record.id, scriptID: scriptID)
         }
         setDetails(TakeDetails(), of: take)
         reload()
@@ -131,28 +191,31 @@ final class TakesLibrary: NSObject, ObservableObject {
     /// The IDs of the albums the take is in.
     func albumIDs(holding take: Take) -> Set<String> {
         var ids: Set<String> = []
-        PHAssetCollection.fetchAssetCollectionsContaining(take.asset, with: .album, options: nil)
+        guard let asset = take.asset else { return ids }
+        PHAssetCollection.fetchAssetCollectionsContaining(asset, with: .album, options: nil)
             .enumerateObjects { album, _, _ in ids.insert(album.localIdentifier) }
         return ids
     }
 
     /// Put the take in an album, or take it out.
     func setTake(_ take: Take, isIn: Bool, album: PHAssetCollection) async {
+        guard let asset = take.asset else { return }
         try? await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCollectionChangeRequest(for: album)
             if isIn {
-                request?.addAssets([take.asset] as NSArray)
+                request?.addAssets([asset] as NSArray)
             } else {
-                request?.removeAssets([take.asset] as NSArray)
+                request?.removeAssets([asset] as NSArray)
             }
         }
     }
 
     /// Make a new album in Photos with the take in it.
     func addTake(_ take: Take, toNewAlbumNamed name: String) async {
+        guard let asset = take.asset else { return }
         try? await PHPhotoLibrary.shared().performChanges {
             PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: name)
-                .addAssets([take.asset] as NSArray)
+                .addAssets([asset] as NSArray)
         }
     }
 
@@ -218,12 +281,20 @@ final class TakeCounts: NSObject, ObservableObject {
         recent[scriptID] ?? []
     }
 
-    /// Count again, for a session just ended or a video just recorded. Only
-    /// once Photos can be read: the library never asks for access itself.
+    /// Count again, for a session just ended or a take just recorded. Videos
+    /// only once Photos can be read: the library never asks for access
+    /// itself. Audio takes are CueCard's own, and always count.
     func reload() {
+        let ids = TakeStore.shared.scriptIDsWithSessions()
+        var audioCounts: [UUID: Int] = [:]
+        for id in ids {
+            let count = TakeStore.shared.audioTakes(for: id).count
+            if count > 0 { audioCounts[id] = count }
+        }
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         guard status == .authorized || status == .limited else {
-            counts = [:]
+            loading?.cancel()
+            if audioCounts != counts { counts = audioCounts }
             recent = [:]
             return
         }
@@ -232,7 +303,7 @@ final class TakeCounts: NSObject, ObservableObject {
             PHPhotoLibrary.shared().register(self)
         }
 
-        let sessions = TakeStore.shared.scriptIDsWithSessions().map { ($0, TakeStore.shared.sessions(for: $0)) }
+        let sessions = ids.map { ($0, TakeStore.shared.sessions(for: $0)) }
         let limit = Self.recentLimit
         loading?.cancel()
         loading = Task {
@@ -248,7 +319,8 @@ final class TakeCounts: NSObject, ObservableObject {
                 return (counts, newest)
             }.value
             guard !Task.isCancelled else { return }
-            if counted != counts { counts = counted }
+            let all = counted.merging(audioCounts, uniquingKeysWith: +)
+            if all != counts { counts = all }
             if newest != recent { recent = newest }
         }
     }

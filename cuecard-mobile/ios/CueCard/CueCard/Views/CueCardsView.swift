@@ -32,8 +32,12 @@ struct CueCardsView: View {
     /// their words. The watch and the Lock Screen turn with them.
     @StateObject private var voice = VoiceFollower(mode: .cards)
     /// Follow Me AI is on for this deck. Off every time a deck opens: it's
-    /// turned on with the waveform at the top.
+    /// turned on with its button above the deck's controls.
     @State private var followsVoice = false
+    /// Records sound alone, from the microphone button at the top.
+    @StateObject private var audio = AudioRecorder()
+    /// The microphone's controls are up. The camera and it are never on together.
+    @State private var showingMic = false
     /// Follow Me AI is turned on in Settings, under AI Features.
     @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
     /// The deck's words, as Follow Me AI listens for them.
@@ -110,6 +114,15 @@ struct CueCardsView: View {
                                     .padding(.horizontal, 32)
                                     .padding(.top, 12)
 
+                                // The microphone's controls, just above the
+                                // deck's own.
+                                if showingMic {
+                                    AudioRecorderBar(recorder: audio, scriptID: scriptID, mode: .cards,
+                                                     settingsColorScheme: deviceColorScheme)
+                                        .padding(.top, 8)
+                                        .transition(.opacity)
+                                }
+
                                 // The camera's buttons, in a row just above
                                 // the deck's own.
                                 if showingCamera {
@@ -176,31 +189,39 @@ struct CueCardsView: View {
                         }
                     }
                     if !cameraRecording {
+                        // While audio records, neither can be switched: Stop
+                        // is on the recorder's own bar.
                         ToolbarItemGroup(placement: .topBarTrailing) {
-                            if isFollowVoiceEnabled {
-                                Button {
-                                    AnalyticsEvents.logButtonClick(followsVoice ? "cards_follow_voice_off" : "cards_follow_voice_on",
-                                                                   screen: "cards")
-                                    followsVoice.toggle()
-                                } label: {
-                                    Image(systemName: "waveform")
-                                        .foregroundStyle(followsVoice ? AppColors.purple(for: colorScheme)
-                                                         : AppColors.textPrimary(for: colorScheme))
+                            Button {
+                                AnalyticsEvents.logButtonClick(showingMic ? "cards_audio_close" : "cards_audio", screen: "cards")
+                                // The deck makes room for the recorder smoothly.
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                                    if !showingMic { showingCamera = false }
+                                    showingMic.toggle()
                                 }
-                                .accessibilityLabel(followsVoice ? "Turn Off Follow Me AI" : "Follow Me AI")
+                            } label: {
+                                Image(systemName: showingMic ? "mic.fill" : "mic")
+                                    .foregroundStyle(audio.isRecording ? AppColors.red(for: colorScheme)
+                                                     : AppColors.textPrimary(for: colorScheme))
                             }
+                            .disabled(audio.isRecording)
+                            .accessibilityLabel(showingMic ? "Close Audio Recorder" : "Record Audio")
                             Button {
                                 AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
                                 // The deck makes room for the camera's buttons smoothly.
-                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showingCamera.toggle() }
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                                    if !showingCamera { showingMic = false }
+                                    showingCamera.toggle()
+                                }
                             } label: {
                                 Image(systemName: showingCamera ? "camera.fill" : "camera")
                                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                             }
+                            .disabled(audio.isRecording)
                             .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
                         }
-                        // Settings in a group of its own, apart from Follow
-                        // Me AI and the camera.
+                        // Settings in a group of its own, apart from the
+                        // microphone and the camera.
                         if #available(iOS 26.0, *) {
                             ToolbarSpacer(.fixed, placement: .topBarTrailing)
                         }
@@ -280,9 +301,17 @@ struct CueCardsView: View {
                 "on_lock_screen": settings.cards.showOnLockScreen ? 1 : 0
             ])
         }
+        .onChange(of: showingMic) { _, showing in
+            if showing {
+                Task { await audio.prepare(scriptID: scriptID, title: title) }
+            } else {
+                audio.close()
+            }
+        }
         .onDisappear {
             endOfCardTurn?.cancel()
             voice.stop()
+            audio.close()
             if followsVoice { UIApplication.shared.isIdleTimerDisabled = false }
             TakeStore.shared.end()
         }
@@ -496,17 +525,45 @@ struct CueCardsView: View {
 
     // MARK: - Hint
 
-    /// Whether the deck is on the Lock Screen too, or else how to move
-    /// through it. A deck meant for the Lock Screen says so from the start,
-    /// not only once its Live Activity is up.
+    /// Follow Me AI's switch, whether the deck is on the Lock Screen too, or
+    /// else how to move through it. A deck meant for the Lock Screen says so
+    /// from the start, not only once its Live Activity is up.
     @ViewBuilder
     private var hint: some View {
         let secondary = AppColors.textSecondary(for: colorScheme)
-        let unavailable = session.lockScreenUnavailable && !session.isOnLockScreen
 
         if followsVoice {
-            FollowVoiceStatus(voice: voice, isWaiting: !hasHeardReader)
+            FollowVoiceButton(voice: voice, isOn: $followsVoice, isWaiting: !hasHeardReader, screen: "cards")
+        } else if isFollowVoiceEnabled {
+            // Follow Me AI's switch, with the Lock Screen's note beside it
+            // or, without the room, below it.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
+                    lockScreenHint
+                }
+                VStack(spacing: 4) {
+                    FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
+                    lockScreenHint
+                }
+            }
         } else if session.isOnLockScreen || settings.cards.showOnLockScreen {
+            lockScreenHint
+        } else if !session.isFinished {
+            Text("Swipe to turn the card")
+                .font(.footnote)
+                .foregroundStyle(secondary)
+                .frame(minHeight: 44)
+        }
+    }
+
+    /// Whether the deck is on the Lock Screen too, opening how that works.
+    @ViewBuilder
+    private var lockScreenHint: some View {
+        let secondary = AppColors.textSecondary(for: colorScheme)
+        let unavailable = session.lockScreenUnavailable && !session.isOnLockScreen
+
+        if session.isOnLockScreen || settings.cards.showOnLockScreen {
             Button {
                 AnalyticsEvents.logButtonClick("cards_lock_screen_help", screen: "cards")
                 showingLockScreenHelp = true
@@ -519,11 +576,6 @@ struct CueCardsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows Lock Screen instructions")
-        } else if !session.isFinished {
-            Text("Swipe to turn the card")
-                .font(.footnote)
-                .foregroundStyle(secondary)
-                .frame(minHeight: 44)
         }
     }
 

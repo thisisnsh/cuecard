@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A0D1A0000000000000000005 /* AudioRecorderBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000006 /* AudioRecorderBar.swift */; };
+		A0D1A0000000000000000003 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000004 /* AudioRecorder.swift */; };
+		A0D1A0000000000000000001 /* AudioSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000002 /* AudioSettings.swift */; };
 		001 /* CueCardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101 /* CueCardApp.swift */; };
 		002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102 /* ContentView.swift */; };
 		003 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 103 /* WelcomeView.swift */; };
@@ -146,6 +149,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A0D1A0000000000000000006 /* AudioRecorderBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorderBar.swift; sourceTree = "<group>"; };
+		A0D1A0000000000000000004 /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
+		A0D1A0000000000000000002 /* AudioSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSettings.swift; sourceTree = "<group>"; };
 		101 /* CueCardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueCardApp.swift; sourceTree = "<group>"; };
 		102 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		103 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
@@ -288,6 +294,7 @@
 		711 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				A0D1A0000000000000000006 /* AudioRecorderBar.swift */,
 				CA4E4A000000000000000004 /* CameraRecordingView.swift */,
 				140 /* CueCardsView.swift */,
 				D1E000000000000000000002 /* TimerSheet.swift */,
@@ -313,6 +320,8 @@
 		712 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				A0D1A0000000000000000004 /* AudioRecorder.swift */,
+				A0D1A0000000000000000002 /* AudioSettings.swift */,
 				CA4E4A000000000000000002 /* CameraRecorder.swift */,
 				CA4E4A000000000000000006 /* CameraSettings.swift */,
 				C0CA4D520000000000000002 /* CueCardsRemoteCommand+App.swift */,
@@ -579,6 +588,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A0D1A0000000000000000005 /* AudioRecorderBar.swift in Sources */,
+				A0D1A0000000000000000003 /* AudioRecorder.swift in Sources */,
+				A0D1A0000000000000000001 /* AudioSettings.swift in Sources */,
 				CA4E4A000000000000000003 /* CameraRecordingView.swift in Sources */,
 				CA4E4A000000000000000001 /* CameraRecorder.swift in Sources */,
 				CA4E4A000000000000000005 /* CameraSettings.swift in Sources */,
@@ -834,7 +846,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = CueCard;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "CueCard uses your camera to record videos while you read your script or cards.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "CueCard uses your microphone to record audio with your videos, and to follow your voice through your script.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "CueCard uses your microphone to record audio and videos, and to follow your voice through your script.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "CueCard saves the videos you record to your photo library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CueCard finds the videos you record while the teleprompter is open, so each take stays with its script.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "CueCard recognizes your speech on this iPhone to keep your script in step with your voice.";
@@ -874,7 +886,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = CueCard;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "CueCard uses your camera to record videos while you read your script or cards.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "CueCard uses your microphone to record audio with your videos, and to follow your voice through your script.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "CueCard uses your microphone to record audio and videos, and to follow your voice through your script.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "CueCard saves the videos you record to your photo library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CueCard finds the videos you record while the teleprompter is open, so each take stays with its script.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "CueCard recognizes your speech on this iPhone to keep your script in step with your voice.";

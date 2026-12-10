@@ -70,31 +70,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "CueCard uses your microphone to record audio with your videos, and to follow your voice through your script."
+            "value" : "CueCard uses your microphone to record audio and videos, and to follow your voice through your script."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CueCard usa el micrófono para grabar el audio de tus vídeos y para seguir tu voz a lo largo del guion."
+            "value" : "CueCard usa el micrófono para grabar audio y vídeos, y para seguir tu voz a lo largo del guion."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CueCard utilise le micro pour enregistrer le son de vos vidéos et pour suivre votre voix dans votre script."
+            "value" : "CueCard utilise le micro pour enregistrer du son et des vidéos, et pour suivre votre voix dans votre script."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O CueCard usa o microfone para gravar o áudio dos seus vídeos e para acompanhar sua voz ao longo do roteiro."
+            "value" : "O CueCard usa o microfone para gravar áudio e vídeos e para acompanhar sua voz ao longo do roteiro."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CueCard использует микрофон, чтобы записывать звук для ваших видео и следовать за вашим голосом по сценарию."
+            "value" : "CueCard использует микрофон, чтобы записывать звук и видео и следовать за вашим голосом по сценарию."
           }
         }
       }

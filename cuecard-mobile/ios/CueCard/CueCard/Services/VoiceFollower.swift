@@ -319,10 +319,11 @@ private final class Microphone: @unchecked Sendable {
     func start(into target: AudioTarget) async throws {
         try await perform {
             let session = AVAudioSession.sharedInstance()
-            // With the camera on, it has set the session up for its video.
-            // Changing it again as a take starts leaves the take without
-            // sound; listening works either way.
-            if !CameraCapture.isOn.withLock({ $0 }) || session.category != .playAndRecord {
+            // With the camera or the audio recorder on, it has set the
+            // session up for its take. Changing it again as a take starts
+            // leaves the take without sound; listening works either way.
+            let recorderIsOn = CameraCapture.isOn.withLock({ $0 }) || AudioRecorder.isOn.withLock({ $0 })
+            if !recorderIsOn || session.category != .playAndRecord {
                 // A Bluetooth mic chosen in the Camera app is shared with it:
                 // without Bluetooth here, both would fall back to the iPhone's.
                 try session.setCategory(.playAndRecord, mode: .default,

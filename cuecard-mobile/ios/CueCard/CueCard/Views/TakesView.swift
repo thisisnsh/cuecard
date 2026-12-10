@@ -31,6 +31,29 @@ struct TakeThumbnail: View {
     }
 }
 
+/// A take's picture: a video's first frame, or a sound wave for an audio take.
+struct TakeArtwork: View {
+    let take: Take
+    let size: CGSize
+    var cornerRadius: CGFloat = 8
+
+    var body: some View {
+        if let asset = take.asset {
+            TakeThumbnail(asset: asset, size: size, cornerRadius: cornerRadius)
+        } else {
+            ZStack {
+                Color(.tertiarySystemFill)
+                Image(systemName: "waveform")
+                    .font(.system(size: min(size.width, size.height) * 0.36, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: size.width, height: size.height)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .accessibilityLabel("Audio")
+        }
+    }
+}
+
 /// The button beside Play that opens the script's takes.
 struct TakesIcon: View {
     let count: Int
@@ -65,6 +88,9 @@ struct TakesView: View {
     @State private var playingTake: Take?
     /// The take being put in albums.
     @State private var albumTake: Take?
+    /// The audio take about to be deleted, once that's confirmed: unlike a
+    /// video in Photos, nothing else asks first.
+    @State private var deletingAudio: Take?
 
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -76,11 +102,11 @@ struct TakesView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !library.canRead {
+                if !library.canRead && !library.hasAudioTakes {
                     accessPrompt
                 } else if library.takes.isEmpty {
                     message(title: "No Takes Yet",
-                            detail: "Record a video while the teleprompter is open, even with it floating over the camera, and it shows up here.") {
+                            detail: "Record a video or audio while the script is open, even with the teleprompter floating over the camera, and it shows up here.") {
                         if library.status == .limited { limitedAccessNote }
                     }
                 } else {
@@ -93,6 +119,7 @@ struct TakesView: View {
             .sheet(item: $albumTake) { take in
                 AlbumPicker(take: take, library: library)
             }
+            .confirmAudioDeletion(of: $deletingAudio, library: library)
             .navigationTitle("Takes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -132,7 +159,11 @@ struct TakesView: View {
                             // once, before iOS has asked whether to delete it.
                             Button {
                                 AnalyticsEvents.logButtonClick("delete_take", screen: "takes")
-                                Task { await library.delete(take) }
+                                if take.isAudio {
+                                    deletingAudio = take
+                                } else {
+                                    Task { await library.delete(take) }
+                                }
                             } label: {
                                 Label("Delete", systemImage: "trash")
                             }
@@ -145,18 +176,29 @@ struct TakesView: View {
                                 Label("Play", systemImage: "play")
                             }
                             favoriteButton(for: take)
-                            Button {
-                                addToAlbum(take)
-                            } label: {
-                                Label("Add to Album", systemImage: "rectangle.stack.badge.plus")
+                            if let url = take.audioURL {
+                                ShareLink(item: url) {
+                                    Label("Share", systemImage: "square.and.arrow.up")
+                                }
+                            } else {
+                                Button {
+                                    addToAlbum(take)
+                                } label: {
+                                    Label("Add to Album", systemImage: "rectangle.stack.badge.plus")
+                                }
                             }
                         }
                 }
             } footer: {
                 VStack(spacing: 8) {
                     if library.status == .limited { limitedAccessNote }
+                    if !library.canRead { photosAccessNote }
                     Text("Tap a take to play it and add tags, notes and albums. Your videos stay in Photos, and nothing leaves this device.")
                         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    if library.hasAudioTakes {
+                        Text("Audio takes are in the Files app, in On My iPhone › CueCard.")
+                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    }
                 }
                 .font(.caption)
                 .multilineTextAlignment(.center)
@@ -194,7 +236,7 @@ struct TakesView: View {
     private func row(for take: Take) -> some View {
         let details = library.details(of: take)
         return HStack(alignment: .center, spacing: 12) {
-            TakeThumbnail(asset: take.asset, size: CGSize(width: 54, height: 72))
+            TakeArtwork(take: take, size: CGSize(width: 54, height: 72))
                 .overlay(alignment: .bottomTrailing) {
                     Text(TeleprompterParser.formatTime(Int(take.duration.rounded())))
                         .font(.caption2.weight(.semibold).monospacedDigit())
@@ -269,6 +311,24 @@ struct TakesView: View {
         }
     }
 
+    /// With audio takes listed but no access to Photos, how to see videos too.
+    private var photosAccessNote: some View {
+        VStack(spacing: 8) {
+            Text("Allow access to Photos to see your video takes here too.")
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+            if library.status == .notDetermined {
+                Button("Allow Access to Photos") {
+                    AnalyticsEvents.logButtonClick("allow_photos_audio", screen: "takes")
+                    Task { await library.requestAccess() }
+                }
+                .font(.caption.weight(.semibold))
+            } else {
+                settingsButton("Open Settings", event: "photos_settings_audio")
+                    .font(.caption.weight(.semibold))
+            }
+        }
+    }
+
     private var limitedAccessNote: some View {
         VStack(spacing: 8) {
             Text("CueCard can only see the videos you've chosen, so some takes may be missing.")
@@ -325,6 +385,7 @@ private struct TakePlayerView: View {
     @State private var newTag = ""
     /// The sheet pulled up from the bar, if one is.
     @State private var panel: Panel?
+    @State private var deletingAudio: Take?
     @FocusState private var isAddingTag: Bool
 
     private enum Panel: Identifiable {
@@ -359,6 +420,16 @@ private struct TakePlayerView: View {
         VStack(spacing: 0) {
             header
             VideoPlayer(player: player)
+                .overlay {
+                    // Sound alone leaves the player black.
+                    if take.isAudio {
+                        Image(systemName: "waveform")
+                            .font(.system(size: 72, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea(edges: .horizontal)
             bottomBar
@@ -382,6 +453,7 @@ private struct TakePlayerView: View {
             hasLoaded = true
             details = library.details(of: take)
         }
+        .confirmAudioDeletion(of: $deletingAudio, library: library) { dismiss() }
         .task { await startPlaying() }
         .onDisappear { player.pause() }
         .onChange(of: details) {
@@ -435,7 +507,25 @@ private struct TakePlayerView: View {
             HStack(spacing: 0) {
                 panelButton(.details, title: "Tags and Notes", systemImage: "tag", event: "take_details")
                 Divider().frame(height: 24)
-                panelButton(.albums, title: "Albums", systemImage: "rectangle.stack.badge.plus", event: "album_take_player")
+                // Albums are Photos'; an audio take is shared as a file.
+                if let url = take.audioURL {
+                    ShareLink(item: url) {
+                        VStack(spacing: 4) {
+                            Image(systemName: "square.and.arrow.up").font(.body)
+                            Text("Share").font(.caption.weight(.semibold))
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .simultaneousGesture(TapGesture().onEnded {
+                        AnalyticsEvents.logButtonClick("share_audio_take", screen: "take_player")
+                    })
+                } else {
+                    panelButton(.albums, title: "Albums", systemImage: "rectangle.stack.badge.plus", event: "album_take_player")
+                }
             }
             .glassedEffect(in: Capsule(), interactive: true)
         }
@@ -549,6 +639,10 @@ private struct TakePlayerView: View {
         Button(role: .destructive) {
             AnalyticsEvents.logButtonClick("delete_take_player", screen: "take_player")
             player.pause()
+            if take.isAudio {
+                deletingAudio = take
+                return
+            }
             Task {
                 if await library.delete(take) { dismiss() }
             }
@@ -565,7 +659,13 @@ private struct TakePlayerView: View {
     /// Play from the start once the video is on hand, heard even with the
     /// ringer off. The audio session is set off the main thread, where it can hang.
     private func startPlaying() async {
-        guard player.currentItem == nil, let item = await take.asset.playerItem() else { return }
+        guard player.currentItem == nil else { return }
+        let item: AVPlayerItem?
+        switch take.media {
+        case .video(let asset): item = await asset.playerItem()
+        case .audio(let record): item = AVPlayerItem(url: record.url)
+        }
+        guard let item else { return }
         await Task.detached {
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         }.value
@@ -796,6 +896,30 @@ struct FlowLayout: Layout {
 private extension Array where Element == String {
     func containsIgnoringCase(_ string: String) -> Bool {
         contains { $0.caseInsensitiveCompare(string) == .orderedSame }
+    }
+}
+
+// MARK: - Deleting an audio take
+
+extension View {
+    /// Asks before deleting an audio take's file, which nothing else does,
+    /// then deletes it and calls `onDeleted`.
+    fileprivate func confirmAudioDeletion(of take: Binding<Take?>, library: TakesLibrary,
+                                          onDeleted: @escaping () -> Void = {}) -> some View {
+        confirmationDialog("Delete This Audio Take?", isPresented: Binding(
+            get: { take.wrappedValue != nil },
+            set: { if !$0 { take.wrappedValue = nil } }
+        ), titleVisibility: .visible, presenting: take.wrappedValue) { deleting in
+            Button("Delete", role: .destructive) {
+                AnalyticsEvents.logButtonClick("delete_audio_take", screen: "takes")
+                Task {
+                    if await library.delete(deleting) { onDeleted() }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Its file is deleted from the Files app too.")
+        }
     }
 }
 

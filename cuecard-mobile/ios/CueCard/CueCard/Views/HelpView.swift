@@ -149,7 +149,7 @@ private enum AllHelp {
     ])
 
     private static let followVoiceTopic = HelpTopic("Follow Me AI (Beta)",
-                  detail: "Tap the waveform at the top of the teleprompter or your cards, each time they open. If it isn't there, tap the gear and turn on Follow Me AI, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone.")
+                  detail: "Tap Follow Me AI above Play in the teleprompter, or above Back and Next in your cards, each time they open. If it isn't there, tap the gear and turn on Follow Me AI, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone.")
 
     /// The Play or Pause control needs iOS 18. The Action button is only
     /// named on an iPhone that has one.
@@ -197,7 +197,7 @@ private enum AllHelp {
         HelpTopic("Turn Cards",
                   detail: "Swipe, or tap Back and Next Card. The dots at the top show which card you're on. After the last card, tap Start Over to read the deck again."),
         HelpTopic("Turn Cards with Your Voice",
-                  detail: "Tap the waveform at the top, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If the waveform isn't there, tap the gear and turn on Follow Me AI, under AI Features."),
+                  detail: "Tap Follow Me AI above Back and Next, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If Follow Me AI isn't there, tap the gear and turn it on, under AI Features."),
         HelpTopic("Read from the Lock Screen",
                   detail: "Tap the gear at the top of your cards and turn on Show on Lock Screen. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. The buttons ask for Face ID, Touch ID or your passcode. Cards over 120 characters are cut short there. If the deck doesn't show, check that Live Activities are on for CueCard in the Settings app."),
         HelpTopic("Count Up Without a Timer",
@@ -218,6 +218,8 @@ private enum AllHelp {
                     systemImage: "video", topics: [
             HelpTopic("Record a Video",
                       detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. The button above it switches between the front and back cameras, and while recording, pauses and resumes."),
+            HelpTopic("Record Audio Only",
+                      detail: "Tap the microphone at the top of the teleprompter or your cards, then the red button to record sound without video, and the square to stop. Each take is saved in the Files app, in On My iPhone › CueCard, and shows with the script's takes. Tap the gear beside the red button to choose the quality and the microphone."),
             recordButtonsTopic,
             HelpTopic("Record in Step with the Script",
                       detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),
