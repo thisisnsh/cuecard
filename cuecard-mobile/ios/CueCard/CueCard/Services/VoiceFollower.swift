@@ -368,9 +368,16 @@ private final class Microphone: @unchecked Sendable {
         // Just after the microphone changes, the engine can still give the
         // old rate. A tap at a rate the microphone no longer has raises an
         // exception rather than an error, and that would crash the app.
-        guard format.sampleRate == input.inputFormat(forBus: 0).sampleRate else { throw Failure.changing }
+        // The camera turning on or off changes the session's rate too, and
+        // the engine can still give the old one for both.
+        guard format.sampleRate == input.inputFormat(forBus: 0).sampleRate,
+              format.sampleRate == AVAudioSession.sharedInstance().sampleRate else { throw Failure.changing }
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+        // No format of its own: the tap takes whatever the microphone gives.
+        // A format passed here raises that exception if the microphone has
+        // changed since it was read, as it can while the camera turns on or
+        // off on its own queue. Speech recognition takes any format.
+        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
             target.append(buffer)
         }
         engine.prepare()
