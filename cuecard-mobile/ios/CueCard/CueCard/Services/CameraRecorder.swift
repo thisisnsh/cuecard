@@ -47,6 +47,7 @@ struct CameraOptions: Equatable, Sendable {
     var stabilizations: [CameraSettings.Stabilization] = [.off]
     var isFrontCamera = true
     var cinematic = false
+    var savesDepth = false
     var apertures: [Float] = []
     var autoFrameRate = false
 }
@@ -677,6 +678,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             options.stabilizations += own.stabilizations
             options.apertures += own.apertures
             options.autoFrameRate = options.autoFrameRate || own.autoFrameRate
+            options.savesDepth = options.savesDepth || own.savesDepth
         }
         if cameras.isEmpty {
             options = CameraOptions(isFrontCamera: false)
@@ -735,6 +737,11 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         if #available(iOS 26.0, *) { format.isCinematicVideoCaptureSupported } else { false }
     }
 
+    /// Whether an ordinary video in this format can save depth.
+    private static func savesDepth(_ format: AVCaptureDevice.Format) -> Bool {
+        if #available(iOS 27.0, *) { format.isCinematicVideoMetadataCaptureSupported } else { false }
+    }
+
     /// Whether this iPhone records ProRes, which the encoder only says once a
     /// camera is on. Every iPhone that records Apple Log does, and so do the
     /// 13 Pro and 14 Pro, from before Log.
@@ -744,14 +751,39 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         }
     }
 
+    private func applySettings() throws {
+        try configureSettings()
+        // Once that's committed, when the output knows what the format allows.
+        setDepthCapture(effective.savesDepth)
+    }
+
+    /// Saves depth with an ordinary video, or stops. Needs iOS 27 and a
+    /// format that has it.
+    private func setDepthCapture(_ enabled: Bool) {
+        guard #available(iOS 27.0, *) else { return }
+        let captures = enabled && output.isCinematicVideoMetadataCaptureSupported
+        guard output.automaticallyAdjustsCinematicVideoMetadataCaptureEnabled
+                || output.isCinematicVideoMetadataCaptureEnabled != captures else { return }
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        // The system may decide for itself until told not to, which also
+        // turns it off.
+        output.automaticallyAdjustsCinematicVideoMetadataCaptureEnabled = false
+        if output.isCinematicVideoMetadataCaptureEnabled != captures {
+            output.isCinematicVideoMetadataCaptureEnabled = captures
+        }
+    }
+
     /// Sets the camera's format, frame rate and color, then the encoder and
     /// stabilization, to the nearest this camera has to what was asked for.
-    private func applySettings() throws {
+    private func configureSettings() throws {
         settingsApplied = false
         appliedCenterStage = AVCaptureDevice.isCenterStageEnabled
         // Commit the format, frame timing, color and Cinematic pipeline together.
         session.beginConfiguration()
         defer { session.commitConfiguration() }
+        // The next format, or Cinematic mode, may not allow it.
+        setDepthCapture(false)
         useCamera(for: preferred)
         guard let input = videoInput else { throw CameraError.unavailable }
         let device = input.device
@@ -997,6 +1029,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     /// won't take it.
     private func replace(_ old: AVCaptureDeviceInput, with input: AVCaptureDeviceInput) -> Bool {
         session.beginConfiguration()
+        setDepthCapture(false)
         // A new camera starts without Cinematic mode, which adds it back.
         removeMetadataOutput()
         session.removeInput(old)
@@ -1072,13 +1105,20 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         let stabilized = timed.filter {
             settings.stabilization == .off || settings.stabilization == .automatic || $0.isVideoStabilizationModeSupported(settings.stabilization.mode)
         }
-        // Full sensor readout first, then Auto FPS at the requested maximum,
+        // Depth is on offer where it doesn't cost Center Stage.
+        let framed = centerStage && stabilized.contains(where: \.isCenterStageSupported)
+            ? stabilized.filter(\.isCenterStageSupported) : stabilized
+        options.savesDepth = !cinematic && framed.contains(where: savesDepth)
+        settings.savesDepth = settings.savesDepth && options.savesDepth
+        let wantsDepth = settings.savesDepth
+        // Depth if it's asked for, then full sensor readout, then Auto FPS at the requested maximum,
         // 8-bit for SDR unless it's ProRes (10-bit is for HDR, Log and ProRes),
         // then the least headroom above the frame rate, which keeps the most detail.
         let wants8Bit = settings.dynamicRange == .sdr && settings.codec != .proRes
         let selected = stabilized.min { a, b in
-            func rank(_ format: AVCaptureDevice.Format) -> (Int, Int, Int, Int, Double) {
+            func rank(_ format: AVCaptureDevice.Format) -> (Int, Int, Int, Int, Int, Double) {
                 (centerStage && !format.isCenterStageSupported ? 1 : 0,
+                 wantsDepth && !savesDepth(format) ? 1 : 0,
                  format.isVideoBinned ? 1 : 0,
                  settings.autoFrameRate && supportsAutoFrameRate(format, settings: settings) ? 0 : 1,
                  wants8Bit && !is8Bit(format) ? 1 : 0,

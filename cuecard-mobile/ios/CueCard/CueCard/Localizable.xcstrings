@@ -1240,6 +1240,34 @@
         }
       }
     },
+    "Lets you blur the background later, when you edit the video." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te permite desenfocar el fondo después, al editar el video."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet de flouter l'arrière-plan plus tard, lors du montage de la vidéo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite desfocar o fundo depois, ao editar o vídeo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позволяет размыть фон позже, при редактировании видео."
+          }
+        }
+      }
+    },
     "Lines that scroll past each minute." : {
       "localizations" : {
         "es" : {
@@ -1741,6 +1769,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поворот"
+          }
+        }
+      }
+    },
+    "Save Depth" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar profundidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer la profondeur"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar profundidade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранять глубину"
           }
         }
       }

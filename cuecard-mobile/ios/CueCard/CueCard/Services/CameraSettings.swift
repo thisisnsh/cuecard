@@ -48,6 +48,9 @@ struct CameraSettings: Codable, Equatable, Sendable {
     /// background blurs, following whoever is in frame. It records only some
     /// sizes and frame rates, so the other choices move to the nearest of those.
     var cinematic = false
+    /// Saves depth with an ordinary video, so its background can be blurred
+    /// when it's edited. Cinematic mode always saves its own.
+    var savesDepth = false
     /// Brighter or darker than the camera would choose, in stops, like the
     /// Camera app's exposure control. Zero leaves it to the camera. It works
     /// in Cinematic mode too, and changes without starting the camera over.
@@ -72,6 +75,7 @@ struct CameraSettings: Codable, Equatable, Sendable {
         stabilization = value(.stabilization, or: stabilization)
         mirrorsFrontCamera = value(.mirrorsFrontCamera, or: mirrorsFrontCamera)
         cinematic = value(.cinematic, or: cinematic)
+        savesDepth = value(.savesDepth, or: savesDepth)
         autoFrameRate = value(.autoFrameRate, or: autoFrameRate)
         cinematicAperture = value(.cinematicAperture, or: cinematicAperture)
         exposure = value(.exposure, or: exposure)

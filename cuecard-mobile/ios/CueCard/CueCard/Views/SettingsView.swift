@@ -891,6 +891,11 @@ private struct CameraRows: View {
                     }
                 }
             }
+            if options.savesDepth {
+                Toggle(isOn: setting(\.savesDepth, "save_depth", shown: settings)) {
+                    SettingLabel("Save Depth", detail: "Lets you blur the background later, when you edit the video.", wraps: true)
+                }
+            }
             SettingPicker("Resolution", detail: "Higher is sharper and takes more space.",
                           selection: setting(\.resolution, "resolution", shown: settings)) {
                 ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
