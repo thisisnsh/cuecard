@@ -64,7 +64,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     private var isCameraPresented = false
     private var lastFrameTime: CFTimeInterval = 0
     /// The overlay line the floating window shows, easing toward the one
-    /// playback is at, as the in-app reader eases its scroll. Follow Me AI
+    /// playback is at, as the in-app reader eases its scroll. Voice Control
     /// moves the position in steps as words are heard; painted as they come,
     /// each step is a jump. Nil until the next paint places it outright.
     private var displayedOverlayLine: Double?
@@ -81,7 +81,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     /// The script moves with the reader's voice, not the clock. The clock
     /// still runs, for the timer.
     private(set) var followsVoice = false
-    /// The character Follow Me AI last brought to the reading line, until the
+    /// The character Voice Control last brought to the reading line, until the
     /// script is moved some other way. Each layout shows the whole line it's
     /// on, so the reading line sits on a line's start rather than this
     /// character, and this keeps where the voice actually is.

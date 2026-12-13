@@ -2,7 +2,7 @@ import AVFoundation
 import NaturalLanguage
 import Speech
 
-/// Follow Me AI (beta): the teleprompter listens to the reader and keeps
+/// Voice Control (beta): the teleprompter listens to the reader and keeps
 /// the words being said on the reading line, instead of scrolling at a set
 /// speed, and cards turn as each one's words are said. Speech is recognized
 /// on the iPhone and never leaves it.
@@ -197,7 +197,7 @@ final class VoiceFollower: ObservableObject {
             self.recentRestarts = self.recentRestarts.filter { now.timeIntervalSince($0) < Self.restartWindow } + [now]
             guard self.recentRestarts.count <= Self.restartLimit else {
                 self.stop()
-                self.status = .unavailable(String(localized: "Microphone stopped. Tap Play."))
+                self.status = .unavailable(stoppedReason)
                 self.log("audio_contended")
                 return
             }
@@ -225,9 +225,15 @@ final class VoiceFollower: ObservableObject {
             // Listening has since been stopped, or started over.
             guard listeningSince == session else { return }
             stop()
-            status = .unavailable(String(localized: "Microphone stopped. Tap Play."))
+            status = .unavailable(stoppedReason)
             log("audio_interrupted")
         }
+    }
+
+    /// Only the teleprompter has a Play button to listen again with.
+    private var stoppedReason: String {
+        metrics.mode == .cards ? String(localized: "The microphone stopped")
+            : String(localized: "Microphone stopped. Tap Play.")
     }
 
     private func log(_ problem: String) {
@@ -287,7 +293,7 @@ final class VoiceFollower: ObservableObject {
     }
 }
 
-/// What a Follow Me AI session amounted to, for the rating sent after it.
+/// What a Voice Control session amounted to, for the rating sent after it.
 struct VoiceSessionMetrics {
     /// Read in the teleprompter, or as cards.
     var mode: ScriptMode

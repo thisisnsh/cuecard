@@ -1,7 +1,7 @@
 import SwiftUI
 import FirebaseAnalytics
 
-/// A Follow Me AI session that has just ended, waiting on the reader to
+/// A Voice Control session that has just ended, waiting on the reader to
 /// say how it went.
 @MainActor
 final class VoiceFeedback: ObservableObject {
@@ -75,7 +75,7 @@ final class HelpFeedback {
 enum AIExperience {
     /// Suggestions in the editor, on a script or a deck.
     case suggestions(SuggestionsMetrics)
-    /// Follow Me AI in the teleprompter.
+    /// Voice Control in the teleprompter.
     case voice(VoiceSessionMetrics)
     /// Help AI, answering questions in Help.
     case help(HelpChatMetrics)
@@ -92,7 +92,7 @@ enum AIExperience {
     var question: LocalizedStringKey {
         switch self {
         case .suggestions: "How useful were these suggestions?"
-        case .voice: "How well did Follow Me AI keep up?"
+        case .voice: "How well did Voice Control keep up?"
         case .help: "How helpful were the answers?"
         }
     }

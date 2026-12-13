@@ -32,13 +32,8 @@ private struct AIGlow: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isTurning = false
 
-    private var colors: [Color] {
-        [AppColors.purple(for: colorScheme), AppColors.pink(for: colorScheme), .orange,
-         AppColors.blue(for: colorScheme), AppColors.purple(for: colorScheme)]
-    }
-
     func body(content: Content) -> some View {
-        let ring = AngularGradient(colors: colors, center: .center)
+        let ring = AngularGradient.appleIntelligence(for: colorScheme)
         content
             .background {
                 Circle()
@@ -62,7 +57,46 @@ private struct AIGlow: ViewModifier {
     }
 }
 
+/// Apple Intelligence's colors turning slowly within a symbol, which itself
+/// stays put. Still where motion is reduced.
+private struct AIColors: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isTurning = false
+
+    func body(content: Content) -> some View {
+        content
+            .hidden()
+            .overlay {
+                Circle()
+                    .fill(AngularGradient.appleIntelligence(for: colorScheme))
+                    // Past the symbol's corners, whichever way it's turned.
+                    .scaleEffect(2)
+                    .rotationEffect(.degrees(isTurning ? 360 : 0))
+                    // Only the turning repeats, not a move made meanwhile.
+                    .animation(reduceMotion ? nil : .linear(duration: 4).repeatForever(autoreverses: false),
+                               value: isTurning)
+            }
+            .mask { content }
+            .onAppear { isTurning = !reduceMotion }
+    }
+}
+
+private extension AngularGradient {
+    /// Apple Intelligence's colors, ending where they began.
+    static func appleIntelligence(for colorScheme: ColorScheme) -> AngularGradient {
+        AngularGradient(colors: [AppColors.purple(for: colorScheme), AppColors.pink(for: colorScheme), .orange,
+                                 AppColors.blue(for: colorScheme), AppColors.purple(for: colorScheme)],
+                        center: .center)
+    }
+}
+
 extension View {
+    /// Draw a symbol in Apple Intelligence's colors, slowly turning.
+    func aiColors() -> some View {
+        modifier(AIColors())
+    }
+
     /// Mark a round button as Apple Intelligence's.
     func aiGlow() -> some View {
         modifier(AIGlow())
@@ -70,7 +104,7 @@ extension View {
 }
 
 /// What Suggestions AI is doing, floating centered over the home controls
-/// like Follow Me AI's over the teleprompter's: reading the script, then
+/// like Voice Control's over the teleprompter's: reading the script, then
 /// what to do with what it found, until that's had a moment to sink in. The suggestions themselves are in the script, each
 /// accepted or rejected with a tap on it.
 struct SuggestionsStatus: View {

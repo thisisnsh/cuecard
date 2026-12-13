@@ -181,7 +181,7 @@ struct HomeView: View {
     }
 
     /// Back from the teleprompter: anything recorded while it was open is a
-    /// take now. After Follow Me AI, the reader is asked how it went —
+    /// take now. After Voice Control, the reader is asked how it went —
     /// in place of the review prompt, so it's one question at a time.
     private func teleprompterDidClose() {
         takes.reload()

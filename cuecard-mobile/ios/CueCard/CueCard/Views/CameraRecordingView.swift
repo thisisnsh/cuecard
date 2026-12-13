@@ -34,6 +34,9 @@ struct CameraRecordingView<Content: View>: View {
     /// A take is under way, paused or not: the reader hides its own buttons
     /// meanwhile.
     @Binding var isRecording: Bool
+    /// How far the camera's buttons and notes have dropped, into the place of
+    /// the reader's own controls while those are hidden.
+    let controlsDrop: CGFloat
     @ViewBuilder let content: () -> Content
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,6 +52,7 @@ struct CameraRecordingView<Content: View>: View {
          showingSettings: Binding<Bool>, settingsPage: SettingsPage, settingsColorScheme: ColorScheme,
          link: CameraLink? = nil,
          isRecording: Binding<Bool> = .constant(false),
+         controlsDrop: CGFloat = 0,
          onControl: @escaping (CameraLink.Control) -> Void = { _ in },
          @ViewBuilder content: @escaping () -> Content) {
         _isPresented = isPresented
@@ -58,6 +62,7 @@ struct CameraRecordingView<Content: View>: View {
         self.settingsColorScheme = settingsColorScheme
         self.link = link
         _isRecording = isRecording
+        self.controlsDrop = controlsDrop
         self.onControl = onControl
         self.content = content
     }
@@ -79,6 +84,7 @@ struct CameraRecordingView<Content: View>: View {
                 if isShown {
                     GeometryReader { geometry in
                         FullScreenCameraControls(recorder: recorder, camera: fullScreen, area: area,
+                                                 drop: controlsDrop,
                                                  origin: geometry.frame(in: .global).origin,
                                                  scriptID: scriptID, showingTakes: $showingTakes,
                                                  showingSettings: showingSettings,
@@ -442,19 +448,21 @@ extension View {
     /// While the camera fills the screen, a tap here focuses it, touch and
     /// hold locks focus and brightness, and a pinch zooms, as they do over
     /// the teleprompter's script. For a reader drawn in SwiftUI, over a part
-    /// of it with no buttons. `isPinching` is true while a pinch is under way.
-    func fullScreenCameraGestures(isPinching: Binding<Bool>) -> some View {
-        modifier(FullScreenCameraGestures(isPinching: isPinching))
+    /// of it with no buttons, and off while there are any. `isPinching` is
+    /// true while a pinch is under way.
+    func fullScreenCameraGestures(isPinching: Binding<Bool>, isEnabled: Bool = true) -> some View {
+        modifier(FullScreenCameraGestures(isPinching: isPinching, isEnabled: isEnabled))
     }
 }
 
 private struct FullScreenCameraGestures: ViewModifier {
     @Binding var isPinching: Bool
+    let isEnabled: Bool
     @Environment(\.fullScreenCamera) private var camera
 
     func body(content: Content) -> some View {
         content.background {
-            CameraTouchArea(camera: camera) { isPinching = $0 }
+            CameraTouchArea(camera: isEnabled ? camera : nil) { isPinching = $0 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -563,6 +571,8 @@ private struct FullScreenCameraControls: View {
     @ObservedObject var recorder: CameraRecorder
     let camera: FullScreenCamera
     let area: CameraArea
+    /// How far below their places the buttons and notes are drawn.
+    let drop: CGFloat
     /// The space it's drawn in, in global coordinates.
     let origin: CGPoint
     /// Whose takes the Takes button shows; none without a script.
@@ -602,7 +612,7 @@ private struct FullScreenCameraControls: View {
             status(buttons: buttons)
                 .frame(width: max(area.width - 2 * Self.margin, 0),
                        height: max(bottom - area.minY - 20, 0), alignment: .bottom)
-                .offset(x: area.minX + Self.margin, y: area.minY + 8)
+                .offset(x: area.minX + Self.margin, y: area.minY + 8 + drop)
 
             // Not recording: settings and flip before record, zoom and takes
             // after. Recording, only what works then: pause before and zoom
@@ -635,6 +645,7 @@ private struct FullScreenCameraControls: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .fixedSize()
                 .position(x: row.midX, y: row.midY)
+                .offset(y: drop)
                 // After the capsule and its place, so it grows and shrinks with
                 // the buttons coming and going rather than jumping ahead of them.
                 .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)

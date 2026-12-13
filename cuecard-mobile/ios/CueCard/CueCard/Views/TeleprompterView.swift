@@ -11,16 +11,16 @@ struct TeleprompterView: View {
     @Environment(\.colorScheme) private var deviceColorScheme
     private var colorScheme: ColorScheme { showingCamera ? .dark : deviceColorScheme }
     @StateObject private var pipManager = TeleprompterPiPManager.shared
-    /// Listens for Follow Me AI, which moves the script with the reader's words.
+    /// Listens for Voice Control, which moves the script with the reader's words.
     @StateObject private var voice = VoiceFollower()
-    /// Follow Me AI is on for this read. Off every time the teleprompter
-    /// opens: it's turned on with its button above Play.
+    /// Voice Control is on for this read. Off every time the teleprompter
+    /// opens: it's turned on with its capsule above Play.
     @State private var followsVoice = false
     /// Records sound alone, from the microphone button at the top.
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false
-    /// Follow Me AI is turned on in Settings, under AI Features.
+    /// Voice Control is turned on in Settings, under AI Features.
     @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
 
     private var isPlaying: Bool { pipManager.playback.isPlaying }
@@ -38,7 +38,7 @@ struct TeleprompterView: View {
     @State private var hasConfiguredSession = false
     @State private var showControls = true
     /// The camera is on, filling the screen under the script: touches on the
-    /// script focus and zoom it, and the controls stay up.
+    /// script focus and zoom it, once the controls are up.
     @State private var showingCamera = false
     /// The camera is recording, paused or not: the header's buttons step
     /// aside and the timer takes the middle until it stops.
@@ -147,7 +147,7 @@ struct TeleprompterView: View {
     }
 
     /// The margin line is for setting up a read: it steps aside while the
-    /// script moves, Follow Me AI is on, or the camera is recording.
+    /// script moves, Voice Control is on, or the camera is recording.
     private var hidesMarginLine: Bool {
         isPlaying || isCountingDown || followsVoice || cameraRecording
     }
@@ -156,7 +156,8 @@ struct TeleprompterView: View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.teleprompter),
                             settingsColorScheme: deviceColorScheme,
-                            link: cameraLink, isRecording: $cameraRecording, onControl: followCamera) {
+                            link: cameraLink, isRecording: $cameraRecording, controlsDrop: controlsDrop,
+                            onControl: followCamera) {
             GeometryReader { geometry in
                 ZStack {
                     // Background - matches device theme
@@ -193,7 +194,8 @@ struct TeleprompterView: View {
                             onHandOff: { line in
                                 handOff(toLine: line)
                             },
-                            onTap: toggleControls
+                            onTap: toggleControls,
+                            tapFocusesCamera: showControls
                         )
                         .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
                         // Lines arrive and leave through a fade rather than being cut
@@ -222,15 +224,20 @@ struct TeleprompterView: View {
 
                     // Controls overlay. Always laid out and faded rather than
                     // added and removed, so the glass fades with the icons
-                    // instead of popping in.
+                    // instead of popping in. Whatever stays up through a
+                    // read drops into the place of the playback controls
+                    // while they're gone, and rises again with them.
                     VStack {
                         Spacer()
 
                         VStack(spacing: 0) {
                             if isFollowVoiceEnabled {
+                                // Up through a read the voice leads, so it
+                                // can be stopped there and then.
                                 followVoiceButton
                                     .padding(.horizontal, 20)
-                                    .fadedOut(hidesControls)
+                                    .fadedOut(!showControls && !followsVoice)
+                                    .offset(y: controlsDrop)
                             }
 
                             // The microphone's controls, just above the
@@ -241,10 +248,12 @@ struct TeleprompterView: View {
                                                  mode: .teleprompter, settingsColorScheme: deviceColorScheme)
                                     .padding(.horizontal, 20)
                                     .padding(.top, 8)
+                                    .offset(y: controlsDrop)
                                     .transition(.opacity)
                             }
 
-                            // The camera's buttons, in the same place.
+                            // The camera's buttons, in the same place. It
+                            // draws them itself, and drops them by as much.
                             if showingCamera {
                                 CameraButtonRow()
                                     .padding(.top, 8)
@@ -253,9 +262,10 @@ struct TeleprompterView: View {
                             playbackControls
                                 .padding(.horizontal, 20)
                                 // Clear of the play button's glow.
-                                .padding(.top, 16)
+                                .padding(.top, Self.playbackTopPadding)
                                 .padding(.bottom, 20)
-                                .fadedOut(hidesControls)
+                                .fadedOut(!showControls)
+                                .offset(y: controlsDrop)
                         }
                         // The camera's notes and recording time sit above.
                         .cameraFooter()
@@ -285,7 +295,7 @@ struct TeleprompterView: View {
         .onChange(of: showingCamera) { _, presented in
             pipManager.setCameraPresented(presented)
             showControls = true
-            stopControlsTimer()
+            resetControlsTimer()
         }
         .persistentSystemOverlays(.hidden)
         .onChange(of: showingMic) { _, showing in
@@ -325,8 +335,11 @@ struct TeleprompterView: View {
             guard scenePhase == .active else { return }
             pipManager.update(settings: settings, colorScheme: newScheme)
         }
-        .onChange(of: isPlaying) { _, playing in
-            if playing { resetControlsTimer() } else { stopControlsTimer() }
+        .onChange(of: isReading) { _, reading in
+            // Back up once the read stops, however it was stopped, so Play
+            // is there to carry on with.
+            if !reading { withAnimation(controlsFade) { showControls = true } }
+            resetControlsTimer()
         }
         .onChange(of: followsVoice) { _, follows in
             if follows {
@@ -334,6 +347,10 @@ struct TeleprompterView: View {
             } else {
                 stopFollowingVoice()
             }
+        }
+        .onChange(of: isFollowVoiceEnabled) { _, enabled in
+            // Turned off in Settings, which takes its capsule away.
+            if !enabled { followsVoice = false }
         }
     }
 
@@ -347,7 +364,7 @@ struct TeleprompterView: View {
             showingMic: showingMic,
             showingCamera: showingCamera,
             isRecordingAudio: audio.isRecording,
-            buttonsHidden: hidesControls || cameraRecording,
+            buttonsHidden: !showControls || cameraRecording,
             // Play shows the countdown too, so with the timer turned off
             // nothing goes missing.
             showsTimer: settings.showsTimer,
@@ -358,7 +375,7 @@ struct TeleprompterView: View {
             onMic: {
                 AnalyticsEvents.logButtonClick(showingMic ? "teleprompter_audio_close" : "teleprompter_audio",
                                                screen: "teleprompter")
-                stopControlsTimer()
+                resetControlsTimer()
                 withAnimation(.easeInOut(duration: 0.2)) {
                     if !showingMic { showingCamera = false }
                     showingMic.toggle()
@@ -366,7 +383,6 @@ struct TeleprompterView: View {
             },
             onCamera: {
                 AnalyticsEvents.logButtonClick("teleprompter_camera", screen: "teleprompter")
-                stopControlsTimer()
                 if !showingCamera { showingMic = false }
                 showingCamera.toggle()
             },
@@ -381,12 +397,22 @@ struct TeleprompterView: View {
         .onTapGesture(perform: toggleControls)
     }
 
-    /// Up the whole time the camera fills the screen: a tap there focuses it
-    /// instead.
-    private var hidesControls: Bool { !showControls && !showingCamera }
+    /// The script is moving at its set speed, or the voice is being listened
+    /// for: the controls fade until a tap brings them back.
+    private var isReading: Bool { followsVoice ? voice.isListening : isPlaying }
+
+    private static let playButtonSize: CGFloat = 64
+    private static let playbackTopPadding: CGFloat = 16
+
+    /// How far what stays up has dropped: into the place of the playback
+    /// controls while they're hidden. With nothing staying up, the controls
+    /// fade where they are.
+    private var controlsDrop: CGFloat {
+        guard !showControls, followsVoice || showingMic || showingCamera else { return 0 }
+        return Self.playButtonSize + Self.playbackTopPadding
+    }
 
     private func toggleControls() {
-        guard !showingCamera else { return }
         withAnimation(controlsFade) {
             showControls.toggle()
         }
@@ -462,7 +488,7 @@ struct TeleprompterView: View {
                 }
             }
             .foregroundStyle(colorScheme == .dark ? .black : .white)
-            .frame(width: 64, height: 64)
+            .frame(width: Self.playButtonSize, height: Self.playButtonSize)
             .background(
                 Circle()
                     .fill(showsCountdownNumber
@@ -477,7 +503,7 @@ struct TeleprompterView: View {
                             : (isPlaying ? "Pause" : "Play"))
     }
 
-    // MARK: - Follow Me AI
+    // MARK: - Voice Control
 
     /// Play and Pause while following the reader's voice, glowing to say so.
     /// They start and stop listening: the script only moves as words are said.
@@ -496,7 +522,7 @@ struct TeleprompterView: View {
             Image(systemName: voice.isListening ? "pause.fill" : "play.fill")
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(AppColors.purple(for: colorScheme))
-                .frame(width: 64, height: 64)
+                .frame(width: Self.playButtonSize, height: Self.playButtonSize)
                 .readerControlSurface(in: Circle(), camera: showingCamera)
                 .aiGlow()
                 .contentShape(Circle())
@@ -504,11 +530,9 @@ struct TeleprompterView: View {
         .accessibilityLabel(voice.isListening ? "Pause" : "Play")
     }
 
-    /// Follow Me AI's switch, centered over the play button: its name while
-    /// it's off, and what it's doing, or why it can't, while it's on.
+    /// Starts and stops Voice Control, centered over the play button.
     private var followVoiceButton: some View {
-        FollowVoiceButton(voice: voice, isOn: $followsVoice, isWaiting: !pipManager.playback.hasStarted,
-                          screen: "teleprompter")
+        FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "teleprompter")
             .padding(.horizontal, 24)
     }
 
@@ -544,10 +568,11 @@ struct TeleprompterView: View {
         pipManager.setFollowsVoice(false)
     }
 
-    /// After a session long enough to judge, ask how it went.
+    /// After a session long enough to judge, ask how it went, whether or not
+    /// it was stopped first.
     private func finishFollowingVoice() {
-        guard followsVoice else { return }
         voice.stop()
+        guard followsVoice || voice.metrics.listenedSeconds > 0 else { return }
         let metrics = voice.metrics
         Analytics.logEvent("follow_voice_session", parameters: VoiceFeedback.parameters(for: metrics))
         if metrics.listenedSeconds >= VoiceFeedback.minimumSeconds {
@@ -688,7 +713,7 @@ struct TeleprompterView: View {
         }
     }
 
-    /// Pauses the script, and Follow Me AI's listening, so it stays put while
+    /// Pauses the script, and Voice Control's listening, so it stays put while
     /// its settings change. Never mid-take: the buttons are hidden then.
     private func openSettings() {
         if voice.isListening { voice.stop() }
@@ -722,7 +747,7 @@ struct TeleprompterView: View {
 
     private func resetControlsTimer() {
         stopControlsTimer()
-        if isPlaying && !showingCamera {
+        if isReading {
             controlsTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: false) { _ in
                 Task { @MainActor in
                     withAnimation(controlsFade) {
@@ -1028,6 +1053,9 @@ struct AttributedTextView: UIViewRepresentable {
     /// on from there.
     let onHandOff: (Double) -> Void
     let onTap: (() -> Void)?
+    /// Off while the controls are hidden over the camera: a tap then brings
+    /// them back, as it does without the camera, and leaves the focus alone.
+    var tapFocusesCamera = true
     var attachesPiPSource = true
 
     func makeCoordinator() -> Coordinator {
@@ -1060,6 +1088,7 @@ struct AttributedTextView: UIViewRepresentable {
         var onTap: (() -> Void)?
         var onHandOff: ((Double) -> Void)?
         var camera: FullScreenCamera?
+        var tapFocusesCamera = true
         var cameraGestures: [UIGestureRecognizer] = []
 
         /// The scroll eases toward the target on its own display link rather than
@@ -1096,7 +1125,7 @@ struct AttributedTextView: UIViewRepresentable {
         }
 
         @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
-            if let camera {
+            if let camera, tapFocusesCamera {
                 camera.focus(at: recognizer.location(in: nil), locks: false)
             } else {
                 onTap?()
@@ -1276,6 +1305,7 @@ struct AttributedTextView: UIViewRepresentable {
     func updateUIView(_ host: TeleprompterReaderHostView, context: Context) {
         let coordinator = context.coordinator
         coordinator.setCamera(camera, in: host.textView)
+        coordinator.tapFocusesCamera = tapFocusesCamera
         coordinator.updateReader = { [weak host, weak coordinator] in
             guard let host, let coordinator else { return }
             updateReader(host, coordinator: coordinator)
@@ -1475,85 +1505,74 @@ struct AttributedTextView: UIViewRepresentable {
         .environmentObject(SettingsService.shared)
 }
 
-/// What Follow Me AI is doing, or why it can't, on a capsule of glass.
-/// Turns Follow Me AI on and off for a read: a capsule with its name while
-/// it's off, and with what it's doing while it's on.
+/// Starts and stops Voice Control, on a capsule of glass. If it can't listen,
+/// the capsule says why instead, and a tap puts that away.
 struct FollowVoiceButton: View {
     @ObservedObject var voice: VoiceFollower
     @Binding var isOn: Bool
-    /// Listening, with nothing read yet.
-    var isWaiting = false
     /// Where it is, for what a tap is logged as.
     let screen: String
 
     @Environment(\.colorScheme) private var colorScheme
 
+    /// Why it can't listen, once it has been asked to.
+    private var problem: String? {
+        guard isOn, case .unavailable(let reason) = voice.status else { return nil }
+        return reason
+    }
+
     var body: some View {
         Button {
             AnalyticsEvents.logButtonClick(isOn ? "\(screen)_follow_voice_off" : "\(screen)_follow_voice_on", screen: screen)
-            isOn.toggle()
+            // Animated, as the capsule may be dropped, and rises as it stops.
+            withAnimation(controlsFade) { isOn.toggle() }
         } label: {
-            if isOn {
-                FollowVoiceStatus(voice: voice, isWaiting: isWaiting, turnsOff: true)
-            } else {
-                HStack(spacing: 8) {
-                    Image(systemName: "waveform")
-                        .foregroundStyle(AppColors.purple(for: colorScheme))
-                    Text("Follow Me AI")
-                        .lineLimit(1)
-                    BetaBadge()
+            // One line, however long the reason: it shrinks a little, then
+            // trails off, rather than wrapping.
+            HStack(spacing: 8) {
+                icon
+                Group {
+                    if let problem {
+                        Text(verbatim: problem)
+                    } else {
+                        Text(isOn ? "Stop Voice Control" : "Start Voice Control")
+                    }
                 }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .glassedEffect(in: Capsule())
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                BetaBadge()
+                if problem != nil {
+                    Image(systemName: "xmark")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                }
             }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassedEffect(in: Capsule())
         }
         .buttonStyle(.plain)
         .frame(minHeight: 44)
         .contentShape(Capsule())
-        .accessibilityLabel(isOn ? "Turn Off Follow Me AI" : "Turn On Follow Me AI")
+        .accessibilityLabel(isOn ? "Stop Voice Control" : "Start Voice Control")
+        .accessibilityValue(Text(verbatim: problem ?? ""))
     }
-}
 
-struct FollowVoiceStatus: View {
-    @ObservedObject var voice: VoiceFollower
-    /// Listening, with nothing read yet.
-    var isWaiting = false
-    /// A tap on it turns Follow Me AI off, which a cross at its end says.
-    var turnsOff = false
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        let label: (text: String, icon: String) = switch voice.status {
-        case .unavailable(let reason): (reason, "exclamationmark.triangle")
-        case .listening where isWaiting:
-            (String(localized: "Start reading"), "waveform")
-        case .listening: (String(localized: "Listening"), "waveform")
-        case .idle: (String(localized: "Not listening"), "mic.slash")
-        }
-        // One line, however long the reason: it shrinks a little, then
-        // trails off, rather than wrapping.
-        HStack(spacing: 8) {
-            Image(systemName: label.icon)
+    /// A microphone in turning colors to start, and a waveform that moves
+    /// for as long as it's listening.
+    @ViewBuilder
+    private var icon: some View {
+        if problem != nil {
+            Image(systemName: "exclamationmark.triangle")
+        } else if !isOn {
+            Image(systemName: "mic.fill")
+                .aiColors()
+        } else {
+            Image(systemName: voice.isListening ? "waveform" : "mic.slash")
+                .foregroundStyle(AppColors.purple(for: colorScheme))
                 .symbolEffect(.variableColor.iterative, isActive: voice.isListening)
-            Text(label.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-            BetaBadge()
-            if turnsOff {
-                Image(systemName: "xmark")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                    .accessibilityHidden(true)
-            }
         }
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .glassedEffect(in: Capsule())
     }
 }

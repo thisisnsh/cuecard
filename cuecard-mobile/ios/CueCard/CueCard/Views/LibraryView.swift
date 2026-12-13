@@ -91,7 +91,7 @@ struct LibraryView: View {
 
     private func watchCardsDidClose() {
         takeCounts.reload()
-        // There's nowhere here to ask how Follow Me AI went, and it shouldn't
+        // There's nowhere here to ask how Voice Control went, and it shouldn't
         // be asked after some later read instead.
         VoiceFeedback.shared.pending = nil
     }

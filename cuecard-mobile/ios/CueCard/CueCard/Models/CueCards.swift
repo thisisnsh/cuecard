@@ -231,7 +231,7 @@ enum CueCards {
     }
 }
 
-/// A deck as Follow Me AI listens for it: the words of every card one after
+/// A deck as Voice Control listens for it: the words of every card one after
 /// another, without cues or images, which aren't said, and the card each
 /// stretch of them came from.
 struct SpokenDeck: Equatable {
@@ -240,7 +240,7 @@ struct SpokenDeck: Equatable {
     /// Where each card's words start in `text`, in UTF-16 units. A card with
     /// none starts where the next one does.
     private let starts: [Int]
-    /// Where each card's last word ends, as Follow Me AI finds words, the
+    /// Where each card's last word ends, as Voice Control finds words, the
     /// same as its start when it has none.
     private let ends: [Int]
 

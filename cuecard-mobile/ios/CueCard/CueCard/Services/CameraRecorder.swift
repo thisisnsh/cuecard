@@ -546,7 +546,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     private var appliedCenterStage = false
 
     /// Whether a camera is on. It sets up the app's audio session for its
-    /// video, and Follow Me AI then leaves that alone.
+    /// video, and Voice Control then leaves that alone.
     static let isOn = OSAllocatedUnfairLock(initialState: false)
 
     override init() {

@@ -39,7 +39,7 @@ enum AppleIntelligenceSetting {
     static let suggestionsKey = "cuecard_ai_suggestions_enabled"
     /// Help AI, answering questions in Help.
     static let askAIKey = "cuecard_ai_ask_enabled"
-    /// Follow Me AI's button in the teleprompter.
+    /// Voice Control's button in the teleprompter.
     static let followVoiceKey = "cuecard_follow_voice_enabled"
 
     /// The feature under `key` is on.

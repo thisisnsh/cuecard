@@ -6,7 +6,7 @@ import UIKit
 /// at the quality chosen there. The file goes to the Files app, under
 /// On My iPhone › CueCard, and the take is filed with its script.
 ///
-/// It shares the app's audio session with Follow Me AI, which can listen at
+/// It shares the app's audio session with Voice Control, which can listen at
 /// the same time; the video camera and it are never on together.
 @MainActor
 final class AudioRecorder: NSObject, ObservableObject {
@@ -20,7 +20,7 @@ final class AudioRecorder: NSObject, ObservableObject {
     /// What just happened, until it fades, or why recording can't start.
     @Published private(set) var message: String?
 
-    /// Whether a recorder has set up the audio session. Follow Me AI then
+    /// Whether a recorder has set up the audio session. Voice Control then
     /// leaves the session as it is.
     nonisolated static let isOn = OSAllocatedUnfairLock(initialState: false)
 

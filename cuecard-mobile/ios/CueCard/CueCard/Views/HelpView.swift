@@ -128,7 +128,7 @@ private enum AllHelp {
     }
 
     private static let aiFeaturesTopic = HelpTopic("Turn AI Features On or Off",
-                  detail: "Follow Me AI, Suggestions AI and Help AI use Apple Intelligence on this iPhone, and nothing they read leaves it. Tap the gear on any screen to find them under AI Features: Follow Me AI while you read, Suggestions AI in the editor, and Help AI everywhere. Tap Show All Settings to see all three.")
+                  detail: "Voice Control, Suggestions AI and Help AI use Apple Intelligence on this iPhone, and nothing they read leaves it. Tap the gear on any screen to find them under AI Features: Voice Control while you read, Suggestions AI in the editor, and Help AI everywhere. Tap Show All Settings to see all three.")
 
     private static let allSettings = HelpSection("settings", title: "Settings & Timer",
                                     summary: "Text size, colors, theme, timer and language",
@@ -148,8 +148,8 @@ private enum AllHelp {
         aiFeaturesTopic
     ])
 
-    private static let followVoiceTopic = HelpTopic("Follow Me AI (Beta)",
-                  detail: "Tap Follow Me AI above Play in the teleprompter, or above Back and Next in your cards, each time they open. If it isn't there, tap the gear and turn on Follow Me AI, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Pause to stop listening and Play to listen again. Your voice never leaves this iPhone.")
+    private static let followVoiceTopic = HelpTopic("Voice Control (Beta)",
+                  detail: "Tap Start Voice Control above Play in the teleprompter, or below your cards, each time they open. If it isn't there, tap the gear and turn on Voice Control, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Stop Voice Control to turn it off. In the teleprompter, you can also tap Pause to stop listening for a moment, and Play to listen again. Your voice never leaves this iPhone.")
 
     /// The Play or Pause control needs iOS 18. The Action button is only
     /// named on an iPhone that has one.
@@ -163,13 +163,13 @@ private enum AllHelp {
                          detail: "Open Control Center, tap + at the top left, then Add a Control, and pick CueCard's Play or Pause. You can also put it on the Lock Screen.")
     }
 
-    /// Follow Me AI stays while it's turned off, so help can say how to turn it on.
+    /// Voice Control stays while it's turned off, so help can say how to turn it on.
     static var teleprompter: HelpSection {
         HelpSection("teleprompter", title: "Teleprompter",
-                    summary: "Scrolling, mirroring, the floating window and Follow Me AI",
+                    summary: "Scrolling, mirroring, the floating window and Voice Control",
                     systemImage: "text.alignleft", topics: [
             HelpTopic("Play and Pause",
-                      detail: "The buttons fade while the script scrolls so they stay out of the way. Tap the screen to show them again."),
+                      detail: "The buttons fade while the script scrolls so they stay out of the way. Tap the screen to show them again. The microphone's or camera's buttons stay up, and so does Stop Voice Control."),
             HelpTopic("Start Over",
                       detail: "Tap the round arrow beside Play to go back to the start of the script, with the timer reset."),
             HelpTopic("Scroll by Hand",
@@ -181,7 +181,7 @@ private enum AllHelp {
             HelpTopic("Keep Your Place",
                       detail: "The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in the teleprompter's settings to hide it."),
             HelpTopic("Set the Margins",
-                      detail: "Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Follow Me AI is on and while the camera records."),
+                      detail: "Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Voice Control is on and while the camera records."),
             HelpTopic("Use Over Other Apps",
                       detail: "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set its Text Size, Layout and Rotation in the teleprompter's settings, under Floating Window."),
             controlTopic,
@@ -195,9 +195,9 @@ private enum AllHelp {
                                     summary: "Turning cards, the timer and the Lock Screen",
                                     systemImage: "rectangle.on.rectangle", topics: [
         HelpTopic("Turn Cards",
-                  detail: "Swipe, or tap Back and Next Card. The dots at the top show which card you're on. After the last card, tap Start Over to read the deck again."),
+                  detail: "Swipe left for the next card, and right to go back. The dots at the top show which card you're on. After the last card, tap Start Over to read the deck again."),
         HelpTopic("Turn Cards with Your Voice",
-                  detail: "Tap Follow Me AI above Back and Next, each time a deck opens, and read your cards aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you're on. If Follow Me AI isn't there, tap the gear and turn it on, under AI Features."),
+                  detail: "Tap Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Voice Control listens from the card you're on. Tap Stop Voice Control to turn it off. If the button isn't there, tap the gear and turn on Voice Control, under AI Features."),
         HelpTopic("Read from the Lock Screen",
                   detail: "Tap the gear at the top of your cards and turn on Show on Lock Screen. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. The buttons ask for Face ID, Touch ID or your passcode. Cards over 120 characters are cut short there. If the deck doesn't show, check that Live Activities are on for CueCard in the Settings app."),
         HelpTopic("Count Up Without a Timer",
@@ -261,7 +261,7 @@ private enum AllHelp {
         HelpTopic("Control the Teleprompter",
                   detail: "Open a script on your iPhone. The watch shows its timer and can play, pause or go back 10 seconds."),
         HelpTopic("Read Cards on Your Wrist",
-                  detail: "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Follow Me AI on your iPhone. Tap the gear on any screen to set Card Text Size."),
+                  detail: "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Voice Control on your iPhone. Tap the gear on any screen to set Card Text Size."),
         HelpTopic("Keep Decks on the Watch",
                   detail: "Touch and hold a saved deck in your library, or tap ••• in the editor, then tap Keep on Apple Watch. You can then read it without your iPhone."),
         HelpTopic("Stay on Screen",

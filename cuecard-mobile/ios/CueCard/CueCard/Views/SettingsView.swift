@@ -958,7 +958,7 @@ private struct CameraRows: View {
 
 /// A switch for each of CueCard's beta Apple Intelligence features that
 /// works on this page, each with a line on what it does, and a way to report
-/// a problem with them. Help AI is on every page; Follow Me AI on the
+/// a problem with them. Help AI is on every page; Voice Control on the
 /// readers' and Suggestions AI on the editors', and every one once all
 /// settings are shown. Only on an iPhone that has it. Every switch is logged
 /// with which way it went.
@@ -972,7 +972,7 @@ private struct AIFeaturesSection: View {
     @AppStorage(AppleIntelligenceSetting.askAIKey) private var isAskAIEnabled = true
     @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
 
-    /// What Follow Me AI does in this reader, or in both.
+    /// What Voice Control does in this reader, or in both.
     private var followDetail: LocalizedStringKey {
         switch page {
         case .reader(.teleprompter): "Scrolls the script as you read aloud."
@@ -985,7 +985,7 @@ private struct AIFeaturesSection: View {
         if OnDeviceModelAvailability.onDevice != .unsupported {
             Section {
                 if showsAll || page.isReader {
-                    feature("Follow Me AI", detail: followDetail,
+                    feature("Voice Control", detail: followDetail,
                             isOn: $isFollowVoiceEnabled, button: "settings_follow_voice")
                 }
                 if showsAll || page.isEditor {

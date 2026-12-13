@@ -32,24 +32,22 @@ struct CueCardsView: View {
     @State private var cameraRecording = false
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Listens for Follow Me AI, which turns the cards as the reader says
+    /// Listens for Voice Control, which turns the cards as the reader says
     /// their words. The watch and the Lock Screen turn with them.
     @StateObject private var voice = VoiceFollower(mode: .cards)
-    /// Follow Me AI is on for this deck. Off every time a deck opens: it's
-    /// turned on with its button above the deck's controls.
+    /// Voice Control is on for this deck. Off every time a deck opens: it's
+    /// turned on with its capsule below the cards.
     @State private var followsVoice = false
     /// Records sound alone, from the microphone button at the top.
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false
-    /// Follow Me AI is turned on in Settings, under AI Features.
+    /// Voice Control is turned on in Settings, under AI Features.
     @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
-    /// The deck's words, as Follow Me AI listens for them.
+    /// The deck's words, as Voice Control listens for them.
     @State private var spokenDeck: SpokenDeck?
     /// Where the voice last reached, and the card it showed then.
     @State private var voicePlace: VoicePlace?
-    /// Some of the deck has been read aloud since listening began.
-    @State private var hasHeardReader = false
     /// Turns the card once the reader has paused at its end.
     @State private var endOfCardTurn: Task<Void, Never>?
 
@@ -67,11 +65,6 @@ struct CueCardsView: View {
     private var progress: String {
         session.isFinished ? String(localized: "Done")
             : String(localized: "\(session.index + 1) of \(session.cards.count)", comment: "Card number out of the deck's total")
-    }
-
-    private var nextLabel: String {
-        if session.isFinished { return String(localized: "Start Over") }
-        return session.index == session.cards.count - 1 ? String(localized: "Finish") : String(localized: "Next Card")
     }
 
     private var animation: Animation? { reduceMotion ? nil : Self.deckAnimation }
@@ -99,11 +92,21 @@ struct CueCardsView: View {
                                 .readerControlSurface(in: Capsule(), camera: showingCamera)
                                 .padding(.horizontal, 24)
                                 .padding(.top, 12)
-                                // The timer reads out where the deck is,
-                                // while it's shown.
+                                // VoiceOver takes the swipe that turns a
+                                // card, so it turns them here instead, with
+                                // a swipe up or down.
                                 .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(progress)
-                                .accessibilityHidden(settings.cards.showsTimer)
+                                .accessibilityLabel("Cards")
+                                .accessibilityValue(progress)
+                                .accessibilityAdjustableAction { direction in
+                                    withAnimation(animation) {
+                                        switch direction {
+                                        case .increment: session.next()
+                                        case .decrement: session.previous()
+                                        @unknown default: break
+                                        }
+                                    }
+                                }
 
                             deck(width: geometry.size.width)
                                 .padding(.horizontal, 20)
@@ -113,15 +116,15 @@ struct CueCardsView: View {
                         }
                         // Over the full-screen camera, touches on the deck
                         // and around it focus and zoom it.
-                        .fullScreenCameraGestures(isPinching: $isPinchingCamera)
+                        // Not once it's done, with Start Over to tap.
+                        .fullScreenCameraGestures(isPinching: $isPinchingCamera, isEnabled: !session.isFinished)
 
                         VStack(spacing: 0) {
                             hint
                                 .padding(.horizontal, 32)
                                 .padding(.top, 12)
 
-                            // The microphone's controls, just above the
-                            // deck's own.
+                            // The microphone's controls, at the bottom.
                             if showingMic {
                                 AudioRecorderBar(recorder: audio, scriptID: scriptID, mode: .cards,
                                                  settingsColorScheme: deviceColorScheme)
@@ -129,20 +132,14 @@ struct CueCardsView: View {
                                     .transition(.opacity)
                             }
 
-                            // The camera's buttons, in a row just above
-                            // the deck's own.
+                            // The camera's buttons, in the same place.
                             if showingCamera {
                                 CameraButtonRow()
                                     .padding(.top, 8)
                             }
-
-                            controls
-                                .frame(maxWidth: 600)
-                                .frame(maxWidth: .infinity)
-                                .padding(.horizontal, 20)
-                                .padding(.top, 16)
-                                .padding(.bottom, 16)
                         }
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 16)
                         // The camera's notes and recording time sit above.
                         .cameraFooter()
                     }
@@ -235,6 +232,15 @@ struct CueCardsView: View {
                 voice.stop()
             }
         }
+        .onChange(of: isFollowVoiceEnabled) { _, enabled in
+            // Turned off in Settings.
+            if !enabled { followsVoice = false }
+        }
+        .onChange(of: showingSettings) { _, showing in
+            // Opening Settings stopped it, and there's no Play here to carry
+            // on with.
+            if !showing, followsVoice, !voice.isListening { listen() }
+        }
         .onChange(of: session.sessionID) {
             // Another deck opened from the watch: listen for its words.
             voicePlace = nil
@@ -280,7 +286,7 @@ struct CueCardsView: View {
             },
             onSettings: {
                 AnalyticsEvents.logButtonClick("cards_settings", screen: "cards")
-                // Follow Me AI stops listening, so no card turns while its
+                // Voice Control stops listening, so no card turns while its
                 // settings change.
                 if voice.isListening { voice.stop() }
                 showingSettings = true
@@ -289,8 +295,6 @@ struct CueCardsView: View {
             TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
                 timerText(at: context.date)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(progress)
         }
     }
 
@@ -313,7 +317,7 @@ struct CueCardsView: View {
     /// The card before the top one waits just off the left edge, ready to be
     /// swiped back in. The next two sit behind the top card, peeking out below.
     /// Every card keeps its identity as it moves between those places, so a
-    /// swipe, a button and the Lock Screen all animate the deck the same way.
+    /// swipe, the voice and the Lock Screen all animate the deck the same way.
     ///
     /// Composite the surfaces separately so stacked cards have one consistent
     /// opacity over the camera, without dark bands where they overlap.
@@ -485,6 +489,20 @@ struct CueCardsView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 .multilineTextAlignment(.center)
+            Button {
+                AnalyticsEvents.logButtonClick("restart_cards", screen: "cards")
+                withAnimation(animation) { session.restart() }
+            } label: {
+                Label("Start Over", systemImage: "arrow.counterclockwise")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
+                    .padding(.horizontal, 20)
+                    .frame(minHeight: 48)
+                    .background(Capsule().fill(AppColors.textPrimary(for: colorScheme)))
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -493,7 +511,7 @@ struct CueCardsView: View {
 
     // MARK: - Hint
 
-    /// Follow Me AI's switch, whether the deck is on the Lock Screen too, or
+    /// Voice Control's switch, whether the deck is on the Lock Screen too, or
     /// else how to move through it. A deck meant for the Lock Screen says so
     /// from the start, not only once its Live Activity is up.
     @ViewBuilder
@@ -501,9 +519,9 @@ struct CueCardsView: View {
         let secondary = AppColors.textSecondary(for: colorScheme)
 
         if followsVoice {
-            FollowVoiceButton(voice: voice, isOn: $followsVoice, isWaiting: !hasHeardReader, screen: "cards")
+            FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
         } else if isFollowVoiceEnabled {
-            // Follow Me AI's switch, with the Lock Screen's note beside it
+            // Voice Control's switch, with the Lock Screen's note beside it
             // or, without the room, below it.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
@@ -547,7 +565,7 @@ struct CueCardsView: View {
         }
     }
 
-    // MARK: - Follow Me AI
+    // MARK: - Voice Control
 
     /// Where the voice reached in the deck's words, and the card it showed.
     private struct VoicePlace {
@@ -555,28 +573,8 @@ struct CueCardsView: View {
         var card: Int
     }
 
-    /// Pause and Play while Follow Me AI is on, between Back and Next,
-    /// glowing to say so. They stop and start listening.
-    private var voicePlayButton: some View {
-        Button {
-            AnalyticsEvents.logButtonClick(voice.isListening ? "cards_follow_voice_stop" : "cards_follow_voice_listen",
-                                           screen: "cards")
-            if voice.isListening { voice.stop() } else { listen() }
-        } label: {
-            Image(systemName: voice.isListening ? "pause.fill" : "play.fill")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(AppColors.purple(for: colorScheme))
-                .frame(width: 52, height: 52)
-                .readerControlSurface(in: Circle(), camera: showingCamera)
-                .aiGlow()
-                .contentShape(Circle())
-        }
-        .accessibilityLabel(voice.isListening ? "Pause" : "Play")
-    }
-
     /// Hand the turning of cards to the reader's voice, and start listening.
     private func startFollowingVoice() {
-        hasHeardReader = false
         voicePlace = nil
         voice.readingCharacter = { readingCharacter }
         voice.onProgress = { character in voiceReached(character) }
@@ -600,7 +598,6 @@ struct CueCardsView: View {
     /// The voice moved on to `character` in the deck's words: show its card.
     private func voiceReached(_ character: Double) {
         guard let spokenDeck, spokenDeck.count == session.cards.count else { return }
-        hasHeardReader = true
         endOfCardTurn?.cancel()
         endOfCardTurn = nil
         let card = spokenDeck.card(at: character)
@@ -634,67 +631,15 @@ struct CueCardsView: View {
         }
     }
 
-    /// After a session long enough to judge, ask how it went.
+    /// After a session long enough to judge, ask how it went, whether or not
+    /// it was stopped first.
     private func finishFollowingVoice() {
-        guard followsVoice else { return }
         voice.stop()
+        guard followsVoice || voice.metrics.listenedSeconds > 0 else { return }
         let metrics = voice.metrics
         Analytics.logEvent("follow_voice_session", parameters: VoiceFeedback.parameters(for: metrics))
         if metrics.listenedSeconds >= VoiceFeedback.minimumSeconds {
             VoiceFeedback.shared.pending = metrics
-        }
-    }
-
-    // MARK: - Controls
-
-    /// A stable back control and a wider primary action, within thumb reach.
-    /// With Follow Me AI on, its Play and Pause sit between them, and the
-    /// two share the rest of the row evenly, so it stays in the middle.
-    private var controls: some View {
-        HStack(spacing: 12) {
-            Button(action: {
-                AnalyticsEvents.logButtonClick("previous_card", screen: "cards")
-                withAnimation(animation) { session.previous() }
-            }) {
-                Label("Back", systemImage: "chevron.left")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                    .padding(.horizontal, 16)
-                    .frame(maxWidth: followsVoice ? .infinity : nil)
-                    .frame(height: 52)
-                    .readerControlSurface(in: Capsule(), camera: showingCamera)
-            }
-            .disabled(session.index == 0)
-            .opacity(session.index == 0 ? 0.4 : 1)
-            .accessibilityLabel("Previous Card")
-
-            if followsVoice {
-                voicePlayButton
-            }
-
-            Button(action: {
-                if session.isFinished {
-                    AnalyticsEvents.logButtonClick("restart_cards", screen: "cards")
-                    withAnimation(animation) { session.restart() }
-                } else {
-                    AnalyticsEvents.logButtonClick("next_card", screen: "cards")
-                    withAnimation(animation) { session.next() }
-                }
-            }) {
-                HStack(spacing: 8) {
-                    Text(nextLabel)
-                    Image(systemName: session.isFinished ? "arrow.counterclockwise" :
-                            (session.index == session.cards.count - 1 ? "checkmark" : "arrow.right"))
-                }
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Capsule().fill(AppColors.textPrimary(for: colorScheme)))
-            }
-            .accessibilityLabel(nextLabel)
         }
     }
 }
