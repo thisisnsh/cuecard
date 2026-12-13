@@ -43,6 +43,10 @@ const IOS_SOURCES: &[&str] = &[
     "Models/CueCardRun.swift",
 ];
 
+/// The iPhone app's Objective-C that turns AVFoundation's exceptions, which
+/// Swift can't catch, into errors. Its header bridges it to Swift.
+const EXCEPTION_CATCHER: &str = "Services/ExceptionCatcher";
+
 /// Compile `native/macos` (speech recognition and Apple Intelligence) and the
 /// iOS sources it uses into a static library, and link it with what it needs.
 fn build_native_macos() {
@@ -81,12 +85,28 @@ fn build_native_macos() {
         .expect("swiftc is not in a toolchain")
         .join("lib/swift/macosx");
 
+    let target = format!("{arch}-apple-macos{MACOS_MINIMUM}");
+    let bridging_header = ios_dir.join(format!("{EXCEPTION_CATCHER}.h"));
+    let catcher = ios_dir.join(format!("{EXCEPTION_CATCHER}.m"));
+    let catcher_object = out.join("ExceptionCatcher.o");
+    for path in [&bridging_header, &catcher] {
+        assert!(path.exists(), "{} is missing: the Mac app compiles it in", path.display());
+        println!("cargo:rerun-if-changed={}", path.display());
+    }
+    let status = Command::new("xcrun")
+        .args(["clang", "-c", "-fobjc-arc", "-fobjc-arc-exceptions", "-O2", "-target", &target, "-isysroot", &sdk, "-o"])
+        .arg(&catcher_object)
+        .arg(&catcher)
+        .status()
+        .expect("Couldn't run clang");
+    assert!(status.success(), "ExceptionCatcher.m didn't compile");
+
     let library = out.join("libcuecard_native.a");
     let status = Command::new("xcrun")
         .args(["swiftc", "-emit-library", "-static", "-parse-as-library", "-swift-version", "5", "-O"])
         .args(["-module-name", "CueCardNative"])
-        .arg("-target")
-        .arg(format!("{arch}-apple-macos{MACOS_MINIMUM}"))
+        .args(["-target", &target, "-import-objc-header"])
+        .arg(&bridging_header)
         .arg("-sdk")
         .arg(&sdk)
         // FoundationModels is only on macOS 26 and later: it's weak-linked
@@ -97,6 +117,7 @@ fn build_native_macos() {
         .arg("-o")
         .arg(&library)
         .args(&sources)
+        .arg(&catcher_object)
         .status()
         .expect("Couldn't run swiftc");
     assert!(status.success(), "The Swift sources in native/macos didn't compile");

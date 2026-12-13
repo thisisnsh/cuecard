@@ -1,6 +1,6 @@
 /**
  * What the computer itself does for the window: speech recognition for
- * Follow Me AI, and on a Mac with Apple Intelligence, the on-device model for
+ * Voice Control, and on a Mac with Apple Intelligence, the on-device model for
  * Suggestions AI and Help AI. Results come back as `native-event`s; each kind
  * goes to whoever is listening for it.
  */
@@ -55,7 +55,7 @@ export async function refreshAIAvailability() {
   return ai;
 }
 
-/** Follow Me AI can listen on this computer. */
+/** Voice Control can listen on this computer. */
 export const canFollowVoice = () => Boolean(capabilities.voice);
 
 /**
@@ -74,7 +74,7 @@ export const aiContextSize = () => ai.contextSize || 4096;
 export const aiName = isMac ? 'Apple Intelligence' : 'on-device AI';
 
 // =============================================================================
-// FOLLOW ME AI
+// VOICE CONTROL
 // =============================================================================
 
 export const voiceStart = (text) => call('voice_start', { text }).catch(() => {});

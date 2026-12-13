@@ -41,6 +41,9 @@ export const OPACITY_RANGE = [5, 100];
 export const TEXT_ALIGNMENTS = ['left', 'center', 'right'];
 /** How far the script sits in from each side of the teleprompter, in pixels. */
 export const SCRIPT_MARGIN_RANGE = [24, 400];
+/** How strongly the teleprompter's script shows. Never less than this, so it
+ *  can't disappear. */
+export const TEXT_VISIBILITY_RANGE = [0.1, 1];
 /** The sizes a camera records at, by the short side. */
 export const VIDEO_RESOLUTIONS = [720, 1080, 2160];
 /** How an audio take is recorded: small, the best compressed, or every detail. */
@@ -85,6 +88,8 @@ export const DEFAULTS = {
   // The timer shows while the script is read, and its button in the editor.
   showsTimer: true,
   scriptMargin: 40,
+  // How strongly the script shows, from 0.1 to 1. Only ever the script.
+  textVisibility: 1,
 
   // Cards
   cardsCueColor: DEFAULT_CUE_COLOR,
@@ -97,12 +102,6 @@ export const DEFAULTS = {
   // A blank line in a card, typed or pasted, starts a new card there. Off
   // unless turned on: a card can hold paragraphs of its own.
   cardsSplitsParagraphs: false,
-
-  // AI (beta). On unless turned off, as on the phone; each shows only where
-  // this computer can do it.
-  followVoice: true,
-  aiSuggestions: true,
-  aiHelp: true,
 
   // Recording, for both modes. An empty camera or microphone is the system's own.
   cameraId: '',
@@ -142,9 +141,7 @@ const KEYS = {
   cardsShowsTimer: 'settings_cards_shows_timer',
   scriptMargin: 'settings_script_margin',
   cardsSplitsParagraphs: 'settings_cards_splits_paragraphs',
-  followVoice: 'settings_ai_follow_voice',
-  aiSuggestions: 'settings_ai_suggestions',
-  aiHelp: 'settings_ai_help',
+  textVisibility: 'settings_text_visibility',
   cameraId: 'settings_camera_id',
   microphoneId: 'settings_microphone_id',
   videoResolution: 'settings_video_resolution',
@@ -242,9 +239,7 @@ const VALIDATORS = {
   cardsShowsTimer: (v) => (typeof v === 'boolean' ? v : undefined),
   scriptMargin: (v) => (isNumber(v) ? clamp(v, SCRIPT_MARGIN_RANGE) : undefined),
   cardsSplitsParagraphs: (v) => (typeof v === 'boolean' ? v : undefined),
-  followVoice: (v) => (typeof v === 'boolean' ? v : undefined),
-  aiSuggestions: (v) => (typeof v === 'boolean' ? v : undefined),
-  aiHelp: (v) => (typeof v === 'boolean' ? v : undefined),
+  textVisibility: (v) => (isNumber(v) ? clamp(v, TEXT_VISIBILITY_RANGE) : undefined),
   cameraId: (v) => (typeof v === 'string' ? v : undefined),
   microphoneId: (v) => (typeof v === 'string' ? v : undefined),
   videoResolution: (v) => (VIDEO_RESOLUTIONS.includes(v) ? v : undefined),

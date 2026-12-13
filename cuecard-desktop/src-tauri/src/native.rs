@@ -1,5 +1,5 @@
 //! What the window asks of the computer itself: speech recognition for
-//! Follow Me AI, and the on-device model for Suggestions AI and Help AI.
+//! Voice Control, and the on-device model for Suggestions AI and Help AI.
 //!
 //! - macOS: Apple's Speech framework and Apple Intelligence, through the
 //!   Swift in `native/macos` (built by `build.rs`). Nothing leaves the Mac.
@@ -75,7 +75,7 @@ mod mac {
     }
 }
 
-/// What this computer can do: whether it can listen for Follow Me AI.
+/// What this computer can do: whether it can listen for Voice Control.
 #[tauri::command]
 pub fn native_capabilities() -> Value {
     json!({ "voice": cfg!(any(target_os = "macos", target_os = "windows")) })
@@ -95,7 +95,7 @@ pub fn voice_start(text: String) {
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = text;
-        emit_event(json!({ "type": "voice", "status": "unavailable", "reason": "Follow Me AI isn't on this computer" }));
+        emit_event(json!({ "type": "voice", "status": "unavailable", "reason": "Voice Control isn't on this computer" }));
     }
 }
 

@@ -1,5 +1,5 @@
 /**
- * Asked after each use of a beta AI feature, as on the iPhone: a rating from
+ * Asked after each use of an AI feature, as on the iPhone: a rating from
  * one to five stars, and a way to report what went wrong.
  */
 
@@ -20,17 +20,17 @@ function describe(experience) {
         question: 'How useful were these suggestions?',
         parameters: { mode: m.isDeck ? 'cards' : 'teleprompter', found: m.found, accepted: m.accepted, rejected: m.rejected },
         subject: 'CueCard Suggestions AI Issue',
-        session: `Suggestions AI (beta) · ${m.isDeck ? 'cards' : 'teleprompter'} · ${m.found} found · ${m.accepted} accepted · ${m.rejected} rejected`,
+        session: `Suggestions AI · ${m.isDeck ? 'cards' : 'teleprompter'} · ${m.found} found · ${m.accepted} accepted · ${m.rejected} rejected`,
       };
     }
     case 'voice': {
       const m = experience.metrics;
       return {
         metric: 'follow_voice',
-        question: 'How well did Follow Me AI keep up?',
+        question: 'How well did Voice Control keep up?',
         parameters: voiceParameters(m),
-        subject: 'CueCard Follow Me AI Issue',
-        session: `Follow Me AI (beta) · ${m.mode} · ${Math.floor(m.listenedSeconds)}s listened · ${Math.round(m.progress * 100)}% of script`,
+        subject: 'CueCard Voice Control Issue',
+        session: `Voice Control · ${m.mode} · ${Math.floor(m.listenedSeconds)}s listened · ${Math.round(m.progress * 100)}% of script`,
       };
     }
     default: {
@@ -40,7 +40,7 @@ function describe(experience) {
         question: 'How helpful were the answers?',
         parameters: { questions: m.questions, answered: m.answered, failed: m.failed },
         subject: 'CueCard Help AI Issue',
-        session: `Help AI (beta) · ${m.questions} asked · ${m.answered} answered · ${m.failed} failed`,
+        session: `Help AI · ${m.questions} asked · ${m.answered} answered · ${m.failed} failed`,
       };
     }
   }
@@ -65,7 +65,6 @@ export function askForAIFeedback(experience) {
 
   sheet.body.innerHTML = `
     <div class="ai-feedback">
-      <span class="beta-badge">Beta</span>
       <h3 class="ai-feedback-question">${ui.escapeHtml(about.question)}</h3>
       <div class="ai-feedback-stars" role="radiogroup" aria-label="Rating">
         ${[1, 2, 3, 4, 5].map((n) => `<button class="ai-star" data-star="${n}" role="radio" aria-checked="false" aria-label="${n} of 5 stars">${icon('star', 26)}</button>`).join('')}

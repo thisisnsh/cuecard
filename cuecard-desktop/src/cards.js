@@ -1,11 +1,12 @@
 /**
- * Cards mode's viewer: one card at a time, turned with Back and Next, the
- * arrow keys, or a swipe on the trackpad.
+ * Cards mode's viewer: the deck as a stack, one card on top and the next two
+ * peeking out below it, as on the phone. A card is turned by dragging it, with
+ * the arrow keys, a swipe on the trackpad, or the dots under the stack.
  *
  * The time at the top counts down the cards timer, or up from when the deck
  * was opened when none is set, as on the phone.
  *
- * With Follow Me AI on, the cards turn themselves as the reader's voice
+ * With Voice Control on, the cards turn themselves as the reader's voice
  * reaches the next one; the camera or the microphone can record a take.
  */
 
@@ -16,68 +17,68 @@ import { hydrateImages } from './images.js';
 import { icon } from './icons.js';
 import { track, trackClick } from './tauri.js';
 import { canFollowVoice } from './native.js';
-import { createVoiceFollower, finishVoiceSession, followVoiceSwitchHtml, spokenDeck, trackFollowSwitch } from './voice.js';
+import { createVoiceFollower, finishVoiceSession, renderFollowSwitch, spokenDeck, trackFollowSwitch } from './voice.js';
 import { createReaderRecording } from './recording.js';
+import { readerBar, readerBarHtml } from './reader-bar.js';
 
 /** Words a card can still have unheard when the reader pauses, and be done. */
 const WORDS_LEFT_TO_TURN = 2;
 const END_OF_CARD_PAUSE = 1000;
 
-/** How much sideways scrolling counts as a swipe. */
+/** How much sideways scrolling, or dragging, counts as a swipe. */
 const SWIPE_DISTANCE = 90;
+/** A quick flick counts sooner. */
+const FLICK_DISTANCE = 40;
+const FLICK_TIME = 250;
+/** How far the pointer moves before it's a drag rather than a click. */
+const DRAG_START = 8;
 
+/** How far below the top card each card behind it peeks out. */
+const PEEK = 14;
+
+/** The room round a card's words (see `.deck-face`). */
+const FACE_PADDING = 24;
+
+/** The most dots shown: a long deck shows the ones around the card on top. */
+const MAX_DOTS = 9;
+
+/** @param onSettings Opens Settings at a group of them, and calls back once they're closed. */
 export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scriptId, onVoiceSession } = {}) {
   root.innerHTML = `
-    <div class="prompter-bar" data-tauri-drag-region>
-      <div class="prompter-bar-side" data-tauri-drag-region>
-        <button class="glass-btn" data-role="close" aria-label="Close" title="Close (Esc)">${icon('xmark', 16)}</button>
-        <div class="prompter-heading" data-tauri-drag-region>
-          <span class="prompter-subtitle" data-tauri-drag-region></span>
-        </div>
-      </div>
-      <span class="prompter-timer" data-tauri-drag-region>00:00</span>
-      <div class="prompter-bar-side is-trailing" data-tauri-drag-region>
-        <button class="glass-btn" data-role="shortcuts" aria-label="Keyboard Shortcuts" title="Keyboard Shortcuts">${icon('keyboard', 16)}</button>
-      </div>
-    </div>
-
-    <div class="deck-dots" aria-hidden="true"></div>
+    ${readerBarHtml()}
 
     <div class="deck-stage">
-      <div class="deck-card" aria-live="polite"><div class="deck-card-text"></div></div>
-      <div class="deck-done" hidden>
-        <span class="deck-done-icon">${icon('check', 30, 2.2)}</span>
-        <h3 class="empty-title">All cards done</h3>
-        <p class="empty-text">Press ← to bring the last card back, or start over.</p>
-        <button class="filled-btn" data-role="over">Start Over</button>
+      <div class="deck-stack">
+        <div class="deck-done">
+          <span class="deck-done-icon">${icon('check', 26, 2.2)}</span>
+          <h3 class="empty-title">All cards done</h3>
+          <p class="empty-text">Press ← to bring the last card back, or start over.</p>
+          <button class="filled-btn" data-role="over">${icon('restart', 15, 2)}Start Over</button>
+        </div>
+        <div class="deck-backs" aria-hidden="true"></div>
+        <div class="deck-faces" aria-live="polite"></div>
+        <div class="deck-dots" role="group" aria-label="Cards"></div>
       </div>
     </div>
 
-    <div class="follow-row is-deck" hidden>
-      <button class="follow-switch" data-role="follow"></button>
-    </div>
-
-    <div class="deck-controls">
-      <button class="glass-btn is-round" data-role="back" aria-label="Previous Card" title="Previous card (←)">${icon('chevronLeft', 21)}</button>
-      <button class="play-btn is-voice" data-role="listen" aria-label="Play" title="Play (Space)" hidden></button>
-      <button class="deck-next" data-role="next"><span></span>${icon('chevronRight', 18, 2.2)}</button>
+    <div class="reader-dock is-deck">
+      <div class="follow-row" hidden>
+        <button class="follow-switch" data-role="follow"></button>
+      </div>
     </div>`;
 
+  const header = readerBar(root);
   const el = {
-    subtitle: root.querySelector('.prompter-subtitle'),
-    timer: root.querySelector('.prompter-timer'),
-    dots: root.querySelector('.deck-dots'),
+    timer: header.timer,
     stage: root.querySelector('.deck-stage'),
-    card: root.querySelector('.deck-card'),
-    text: root.querySelector('.deck-card-text'),
+    stack: root.querySelector('.deck-stack'),
+    backs: root.querySelector('.deck-backs'),
+    faces: root.querySelector('.deck-faces'),
     done: root.querySelector('.deck-done'),
-    back: root.querySelector('[data-role="back"]'),
-    next: root.querySelector('[data-role="next"]'),
-    nextLabel: root.querySelector('[data-role="next"] span'),
-    listen: root.querySelector('[data-role="listen"]'),
+    dots: root.querySelector('.deck-dots'),
+    dock: root.querySelector('.reader-dock'),
     followRow: root.querySelector('.follow-row'),
     follow: root.querySelector('[data-role="follow"]'),
-    trailing: root.querySelector('.prompter-bar-side.is-trailing'),
   };
 
   const deck = {
@@ -89,7 +90,12 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     timer: null,
     swipe: 0,
     swipeTimer: null,
-    /** Follow Me AI is turning the cards. */
+    /** The cards drawn, by their place in the deck: `{ back, face, text }`. */
+    pieces: new Map(),
+    /** A card being dragged: where from, how far, and since when. */
+    drag: null,
+    dragOffset: 0,
+    /** Voice Control is turning the cards. */
     follows: false,
     spoken: null,
     /** Where the voice reached in the deck's words, and the card it showed. */
@@ -108,67 +114,200 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     root,
     mode: 'cards',
     scriptId: () => scriptId?.() ?? 'draft-cards',
-    onSettings: () => onSettings?.('recording'),
+    onSettings: () => openSettings('recording'),
   });
-  el.trailing.prepend(recording.buttons);
+  header.trailing.prepend(recording.buttons);
+  el.dock.prepend(recording.status);
+  el.followRow.after(recording.bar);
 
   const isDone = () => deck.index >= deck.cards.length;
 
-  function render(direction = 0) {
-    const total = deck.cards.length;
-    el.done.hidden = !isDone();
-    el.card.hidden = isDone();
-    if (!isDone()) {
-      el.text.innerHTML = cardHtml(deck.cards[deck.index]);
-      el.text.style.fontSize = `${settings.cardsFontSize}px`;
-      fit();
-      hydrateImages(el.text, () => deck.open && !isDone() && fit());
-      if (direction) {
-        el.card.animate(
-          [
-            { transform: `translateX(${direction * 36}px)`, opacity: 0 },
-            { transform: 'translateX(0)', opacity: 1 },
-          ],
-          { duration: 220, easing: 'cubic-bezier(0.32, 0.9, 0.36, 1)' }
-        );
-      }
-    }
+  // =============================================================================
+  // THE STACK
+  // =============================================================================
 
-    el.subtitle.textContent = isDone() ? 'Done' : `Card ${deck.index + 1} of ${total}`;
-    el.back.disabled = deck.index === 0;
-    el.nextLabel.textContent = isDone() ? 'Done' : deck.index === total - 1 ? 'Finish' : 'Next';
-    el.next.disabled = isDone();
+  /** Draw the card on top and those around it. Each card keeps its elements
+   *  as it moves between places, so a turn animates however it was asked for. */
+  function render() {
+    const total = deck.cards.length;
+    const from = Math.max(deck.index - 1, 0);
+    const to = Math.min(deck.index + 4, total);
+    for (const [i, piece] of deck.pieces) {
+      if (i >= from && i < to) continue;
+      piece.back.remove();
+      piece.face.remove();
+      deck.pieces.delete(i);
+    }
+    for (let i = from; i < to; i += 1) if (!deck.pieces.has(i)) addPiece(i);
+    place();
+
+    el.done.classList.toggle('is-shown', isDone());
+    header.setHeading('', isDone() ? 'Done' : `Card ${deck.index + 1} of ${total}`);
     renderDots();
   }
 
-  /** A card too long for the window shrinks to fit rather than being cut off. */
-  function fit() {
-    let size = settings.cardsFontSize;
-    el.text.style.fontSize = `${size}px`;
-    const room = el.card.clientHeight - 8;
-    while (size > 12 && el.text.scrollHeight > room) {
-      size -= 2;
-      el.text.style.fontSize = `${size}px`;
+  function addPiece(i) {
+    const back = document.createElement('div');
+    back.className = 'deck-back';
+    const face = document.createElement('div');
+    face.className = 'deck-face';
+    face.innerHTML = `<div class="deck-card-text">${cardHtml(deck.cards[i])}</div>`;
+    const piece = { back, face, text: face.firstElementChild };
+    deck.pieces.set(i, piece);
+    el.backs.appendChild(back);
+    el.faces.appendChild(face);
+    fit(piece);
+    hydrateImages(piece.text, () => deck.open && fit(piece));
+  }
+
+  function clearPieces() {
+    deck.pieces.clear();
+    el.backs.innerHTML = '';
+    el.faces.innerHTML = '';
+  }
+
+  /** Where each card sits, from how far it is from the top of the deck. The
+   *  one before waits past the left edge, to be brought back in. */
+  function place() {
+    const drag = deck.dragOffset;
+    const width = el.stack.clientWidth || 1;
+    const offscreen = -((el.stage.clientWidth + width) / 2 + 60);
+
+    for (const [i, { back, face }] of deck.pieces) {
+      const offset = i - deck.index;
+      let x = 0;
+      let y = 0;
+      let scale = 1;
+      let turn = 0;
+      let order = -offset;
+      let shown = offset > 2 ? 0 : 1;
+      // The words of the cards behind aren't shown until they're on top.
+      let words = offset > 0 ? 0 : 1;
+
+      if (offset < 0) {
+        // Twice as fast as the pointer, so it's well in view by the time the
+        // drag counts.
+        x = Math.min(0, offscreen + Math.max(drag, 0) * 2);
+        turn = x / 40;
+        order = 2;
+      } else if (offset === 0) {
+        // The first card has nothing before it: it gives a little and settles.
+        if (drag < 0) x = drag;
+        else if (deck.index === 0) x = drag * 0.15;
+        else words = 1 - Math.min((Math.max(drag, 0) * 2) / -offscreen, 1);
+        turn = x / 25;
+        order = 1;
+      } else {
+        // Cards behind move up into place as the top one is dragged away.
+        const depth = offset - (drag < 0 ? Math.min(-drag / width, 1) : 0);
+        y = PEEK * depth;
+        scale = 1 - 0.05 * depth;
+      }
+
+      const transform = `rotate(${turn}deg) translate(${x}px, ${y}px) scale(${scale})`;
+      back.style.transform = transform;
+      back.style.zIndex = String(order);
+      back.style.opacity = String(shown);
+      face.style.transform = transform;
+      face.style.zIndex = String(order);
+      face.style.opacity = String(words);
+      face.classList.toggle('is-top', offset === 0);
+      face.setAttribute('aria-hidden', String(offset !== 0));
     }
   }
 
+  /** A card too long for the window shrinks to fit rather than being cut off. */
+  function fit({ face, text }) {
+    let size = settings.cardsFontSize;
+    text.style.fontSize = `${size}px`;
+    const room = face.clientHeight - 2 * FACE_PADDING;
+    if (room <= 0) return;
+    while (size > 12 && text.scrollHeight > room) {
+      size -= 2;
+      text.style.fontSize = `${size}px`;
+    }
+  }
+
+  /** The window was sized, or the stack made room for the recorder. */
+  const resized = new ResizeObserver(() => {
+    if (!deck.open) return;
+    deck.pieces.forEach(fit);
+    place();
+  });
+  resized.observe(el.stack);
+
   /** A dot a card. A long deck shows the dots around the card on top, the ones
-   *  at either edge shrunk to say there are more. */
+   *  at either edge shrunk to say there are more. A click turns to its card. */
   function renderDots() {
     const total = deck.cards.length;
-    const shown = 9;
-    let from = 0;
-    if (total > shown) from = Math.min(Math.max(deck.index - Math.floor(shown / 2), 0), total - shown);
-    const to = Math.min(from + shown, total);
-    const dots = [];
-    for (let i = from; i < to; i += 1) {
-      const edge = (i === from && from > 0) || (i === to - 1 && to < total);
-      const state = isDone() || i === deck.index ? ' is-current' : i < deck.index ? ' is-past' : '';
-      dots.push(`<span class="deck-dot${state}${edge ? ' is-edge' : ''}"></span>`);
+    const from = total > MAX_DOTS ? Math.min(Math.max(deck.index - Math.floor(MAX_DOTS / 2), 0), total - MAX_DOTS) : 0;
+    const to = Math.min(from + MAX_DOTS, total);
+    // The same dots are kept, so the long one grows as it moves along.
+    while (el.dots.children.length > to - from) el.dots.lastElementChild.remove();
+    while (el.dots.children.length < to - from) {
+      const dot = document.createElement('button');
+      dot.className = 'deck-dot';
+      el.dots.appendChild(dot);
     }
-    el.dots.innerHTML = dots.join('');
+    [...el.dots.children].forEach((dot, n) => {
+      const i = from + n;
+      dot.dataset.card = String(i);
+      dot.setAttribute('aria-label', `Card ${i + 1}`);
+      dot.setAttribute('aria-current', String(i === deck.index));
+      dot.classList.toggle('is-current', i === deck.index);
+      dot.classList.toggle('is-done', isDone());
+      dot.classList.toggle('is-edge', (n === 0 && from > 0) || (i === to - 1 && to < total));
+    });
     el.dots.hidden = total < 2;
   }
+
+  el.dots.addEventListener('click', (event) => {
+    const dot = event.target.closest('.deck-dot');
+    if (!dot) return;
+    trackClick('card_dot', 'cards');
+    go(Number(dot.dataset.card) - deck.index, 'dots');
+  });
+
+  // =============================================================================
+  // DRAGGING A CARD
+  // =============================================================================
+
+  el.stage.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    deck.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now(), moving: false };
+  });
+
+  el.stage.addEventListener('pointermove', (event) => {
+    const { drag } = deck;
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.moving) {
+      if (Math.abs(dx) < DRAG_START || Math.abs(dx) <= Math.abs(dy)) return;
+      drag.moving = true;
+      el.stage.setPointerCapture(event.pointerId);
+      root.classList.add('is-dragging-card');
+    }
+    deck.dragOffset = dx;
+    place();
+  });
+
+  const endCardDrag = (event) => {
+    const { drag } = deck;
+    if (!drag || drag.id !== event.pointerId) return;
+    deck.drag = null;
+    if (!drag.moving) return;
+    const dx = deck.dragOffset;
+    const quick = performance.now() - drag.at < FLICK_TIME;
+    const counts = event.type === 'pointerup' && Math.abs(dx) > (quick ? FLICK_DISTANCE : SWIPE_DISTANCE);
+    root.classList.remove('is-dragging-card');
+    deck.dragOffset = 0;
+    const turned = counts && go(dx < 0 ? 1 : -1, 'drag');
+    // Not far enough, or nothing that way: the card settles back.
+    if (!turned) place();
+  };
+  el.stage.addEventListener('pointerup', endCardDrag);
+  el.stage.addEventListener('pointercancel', endCardDrag);
 
   function updateTimer() {
     const style = timerStyle('cards');
@@ -181,19 +320,18 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
 
   function go(by, source = 'tap') {
     const next = Math.min(Math.max(deck.index + by, 0), deck.cards.length);
-    if (next === deck.index) return;
+    if (next === deck.index) return false;
     clearTimeout(deck.endOfCardTurn);
     deck.endOfCardTurn = null;
     deck.index = next;
     track('card_turn', { card_index: deck.index, total_cards: deck.cards.length, source });
-    render(by);
+    render();
+    return true;
   }
 
   // =============================================================================
-  // FOLLOW ME AI
+  // VOICE CONTROL
   // =============================================================================
-
-  const canFollow = () => settings.followVoice && canFollowVoice();
 
   /** Where the reader is in the deck's words: where the voice last was, on
    *  the card it turned to, or else the start of the card turned to by hand. */
@@ -235,17 +373,6 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     renderFollow();
   }
 
-  function toggleListening() {
-    trackClick(voice.isActive ? 'cards_follow_voice_stop' : 'cards_follow_voice_listen', 'cards');
-    if (voice.isActive) {
-      voice.stop();
-      clearTimeout(deck.endOfCardTurn);
-    } else {
-      listen();
-    }
-    renderFollow();
-  }
-
   function setFollows(follows) {
     if (follows === deck.follows) return;
     trackFollowSwitch(follows, 'cards');
@@ -254,35 +381,43 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
       deck.voicePlace = null;
       listen();
     } else {
-      finishFollowing();
+      voice.stop();
       deck.follows = false;
       clearTimeout(deck.endOfCardTurn);
     }
     renderFollow();
   }
 
+  /** After a session long enough to judge, ask how it went, whether or not it
+   *  was stopped first. Not until the reader is done: never mid-read. */
   function finishFollowing() {
-    if (!deck.follows) return;
     const metrics = voice.finish();
     if (finishVoiceSession(metrics)) onVoiceSession?.(metrics);
   }
 
   function renderFollow() {
-    const shown = canFollow();
+    const shown = canFollowVoice();
     el.followRow.hidden = !shown;
-    root.classList.toggle('has-follow', shown);
-    el.listen.hidden = !(shown && deck.follows);
-    if (!shown) return;
-    el.follow.classList.toggle('is-on', deck.follows);
-    el.follow.innerHTML = followVoiceSwitchHtml({ on: deck.follows, status: voice.status, waiting: !deck.voicePlace });
-    el.follow.setAttribute('aria-label', deck.follows ? 'Turn Off Follow Me AI' : 'Turn On Follow Me AI');
-    el.follow.title = el.follow.getAttribute('aria-label');
-    el.listen.innerHTML = icon(voice.isActive ? 'pause' : 'play', 20);
-    el.listen.setAttribute('aria-label', voice.isActive ? 'Pause' : 'Play');
+    if (shown) renderFollowSwitch(el.follow, { on: deck.follows, status: voice.status });
   }
 
   el.follow.addEventListener('click', () => setFollows(!deck.follows));
-  el.listen.addEventListener('click', toggleListening);
+
+  /** Voice Control stops listening while Settings or the shortcuts are up, so
+   *  no card turns, and listens again once they're closed. */
+  function holdStill() {
+    if (voice.isActive) voice.stop();
+    clearTimeout(deck.endOfCardTurn);
+  }
+
+  function carryOn() {
+    if (deck.open && deck.follows && !voice.isActive) listen();
+  }
+
+  function openSettings(group) {
+    holdStill();
+    onSettings?.(group, carryOn);
+  }
 
   const next = () => go(1);
   const previous = () => go(-1);
@@ -292,23 +427,22 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     deck.index = 0;
     deck.voicePlace = null;
     voice.restart();
-    render(-1);
+    render();
   }
 
-  el.next.addEventListener('click', () => {
-    trackClick('next_card', 'cards');
-    next();
-  });
-  el.back.addEventListener('click', () => {
-    trackClick('previous_card', 'cards');
-    previous();
-  });
   root.querySelector('[data-role="over"]').addEventListener('click', startOver);
-  root.querySelector('[data-role="close"]').addEventListener('click', () => {
+  header.close.addEventListener('click', () => {
     trackClick('cards_close', 'cards');
     close();
   });
-  root.querySelector('[data-role="shortcuts"]').addEventListener('click', () => onShortcuts?.('cards'));
+  header.shortcuts.addEventListener('click', () => {
+    holdStill();
+    onShortcuts?.('cards', carryOn);
+  });
+  header.settings.addEventListener('click', () => {
+    trackClick('cards_settings', 'cards');
+    openSettings('cards');
+  });
 
   // Two fingers sideways on a trackpad turn the card, once per swipe.
   el.stage.addEventListener('wheel', (event) => {
@@ -338,12 +472,11 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (document.querySelector('.alert-layer, .sheet-layer')) return;
     const key = event.key;
+    // Return presses a button reached with Tab, such as a dot.
+    if (key === 'Enter' && event.target.closest?.('button:focus-visible')) return;
     if (key === 'Escape') {
       event.preventDefault();
       close();
-    } else if (key === ' ' && deck.follows) {
-      event.preventDefault();
-      toggleListening();
     } else if (key === 'ArrowRight' || key === 'ArrowDown' || key === ' ' || key === 'PageDown' || key === 'Enter') {
       event.preventDefault();
       next();
@@ -353,16 +486,13 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     } else if (key === 'Home' || key === '0') {
       event.preventDefault();
       deck.index = 0;
-      render(-1);
+      render();
     } else if (key === 'End') {
       event.preventDefault();
       deck.index = Math.max(deck.cards.length - 1, 0);
-      render(1);
+      render();
     }
   }
-
-  const onResize = () => deck.open && !isDone() && fit();
-  window.addEventListener('resize', onResize);
 
   function open({ text }) {
     deck.cards = cardsOf(text);
@@ -373,6 +503,10 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     deck.follows = false;
     deck.voicePlace = null;
     deck.spoken = null;
+    deck.drag = null;
+    deck.dragOffset = 0;
+    root.classList.remove('is-dragging-card');
+    clearPieces();
     voice.restart();
     renderTimerVisibility();
     renderFollow();
@@ -417,21 +551,17 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
       deck.openedAt = performance.now();
       deck.voicePlace = null;
       voice.restart();
-      render(-1);
+      render();
       updateTimer();
     },
     isOpen: () => deck.open,
     restyle: () => {
       if (!deck.open) return;
+      clearPieces();
       render();
       renderTimerVisibility();
       renderFollow();
       recording.restyle();
-    },
-    refreshFollow() {
-      if (!deck.open) return;
-      if (deck.follows && !canFollow()) setFollows(false);
-      renderFollow();
     },
   };
 }

@@ -1,4 +1,4 @@
-//! Follow Me AI on Windows: Windows speech recognition, listening in the
+//! Voice Control on Windows: Windows speech recognition, listening in the
 //! language set for speech in Windows Settings, passing on the words it
 //! hears as `voice-words` events the same way the Mac does.
 //!
@@ -91,6 +91,11 @@ fn unavailable(reason: &str) {
     emit_event(json!({ "type": "voice", "status": "unavailable", "reason": reason }));
 }
 
+/// It had been listening until now, so the teleprompter says how to carry on.
+fn stopped(reason: &str) {
+    emit_event(json!({ "type": "voice", "status": "unavailable", "reason": reason, "stopped": true }));
+}
+
 fn reason(code: HRESULT) -> &'static str {
     match code {
         PRIVACY_POLICY_NOT_ACCEPTED => {
@@ -152,12 +157,12 @@ fn listen() -> windows::core::Result<SpeechRecognizer> {
                         emit_event(json!({ "type": "voice", "status": "idle" }))
                     }
                     Some(SpeechRecognitionResultStatus::MicrophoneUnavailable) => {
-                        unavailable("Microphone stopped. Click Play.")
+                        stopped("The microphone stopped")
                     }
                     Some(SpeechRecognitionResultStatus::NetworkFailure) => {
                         unavailable("Speech recognition needs the internet on Windows")
                     }
-                    Some(_) => unavailable("Listening stopped. Click Play."),
+                    Some(_) => stopped("Listening stopped"),
                 }
             }
             Ok(())

@@ -10,10 +10,15 @@
  * `[anchor]`s are jumped between with the buttons at either end, and the text
  * can be flipped for a teleprompter's glass.
  *
- * With Follow Me AI on, the reader's voice moves the script instead of the
+ * With Voice Control on, the reader's voice moves the script instead of the
  * clock: the line being said is brought to the reading line, and the timer
  * starts with the first words. The camera or the microphone can record a take
  * while it's read.
+ *
+ * The script runs up behind the header and fades at the top of the window.
+ * Everything at the bottom is one stack: any message, the recording time,
+ * Voice Control, the recorder, then Play. While Play is hidden, whatever
+ * stays up through a read drops into its place.
  */
 
 import { formatTime, wordCount } from './parser.js';
@@ -23,8 +28,9 @@ import { hydrateImages } from './images.js';
 import { icon } from './icons.js';
 import { track, trackClick } from './tauri.js';
 import { canFollowVoice } from './native.js';
-import { createVoiceFollower, finishVoiceSession, followVoiceSwitchHtml, trackFollowSwitch } from './voice.js';
+import { createVoiceFollower, finishVoiceSession, renderFollowSwitch, trackFollowSwitch } from './voice.js';
 import { createReaderRecording } from './recording.js';
+import { readerBar, readerBarHtml } from './reader-bar.js';
 
 /** Where the line being read sits with the guide turned off: just above centre. */
 const DEFAULT_READING_LINE = 0.45;
@@ -38,34 +44,24 @@ const ANCHOR_SLACK = 0.25;
 /** How quickly the script eases to the line the voice reached, per second. */
 const FOLLOW_EASING = 7;
 
+/** The least room between the header and the line being read. The margin
+ *  line's pointer sits in it. */
+const TOP_CLEARANCE = 28;
+
 /** The widest the margins go: the script keeps at least 40% of the width. */
 const MARGIN_SHARE = 0.3;
 
 /**
  * @param scriptId Whose takes are recorded here.
- * @param onSettings Opens Settings, for the recorder's gear.
- * @param onVoiceSession Called with a Follow Me AI session worth asking about.
+ * @param onSettings Opens Settings at a group of them.
+ * @param onVoiceSession Called with a Voice Control session worth asking about.
  */
 export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, onSettings, scriptId, onVoiceSession } = {}) {
   root.innerHTML = `
-    <div class="prompter-bar" data-tauri-drag-region>
-      <div class="prompter-bar-side" data-tauri-drag-region>
-        <button class="glass-btn" data-role="back" aria-label="Close" title="Close (Esc)">${icon('xmark', 16)}</button>
-        <div class="prompter-heading" data-tauri-drag-region>
-          <span class="prompter-title" data-tauri-drag-region></span>
-          <span class="prompter-subtitle" data-tauri-drag-region></span>
-        </div>
-      </div>
-      <span class="prompter-timer" data-tauri-drag-region>00:00</span>
-      <div class="prompter-bar-side is-trailing" data-tauri-drag-region>
-        <button class="glass-btn" data-role="shortcuts" aria-label="Keyboard Shortcuts" title="Keyboard Shortcuts">${icon('keyboard', 16)}</button>
-      </div>
-    </div>
+    ${readerBarHtml()}
 
     <div class="prompter-stage">
-      <div class="prompter-scroll" tabindex="-1"><div class="prompter-text"></div></div>
-      <div class="prompter-fade is-top"></div>
-      <div class="prompter-fade is-bottom"></div>
+      <div class="prompter-window"><div class="prompter-scroll" tabindex="-1"><div class="prompter-text"></div></div></div>
       <div class="reading-guide" hidden>
         <div class="reading-guide-rule"></div>
         <button class="reading-guide-handle" aria-label="Reading Guide" title="Drag to move the reading line">
@@ -80,51 +76,46 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       </div>
     </div>
 
-    <div class="follow-row" hidden>
-      <button class="follow-switch" data-role="follow"></button>
-    </div>
-
-    <div class="prompter-controls">
-      <button class="glass-btn is-round anchor-btn" data-role="prev-anchor" aria-label="Previous Anchor" title="Previous anchor (←)">${icon('anchorPrev', 19)}</button>
-      <div class="prompter-transport">
-        <button class="glass-btn is-round" data-role="restart" aria-label="Restart" title="Restart (R)">${icon('restart', 19)}</button>
-        <button class="play-btn is-large" data-role="play" aria-label="Play" title="Play (Space)">
-          <span class="play-icon">${icon('play', 26)}</span>
-          <span class="pause-icon" hidden>${icon('pause', 26)}</span>
-          <span class="countdown-number" hidden></span>
-        </button>
-        <span class="transport-spacer"></span>
+    <div class="reader-dock">
+      <div class="follow-row" hidden>
+        <button class="follow-switch" data-role="follow"></button>
       </div>
-      <button class="glass-btn is-round anchor-btn" data-role="next-anchor" aria-label="Next Anchor" title="Next anchor (→)">${icon('anchorNext', 19)}</button>
+
+      <div class="prompter-controls">
+        <button class="glass-btn is-round anchor-btn" data-role="prev-anchor" aria-label="Previous Anchor" title="Previous anchor (←)">${icon('anchorPrev', 19)}</button>
+        <div class="prompter-transport">
+          <button class="glass-btn is-round" data-role="restart" aria-label="Restart" title="Restart (R)">${icon('restart', 19)}</button>
+          <button class="play-btn is-large" data-role="play" aria-label="Play" title="Play (Space)">
+            <span class="play-icon">${icon('play', 26)}</span>
+            <span class="pause-icon" hidden>${icon('pause', 26)}</span>
+            <span class="countdown-number" hidden></span>
+          </button>
+          <span class="transport-spacer"></span>
+        </div>
+        <button class="glass-btn is-round anchor-btn" data-role="next-anchor" aria-label="Next Anchor" title="Next anchor (→)">${icon('anchorNext', 19)}</button>
+      </div>
     </div>`;
 
+  const header = readerBar(root);
   const el = {
-    bar: root.querySelector('.prompter-bar'),
-    title: root.querySelector('.prompter-title'),
-    subtitle: root.querySelector('.prompter-subtitle'),
-    timer: root.querySelector('.prompter-timer'),
+    timer: header.timer,
     stage: root.querySelector('.prompter-stage'),
     scroll: root.querySelector('.prompter-scroll'),
     text: root.querySelector('.prompter-text'),
-    fadeTop: root.querySelector('.prompter-fade.is-top'),
-    fadeBottom: root.querySelector('.prompter-fade.is-bottom'),
     guide: root.querySelector('.reading-guide'),
     handle: root.querySelector('.reading-guide-handle'),
-    controls: root.querySelector('.prompter-controls'),
     play: root.querySelector('[data-role="play"]'),
     playIcon: root.querySelector('.play-icon'),
     pauseIcon: root.querySelector('.pause-icon'),
     countdown: root.querySelector('.countdown-number'),
     restart: root.querySelector('[data-role="restart"]'),
-    back: root.querySelector('[data-role="back"]'),
-    shortcuts: root.querySelector('[data-role="shortcuts"]'),
     prevAnchor: root.querySelector('[data-role="prev-anchor"]'),
     nextAnchor: root.querySelector('[data-role="next-anchor"]'),
     margin: root.querySelector('.margin-line'),
     marginHandle: root.querySelector('.margin-handle'),
+    dock: root.querySelector('.reader-dock'),
     followRow: root.querySelector('.follow-row'),
     follow: root.querySelector('[data-role="follow"]'),
-    trailing: root.querySelector('.prompter-bar-side.is-trailing'),
   };
 
   const run = {
@@ -156,7 +147,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     readingTop: 0,
     dragging: null,
     marginDrag: null,
-    /** Follow Me AI is moving the script, rather than the clock. */
+    /** Voice Control is moving the script, rather than the clock. */
     follows: false,
     /** The line the voice reached, and the line on the reading line as the
      *  script eases there. */
@@ -173,7 +164,12 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
 
   const voice = createVoiceFollower({
     mode: 'teleprompter',
-    onStatus: () => renderFollow(),
+    onStatus: () => {
+      renderFollow();
+      // Back up once it stops listening, however that was, so Play is there
+      // to carry on with.
+      showControls();
+    },
     onProgress: (character) => voiceReached(character),
     readingCharacter: () => readingCharacter(),
   });
@@ -189,9 +185,11 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       isPlaying: () => run.playing || run.countingDown,
     },
     onChange: () => renderMargin(),
-    onSettings: () => onSettings?.('recording'),
+    onSettings: () => openSettings('recording'),
   });
-  el.trailing.prepend(recording.buttons);
+  header.trailing.prepend(recording.buttons);
+  el.dock.prepend(recording.status);
+  el.followRow.after(recording.bar);
 
   // =============================================================================
   // RENDERING
@@ -203,6 +201,8 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     el.text.style.fontSize = `${settings.fontSize}px`;
     // Left follows the script's language, as the teleprompter always has.
     el.text.style.textAlign = settings.textAlignment === 'left' ? 'start' : settings.textAlignment;
+    // The script alone: the background, the camera and the guide stay as they are.
+    el.text.style.opacity = String(settings.textVisibility);
     el.text.innerHTML = scriptHtml(run.text);
     mapSpokenText();
     applyFlip();
@@ -294,18 +294,30 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     el.scroll.style.transform = x === 1 && y === 1 ? '' : `scale(${x}, ${y})`;
   }
 
-  /** The highest and lowest the reading line goes: clear of both fades. */
+  /** How tall the header is, over the top of the script. */
+  const headerHeight = () => header.bar.offsetHeight;
+
+  /** How far the script fades at the bottom, with more room where Voice
+   *  Control sits over the buttons. At the top it fades behind the header. */
+  function bottomFade() {
+    const room = el.stage.clientHeight - headerHeight();
+    return Math.round(canFollow() ? clamp(room * 0.3, [96, 150]) : clamp(room * 0.2, [56, 96]));
+  }
+
+  /** The highest and lowest the reading line goes: clear of the header and of
+   *  the bottom fade. */
   function readingBounds() {
-    const height = el.stage.clientHeight;
-    const top = el.fadeTop.offsetHeight * 0.75;
-    const bottom = height - el.fadeBottom.offsetHeight - lineHeight() - 70;
+    const top = headerHeight() + TOP_CLEARANCE;
+    const bottom = el.stage.clientHeight - bottomFade() - lineHeight() - 70;
     return [top, Math.max(bottom, top)];
   }
 
-  /** Where the line being read starts, from the top of the stage. */
+  /** Where the line being read starts, from the top of the window. */
   function readingTop() {
-    const height = el.stage.clientHeight;
-    if (!settings.showsReadingGuide) return Math.round(height * DEFAULT_READING_LINE);
+    if (!settings.showsReadingGuide) {
+      const top = headerHeight();
+      return Math.round(top + (el.stage.clientHeight - top) * DEFAULT_READING_LINE);
+    }
     const [min, max] = readingBounds();
     return Math.round(min + (max - min) * settings.readingGuidePosition);
   }
@@ -315,6 +327,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
   function layout() {
     const height = el.stage.clientHeight;
     run.readingTop = readingTop();
+    root.style.setProperty('--fade-bottom', `${bottomFade()}px`);
     el.text.style.paddingTop = `${run.readingTop}px`;
     el.text.style.paddingBottom = `${Math.max(height - run.readingTop, 0)}px`;
     measure();
@@ -674,6 +687,10 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
   // CONTROLS THAT GET OUT OF THE WAY
   // =============================================================================
 
+  /** The script is moving at its set speed, or the voice is being listened
+   *  for: the controls fade until the pointer brings them back. */
+  const isReading = () => (run.follows ? voice.isListening : run.playing);
+
   function showControls() {
     root.classList.remove('is-idle');
     scheduleIdle();
@@ -681,7 +698,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
 
   function scheduleIdle() {
     clearTimeout(run.idleTimer);
-    if (!run.playing) return;
+    if (!isReading()) return;
     run.idleTimer = setTimeout(() => root.classList.add('is-idle'), CONTROLS_LINGER);
   }
 
@@ -723,10 +740,10 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
   }
 
   // =============================================================================
-  // FOLLOW ME AI
+  // VOICE CONTROL
   // =============================================================================
 
-  const canFollow = () => run.source === 'script' && settings.followVoice && canFollowVoice();
+  const canFollow = () => run.source === 'script' && canFollowVoice();
 
   /** The line a character of the spoken text is on, or null. */
   function lineOfCharacter(character) {
@@ -807,7 +824,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       run.follows = true;
       listen();
     } else {
-      finishFollowing();
+      voice.stop();
       pause();
       // The clock carries on from the line the voice left on the reading line.
       const seconds = settings.linesPerMinute > 0 ? (run.followShown * 60) / settings.linesPerMinute : 0;
@@ -817,11 +834,12 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     updateTransport();
     renderMargin();
     renderFollow();
+    showControls();
   }
 
-  /** After a session long enough to judge, ask how it went. */
+  /** After a session long enough to judge, ask how it went, whether or not it
+   *  was stopped first. Not until the reader is done: never mid-read. */
   function finishFollowing() {
-    if (!run.follows) return;
     const metrics = voice.finish();
     if (finishVoiceSession(metrics)) onVoiceSession?.(metrics);
   }
@@ -830,11 +848,9 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     const shown = canFollow();
     el.followRow.hidden = !shown;
     root.classList.toggle('has-follow', shown);
+    root.classList.toggle('is-following', run.follows);
     if (!shown) return;
-    el.follow.classList.toggle('is-on', run.follows);
-    el.follow.innerHTML = followVoiceSwitchHtml({ on: run.follows, status: voice.status, waiting: !run.hasStarted });
-    el.follow.setAttribute('aria-label', run.follows ? 'Turn Off Follow Me AI' : 'Turn On Follow Me AI');
-    el.follow.title = el.follow.getAttribute('aria-label');
+    renderFollowSwitch(el.follow, { on: run.follows, status: voice.status });
     updateTransport();
   }
 
@@ -882,7 +898,14 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     layout();
   });
 
-  root.addEventListener('mousemove', showControls);
+  // What moves under a still pointer sends a move of its own, which isn't one.
+  let pointer = '';
+  root.addEventListener('mousemove', (event) => {
+    const at = `${event.screenX},${event.screenY}`;
+    if (at === pointer) return;
+    pointer = at;
+    showControls();
+  });
   el.play.addEventListener('click', () => {
     if (!run.follows) trackClick(run.playing || run.countingDown ? 'pause' : 'play', 'teleprompter');
     togglePlay();
@@ -891,14 +914,29 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     trackClick('restart', 'teleprompter');
     restart();
   });
-  el.back.addEventListener('click', () => {
+  header.close.addEventListener('click', () => {
     trackClick('teleprompter_close', 'teleprompter');
     close();
   });
-  // The script stops while the list is up, so no line goes by unread.
-  el.shortcuts.addEventListener('click', () => {
-    if (run.playing || run.countingDown) pause();
+
+  /** The script stops, and Voice Control stops listening, while Settings or
+   *  the shortcuts are up, so no line goes by unread. */
+  function holdStill() {
+    if (run.playing || run.countingDown || voice.isActive) pause();
+  }
+
+  function openSettings(group) {
+    holdStill();
+    onSettings?.(group);
+  }
+
+  header.shortcuts.addEventListener('click', () => {
+    holdStill();
     onShortcuts?.('teleprompter');
+  });
+  header.settings.addEventListener('click', () => {
+    trackClick('teleprompter_settings', 'teleprompter');
+    openSettings('teleprompter');
   });
   el.prevAnchor.addEventListener('click', () => jumpToAnchor(false));
   el.nextAnchor.addEventListener('click', () => jumpToAnchor(true));
@@ -958,7 +996,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     recording.buttons.hidden = source !== 'script';
     renderTimerVisibility();
 
-    setHeading(title, subtitle);
+    header.setHeading(title, subtitle);
     root.hidden = false;
     root.classList.remove('is-idle');
     document.addEventListener('keydown', onKeyDown, true);
@@ -1002,13 +1040,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     el.timer.classList.toggle('is-gone', !settings.showsTimer);
   }
 
-  function setHeading(title, subtitle) {
-    el.title.textContent = title || '';
-    el.title.hidden = !title;
-    el.subtitle.textContent = subtitle || '';
-    el.subtitle.hidden = !subtitle;
-  }
-
   return {
     open,
     close,
@@ -1021,7 +1052,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     /** Replace the script mid-run — a new slide, or a changed setting. */
     setText(text, { fromSlide = false, title, subtitle } = {}) {
       run.text = text;
-      if (title !== undefined) setHeading(title, subtitle);
+      if (title !== undefined) header.setHeading(title, subtitle);
       // A new slide starts at its own first line; the talk's clock runs on.
       if (fromSlide) run.scrollOrigin = run.elapsed;
       render();
@@ -1039,13 +1070,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       renderTimerVisibility();
       renderFollow();
       recording.restyle();
-    },
-
-    /** Follow Me AI was turned off, or came to be possible, in Settings. */
-    refreshFollow() {
-      if (!run.open) return;
-      if (run.follows && !canFollow()) setFollows(false);
-      renderFollow();
     },
   };
 }

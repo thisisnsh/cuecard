@@ -1,5 +1,5 @@
 /**
- * Follow Me AI (beta): the readers listen to the reader and keep the script
+ * Voice Control: the readers listen to the reader and keep the script
  * with their voice, as on the iPhone. The computer recognizes the speech
  * (Apple's on a Mac, which never leaves it; Windows' own on Windows); here,
  * what's heard is found in the script.
@@ -8,7 +8,7 @@
 import { onNative, voiceStart, voiceStop } from './native.js';
 import { plainEmphasis, segments } from './parser.js';
 import { track, trackClick } from './tauri.js';
-import { icon } from './icons.js';
+import { icon, iconMask } from './icons.js';
 import { escapeHtml } from './ui.js';
 
 const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
@@ -147,7 +147,7 @@ const hasLetter = (word) => /[\p{L}\p{N}]/u.test(word);
 
 /**
  * A deck's words as they're said, a blank line between cards, with where
- * each card's words start and its last word ends, for Follow Me AI to turn
+ * each card's words start and its last word ends, for Voice Control to turn
  * the cards by.
  */
 export function spokenDeck(cards) {
@@ -273,7 +273,9 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
             endListening();
             unsubscribe();
             track('follow_voice_unavailable', { mode, reason: event.reason || '' });
-            setStatus({ state: 'unavailable', reason: event.reason || 'Follow Me AI couldn’t start' });
+            // Only the teleprompter has a Play button to listen again with.
+            const again = event.stopped && mode === 'teleprompter' ? '. Click Play.' : '';
+            setStatus({ state: 'unavailable', reason: `${event.reason || 'Voice Control couldn’t start'}${again}` });
           } else if (event.status === 'idle' && status.state === 'listening') {
             endListening();
             setStatus({ state: 'idle' });
@@ -327,34 +329,33 @@ export function finishVoiceSession(metrics) {
 }
 
 // =============================================================================
-// THE SWITCH
+// THE CAPSULE
 // =============================================================================
 
 /**
- * Follow Me AI's switch, over Play: its name while it's off, and what it's
- * doing, or why it can't, while it's on.
+ * Voice Control's capsule, over Play or under the cards: a microphone in
+ * turning colours to start it, and a waveform that moves while it listens to
+ * stop it. If it can't listen it says why instead, and a click puts that away.
  */
-export function followVoiceSwitchHtml({ on, status, waiting }) {
+function followVoiceSwitchHtml({ on, status }) {
   if (!on) {
-    return `<span class="ai-icon">${icon('waveform', 15)}</span><span>Follow Me AI</span><span class="beta-badge">Beta</span>`;
+    return `<span class="ai-mic" style='--icon: ${iconMask('micFill')}'></span><span class="follow-text">Start Voice Control</span>`;
   }
-  let text;
-  let symbol;
   if (status.state === 'unavailable') {
-    text = status.reason;
-    symbol = 'warning';
-  } else if (status.state === 'listening') {
-    text = waiting ? 'Start reading' : 'Listening';
-    symbol = 'waveform';
-  } else if (status.state === 'starting') {
-    text = 'Starting…';
-    symbol = 'waveform';
-  } else {
-    text = 'Not listening';
-    symbol = 'micSlash';
+    return `<span class="follow-warning">${icon('warning', 15)}</span><span class="follow-text">${escapeHtml(status.reason)}</span><span class="follow-off">${icon('xmark', 10, 2.4)}</span>`;
   }
-  const live = status.state === 'listening' ? ' is-live' : '';
-  return `<span class="ai-icon${live}">${icon(symbol, 15)}</span><span class="follow-text">${escapeHtml(text)}</span><span class="beta-badge">Beta</span><span class="follow-off">${icon('xmark', 10, 2.4)}</span>`;
+  const live = status.state === 'listening';
+  return `<span class="ai-icon${live ? ' is-live' : ''}">${icon(status.state === 'idle' ? 'micSlash' : 'waveform', 15)}</span><span class="follow-text">Stop Voice Control</span>`;
+}
+
+/** Draw the capsule on its button, named for what a click does. */
+export function renderFollowSwitch(button, { on, status }) {
+  button.classList.toggle('is-on', on);
+  button.innerHTML = followVoiceSwitchHtml({ on, status });
+  const label = on ? 'Stop Voice Control' : 'Start Voice Control';
+  const problem = on && status.state === 'unavailable' ? status.reason : '';
+  button.setAttribute('aria-label', problem ? `${label}. ${problem}` : label);
+  button.title = problem || label;
 }
 
 export function trackFollowSwitch(on, screen) {

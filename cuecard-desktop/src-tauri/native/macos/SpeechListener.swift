@@ -2,14 +2,15 @@ import AVFoundation
 import NaturalLanguage
 import Speech
 
-/// Follow Me AI on the Mac: listens to the reader and passes on the words it
+/// Voice Control on the Mac: listens to the reader and passes on the words it
 /// hears, for the window to find in the script. Speech is recognized on this
 /// Mac and never leaves it, as on the iPhone (see the iOS app's
 /// `VoiceFollower`, which this follows).
 ///
 /// Events, through `emit`:
 /// - `{"type": "voice", "status": "listening" | "idle"}`
-/// - `{"type": "voice", "status": "unavailable", "reason": "…"}`
+/// - `{"type": "voice", "status": "unavailable", "reason": "…"}`, with
+///   `"stopped": true` if it had been listening until then
 /// - `{"type": "voice-words", "words": ["…"]}`: every word of the utterance
 ///   recognized so far. A new utterance starts its list over.
 @MainActor
@@ -25,6 +26,11 @@ final class SpeechListener {
     private var isListening = false
     private var configurationObserver: NSObjectProtocol?
     private var pendingRestart: Task<Void, Never>?
+    /// When the audio was last restarted after a change, to give up on
+    /// another recorder that keeps taking it back.
+    private var recentRestarts: [Date] = []
+    /// Recognition tasks in a row that failed almost as soon as they began.
+    private var quickFailures = 0
     /// Bumped for every start, stop and recognition task, so a late result
     /// from a task that was replaced is ignored, and a start still waiting on
     /// permission gives up if it was stopped or started again.
@@ -49,11 +55,14 @@ final class SpeechListener {
         self.recognizer = recognizer
 
         do {
-            try startEngine()
+            try await startEngineOnceSettled { current == self.generation }
         } catch {
+            guard current == generation else { return }
             unavailable("The microphone couldn't start")
             return
         }
+        // Stopped while it was starting.
+        guard current == generation else { return }
 
         // Another app taking the microphone, or a mic plugged in or out,
         // stops the engine. It's started again once things settle.
@@ -63,6 +72,8 @@ final class SpeechListener {
             Task { @MainActor in self?.audioChanged() }
         }
 
+        recentRestarts = []
+        quickFailures = 0
         isListening = true
         emit(["type": "voice", "status": "listening"])
         beginRecognition()
@@ -74,9 +85,9 @@ final class SpeechListener {
         isListening = false
         task?.cancel()
         task = nil
+        audioTarget.set(nil)
         request?.endAudio()
         request = nil
-        audioTarget.set(nil)
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         pendingRestart?.cancel()
@@ -87,9 +98,14 @@ final class SpeechListener {
     }
 
     private func unavailable(_ reason: String) {
+        let stopped = isListening
+        // Not idle first: the reason is all there is to say.
+        isListening = false
         stop()
-        emit(["type": "voice", "status": "unavailable", "reason": reason])
+        emit(["type": "voice", "status": "unavailable", "reason": reason, "stopped": stopped])
     }
+
+    private static let stoppedReason = "The microphone stopped"
 
     // MARK: Recognition
 
@@ -107,6 +123,7 @@ final class SpeechListener {
         request.contextualStrings = contextualWords
         self.request = request
         audioTarget.set(request)
+        let began = Date()
 
         task = recognizer.recognitionTask(with: request, resultHandler: Self.results { [weak self] words, isOver in
             Task { @MainActor in
@@ -114,12 +131,30 @@ final class SpeechListener {
                 if !words.isEmpty { emit(["type": "voice-words", "words": words]) }
                 if isOver {
                     self.task = nil
+                    self.audioTarget.set(nil)
                     self.request?.endAudio()
-                    self.beginRecognition()
+                    self.recognitionEnded(failedQuickly: words.isEmpty && Date().timeIntervalSince(began) < 1)
                 }
             }
         })
     }
+
+    /// Starts the next task: at once as a rule, but after a pause when they
+    /// fail as soon as they begin, so as not to spin, and not at all if that
+    /// goes on.
+    private func recognitionEnded(failedQuickly: Bool) {
+        quickFailures = failedQuickly ? quickFailures + 1 : 0
+        guard quickFailures > 0 else { return beginRecognition() }
+        guard quickFailures < Self.quickFailureLimit else { return unavailable(Self.stoppedReason) }
+        let current = generation
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard let self, current == self.generation else { return }
+            self.beginRecognition()
+        }
+    }
+
+    private static let quickFailureLimit = 10
 
     nonisolated private static func results(
         _ deliver: @escaping @Sendable ([String], Bool) -> Void
@@ -132,21 +167,52 @@ final class SpeechListener {
 
     // MARK: Audio
 
+    /// Starts the engine once a change to the microphone has reached it,
+    /// waiting up to a second for that.
+    private func startEngineOnceSettled(while isWanted: () -> Bool) async throws {
+        for _ in 1..<Self.settleChecks {
+            do {
+                return try startEngine()
+            } catch SpeechError.changing {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                guard isWanted() else { return }
+            }
+        }
+        try startEngine()
+    }
+
+    private static let settleChecks = 10
+
     private func startEngine() throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw SpeechError.noInput }
-        input.removeTap(onBus: 0)
         // No format of its own: the tap takes whatever the microphone gives,
         // and speech recognition takes any format.
+        //
+        // The microphone can still change between the check and here, which
+        // raises an exception rather than an error, and that would crash the
+        // app. It counts as a change, and the microphone is tried again.
         let target = audioTarget
-        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
-            target.append(buffer)
+        var startError: Error?
+        do {
+            try ExceptionCatcher.perform {
+                input.removeTap(onBus: 0)
+                input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+                    target.append(buffer)
+                }
+                self.engine.prepare()
+                do { try self.engine.start() } catch { startError = error }
+            }
+        } catch {
+            throw SpeechError.changing
         }
-        engine.prepare()
-        try engine.start()
+        if let startError { throw startError }
     }
 
+    /// Waits for the audio to settle, then starts listening again. If it
+    /// keeps changing, another recorder keeps needing the microphone, and
+    /// listening stops rather than taking it back from it each time.
     private func audioChanged() {
         guard isListening else { return }
         pendingRestart?.cancel()
@@ -154,23 +220,36 @@ final class SpeechListener {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             guard !Task.isCancelled, let self, self.isListening else { return }
             self.pendingRestart = nil
+            let now = Date()
+            self.recentRestarts = self.recentRestarts.filter { now.timeIntervalSince($0) < Self.restartWindow } + [now]
+            guard self.recentRestarts.count <= Self.restartLimit else { return self.unavailable(Self.stoppedReason) }
             guard !self.engine.isRunning else { return }
+            // Recognition moves on to a new task, and generation, meanwhile;
+            // only a stop, which cancels this, calls it off.
             do {
-                try self.startEngine()
+                try await self.startEngineOnceSettled { !Task.isCancelled && self.isListening }
+                guard !Task.isCancelled, self.isListening else { return }
                 // The audio may come in a new format now, which a request
                 // already under way can't take.
                 self.task?.cancel()
                 self.task = nil
+                self.audioTarget.set(nil)
                 self.request?.endAudio()
                 self.beginRecognition()
             } catch {
-                self.unavailable("Microphone stopped. Click Play.")
+                guard !Task.isCancelled, self.isListening else { return }
+                self.unavailable(Self.stoppedReason)
             }
         }
     }
 
+    private static let restartWindow: TimeInterval = 10
+    private static let restartLimit = 3
+
     private enum SpeechError: Error {
         case noInput
+        /// The microphone is between one format and the next.
+        case changing
     }
 
     // MARK: Setup
@@ -249,7 +328,8 @@ private final class AudioTarget: @unchecked Sendable {
         lock.withLock { self.request = request }
     }
 
+    /// Within the lock, so nothing is added to a request once it's replaced.
     func append(_ buffer: AVAudioPCMBuffer) {
-        lock.withLock { request }?.append(buffer)
+        lock.withLock { request?.append(buffer) }
     }
 }

@@ -139,6 +139,9 @@ async function boot() {
     onMarkClick: (id) => suggestions?.focus(id),
     splitsParagraphs: () => settings.cardsSplitsParagraphs,
     onSelectionChange: renderCardSelection,
+    // Something to pick, and nothing else going on.
+    canSelect: () => notes.hasScript() && !suggestions?.isActive(),
+    onLongPress: () => T.trackClick('select_cards_long_press', 'home'),
   });
   cardEditor.setPlaceholder(PLACEHOLDERS.cards);
 
@@ -229,10 +232,7 @@ async function boot() {
   window.addEventListener('focus', () => void runFolderSync());
   // Apple Intelligence may have been turned on, or finished getting ready.
   window.addEventListener('focus', () => {
-    void native.refreshAIAvailability().then(() => {
-      renderControls();
-      if (!$('sheet-settings').hidden) syncSettings();
-    });
+    void native.refreshAIAvailability().then(renderControls);
   });
   document.addEventListener('visibilitychange', () => document.hidden || void runFolderSync());
 
@@ -1062,6 +1062,7 @@ function renderToolbar() {
     sub.hidden = false;
     sub.disabled = true;
     save.hidden = true;
+    $('btn-remove-cards').hidden = true;
     return;
   }
 
@@ -1081,7 +1082,10 @@ function renderToolbar() {
   sub.title = note ? 'Version History' : '';
   sub.classList.toggle('is-unsaved', unsaved);
 
-  save.hidden = !unsaved;
+  // Picking cards, the button to remove them takes its place.
+  const selecting = cardEditor.isSelecting();
+  save.hidden = !unsaved || selecting;
+  $('btn-remove-cards').hidden = !selecting;
 }
 
 function renderSidebar() {
@@ -1141,9 +1145,9 @@ function renderControls() {
   $('btn-sample').hidden = !offerSample;
   $('btn-set-timer').hidden = offerSample || !showsTimer(timerMode);
 
-  // Suggestions AI: where Apple Intelligence is, and Settings leave it on.
+  // Suggestions AI: where Apple Intelligence is.
   const suggest = $('btn-suggest');
-  suggest.hidden = !isScript || !settings.aiSuggestions || !native.aiSupported();
+  suggest.hidden = !isScript || !native.aiSupported();
   suggest.disabled = !notes.hasScript() || cardEditor.isSelecting();
   suggest.classList.toggle('is-on', suggestions.isActive());
   suggest.setAttribute('aria-label', suggestions.isActive() ? 'Turn Off Suggestions AI' : 'Suggestions AI');
@@ -1260,11 +1264,13 @@ function startSelectingCards() {
   cardEditor.setSelecting(true);
 }
 
-/** Select Cards' bar: Select All, how many, Remove and Done. */
+/** Select Cards' bar: Select All, how many, and Done. Remove is in the title
+ *  bar, beside the menu. */
 function renderCardSelection({ selecting, count, total }) {
   const bar = $('select-bar');
   bar.hidden = !selecting;
   $('format-bar').classList.toggle('is-disabled', selecting);
+  renderToolbar();
   if (!selecting) {
     renderControls();
     return;
@@ -1359,29 +1365,33 @@ function insertFormat(kind) {
 
 let closeSettingsSheet = null;
 
-/** Settings, opened at a group of them, as the recorder's gear does. */
-function openSettingsAt(group) {
-  openSettings('settings');
-  if (group === 'recording') {
-    requestAnimationFrame(() => $('settings-recording')?.scrollIntoView({ block: 'start' }));
-  }
+/** Settings, opened at a group of them — `teleprompter`, `cards` or
+ *  `recording` — as the readers and the recorder's gear do. */
+function openSettingsAt(group, onClose) {
+  openSettings('settings', onClose);
+  requestAnimationFrame(() => $(`settings-${group}`)?.scrollIntoView({ block: 'start' }));
 }
 
-function openSettings(page = 'settings') {
+function openSettings(page = 'settings', onClose = null) {
   syncSettings();
   void fillDeviceChoices();
   renderNotices();
   showSettingsPage(page);
   if (!closeSettingsSheet) {
-    closeSettingsSheet = ui.openSheet($('sheet-settings'), { onClose: () => { closeSettingsSheet = null; } });
+    closeSettingsSheet = ui.openSheet($('sheet-settings'), {
+      onClose: () => {
+        closeSettingsSheet = null;
+        onClose?.();
+      },
+    });
   }
   T.trackScreen('settings');
 }
 
 /** From the title bar, or from the teleprompter or cards as they're read. */
-function openShortcuts(screen = 'home') {
+function openShortcuts(screen = 'home', onClose = null) {
   T.trackClick('keyboard_shortcuts', screen);
-  openSettings('shortcuts');
+  openSettings('shortcuts', onClose);
 }
 
 function showSettingsPage(page) {
@@ -1391,6 +1401,9 @@ function showSettingsPage(page) {
   $('sheet-title').textContent = isShortcuts ? 'Keyboard Shortcuts' : 'Settings';
   $('sheet-settings').querySelector('.sheet-body')?.scrollTo(0, 0);
 }
+
+/** Shares set by dragging, logged once the slider is let go of. */
+const PERCENT_SLIDERS = [['text-visibility', 'textVisibility'], ['camera-visibility', 'cameraVisibility']];
 
 function buildSettingsControls() {
   document.querySelectorAll('[data-swatches]').forEach((host) => {
@@ -1454,12 +1467,14 @@ function buildSettingsControls() {
   });
   $('select-camera').addEventListener('change', (e) => setSetting('cameraId', e.target.value));
   $('select-microphone').addEventListener('change', (e) => setSetting('microphoneId', e.target.value));
-  const visibility = $('slider-camera-visibility');
-  visibility.addEventListener('input', () => {
-    $('camera-visibility-value').textContent = `${visibility.value}%`;
-    void setSetting('cameraVisibility', Number(visibility.value) / 100, { track: false });
-  });
-  visibility.addEventListener('change', () => T.trackSetting('cameraVisibility', visibility.value));
+  for (const [id, key] of PERCENT_SLIDERS) {
+    const slider = $(`slider-${id}`);
+    slider.addEventListener('input', () => {
+      $(`${id}-value`).textContent = `${slider.value}%`;
+      void setSetting(key, Number(slider.value) / 100, { track: false });
+    });
+    slider.addEventListener('change', () => T.trackSetting(key, slider.value));
+  }
   $('btn-all-takes').addEventListener('click', () => {
     T.trackClick('all_takes', 'settings');
     openTakesSheet();
@@ -1509,22 +1524,13 @@ function syncSettings() {
   selectSegment('seg-alignment', settings.textAlignment);
   selectSegment('seg-resolution', String(settings.videoResolution));
   selectSegment('seg-audio-quality', settings.audioQuality);
-  $('slider-camera-visibility').value = String(Math.round(settings.cameraVisibility * 100));
-  $('camera-visibility-value').textContent = `${Math.round(settings.cameraVisibility * 100)}%`;
+  for (const [id, key] of PERCENT_SLIDERS) {
+    const percent = Math.round(settings[key] * 100);
+    $(`slider-${id}`).value = String(percent);
+    $(`${id}-value`).textContent = `${percent}%`;
+  }
   if ($('select-camera').options.length) $('select-camera').value = settings.cameraId;
   if ($('select-microphone').options.length) $('select-microphone').value = settings.microphoneId;
-
-  // AI Features: each switch shows only where this computer can do it.
-  const ai = native.aiAvailability();
-  $('settings-ai').hidden = !native.canFollowVoice() && !native.aiSupported();
-  $('cell-follow-voice').hidden = !native.canFollowVoice();
-  $('cell-ai-suggestions').hidden = !native.aiSupported();
-  $('cell-ai-help').hidden = !native.aiSupported();
-  $('cell-ai-status').hidden = ai.status !== 'unavailable';
-  $('ai-status-text').textContent = ai.reason || '';
-  $('ai-settings-footer').textContent = T.isMac
-    ? 'Speech is recognized, and Apple Intelligence runs, on this Mac. Nothing you write or say leaves it.'
-    : 'Follow Me AI uses Windows speech recognition. It needs Online speech recognition turned on in Windows Settings › Privacy & security › Speech.';
 
   $('advanced-fields').hidden = !showsAdvanced;
   $('advanced-label').textContent = showsAdvanced ? 'Hide Advanced Settings' : 'Show Advanced Settings';
@@ -1549,7 +1555,7 @@ function selectSegment(id, value) {
 
 const PROMPTER_KEYS = new Set([
   'fontSize', 'cueColor', 'textAlignment', 'mirrorsText', 'flipsTextVertically', 'showsReadingGuide',
-  'timerStyle', 'timerMinutes', 'timerSeconds', 'showsTimer', 'scriptMargin', 'cameraVisibility', '*',
+  'timerStyle', 'timerMinutes', 'timerSeconds', 'showsTimer', 'scriptMargin', 'textVisibility', 'cameraVisibility', '*',
 ]);
 const CARDS_KEYS = new Set([
   'cardsFontSize', 'cardsCueColor', 'cardsTimerStyle', 'cardsTimerMinutes', 'cardsTimerSeconds', 'cardsShowsTimer',
@@ -1559,11 +1565,6 @@ const CARDS_KEYS = new Set([
 function onSettingChanged(key) {
   if (PROMPTER_KEYS.has(key)) prompter.restyle();
   if (CARDS_KEYS.has(key)) cardsViewer.restyle();
-  if (key === 'followVoice' || key === '*') {
-    prompter.refreshFollow();
-    cardsViewer.refreshFollow();
-  }
-  if ((key === 'aiSuggestions' || key === '*') && !settings.aiSuggestions) suggestions.end();
   renderControls();
   if (!$('sheet-settings').hidden) syncSettings();
 }

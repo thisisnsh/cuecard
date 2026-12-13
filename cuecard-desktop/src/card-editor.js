@@ -7,12 +7,17 @@
  * into a card splits it there and then, and with Paragraphs Become Cards on,
  * so does a blank line.
  *
- * Select Cards picks cards to remove together.
+ * Select Cards picks cards to remove together. A long press on a card starts
+ * it too, with that card picked.
  */
 
 import { createEditor } from './editor.js';
 import { CARD_CHARACTER_LIMIT, editableCards, measureCard, scriptForCards } from './parser.js';
 import { icon } from './icons.js';
+
+/** How long a press on a card is held to pick it, and how far it can stray. */
+const LONG_PRESS = 500;
+const LONG_PRESS_SLACK = 6;
 
 /** What the deck's script puts between cards. */
 const BETWEEN = '\n[separator]\n';
@@ -21,8 +26,10 @@ const BETWEEN = '\n[separator]\n';
  * @param splitsParagraphs Whether a blank line in a card starts a new card.
  * @param onMarkClick A suggestion's mark was clicked, with its id.
  * @param onSelectionChange Select Cards started, ended, or picked a card.
+ * @param canSelect Whether there's anything to pick, for a long press.
+ * @param onLongPress A long press started Select Cards.
  */
-export function createCardEditor(root, { onChange, onFocusChange, onKeyDown, onImages, onMarkClick, splitsParagraphs = () => false, onSelectionChange } = {}) {
+export function createCardEditor(root, { onChange, onFocusChange, onKeyDown, onImages, onMarkClick, splitsParagraphs = () => false, onSelectionChange, canSelect = () => true, onLongPress } = {}) {
   root.classList.add('card-editor');
   root.innerHTML = `
     <div class="card-list"></div>
@@ -90,6 +97,7 @@ export function createCardEditor(root, { onChange, onFocusChange, onKeyDown, onI
     });
     box.editor.setText(text);
     el.querySelector('[data-role="remove"]').addEventListener('click', () => removeBox(box));
+    el.addEventListener('pointerdown', (event) => watchLongPress(event, box));
     // A click on the card's padding lands in its text. Picking cards, a
     // click anywhere on one picks it.
     el.addEventListener('mousedown', (event) => {
@@ -168,6 +176,32 @@ export function createCardEditor(root, { onChange, onFocusChange, onKeyDown, onI
   // SELECT CARDS
   // ---------------------------------------------------------------------------
 
+  /**
+   * A press held on a card starts picking, with that card picked. In the card
+   * being written in, a press is for its text; one that moves is selecting text.
+   */
+  function watchLongPress(event, box) {
+    if (event.button !== 0 || selecting || event.target.closest('button')) return;
+    if (box.editor.isFocused() || !canSelect()) return;
+    const { clientX, clientY } = event;
+    const watch = new AbortController();
+    const { signal } = watch;
+    const timer = setTimeout(() => {
+      watch.abort();
+      if (selecting || !boxes.includes(box) || !canSelect()) return;
+      onLongPress?.();
+      setSelecting(true, box);
+    }, LONG_PRESS);
+    signal.addEventListener('abort', () => clearTimeout(timer));
+    const strayed = (move) => {
+      if (Math.hypot(move.clientX - clientX, move.clientY - clientY) > LONG_PRESS_SLACK) watch.abort();
+    };
+    window.addEventListener('pointermove', strayed, { signal });
+    for (const type of ['pointerup', 'pointercancel', 'blur', 'keydown']) {
+      window.addEventListener(type, () => watch.abort(), { signal });
+    }
+  }
+
   function togglePicked(box) {
     if (picked.has(box)) picked.delete(box);
     else picked.add(box);
@@ -180,9 +214,10 @@ export function createCardEditor(root, { onChange, onFocusChange, onKeyDown, onI
     onSelectionChange?.({ selecting, count: picked.size, total: boxes.length });
   }
 
-  function setSelecting(on) {
+  function setSelecting(on, box = null) {
     selecting = on;
     picked.clear();
+    if (on && box) picked.add(box);
     if (on) document.activeElement?.blur?.();
     boxes.forEach((box) => {
       box.editor.element.readOnly = on;

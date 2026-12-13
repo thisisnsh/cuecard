@@ -543,17 +543,15 @@ export function helpSections({ isMac }) {
   const privacy = isMac ? 'System Settings › Privacy & Security' : 'Windows Settings › Privacy & security';
   const aiTopics = isMac
     ? [
-        topic('Follow Me AI', 'Turn on Follow Me AI above Play in the teleprompter or in cards. The script scrolls with your voice, and cards turn as you finish them. Click Play to start listening; your first words start the timer. Speech is recognized on this Mac and never leaves it.'),
+        topic('Voice Control', 'Click Start Voice Control above Play in the teleprompter, or below your cards, each time they open. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you have read it. Click Stop Voice Control to turn it off. Your voice never leaves this Mac.'),
         topic('Suggestions AI', 'Click the sparkles button beside the timer at the bottom of the editor. Apple Intelligence reads your script and suggests fixes, cues, line breaks and emphasis. Each one is marked in the script and listed beside it: click ✓ to accept it or ✕ to reject it, or Accept All. Editing the script puts them away.'),
         topic('Help AI', 'At the top of Help, ask a question in your own words. Apple Intelligence answers from this help, on this Mac.'),
-        topic('What AI Features Need', 'Follow Me AI works on macOS 13 and later. Suggestions AI and Help AI need a Mac with Apple Intelligence turned on in System Settings, on macOS 26 or later. Nothing you write or say leaves your Mac.'),
-        topic('Turn AI Features Off', 'Turn off Follow Me AI, Suggestions AI or Help AI under AI Features in Settings. Off, each is gone everywhere.'),
+        topic('What AI Features Need', 'Voice Control works on macOS 13 and later. Suggestions AI and Help AI need a Mac with Apple Intelligence turned on in System Settings, on macOS 26 or later. Nothing you write or say leaves your Mac.'),
       ]
     : [
-        topic('Follow Me AI', 'Turn on Follow Me AI above Play in the teleprompter or in cards. The script scrolls with your voice, and cards turn as you finish them. Click Play to start listening; your first words start the timer.'),
-        topic('What Follow Me AI Needs', 'Follow Me AI uses Windows speech recognition, in the language set for speech in Windows Settings. Turn on Online speech recognition in Windows Settings › Privacy & security › Speech, and allow the microphone.'),
+        topic('Voice Control', 'Click Start Voice Control above Play in the teleprompter, or below your cards, each time they open. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you have read it. Click Stop Voice Control to turn it off.'),
+        topic('What Voice Control Needs', 'Voice Control uses Windows speech recognition, in the language set for speech in Windows Settings. Turn on Online speech recognition in Windows Settings › Privacy & security › Speech, and allow the microphone.'),
         topic('Suggestions AI and Help AI', 'Suggestions AI and Help AI use Apple Intelligence, so they are in CueCard for Mac and iPhone.'),
-        topic('Turn Follow Me AI Off', 'Turn off Follow Me AI under AI Features in Settings.'),
       ];
   return [
     {
@@ -569,7 +567,7 @@ export function helpSections({ isMac }) {
         topic('Add Images', 'Click the photo button at the bottom left of the editor, or paste or drag a picture in. It goes in as [image …] on a line of its own, with the picture beside it, and shows in full in the teleprompter and on cards.'),
         topic('Add Cards', `Each box in the editor is one card. Click Create New Card, or press ${mod}Return in a card, to add another. Backspace in an empty card removes it.`),
         topic('Split a Card', 'Type or paste [separator] in a card and it splits into two right there. Turn on Paragraphs Become Cards under Cards in Settings, and a blank line starts a new card too: press Return twice at the end of a card to begin the next one.'),
-        topic('Remove Several Cards', 'In cards mode, open ••• at the top and choose Select Cards. Click the cards to remove, or Select All, then click Remove.'),
+        topic('Remove Several Cards', 'In cards mode, press and hold a card to select it, or open ••• at the top and choose Select Cards. Click the others to remove, or Select All, then click the trash button at the top. In the card you are writing in, a press is for its text.'),
         topic('Keep Cards Short', 'Each card shows how many characters it has. Past 280 the count turns red, as the card is getting long to read at a glance.'),
         ...(isMac ? [topic('Get Suggestions', 'Click the sparkles button beside the timer for Suggestions AI: fixes, cues, line breaks and emphasis for your script, each accepted or rejected.')] : []),
       ],
@@ -612,14 +610,15 @@ export function helpSections({ isMac }) {
       summary: 'Scrolling, anchors, mirroring and the reading line',
       icon: 'teleprompter',
       topics: [
-        topic('Play and Pause', 'Click Play or press Space. The buttons fade while the script scrolls so they stay out of the way. Move the pointer to show them again. Press R to start over.'),
+        topic('Play and Pause', 'Click Play or press Space. The buttons fade while the script scrolls so they stay out of the way. Move the pointer to show them again. The recording buttons stay up, and so does Stop Voice Control. Press R to start over.'),
         topic('Scroll by Hand', 'Scroll the script to go back or skip ahead, or press ↑ and ↓ to move a line. It keeps scrolling from where you leave it.'),
         topic('Change Speed', 'Scroll Speed in Settings sets how many lines pass each minute.'),
         topic('Jump Between Anchors', 'Press ← and →, or click the buttons at the far left and right, to jump to the anchor before or after. The top and the end of the script count as anchors too.'),
         topic('Keep Your Place', 'The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it.'),
         topic('Align the Text', 'Set Text Alignment under Teleprompter in Settings to Left, Center or Right. Images stay centered.'),
-        topic('Set the Margins', 'Drag the green pointer at the top left of the script to move both side margins at once, so the script stays centered. It hides while the script plays, follows your voice or records.'),
-        topic('Follow Your Voice', 'Turn on Follow Me AI above Play. The script moves as you read it aloud, keeping the line you are on at the reading line, and the timer starts with your first words. Click Play or press Space to start or stop listening. Scroll by hand and it carries on from there.'),
+        topic('Fade the Text', 'Text Visibility under Teleprompter in Settings sets how strongly your script shows, down to 10%. The background, the camera and the reading guide stay as they are.'),
+        topic('Set the Margins', 'Drag the green pointer at the top left of the script to move both side margins at once, so the script stays centered. It hides while the script plays, while Voice Control is on and while you record.'),
+        topic('Follow Your Voice', 'Click Start Voice Control above Play. The script moves as you read it aloud, keeping the line you are on at the reading line, and the timer starts with your first words. Click Pause or press Space to stop listening for a moment, and again to carry on. Scroll by hand and it carries on from there. Click Stop Voice Control to turn it off.'),
         topic('Mirror', "Turn on Flip Horizontally or Flip Vertically under Teleprompter in Settings to flip the text for a teleprompter's glass. Both are off by default."),
         topic('Know When Time Is Running Out', 'The timer changes color when you are near the end and again once you are over time. Pick the colors in the timer.'),
       ],
@@ -630,9 +629,9 @@ export function helpSections({ isMac }) {
       summary: 'Turning cards and the timer',
       icon: 'cards',
       topics: [
-        topic('Turn Cards', 'Click Next and Back, press → and ←, or swipe sideways with two fingers on the trackpad. The dots at the top show which card you are on.'),
+        topic('Turn Cards', 'Drag a card left for the next one and right to go back, press → and ←, or swipe sideways with two fingers on the trackpad. The dots below the cards show which card you are on; click one to turn to its card. After the last card, click Start Over to read the deck again.'),
         topic('Count Up Without a Timer', 'The time at the top counts down your cards timer. With no timer set, it counts up from when you opened the deck.'),
-        topic('Turn Cards With Your Voice', 'Turn on Follow Me AI above the buttons at the bottom, then click Play between Back and Next. Each card turns once you have read it, or after a pause on its last word or two.'),
+        topic('Turn Cards With Your Voice', 'Click Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you have said its last words, or after a pause on the last word or two. Turn a card any time, and Voice Control listens from the card you are on. Click Stop Voice Control to turn it off.'),
       ],
     },
     {
@@ -641,10 +640,10 @@ export function helpSections({ isMac }) {
       summary: 'Recording video or audio while you read',
       icon: 'camera',
       topics: [
-        topic('Record a Video', 'Click the camera at the top of the teleprompter or cards. Your camera shows behind the script; click the red button to record and again to stop. Pause and carry on in the same take.'),
-        topic('Record Audio Only', 'Click the microphone at the top of the teleprompter or cards, then the red button. The bar shows how long and how loud.'),
+        topic('Record a Video', 'Click the camera at the top of the teleprompter or cards. Your camera shows behind the script; click the red button at the bottom to record and again to stop. Pause and carry on in the same take. The buttons at the top step aside while the camera records.'),
+        topic('Record Audio Only', 'Click the microphone at the top of the teleprompter or cards, then the red button at the bottom. The time shows above the buttons, and how loud you are beside Stop.'),
         topic('Record as You Play', 'With Play Starts Recording on, Play starts the take in the teleprompter and Pause pauses it, and the record button plays the script. Turn it off in the camera\'s gear menu, or under Recording in Settings.'),
-        topic('Choose a Camera or Microphone', "Click the gear on the recording bar to pick the camera, the microphone, the video quality, or the audio quality: Standard, High or Lossless. They're also under Recording in Settings."),
+        topic('Choose a Camera or Microphone', "Click the gear beside the red button to pick the camera, the microphone, the video quality, or the audio quality: Standard, High or Lossless. They're also under Recording in Settings."),
         topic('See Through the Camera', 'Camera Visibility under Recording in Settings sets how strongly the picture shows behind the script.'),
         topic('Allow the Camera', `If the camera or microphone won't start, allow CueCard in ${privacy}.`),
       ],
@@ -655,7 +654,7 @@ export function helpSections({ isMac }) {
       summary: 'Playing, tagging and finding your recordings',
       icon: 'takes',
       topics: [
-        topic('Find Your Takes', `Click the takes button on the recording bar for the script's takes, or All Takes for every one. They're saved as files in ${movies} › CueCard.`),
+        topic('Find Your Takes', `Click the takes button beside the red button for the script's takes, or All Takes for every one. They're saved as files in ${movies} › CueCard.`),
         topic('Play a Take', 'Click a take to play it, then give it a heart, tags or a note.'),
         topic('Show a Take in Its Folder', `Open a take and click Show in ${files}.`),
         topic('Delete a Take', 'Open a take and click Delete Take. The file is deleted from your computer.'),
@@ -664,7 +663,7 @@ export function helpSections({ isMac }) {
     {
       id: 'ai',
       title: 'AI Features',
-      summary: isMac ? 'Follow Me AI, Suggestions AI and Help AI' : 'Follow Me AI',
+      summary: isMac ? 'Voice Control, Suggestions AI and Help AI' : 'Voice Control',
       icon: 'sparkles',
       topics: aiTopics,
     },
@@ -783,7 +782,7 @@ export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSuppo
   });
   let query = '';
 
-  const helpAIShown = () => settings.aiHelp && aiAvailability().status !== 'unsupported';
+  const helpAIShown = () => aiAvailability().status !== 'unsupported';
 
   function chatHtml() {
     if (!helpAIShown()) return '';
@@ -795,7 +794,6 @@ export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSuppo
           <form class="cell help-ai-ask" data-role="ask">
             <span class="ai-icon">${icon('sparkles', 15)}</span>
             <input type="text" data-role="question" placeholder="${ready ? 'Ask Help AI a question' : 'Help AI isn’t ready'}" ${ready ? '' : 'disabled'} spellcheck="true" autocomplete="off">
-            <span class="beta-badge">Beta</span>
             <button class="icon-btn is-small" type="submit" aria-label="Ask" title="Ask" ${ready ? '' : 'disabled'}>${icon('send', 14)}</button>
           </form>
           ${!ready && availability.reason ? `<p class="cell help-ai-note">${esc(availability.reason)}</p>` : ''}

@@ -60,6 +60,9 @@
       rgba(var(--text-primary-rgb), 0) 60%);
   --glass-stroke: rgba(var(--text-primary-rgb), 0.2);
   --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+
+  /* A card being read */
+  --card-rgb: 28, 28, 28;
 }
 
 :root.theme-light {
@@ -92,6 +95,8 @@
   --glass-bg: rgba(255, 255, 255, 0.55);
   --glass-stroke: rgba(20, 19, 18, 0.14);
   --glass-shadow: 0 8px 24px rgba(20, 19, 18, 0.14);
+
+  --card-rgb: 255, 255, 255;
 }
 
 :root.platform-windows {
@@ -1289,15 +1294,16 @@ a {
 }
 
 .prompter-bar {
+  position: relative;
   height: var(--toolbar-height);
   flex: none;
-  /* Equal side columns keep the timer in the true centre. */
+  /* Equal side columns keep the heading in the true centre. */
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(150px, 1fr) minmax(0, auto) minmax(150px, 1fr);
   align-items: center;
   gap: 10px;
   padding: 0 12px;
-  z-index: 3;
+  z-index: 5;
   cursor: grab;
 }
 
@@ -1305,10 +1311,11 @@ a {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .prompter-bar-side.is-trailing {
+  grid-column: 3;
   justify-content: flex-end;
 }
 
@@ -1320,12 +1327,23 @@ a {
   box-shadow: none;
 }
 
+/* Everything but the timer steps aside through a read, or while the camera
+   records. */
+.bar-fades {
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.prompter.is-idle .bar-fades,
+.prompter.is-filming .bar-fades {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .prompter-heading {
-  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   line-height: 1.25;
 }
 
@@ -1347,19 +1365,63 @@ a {
   text-overflow: ellipsis;
 }
 
+/* Beside Close, and in the middle of the bar while that's gone. */
 .prompter-timer {
+  position: absolute;
+  top: 50%;
+  left: 52px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
   font-family: var(--font-mono);
   font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-green);
-  transition: color 0.3s ease;
+  transition: color 0.3s ease, left 0.3s ease, transform 0.3s ease;
 }
 
+.prompter.is-idle .prompter-timer,
+.prompter.is-filming .prompter-timer {
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Over the script, or the camera, they need a surface to stay readable. */
+.prompter:not(.deck) .prompter-timer,
+.prompter:not(.deck) .prompter-heading,
+.prompter.has-camera .prompter-timer,
+.prompter.has-camera .prompter-heading {
+  padding: 0 10px;
+  border-radius: 15px;
+  background: var(--glass-bg);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 0.7px solid var(--glass-stroke);
+}
+
+.prompter:not(.deck) .prompter-heading,
+.prompter.has-camera .prompter-heading {
+  min-height: 30px;
+  justify-content: center;
+}
+
+/* The whole window: the script runs up behind the header. */
 .prompter-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+}
+
+/* Lines arrive and leave through a fade: behind the header at the top, and
+   over the controls at the bottom. Masked, not painted, so the camera or
+   whatever is behind the window stays clear. */
+.prompter-window {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--toolbar-height), #000 calc(100% - var(--fade-bottom, 96px)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--toolbar-height), #000 calc(100% - var(--fade-bottom, 96px)), transparent 100%);
 }
 
 .prompter-scroll {
@@ -1387,44 +1449,71 @@ a {
   margin-bottom: 0.45em;
 }
 
-/* The fades are painted over the script, so the controls stay solid. */
-.prompter-fade {
+/* Everything at the bottom of a reader, one over the other with one gap: any
+   message, the recording time, Voice Control, the recorder, then Play. */
+.reader-dock {
+  --dock-gap: 13px;
+  --capsule-height: 34px;
   position: absolute;
   left: 0;
   right: 0;
+  bottom: 26px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dock-gap);
+  padding: 0 var(--gutter);
   pointer-events: none;
-  z-index: 2;
 }
 
-.prompter-fade.is-top {
-  top: 0;
-  height: clamp(56px, 20%, 96px);
-  background: linear-gradient(to bottom,
-      rgba(var(--color-bg-rgb), var(--bg-opacity)) 0%,
-      rgba(var(--color-bg-rgb), calc(var(--bg-opacity) * 0.9)) 45%,
-      rgba(var(--color-bg-rgb), 0) 100%);
+.reader-dock > * {
+  pointer-events: auto;
+  transform: translateY(var(--dock-drop, 0px));
+  transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.3s ease;
 }
 
-.prompter-fade.is-bottom {
-  bottom: 0;
-  height: clamp(56px, 20%, 96px);
-  background: linear-gradient(to top,
-      rgba(var(--color-bg-rgb), var(--bg-opacity)) 0%,
-      rgba(var(--color-bg-rgb), calc(var(--bg-opacity) * 0.9)) 45%,
-      rgba(var(--color-bg-rgb), 0) 100%);
+/* In cards it sits under the stack, which makes room for it. */
+.reader-dock.is-deck {
+  position: static;
+  flex: none;
+  padding-bottom: 20px;
 }
 
 .prompter-controls {
-  position: absolute;
-  left: var(--gutter);
-  right: var(--gutter);
-  bottom: 26px;
-  z-index: 4;
+  align-self: stretch;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  /* Clear of Play's glow. */
+  margin-top: 3px;
+}
+
+/* It fades where it is. */
+.reader-dock > .prompter-controls {
+  transform: none;
+}
+
+/* Through a read, Play and its row go. What stays up drops into their place,
+   and rises again with them. */
+.prompter {
+  --play-size: 68px;
+}
+
+.prompter.is-idle:is(.is-following, .has-recorder) {
+  --dock-drop: calc(var(--play-size) + 16px);
+}
+
+.prompter.is-idle .prompter-controls,
+.prompter.is-idle:not(.is-following) .follow-row {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The recording time drops into Voice Control's place too, while that's gone. */
+.prompter.is-idle.has-recorder.has-follow:not(.is-following) .recorder-status {
+  transform: translateY(calc(var(--dock-drop) + var(--capsule-height) + var(--dock-gap)));
 }
 
 .prompter-transport {
@@ -1539,59 +1628,140 @@ a {
 
 /* Cards: one at a time --------------------------------------------------- */
 
-.deck-dots {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  height: 14px;
-  margin-top: 2px;
-}
-
-.deck-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--fill-strong);
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.deck-dot.is-past {
-  background: rgba(var(--text-primary-rgb), 0.35);
-}
-
-.deck-dot.is-current {
-  background: var(--color-green);
-}
-
-.deck-dot.is-edge {
-  transform: scale(0.6);
-}
-
+/* The gap above, then room below for the dots, which reach past the cards. */
 .deck-stage {
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px var(--gutter) 96px;
+  padding: 12px var(--gutter) 49px;
+  cursor: grab;
+  touch-action: pan-y;
 }
 
-.deck-card {
+.prompter.is-dragging-card .deck-stage {
+  cursor: grabbing;
+}
+
+.deck-stack {
+  /* Goes see-through with the window, but never all the way: there's a card. */
+  --card-opacity: calc(0.12 + 0.88 * var(--bg-opacity));
+  position: relative;
   width: 100%;
   max-width: 760px;
   height: 100%;
   max-height: 520px;
+}
+
+.prompter.has-camera .deck-stack {
+  --card-opacity: 0.72;
+}
+
+/* See-through as one layer, so the cards behind don't darken where they
+   overlap. The words are over it, at full strength. */
+.deck-backs,
+.deck-faces {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.deck-backs {
+  opacity: var(--card-opacity);
+}
+
+.deck-back,
+.deck-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  transform-origin: 50% 100%;
+  transition: transform 0.4s cubic-bezier(0.3, 0.9, 0.35, 1), opacity 0.15s ease;
+}
+
+.deck-back {
+  background: rgb(var(--card-rgb));
+  border: 0.7px solid rgba(var(--text-primary-rgb), 0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.deck-face {
   display: flex;
   align-items: center;
   padding: 24px 30px;
-  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* A card's words come in once the one before is out of their way. */
+.deck-face.is-top {
+  transition: transform 0.4s cubic-bezier(0.3, 0.9, 0.35, 1), opacity 0.2s ease 0.12s;
+}
+
+.prompter.is-dragging-card :is(.deck-back, .deck-face) {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-back,
+  .deck-face,
+  .deck-face.is-top {
+    transition: none;
+  }
+}
+
+/* Over the cards peeking out at the bottom of the stack. */
+.deck-dots {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 14px;
   background: var(--glass-bg);
   background-image: var(--glass-sheen);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border: 0.7px solid var(--glass-stroke);
-  box-shadow: var(--glass-shadow);
-  overflow: hidden;
+}
+
+/* The button is bigger than its dot, so it's easy to click. */
+.deck-dot {
+  display: flex;
+  align-items: center;
+  height: 27px;
+  padding: 0 4px;
+}
+
+.deck-dot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-secondary) 40%, transparent);
+  transition: width 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.deck-dot:hover::before {
+  background: var(--text-secondary);
+}
+
+.deck-dot.is-current::before {
+  width: 20px;
+}
+
+.deck-dot.is-current::before,
+.deck-dot.is-done::before {
+  background: var(--text-primary);
+}
+
+.deck-dot.is-edge::before {
+  transform: scale(0.55);
 }
 
 .deck-card-text {
@@ -1622,77 +1792,53 @@ a {
 }
 
 .deck-done {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 24px;
+  border-radius: 20px;
   text-align: center;
+  background: rgba(var(--card-rgb), var(--card-opacity));
+  border: 0.7px solid rgba(var(--text-primary-rgb), 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.deck-done.is-shown {
+  opacity: 1;
+  visibility: visible;
+}
+
+.deck-done .filled-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  margin-top: 4px;
 }
 
 .deck-done-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 4px;
+  flex: none;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   color: var(--color-green);
   background: color-mix(in srgb, var(--color-green) 16%, transparent);
 }
 
-.deck-controls {
-  position: absolute;
-  left: var(--gutter);
-  right: var(--gutter);
-  bottom: 24px;
-  z-index: 4;
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-
-.deck-next {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  flex: 1;
-  max-width: 300px;
-  height: 46px;
-  border-radius: 23px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-bg);
-  background: var(--color-green);
-  background-image: var(--glass-sheen);
-  border: 0.7px solid var(--glass-stroke);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.18);
-  transition: transform 0.1s ease, opacity 0.15s ease;
-}
-
-:root.theme-light .deck-next {
-  color: #fff;
-}
-
-.deck-next:active {
-  transform: scale(0.97);
-}
-
-.deck-next:disabled,
-.deck-controls .glass-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-  transform: none;
-}
-
-.prompter.is-idle .prompter-controls {
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
-}
-
 @media (max-height: 400px) {
+  .prompter {
+    --play-size: 54px;
+  }
+
   .play-btn.is-large {
     width: 54px;
     height: 54px;
@@ -1707,8 +1853,20 @@ a {
     width: 38px;
   }
 
-  .prompter-controls {
+  .reader-dock {
+    --dock-gap: 9px;
     bottom: 16px;
+  }
+
+  /* Side by side, to leave the cards what room there is. */
+  .reader-dock.is-deck {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-bottom: 14px;
+  }
+
+  .prompter-controls {
     gap: 14px;
   }
 }
@@ -2877,21 +3035,6 @@ a {
    AI features
    ========================================================================== */
 
-.beta-badge {
-  display: inline-flex;
-  align-items: center;
-  height: 16px;
-  padding: 0 6px;
-  border-radius: 8px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-purple);
-  background: color-mix(in srgb, var(--color-purple) 16%, transparent);
-  vertical-align: middle;
-}
-
 .ai-icon {
   display: inline-flex;
   color: var(--color-purple);
@@ -2937,7 +3080,19 @@ a {
   to { --ai-angle: 360deg; }
 }
 
+/* A microphone in the same colors, turning within it while it stays put. */
+.ai-mic {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  background: conic-gradient(from var(--ai-angle), var(--color-purple), var(--color-pink), #ff9f0a, var(--color-blue), var(--color-purple));
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+  animation: ai-turn 4s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ai-mic,
   .play-btn.is-voice::before,
   .ai-btn::before,
   .ai-icon.is-live .icon {
@@ -3028,8 +3183,8 @@ a {
   box-shadow: var(--glass-shadow);
 }
 
-.follow-switch > span:not(.ai-icon):not(.beta-badge):not(.follow-off),
-.ai-status > span:not(.ai-icon):not(.beta-badge) {
+.follow-text,
+.ai-status > span:not(.ai-icon) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -3038,53 +3193,13 @@ a {
   filter: brightness(1.08);
 }
 
+.follow-warning {
+  display: inline-flex;
+}
+
 .follow-off {
   display: inline-flex;
   color: var(--text-secondary);
-}
-
-.follow-row {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(26px + 68px + 16px);
-  z-index: 4;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.follow-row.is-deck {
-  bottom: calc(24px + 52px + 14px);
-}
-
-.follow-row > * {
-  pointer-events: auto;
-}
-
-.prompter.is-idle .follow-row {
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
-}
-
-.prompter.is-idle .follow-row > * {
-  pointer-events: none;
-}
-
-/* The script's own bottom fade leaves room for the switch over the buttons. */
-.prompter.has-follow .prompter-fade.is-bottom {
-  height: clamp(96px, 30%, 150px);
-}
-
-.deck.has-follow .deck-stage {
-  padding-bottom: 140px;
-}
-
-.deck-controls .play-btn.is-voice {
-  width: 46px;
-  height: 46px;
 }
 
 .ai-status {
@@ -3384,8 +3499,8 @@ a {
 /* A faint rule down the script's left edge, with a pointer at its top. */
 .margin-line {
   position: absolute;
-  top: 0;
-  bottom: clamp(56px, 20%, 96px);
+  top: var(--toolbar-height);
+  bottom: var(--fade-bottom, 96px);
   width: 0;
   z-index: 3;
   pointer-events: none;
@@ -3432,23 +3547,40 @@ a {
   background: var(--hover);
 }
 
+/* The microphone and the camera, on one surface. */
 .record-switch {
   display: flex;
-  gap: 6px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--glass-bg);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 0.7px solid var(--glass-stroke);
 }
 
-.record-switch[hidden] {
-  display: none;
+.record-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  border-radius: 15px;
+  color: var(--text-primary);
 }
 
-.prompter-bar .glass-btn.is-on {
-  color: var(--color-red);
-  background: color-mix(in srgb, var(--color-red) 18%, var(--glass-bg));
+.record-switch-btn:hover {
+  background: var(--hover);
 }
 
-.prompter-bar .glass-btn:disabled {
+.record-switch-btn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* Recording sound: in red, and not to be switched until it's stopped. */
+.record-switch-btn.is-recording {
+  color: var(--color-red);
+  opacity: 1;
 }
 
 /* The camera's picture behind everything, the script over it. */
@@ -3484,42 +3616,33 @@ a {
   background: #000;
 }
 
-.prompter.has-camera .prompter-fade {
-  display: none;
-}
-
-.prompter.has-camera .prompter-scroll {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 clamp(56px, 20%, 96px), #000 calc(100% - clamp(56px, 20%, 96px)), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 clamp(56px, 20%, 96px), #000 calc(100% - clamp(56px, 20%, 96px)), transparent 100%);
-}
-
 .prompter.has-camera .prompter-text,
 .prompter.has-camera .deck-card-text,
 .prompter.has-camera .prompter-timer {
   text-shadow: 0 0 10px rgba(var(--color-bg-rgb), 0.9), 0 1px 2px rgba(var(--color-bg-rgb), 0.8);
 }
 
-.prompter.has-camera .deck-card {
-  background: rgba(var(--color-bg-rgb), 0.35);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-/* The recorder: under the top bar, in the middle. */
-.recorder {
-  position: absolute;
-  top: calc(var(--toolbar-height) + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
+/* What the recorder has to say, and how long the take is. Never in the way of
+   the pointer. */
+.recorder-status {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--dock-gap);
 }
 
-.recorder[hidden] {
-  display: none;
+.reader-dock > .recorder-status {
+  pointer-events: none;
+}
+
+.recorder-message,
+.recorder-time,
+.recorder-bar {
+  background: var(--glass-bg);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 0.7px solid var(--glass-stroke);
 }
 
 .recorder-message {
@@ -3528,103 +3651,18 @@ a {
   border-radius: 12px;
   font-size: 11px;
   text-align: center;
-  background: rgba(var(--color-bg-rgb), 0.9);
-  border: 0.7px solid var(--glass-stroke);
-}
-
-.recorder-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border-radius: 28px;
-  background: var(--glass-bg);
-  background-image: var(--glass-sheen);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 0.7px solid var(--glass-stroke);
-  box-shadow: var(--glass-shadow);
-}
-
-.recorder-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: var(--text-primary);
-}
-
-.recorder-btn:hover {
-  background: var(--hover);
-}
-
-.recorder-btn[hidden] {
-  display: none;
-}
-
-.record-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  flex: none;
-  border-radius: 50%;
-  border: 2px solid rgba(var(--text-primary-rgb), 0.85);
-}
-
-.record-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.record-dot {
-  display: block;
-  width: 32px;
-  height: 32px;
-  border-radius: 16px;
-  background: #f54747;
-  transition: width 0.15s ease, height 0.15s ease, border-radius 0.15s ease;
-}
-
-.record-btn.is-recording .record-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-}
-
-.record-dot.is-small {
-  width: 14px;
-  height: 14px;
-}
-
-.recorder-status {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-width: 72px;
-  max-width: 150px;
-  padding-right: 4px;
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .recorder-time {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 14px;
   font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.recorder-time[hidden],
-.recorder-meter[hidden],
-.recorder-name[hidden],
-.recorder-device[hidden] {
-  display: none;
 }
 
 .rec-dot {
@@ -3638,31 +3676,74 @@ a {
   background: var(--color-yellow);
 }
 
-.recorder-meter {
-  display: block;
-  width: 64px;
-  height: 5px;
-  border-radius: 3px;
-  background: rgba(var(--text-primary-rgb), 0.2);
-  overflow: hidden;
+/* The recorder's buttons, the same for the camera and the microphone. */
+.recorder-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: 28px;
+  box-shadow: var(--glass-shadow);
 }
 
+.recorder-btn,
 .recorder-level {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--color-green);
-  transition: width 0.08s linear;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--text-primary);
 }
 
-.recorder-device {
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.recorder-btn:hover {
+  background: var(--hover);
+}
+
+.record-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--text-primary-rgb), 0.9);
+}
+
+.record-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* A red dot to record, which becomes a square to stop. */
+.record-dot {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background: #f54747;
+  transition: width 0.15s ease, height 0.15s ease, border-radius 0.15s ease;
+}
+
+.record-btn.is-recording .record-dot {
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+}
+
+/* How loud the microphone is: a waveform that fills, not a button. */
+.recorder-level {
+  position: relative;
+  color: rgba(var(--text-primary-rgb), 0.25);
+}
+
+.recorder-level-fill {
+  position: absolute;
+  inset: 9px;
+  color: var(--color-green);
+  clip-path: inset(0 calc(100% - var(--level, 0%)) 0 0);
 }
 
 /* =============================================================================
@@ -3691,13 +3772,13 @@ a {
   font-weight: 600;
 }
 
-.select-actions {
-  display: flex;
-  gap: 16px;
+.icon-btn.is-destructive {
+  color: var(--color-red);
 }
 
-.text-btn.is-destructive {
-  color: var(--color-red);
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .text-btn:disabled {

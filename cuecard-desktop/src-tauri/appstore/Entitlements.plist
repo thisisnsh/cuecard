@@ -20,7 +20,7 @@
     <!-- Keeps the storage folder reachable after the app is relaunched -->
     <key>com.apple.security.files.bookmarks.app-scope</key>
     <true/>
-    <!-- Follow Me AI, and recording takes with sound -->
+    <!-- Voice Control, and recording takes with sound -->
     <key>com.apple.security.device.audio-input</key>
     <true/>
     <!-- Recording video takes -->

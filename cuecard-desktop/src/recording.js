@@ -1,7 +1,8 @@
 /**
  * Recording takes while reading, as on the iPhone: the camera's picture
  * behind the script, or the microphone alone, from the buttons at the top
- * of the teleprompter and of cards.
+ * of the teleprompter and of cards. Both have the same controls, at the bottom
+ * of the reader, with the recording time and any message above them.
  *
  * The window records with its own camera and microphone. What it records goes
  * to disk a second at a time as it's made (see `takes.rs`), so a long take
@@ -234,8 +235,8 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   const buttons = document.createElement('div');
   buttons.className = 'record-switch';
   buttons.innerHTML = `
-    <button class="glass-btn" data-role="mic" aria-label="Record Audio" title="Record Audio">${icon('mic', 15)}</button>
-    <button class="glass-btn" data-role="camera" aria-label="Record Video" title="Record Video">${icon('camera', 16)}</button>`;
+    <button class="record-switch-btn" data-role="mic" aria-label="Record Audio" title="Record Audio">${icon('mic', 16)}</button>
+    <button class="record-switch-btn" data-role="camera" aria-label="Record Video" title="Record Video">${icon('camera', 16)}</button>`;
   const micButton = buttons.querySelector('[data-role="mic"]');
   const cameraButton = buttons.querySelector('[data-role="camera"]');
 
@@ -247,38 +248,36 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   const tint = layer.querySelector('.camera-tint');
   root.prepend(layer);
 
+  // The reader puts these at its bottom: any message and the recording time,
+  // then, under Voice Control, the buttons.
+  const status = document.createElement('div');
+  status.className = 'recorder-status';
+  status.hidden = true;
+  status.innerHTML = `
+    <p class="recorder-message" role="status" hidden></p>
+    <span class="recorder-time" hidden><span class="rec-dot"></span><span class="rec-clock">00:00</span></span>`;
+
+  // Three places, recording or not, so the capsule keeps its size.
   const bar = document.createElement('div');
-  bar.className = 'recorder';
+  bar.className = 'recorder-bar';
   bar.hidden = true;
   bar.innerHTML = `
-    <p class="recorder-message" hidden></p>
-    <div class="recorder-bar">
-      <button class="recorder-btn" data-role="settings" aria-label="Recording Settings" title="Recording Settings">${icon('gear', 17)}</button>
-      <button class="recorder-btn" data-role="pause" aria-label="Pause Recording" title="Pause Recording" hidden>${icon('pause', 15)}</button>
-      <button class="record-btn" data-role="record" aria-label="Record" title="Record"><span class="record-dot"></span></button>
-      <div class="recorder-status">
-        <span class="recorder-time" hidden><span class="rec-dot"></span><span class="rec-clock">00:00</span></span>
-        <span class="recorder-meter" hidden><span class="recorder-level"></span></span>
-        <span class="recorder-name"></span>
-        <span class="recorder-device"></span>
-      </div>
-      <button class="recorder-btn" data-role="takes" aria-label="Takes" title="Takes">${icon('takes', 17)}</button>
-    </div>`;
+    <button class="recorder-btn" data-role="settings" aria-label="Recording Settings" title="Recording Settings">${icon('gear', 18)}</button>
+    <button class="recorder-btn" data-role="pause" aria-label="Pause Recording" title="Pause Recording" hidden>${icon('pause', 17)}</button>
+    <button class="record-btn" data-role="record" aria-label="Record" title="Record"><span class="record-dot"></span></button>
+    <button class="recorder-btn" data-role="takes" aria-label="Takes" title="Takes">${icon('takes', 18)}</button>
+    <span class="recorder-level" aria-hidden="true" hidden>${icon('waveform', 20)}<span class="recorder-level-fill">${icon('waveform', 20)}</span></span>`;
   const barEl = {
-    message: bar.querySelector('.recorder-message'),
+    message: status.querySelector('.recorder-message'),
+    time: status.querySelector('.recorder-time'),
+    clock: status.querySelector('.rec-clock'),
+    dot: status.querySelector('.rec-dot'),
     settings: bar.querySelector('[data-role="settings"]'),
     pause: bar.querySelector('[data-role="pause"]'),
     record: bar.querySelector('[data-role="record"]'),
-    time: bar.querySelector('.recorder-time'),
-    clock: bar.querySelector('.rec-clock'),
-    dot: bar.querySelector('.rec-dot'),
-    meter: bar.querySelector('.recorder-meter'),
-    level: bar.querySelector('.recorder-level'),
-    name: bar.querySelector('.recorder-name'),
-    device: bar.querySelector('.recorder-device'),
     takes: bar.querySelector('[data-role="takes"]'),
+    level: bar.querySelector('.recorder-level'),
   };
-  root.appendChild(bar);
 
   const state = {
     /** What's open: the camera, the microphone alone, or neither. */
@@ -302,6 +301,12 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     state.message = text || '';
     barEl.message.textContent = state.message;
     barEl.message.hidden = !state.message;
+    renderStatus();
+  }
+
+  /** Takes no room while there's neither a message nor a recording. */
+  function renderStatus() {
+    status.hidden = !state.message && !isRecording();
   }
 
   // ---------------------------------------------------------------------------
@@ -367,7 +372,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
         for (const sample of data) sum += sample * sample;
         const rms = Math.sqrt(sum / data.length);
         const level = Math.min(Math.max((20 * Math.log10(rms || 1e-6) + 50) / 50, 0), 1);
-        barEl.level.style.width = `${Math.round(level * 100)}%`;
+        barEl.level.style.setProperty('--level', `${isPaused() ? 0 : Math.round(level * 100)}%`);
         state.meterFrame = requestAnimationFrame(tick);
       };
       tick();
@@ -384,8 +389,6 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     if (context) void context.close().catch(() => {});
   }
 
-  const trackLabel = (kind) => state.stream?.[kind === 'video' ? 'getVideoTracks' : 'getAudioTracks']()[0]?.label || '';
-
   // ---------------------------------------------------------------------------
   // A TAKE
   // ---------------------------------------------------------------------------
@@ -393,6 +396,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   async function startTake() {
     if (isRecording() || state.starting || !state.stream) return;
     state.starting = true;
+    const { generation } = state;
     const kind = state.panel === 'camera' ? 'video' : 'audio';
     const lossless = kind === 'audio' && settings.audioQuality === 'lossless';
     const type = lossless ? '' : supportedType(kind === 'video' ? VIDEO_TYPES : AUDIO_TYPES);
@@ -410,6 +414,14 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     } catch (error) {
       state.starting = false;
       setMessage(String(error?.message || error || 'The take couldn’t start.'));
+      render();
+      return;
+    }
+
+    // Closed, or another device chosen, before it got going.
+    if (generation !== state.generation) {
+      state.starting = false;
+      void T.takes.abort(id);
       render();
       return;
     }
@@ -527,6 +539,8 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   async function stopTake() {
     const take = state.take;
     if (!take) return;
+    // Whose take it is now: another script can be open by the time it's filed.
+    const script = scriptId();
     state.take = null;
     clearInterval(state.clockTimer);
     const duration = recordedSeconds(take);
@@ -550,7 +564,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
       return;
     }
     try {
-      const saved = await T.takes.finish(take.id, scriptId(), take.kind, duration);
+      const saved = await T.takes.finish(take.id, script, take.kind, duration);
       T.track('take_saved', { mode: screen, kind: take.kind, duration: Math.round(duration) });
       if (saved) ui.showToast(take.kind === 'video' ? 'Video saved to Takes' : 'Audio saved to Takes');
     } catch (error) {
@@ -569,6 +583,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     state.panel = panel;
     setMessage('');
     root.classList.toggle('has-camera', panel === 'camera');
+    root.classList.toggle('has-recorder', Boolean(panel));
     layer.hidden = panel !== 'camera';
     bar.hidden = !panel;
     restyle();
@@ -583,9 +598,9 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     const paused = isPaused();
     const isCamera = state.panel === 'camera';
 
-    micButton.classList.toggle('is-on', state.panel === 'audio');
-    cameraButton.classList.toggle('is-on', isCamera);
-    micButton.innerHTML = icon(state.panel === 'audio' ? 'micFill' : 'mic', 15);
+    // The header steps aside while the camera records.
+    root.classList.toggle('is-filming', recording && isCamera);
+    micButton.innerHTML = icon(state.panel === 'audio' ? 'micFill' : 'mic', 16);
     cameraButton.innerHTML = icon(isCamera ? 'cameraFill' : 'camera', 16);
     micButton.classList.toggle('is-recording', recording && !isCamera);
     micButton.disabled = recording;
@@ -595,12 +610,10 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     cameraButton.setAttribute('aria-label', isCamera ? 'Close Camera' : 'Record Video');
     cameraButton.title = cameraButton.getAttribute('aria-label');
 
-    bar.classList.toggle('is-recording', recording);
-    bar.classList.toggle('is-camera', isCamera);
     barEl.settings.hidden = recording;
     barEl.takes.hidden = recording;
     barEl.pause.hidden = !recording;
-    barEl.pause.innerHTML = paused ? '<span class="record-dot is-small"></span>' : icon('pause', 15);
+    barEl.pause.innerHTML = icon(paused ? 'play' : 'pause', 17);
     barEl.pause.setAttribute('aria-label', paused ? 'Resume Recording' : 'Pause Recording');
     barEl.pause.title = barEl.pause.getAttribute('aria-label');
     barEl.record.classList.toggle('is-recording', recording);
@@ -609,13 +622,10 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     barEl.record.title = barEl.record.getAttribute('aria-label');
 
     barEl.time.hidden = !recording;
-    barEl.meter.hidden = !recording || isCamera;
+    barEl.time.setAttribute('aria-label', paused ? 'Recording paused' : 'Recording duration');
+    barEl.level.hidden = !recording;
     barEl.dot.classList.toggle('is-paused', paused);
-    barEl.name.hidden = recording;
-    barEl.name.textContent = isCamera ? 'Video' : 'Audio Only';
-    barEl.device.hidden = recording;
-    const device = isCamera ? trackLabel('video') : trackLabel('audio');
-    barEl.device.textContent = device;
+    renderStatus();
     renderClock();
   }
 
@@ -724,9 +734,10 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   return {
     /** The microphone and camera buttons, for the reader's top bar. */
     buttons,
+    /** The message and recording time, and the controls, for its bottom. */
+    status,
+    bar,
     isRecording,
-    isCameraOn: () => state.panel === 'camera',
-    isOpen: () => Boolean(state.panel),
 
     /** The reader started playing: with the camera following it, so does the take. */
     readerPlayed() {

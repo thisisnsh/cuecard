@@ -75,6 +75,8 @@
               <span class="invisible-icon" data-icon="eyeOff" data-icon-size="16"></span>
               <span class="invisible-label">Invisible</span>
             </button>
+            <button class="icon-btn is-destructive" id="btn-remove-cards" data-icon="trash" aria-label="Remove Cards"
+              title="Remove Cards" hidden disabled></button>
             <button class="icon-btn" id="btn-menu" aria-label="More" aria-haspopup="menu" aria-expanded="false">
               <span data-icon="ellipsis"></span>
               <span class="badge" id="menu-badge" hidden></span>
@@ -99,10 +101,7 @@
             <div class="select-bar" id="select-bar" hidden>
               <button class="text-btn" id="btn-select-all">Select All</button>
               <span class="select-count" id="select-count">Select Cards</span>
-              <span class="select-actions">
-                <button class="text-btn is-destructive" id="btn-remove-cards" disabled>Remove</button>
-                <button class="text-btn is-strong" id="btn-select-done">Done</button>
-              </span>
+              <button class="text-btn is-strong" id="btn-select-done">Done</button>
             </div>
             <div class="cards-scroll" id="card-editor"></div>
           </div>
@@ -203,7 +202,7 @@
             </div>
           </section>
 
-          <section class="group">
+          <section class="group" id="settings-teleprompter">
             <h3 class="group-title">Teleprompter</h3>
             <div class="cells">
               <div class="cell">
@@ -222,6 +221,16 @@
                   <span class="cell-sub">The script as it scrolls.</span>
                 </span>
                 <div class="segmented is-sizes" data-size="fontSize" role="group" aria-label="Viewer text size"></div>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Text Visibility</span>
+                  <span class="cell-sub">How strongly your script shows on screen.</span>
+                </span>
+                <div class="slider-row">
+                  <input type="range" id="slider-text-visibility" min="10" max="100" step="5" aria-label="Text visibility">
+                  <span class="slider-value" id="text-visibility-value">100%</span>
+                </div>
               </div>
               <div class="cell">
                 <span class="cell-label">
@@ -291,7 +300,7 @@
             </div>
           </section>
 
-          <section class="group">
+          <section class="group" id="settings-cards">
             <h3 class="group-title">Cards</h3>
             <div class="cells">
               <div class="cell">
@@ -336,49 +345,6 @@
                 </label>
               </div>
             </div>
-          </section>
-
-          <section class="group" id="settings-ai" hidden>
-            <h3 class="group-title">AI Features</h3>
-            <div class="cells">
-              <div class="cell" id="cell-ai-status" hidden>
-                <span class="cell-label">
-                  <span class="cell-title">Apple Intelligence</span>
-                  <span class="cell-sub" id="ai-status-text"></span>
-                </span>
-              </div>
-              <div class="cell" id="cell-follow-voice">
-                <span class="cell-label">
-                  <span class="cell-title">Follow Me AI <span class="beta-badge">Beta</span></span>
-                  <span class="cell-sub">The script scrolls, and cards turn, with your voice.</span>
-                </span>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="followVoice">
-                  <span class="switch-track"></span>
-                </label>
-              </div>
-              <div class="cell" id="cell-ai-suggestions">
-                <span class="cell-label">
-                  <span class="cell-title">Suggestions AI <span class="beta-badge">Beta</span></span>
-                  <span class="cell-sub">Fixes, cues, line breaks and emphasis for your script.</span>
-                </span>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="aiSuggestions">
-                  <span class="switch-track"></span>
-                </label>
-              </div>
-              <div class="cell" id="cell-ai-help">
-                <span class="cell-label">
-                  <span class="cell-title">Help AI <span class="beta-badge">Beta</span></span>
-                  <span class="cell-sub">Answers your questions from Help.</span>
-                </span>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="aiHelp">
-                  <span class="switch-track"></span>
-                </label>
-              </div>
-            </div>
-            <p class="group-footer" id="ai-settings-footer"></p>
           </section>
 
           <section class="group" id="settings-recording">

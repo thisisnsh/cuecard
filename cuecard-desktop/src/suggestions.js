@@ -1,5 +1,5 @@
 /**
- * Suggestions AI (beta): Apple Intelligence reads the script on this Mac and
+ * Suggestions AI: Apple Intelligence reads the script on this Mac and
  * suggests fixes, cues, line breaks and emphasis, as on the iPhone. The
  * suggestions are marked in the script and listed beside it, each accepted
  * or rejected; editing the script by hand puts them away, since they were
@@ -207,7 +207,7 @@ export function createSuggestionsReview({ host, getMode, getScript, applyEdit, s
     } else if (active) {
       const text = running ? 'Suggesting changes' : suggestions.length ? 'Click a suggestion to accept or reject it' : 'No suggestions';
       const symbol = running ? 'sparkles' : suggestions.length ? 'sparkles' : 'check';
-      status.innerHTML = `<span class="ai-icon${running ? ' is-live' : ''}">${icon(symbol, 14)}</span><span>${escapeHtml(text)}</span><span class="beta-badge">Beta</span>
+      status.innerHTML = `<span class="ai-icon${running ? ' is-live' : ''}">${icon(symbol, 14)}</span><span>${escapeHtml(text)}</span>
         <button class="ai-status-close" aria-label="Close Suggestions" title="Close Suggestions">${icon('xmark', 10, 2.4)}</button>`;
       status.querySelector('.ai-status-close').addEventListener('click', () => {
         trackClick('suggestions_close', 'home');

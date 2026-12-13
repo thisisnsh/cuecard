@@ -38,7 +38,7 @@ public func cc_free(_ pointer: UnsafeMutablePointer<CChar>?) {
     free(pointer)
 }
 
-// MARK: Follow Me AI
+// MARK: Voice Control
 
 @_cdecl("cc_voice_start")
 public func cc_voice_start(_ text: UnsafePointer<CChar>) {
