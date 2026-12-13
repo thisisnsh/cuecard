@@ -1,12 +1,11 @@
 {
-  "1.18.0": {
+  "1.19.0": {
     "features": [
-        "Follow Me AI now turns your cards as you read them aloud.",
-        "Set the teleprompter's side margins by dragging the new margin line.",
-        "Turn on Center Stage in camera settings to stay in the picture as you move.",
-        "Start and stop recording with the volume buttons, AirPods or external mics.",
-        "Make your videos brighter or darker using the exposure setting.",
-        "Improved camera and cue card design, Help and translations, with minor fixes."
+        "Record audio without video using the new microphone button.",
+        "Redesigned and improved Voice Control, teleprompter and cards.",
+        "Turn paragraphs into cards with a new setting, and select multiple cards to delete.",
+        "Added new camera settings for depth control, Center Stage and Cinematic Mode.",
+        "Fixed bugs in the teleprompter, cards and camera controls."
     ]
   }
 }
