@@ -6,6 +6,9 @@ import SwiftUI
 enum RecorderControls {
     static let buttonSize: CGFloat = 44
     static let recordButtonSize: CGFloat = 52
+    /// Between the capsules stacked at the bottom of a reader: any note, the
+    /// recording time, Voice Control, then the recorder's or camera's buttons.
+    static let stackSpacing: CGFloat = 13
 
     /// A button's symbol, on the capsule's own surface, with a full tap target.
     static func icon(_ name: String) -> some View {

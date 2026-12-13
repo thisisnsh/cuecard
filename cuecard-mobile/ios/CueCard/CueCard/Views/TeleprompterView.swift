@@ -20,6 +20,8 @@ struct TeleprompterView: View {
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false
+    /// How tall Voice Control's capsule is, for what drops into its place.
+    @State private var voiceButtonHeight: CGFloat = 0
 
     private var isPlaying: Bool { pipManager.playback.isPlaying }
     private var elapsedTime: Double { pipManager.playback.elapsedTime }
@@ -230,47 +232,52 @@ struct TeleprompterView: View {
                     // instead of popping in. Whatever stays up through a
                     // read drops into the place of the playback controls
                     // while they're gone, and rises again with them.
-                    VStack {
-                        Spacer()
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
 
-                        VStack(spacing: 0) {
-                            // Up through a read the voice leads, so it can
-                            // be stopped there and then.
-                            followVoiceButton
-                                .padding(.horizontal, 20)
-                                .fadedOut(!showControls && !followsVoice)
-                                .offset(y: controlsDrop)
-
-                            // The microphone's controls, just above the
-                            // teleprompter's own. They stay up while they're
-                            // open, so Stop is always in reach.
-                            if showingMic {
-                                AudioRecorderBar(recorder: audio, scriptID: settingsService.teleprompterScriptID,
-                                                 mode: .teleprompter, settingsColorScheme: deviceColorScheme)
-                                    .padding(.horizontal, 20)
-                                    .padding(.top, 8)
-                                    .offset(y: controlsDrop)
-                                    .transition(.opacity)
-                            }
-
-                            // The camera's buttons, in the same place. It
-                            // draws them itself, and drops them by as much.
-                            if showingCamera {
-                                CameraButtonRow()
-                                    .padding(.top, 8)
-                            }
-
-                            playbackControls
-                                .padding(.horizontal, 20)
-                                // Clear of the play button's glow.
-                                .padding(.top, Self.playbackTopPadding)
-                                .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
-                                .fadedOut(!showControls)
-                                .offset(y: controlsDrop)
+                        // Any note, then the recording time. At the top, so
+                        // nothing below moves as they come and go.
+                        Group {
+                            if showingMic { AudioRecorderStatus(recorder: audio) }
+                            if showingCamera { CameraRecorderStatus() }
                         }
-                        .audioRecorderStatus(audio, isShown: showingMic, drop: controlsDrop)
-                        // The camera's notes and recording time sit above.
-                        .cameraFooter()
+                        .offset(y: statusDrop)
+                        .transition(.opacity)
+
+                        // Up through a read the voice leads, so it can be
+                        // stopped there and then.
+                        followVoiceButton
+                            .padding(.horizontal, 20)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { voiceButtonHeight = $0 }
+                            .fadedOut(hidesVoiceButton)
+                            .offset(y: controlsDrop)
+
+                        // The microphone's controls, just above the
+                        // teleprompter's own. They stay up while they're
+                        // open, so Stop is always in reach.
+                        if showingMic {
+                            AudioRecorderBar(recorder: audio, scriptID: settingsService.teleprompterScriptID,
+                                             mode: .teleprompter, settingsColorScheme: deviceColorScheme)
+                                .padding(.horizontal, 20)
+                                .padding(.top, RecorderControls.stackSpacing)
+                                .offset(y: controlsDrop)
+                                .transition(.opacity)
+                        }
+
+                        // The camera's buttons, in the same place. It draws
+                        // them itself, and drops them by as much.
+                        if showingCamera {
+                            CameraButtonRow()
+                                .padding(.top, RecorderControls.stackSpacing)
+                        }
+
+                        playbackControls
+                            .padding(.horizontal, 20)
+                            // Clear of the play button's glow.
+                            .padding(.top, Self.playbackTopPadding)
+                            .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
+                            .fadedOut(!showControls)
+                            .offset(y: controlsDrop)
                     }
                 }
                 .onAppear {
@@ -409,6 +416,15 @@ struct TeleprompterView: View {
     private var controlsDrop: CGFloat {
         guard !showControls, followsVoice || showingMic || showingCamera else { return 0 }
         return Self.playButtonSize + Self.playbackTopPadding
+    }
+
+    /// Voice Control's capsule stays up only through a read it leads.
+    private var hidesVoiceButton: Bool { !showControls && !followsVoice }
+
+    /// How far the recording time and any note have dropped: with the buttons
+    /// below them, and into Voice Control's place while it's hidden.
+    private var statusDrop: CGFloat {
+        controlsDrop + (hidesVoiceButton ? voiceButtonHeight + RecorderControls.stackSpacing : 0)
     }
 
     private func toggleControls() {
@@ -1520,6 +1536,9 @@ struct FollowVoiceButton: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
+    /// How far above and below the capsule a tap still counts.
+    private static let touchMargin: CGFloat = 5
+
     /// Why it can't listen, once it has been asked to.
     private var problem: String? {
         guard isOn, case .unavailable(let reason) = voice.status else { return nil }
@@ -1556,10 +1575,13 @@ struct FollowVoiceButton: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .glassedEffect(in: Capsule())
+            // Easier to tap than it is tall, without taking more room than
+            // it shows, so the gaps around it match the rest of the stack.
+            .padding(.vertical, Self.touchMargin)
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .frame(minHeight: 44)
-        .contentShape(Capsule())
+        .padding(.vertical, -Self.touchMargin)
         .accessibilityLabel(isOn ? "Stop Voice Control" : "Start Voice Control")
         .accessibilityValue(Text(verbatim: problem ?? ""))
     }

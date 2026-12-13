@@ -11,8 +11,7 @@ import SwiftUI
 /// else, and hands its touches over to focus and zoom. It marks its area
 /// below the header with `cameraArea()`, and the camera's buttons go in the
 /// room it leaves with `CameraButtonRow`. The recording time and any note
-/// are centered at the bottom, above the controls the reader marks with
-/// `cameraFooter()`.
+/// go in the reader's own stack of controls, as `CameraRecorderStatus`.
 ///
 /// The reader's Settings open from here too, so Show All Settings can show
 /// the camera's for the camera on screen. The camera's own open from the
@@ -34,7 +33,7 @@ struct CameraRecordingView<Content: View>: View {
     /// A take is under way, paused or not: the reader hides its own buttons
     /// meanwhile.
     @Binding var isRecording: Bool
-    /// How far the camera's buttons and notes have dropped, into the place of
+    /// How far the camera's buttons have dropped, into the place of
     /// the reader's own controls while those are hidden.
     let controlsDrop: CGFloat
     @ViewBuilder let content: () -> Content
@@ -77,7 +76,6 @@ struct CameraRecordingView<Content: View>: View {
         let isShown = isPresented && !area.rect.isEmpty
         content()
             .environment(\.reportCameraArea, CameraAreaReporter(area: { [area] in area.rect = $0 },
-                                                                 footer: { [area] in area.footer = $0 },
                                                                  row: { [area] in area.row = $0 }))
             .environment(\.fullScreenCamera, isShown ? fullScreen : nil)
             .overlay(alignment: .topLeading) {
@@ -189,12 +187,8 @@ extension View {
         }
     }
 
-    /// Marks the reader below its header: where the camera's notes go.
+    /// Marks the reader below its header: where the camera's controls go.
     func cameraArea() -> some View { modifier(CameraAreaMarker(kind: .area)) }
-
-    /// Marks the reader's own controls at the bottom: the camera's notes and
-    /// recording time sit just above them.
-    func cameraFooter() -> some View { modifier(CameraAreaMarker(kind: .footer)) }
 }
 
 /// Room a reader leaves for the camera's buttons, just above its own. There
@@ -206,6 +200,78 @@ struct CameraButtonRow: View {
             .frame(height: 64)
             .modifier(CameraAreaMarker(kind: .row))
             .allowsHitTesting(false)
+    }
+}
+
+/// The camera's recording time, with any note and what a touch held or let go
+/// of above it, for just above Voice Control at the bottom of a reader. Takes
+/// no room while there's nothing to show, and never takes touches.
+struct CameraRecorderStatus: View {
+    @Environment(\.fullScreenCamera) private var camera
+
+    var body: some View {
+        if let camera, let recorder = camera.recorder {
+            CameraStatusStack(recorder: recorder, camera: camera)
+        }
+    }
+}
+
+private struct CameraStatusStack: View {
+    /// What there is to show.
+    private struct Shown: Equatable {
+        var message: String?
+        var needsMoreLight = false
+        var focus: CameraCapture.Focus?
+        var isRecording = false
+    }
+
+    @ObservedObject var recorder: CameraRecorder
+    let camera: FullScreenCamera
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Kept here so each change is animated for the whole reader, which makes
+    /// room for it.
+    @State private var shown = Shown()
+
+    private var current: Shown {
+        Shown(message: recorder.message, needsMoreLight: recorder.cinematicNeedsMoreLight,
+              focus: camera.mark.flatMap { $0.focus == .point ? nil : $0.focus },
+              isRecording: recorder.isRecording)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group {
+                if let message = shown.message {
+                    CameraButtons.message(message, lineLimit: 4)
+                        .frame(maxWidth: 320)
+                }
+                if shown.needsMoreLight {
+                    CameraButtons.message(String(localized: "More light is needed for the Cinematic depth effect."), lineLimit: 3)
+                        .frame(maxWidth: 320)
+                }
+                if let focus = shown.focus {
+                    Text(focus == .locked ? "Focus Locked" : "Automatic Focus")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.yellow, in: Capsule())
+                }
+                if shown.isRecording {
+                    RecordingTime(isPaused: recorder.isPaused) { [recorder] in recorder.recordedDuration(at: $0) }
+                }
+            }
+            .padding(.bottom, RecorderControls.stackSpacing)
+            .transition(.opacity)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 12)
+        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+        .allowsHitTesting(false)
+        .onChange(of: current, initial: true) { _, current in
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { shown = current }
+        }
     }
 }
 
@@ -222,7 +288,7 @@ private struct CameraControlSurface<S: Shape>: ViewModifier {
 }
 
 private struct CameraAreaMarker: ViewModifier {
-    enum Kind { case area, footer, row }
+    enum Kind { case area, row }
 
     let kind: Kind
     @Environment(\.reportCameraArea) private var report
@@ -233,7 +299,6 @@ private struct CameraAreaMarker: ViewModifier {
                 Color.clear.onChange(of: geometry.frame(in: .global), initial: true) { _, frame in
                     switch kind {
                     case .area: report.area(frame)
-                    case .footer: report.footer(frame)
                     case .row: report.row(frame)
                     }
                 }
@@ -244,20 +309,17 @@ private struct CameraAreaMarker: ViewModifier {
     }
 }
 
-/// The reader's area below its header, and its controls at the
-/// bottom, in global coordinates. Read only by the camera's controls, so the
-/// reader doesn't redraw when they move.
+/// The reader's area below its header, in global coordinates. Read only by
+/// the camera's controls, so the reader doesn't redraw when it moves.
 @MainActor @Observable
 private final class CameraArea {
     var rect = CGRect.zero
-    var footer = CGRect.zero
     /// Where the buttons go; empty until the reader has made room.
     var row = CGRect.zero
 }
 
 private struct CameraAreaReporter {
     var area: @MainActor (CGRect) -> Void = { _ in }
-    var footer: @MainActor (CGRect) -> Void = { _ in }
     var row: @MainActor (CGRect) -> Void = { _ in }
 }
 
@@ -564,14 +626,13 @@ private struct CameraTouchArea: UIViewRepresentable {
 }
 
 /// The camera's controls: its buttons in the row the reader left for them,
-/// the recording time and any note centered above the reader's controls, and
-/// a square where the reader last focused. The reader takes every other
+/// and a square where the reader last focused. The reader takes every other
 /// touch.
 private struct FullScreenCameraControls: View {
     @ObservedObject var recorder: CameraRecorder
     let camera: FullScreenCamera
     let area: CameraArea
-    /// How far below their places the buttons and notes are drawn.
+    /// How far below their place the buttons are drawn.
     let drop: CGFloat
     /// The space it's drawn in, in global coordinates.
     let origin: CGPoint
@@ -584,17 +645,11 @@ private struct FullScreenCameraControls: View {
     let settingsPage: SettingsPage
     let settingsColorScheme: ColorScheme
     let onControl: (CameraLink.Control) -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @State private var showingCameraSettings = false
-
-    private static let margin: CGFloat = 12
 
     var body: some View {
         let row = area.row.offsetBy(dx: -origin.x, dy: -origin.y)
-        let footer = area.footer.offsetBy(dx: -origin.x, dy: -origin.y)
         let area = area.rect.offsetBy(dx: -origin.x, dy: -origin.y)
-        // Just above the reader's controls at the bottom.
-        let bottom = footer.isEmpty ? area.maxY : min(area.maxY, footer.minY)
         let buttons = CameraButtons(recorder: recorder, onControl: onControl)
         ZStack(alignment: .topLeading) {
             if let mark = camera.mark, mark.focus != .automatic {
@@ -607,11 +662,6 @@ private struct FullScreenCameraControls: View {
                     .position(x: sunX(beside: point.x, in: area), y: point.y)
                     .transition(.opacity)
             }
-
-            status(buttons: buttons)
-                .frame(width: max(area.width - 2 * Self.margin, 0),
-                       height: max(bottom - area.minY - 20, 0), alignment: .bottom)
-                .offset(x: area.minX + Self.margin, y: area.minY + 8 + drop)
 
             // Not recording: settings and flip before record, zoom and takes
             // after. Recording, only what works then: pause before and zoom
@@ -692,39 +742,6 @@ private struct FullScreenCameraControls: View {
         let distance = FocusSquare.size / 2 + 26
         let right = x + distance
         return right + 22 <= area.maxX ? right : x - distance
-    }
-
-    /// Any note, what a touch held or let go of, and the recording time,
-    /// centered at the bottom. They never take touches.
-    private func status(buttons: CameraButtons) -> some View {
-        VStack(spacing: 6) {
-            if let message = recorder.message {
-                CameraButtons.message(message, lineLimit: 4)
-                    .frame(maxWidth: 320)
-                    .transition(.opacity)
-            }
-            if recorder.cinematicNeedsMoreLight {
-                CameraButtons.message(String(localized: "More light is needed for the Cinematic depth effect."), lineLimit: 3)
-                    .frame(maxWidth: 320)
-            }
-            if let mark = camera.mark, mark.focus != .point {
-                Text(mark.focus == .locked ? "Focus Locked" : "Automatic Focus")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(.yellow, in: Capsule())
-                    .transition(.opacity)
-            }
-            if recorder.isRecording {
-                RecordingTime(isPaused: recorder.isPaused) { [recorder] in recorder.recordedDuration(at: $0) }
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.3), value: recorder.message)
-        .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
-        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .allowsHitTesting(false)
     }
 
     /// How the camera records, and whether the teleprompter follows it.

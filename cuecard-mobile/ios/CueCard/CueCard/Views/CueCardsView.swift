@@ -92,34 +92,47 @@ struct CueCardsView: View {
                         .fullScreenCameraGestures(isPinching: $isPinchingCamera, isEnabled: !session.isFinished)
 
                         VStack(spacing: 0) {
+                            // Part of the deck, so they stay with it, above
+                            // the recording time and any note.
                             pageDots
+                                .padding(.bottom, RecorderControls.stackSpacing)
+
+                            // Any note, then the recording time.
+                            if showingMic {
+                                AudioRecorderStatus(recorder: audio)
+                                    .transition(.opacity)
+                            }
+                            if showingCamera {
+                                CameraRecorderStatus()
+                                    .transition(.opacity)
+                            }
 
                             FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
                                 .padding(.horizontal, 32)
-                                .padding(.top, 12)
 
                             // The microphone's controls, at the bottom.
                             if showingMic {
                                 AudioRecorderBar(recorder: audio, scriptID: scriptID, mode: .cards,
                                                  settingsColorScheme: deviceColorScheme)
-                                    .padding(.top, 8)
+                                    .padding(.top, RecorderControls.stackSpacing)
                                     .transition(.opacity)
                             }
 
                             // The camera's buttons, in the same place.
                             if showingCamera {
                                 CameraButtonRow()
-                                    .padding(.top, 8)
+                                    .padding(.top, RecorderControls.stackSpacing)
                             }
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
-                        .audioRecorderStatus(audio, isShown: showingMic)
-                        // The camera's notes and recording time sit above.
-                        .cameraFooter()
                         // Up over the cards peeking out, clear of the top one.
                         .padding(.top, Self.dotsGap - Self.peek * 2)
                     }
+                    // The deck makes room for the recording time and any note
+                    // smoothly.
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: audio.isRecording)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: audio.message)
                 }
             }
             .cameraArea()

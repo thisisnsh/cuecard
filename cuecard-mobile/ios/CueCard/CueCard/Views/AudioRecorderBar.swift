@@ -106,28 +106,15 @@ struct AudioRecorderBar: View {
     }
 }
 
-extension View {
-    /// The audio recorder's time and any note, just above a reader's controls
-    /// at the bottom, where the camera's go. Over the reader rather than in
-    /// it, so nothing moves as they come and go. They never take touches.
-    func audioRecorderStatus(_ recorder: AudioRecorder, isShown: Bool, drop: CGFloat = 0) -> some View {
-        overlay(alignment: .top) {
-            if isShown {
-                AudioRecorderStatus(recorder: recorder)
-                    .alignmentGuide(.top) { $0[.bottom] + 12 }
-                    .offset(y: drop)
-                    .transition(.opacity)
-            }
-        }
-    }
-}
-
-private struct AudioRecorderStatus: View {
+/// The audio recorder's time, with any note above it, for just above Voice
+/// Control at the bottom of a reader, where the camera's go. Takes no room
+/// while there's neither, and never takes touches.
+struct AudioRecorderStatus: View {
     @ObservedObject var recorder: AudioRecorder
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 0) {
             if let message = recorder.message {
                 Text(message)
                     .font(.caption2)
@@ -139,11 +126,13 @@ private struct AudioRecorderStatus: View {
                     .glassedEffect(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .frame(maxWidth: 320)
                     .padding(.horizontal, 12)
+                    .padding(.bottom, RecorderControls.stackSpacing)
                     .accessibilityAddTraits(.updatesFrequently)
                     .transition(.opacity)
             }
             if recorder.isRecording {
                 RecordingTime(isPaused: recorder.isPaused) { [recorder] in recorder.recordedDuration(at: $0) }
+                    .padding(.bottom, RecorderControls.stackSpacing)
                     .transition(.opacity)
             }
         }
