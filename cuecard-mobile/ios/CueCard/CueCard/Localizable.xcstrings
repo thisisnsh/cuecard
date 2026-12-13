@@ -962,7 +962,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Линия, на которой читать. Перетащите, чтобы сдвинуть."
+            "value" : "Линия, указывающая, где читать. Перетащите, чтобы сдвинуть."
           }
         }
       }
@@ -978,13 +978,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AAC en meilleure qualité, en stéréo avec un micro qui le permet."
+            "value" : "AAC en qualité maximale, en stéréo avec un micro qui le permet."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AAC na melhor qualidade, em estéreo com um microfone que tenha."
+            "value" : "AAC na melhor qualidade, em estéreo com um microfone compatível."
           }
         },
         "ru" : {
@@ -4912,7 +4912,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Снять выбор"
+            "value" : "Снять выбор со всех"
           }
         }
       }
@@ -9322,7 +9322,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте набор на iPhone — он появится и на часах. Если перелистнуть карточку на одном устройстве, она перелистнётся на обоих, как и при «Голосовое управление» на iPhone. Коснитесь шестерёнки на любом экране, чтобы задать «Размер текста карточек»."
+            "value" : "Откройте набор на iPhone — он появится и на часах. Если перелистнуть карточку на одном устройстве, она перелистнётся на обоих, как и при использовании функции «Голосовое управление» на iPhone. Коснитесь шестерёнки на любом экране, чтобы задать «Размер текста карточек»."
           }
         }
       }
@@ -10751,7 +10751,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'enregistrement et le défilement démarrent et s'arrêtent ensemble."
+            "value" : "L'enregistrement et le défilement démarrent et se mettent en pause ensemble."
           }
         },
         "pt-BR" : {
@@ -11994,7 +11994,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сохранено в «Файлы» › CueCard"
+            "value" : "Сохранено в «Файлах» › CueCard"
           }
         }
       }
@@ -14047,30 +14047,30 @@
         }
       }
     },
-    "Swipe left for the next card, and right to go back. The dots at the top show which card you're on. After the last card, tap Start Over to read the deck again." : {
+    "Swipe left for the next card, and right to go back. The dots below the cards show which card you're on. After the last card, tap Start Over to read the deck again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desliza a la izquierda para pasar a la siguiente tarjeta y a la derecha para volver. Los puntos de arriba indican en qué tarjeta estás. Después de la última tarjeta, toca Volver a empezar para leer el mazo de nuevo."
+            "value" : "Desliza a la izquierda para pasar a la siguiente tarjeta y a la derecha para volver. Los puntos debajo de las tarjetas indican en cuál estás. Después de la última tarjeta, toca Volver a empezar para leer el mazo de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Balayez vers la gauche pour la fiche suivante, et vers la droite pour revenir. Les points en haut indiquent la fiche en cours. Après la dernière fiche, touchez Recommencer pour relire le jeu."
+            "value" : "Balayez vers la gauche pour la fiche suivante, et vers la droite pour revenir. Les points sous les fiches indiquent la fiche en cours. Après la dernière fiche, touchez Recommencer pour relire le jeu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslize para a esquerda para o próximo cartão e para a direita para voltar. Os pontos no topo mostram em qual cartão você está. Depois do último cartão, toque em Recomeçar para ler o conjunto de novo."
+            "value" : "Deslize para a esquerda para o próximo cartão e para a direita para voltar. Os pontos abaixo dos cartões mostram em qual você está. Depois do último cartão, toque em Recomeçar para ler o conjunto de novo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Смахните влево, чтобы перейти к следующей карточке, и вправо, чтобы вернуться. Точки вверху показывают, на какой вы карточке. После последней карточки коснитесь «Начать сначала», чтобы прочитать набор ещё раз."
+            "value" : "Смахните влево, чтобы перейти к следующей карточке, и вправо, чтобы вернуться. Точки под карточками показывают, на какой вы карточке. После последней карточки коснитесь «Начать сначала», чтобы прочитать набор ещё раз."
           }
         }
       }

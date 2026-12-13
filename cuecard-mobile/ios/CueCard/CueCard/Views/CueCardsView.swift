@@ -57,6 +57,8 @@ struct CueCardsView: View {
     private static let deckAnimation = Animation.spring(response: 0.4, dampingFraction: 0.84)
     /// How far below the top card each card behind it peeks out.
     private static let peek: CGFloat = 14
+    /// Between the top card and the dots, which sit over the cards behind it.
+    private static let dotsGap: CGFloat = 9
 
     private var progress: String {
         session.isFinished ? String(localized: "Done")
@@ -79,46 +81,22 @@ struct CueCardsView: View {
                     CameraBackground()
 
                     VStack(spacing: 0) {
-                        VStack(spacing: 0) {
-                            PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 10)
-                                // Glass, or the camera's quiet surface over it,
-                                // like the deck's other controls.
-                                .readerControlSurface(in: Capsule(), camera: showingCamera)
-                                .padding(.horizontal, 24)
-                                .padding(.top, 12)
-                                // VoiceOver takes the swipe that turns a
-                                // card, so it turns them here instead, with
-                                // a swipe up or down.
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("Cards")
-                                .accessibilityValue(progress)
-                                .accessibilityAdjustableAction { direction in
-                                    withAnimation(animation) {
-                                        switch direction {
-                                        case .increment: session.next()
-                                        case .decrement: session.previous()
-                                        @unknown default: break
-                                        }
-                                    }
-                                }
-
-                            deck(width: geometry.size.width)
-                                .padding(.horizontal, 20)
-                                .padding(.top, 12)
-                                .padding(.bottom, Self.peek * 2)
-                                .frame(maxHeight: .infinity)
-                        }
+                        deck(width: geometry.size.width)
+                            .padding(.horizontal, 20)
+                            .padding(.top, 12)
+                            .padding(.bottom, Self.peek * 2)
+                            .frame(maxHeight: .infinity)
                         // Over the full-screen camera, touches on the deck
                         // and around it focus and zoom it.
                         // Not once it's done, with Start Over to tap.
                         .fullScreenCameraGestures(isPinching: $isPinchingCamera, isEnabled: !session.isFinished)
 
                         VStack(spacing: 0) {
+                            pageDots
+
                             FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
                                 .padding(.horizontal, 32)
-                                .padding(.top, 4)
+                                .padding(.top, 12)
 
                             // The microphone's controls, at the bottom.
                             if showingMic {
@@ -139,6 +117,8 @@ struct CueCardsView: View {
                         .audioRecorderStatus(audio, isShown: showingMic)
                         // The camera's notes and recording time sit above.
                         .cameraFooter()
+                        // Up over the cards peeking out, clear of the top one.
+                        .padding(.top, Self.dotsGap - Self.peek * 2)
                     }
                 }
             }
@@ -266,6 +246,30 @@ struct CueCardsView: View {
     }
 
     // MARK: - Deck
+
+    /// Which card is on top, over the bottom of the stack.
+    private var pageDots: some View {
+        PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            // Glass, or the camera's quiet surface over it, like the deck's
+            // other controls.
+            .readerControlSurface(in: Capsule(), camera: showingCamera)
+            // VoiceOver takes the swipe that turns a card, so it turns them
+            // here instead, with a swipe up or down.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Cards")
+            .accessibilityValue(progress)
+            .accessibilityAdjustableAction { direction in
+                withAnimation(animation) {
+                    switch direction {
+                    case .increment: session.next()
+                    case .decrement: session.previous()
+                    @unknown default: break
+                    }
+                }
+            }
+    }
 
     /// The card before the top one waits just off the left edge, ready to be
     /// swiped back in. The next two sit behind the top card, peeking out below.

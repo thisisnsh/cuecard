@@ -179,7 +179,7 @@ private enum AllHelp {
                                     summary: "Turning cards, the timer and the Lock Screen",
                                     systemImage: "rectangle.on.rectangle", topics: [
         HelpTopic("Turn Cards",
-                  detail: "Swipe left for the next card, and right to go back. The dots at the top show which card you're on. After the last card, tap Start Over to read the deck again."),
+                  detail: "Swipe left for the next card, and right to go back. The dots below the cards show which card you're on. After the last card, tap Start Over to read the deck again."),
         HelpTopic("Turn Cards with Your Voice",
                   detail: "Tap Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Voice Control listens from the card you're on. Tap Stop Voice Control to turn it off."),
         HelpTopic("Read from the Lock Screen",
