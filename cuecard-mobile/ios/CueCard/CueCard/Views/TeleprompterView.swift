@@ -177,6 +177,7 @@ struct TeleprompterView: View {
                             cueColor: settings.cueColor,
                             fontSize: CGFloat(settings.fontSize),
                             alignment: settings.textAlignment,
+                            visibility: settings.textVisibility,
                             linePosition: scriptTime * Double(settings.linesPerMinute) / 60.0,
                             colorScheme: colorScheme,
                             seesThrough: showingCamera,
@@ -910,6 +911,9 @@ private struct MarginLine: View {
 /// a second, full-screen rendering of the floating window.
 final class TeleprompterReaderHostView: UIView {
     let textView = UITextView(usingTextLayoutManager: false)
+    /// The script's background. Its own view rather than the text view's, so
+    /// it still hides the overlay's source view when the script is faded.
+    private let backdrop = UIView()
     var onLayoutChange: (() -> Void)?
     private weak var videoSource: UIView?
     private var seesThrough = false
@@ -926,9 +930,12 @@ final class TeleprompterReaderHostView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         clipsToBounds = true
-        textView.frame = bounds
-        textView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        addSubview(textView)
+        textView.backgroundColor = .clear
+        for view in [backdrop, textView] {
+            view.frame = bounds
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(view)
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -953,7 +960,7 @@ final class TeleprompterReaderHostView: UIView {
             source.removeFromSuperview()
             source.isUserInteractionEnabled = false
             source.alpha = seesThrough ? 0 : 1
-            insertSubview(source, belowSubview: textView)
+            insertSubview(source, belowSubview: backdrop)
             videoSource = source
         }
         layoutVideoSource()
@@ -1004,14 +1011,12 @@ final class TeleprompterReaderHostView: UIView {
     /// shows between the lines. The overlay's source view clears with it: the
     /// overlay doesn't open while the camera is on.
     func setBackground(_ color: UIColor, seesThrough: Bool) {
-        guard seesThrough != self.seesThrough else {
-            if !seesThrough { textView.backgroundColor = color }
-            return
-        }
+        backdrop.backgroundColor = color
+        guard seesThrough != self.seesThrough else { return }
         self.seesThrough = seesThrough
         // Matches the camera's own fade in and out.
         UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled || window == nil ? 0 : 0.2) {
-            self.textView.backgroundColor = seesThrough ? .clear : color
+            self.backdrop.alpha = seesThrough ? 0 : 1
             self.videoSource?.alpha = seesThrough ? 0 : 1
         }
     }
@@ -1026,7 +1031,7 @@ final class TeleprompterReaderHostView: UIView {
         guard let videoSource else { return }
         videoSource.layer.removeAllAnimations()
         // Keep the source opaque and attached for the next automatic PiP start.
-        insertSubview(videoSource, belowSubview: textView)
+        insertSubview(videoSource, belowSubview: backdrop)
         videoSource.alpha = seesThrough ? 0 : 1
     }
 }
@@ -1040,6 +1045,8 @@ struct AttributedTextView: UIViewRepresentable {
     let cueColor: CueColor
     let fontSize: CGFloat
     let alignment: TeleprompterTextAlignment
+    /// How strongly the script shows, from 0 to 1.
+    var visibility: Double = 1
     /// How far into the script the reader is, in rendered lines. Fractional: the
     /// scroll interpolates between lines rather than stepping between them.
     let linePosition: Double
@@ -1345,6 +1352,7 @@ struct AttributedTextView: UIViewRepresentable {
         host.layoutIfNeeded()
         if attachesPiPSource { TeleprompterPiPManager.shared.attachReader(host) }
         host.setBackground(backgroundColor, seesThrough: seesThrough)
+        textView.alpha = visibility
         coordinator.onTap = onTap
         coordinator.onHandOff = onHandOff
         // How far the reading line moved since the last update, when the reader

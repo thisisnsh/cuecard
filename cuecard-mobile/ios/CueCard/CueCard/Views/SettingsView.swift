@@ -543,6 +543,15 @@ private struct TeleprompterReadingSection: View {
                 presets: TeleprompterSettings.fontSizePresets
             )
 
+            PercentSlider(
+                title: "Text Visibility",
+                detail: "How strongly your script shows on screen.",
+                value: $settingsService.settings.textVisibility,
+                range: TeleprompterSettings.textVisibilityRange,
+                logName: "settings_text_visibility",
+                screen: screen
+            )
+
             Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: screen)) {
                 ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
                     Text(alignment.displayName).tag(alignment)
@@ -852,26 +861,14 @@ private struct CameraRows: View {
                     SettingLabel("Sync with Teleprompter", detail: "Recording and scrolling start and pause together.", wraps: true)
                 }
             }
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    SettingLabel("Camera Visibility", detail: "How much the camera shows behind your script.", wraps: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(settingsService.settings.cameraVisibility, format: .percent.precision(.fractionLength(0)))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-                // Rounded here, as a slider with steps draws a tick for each.
-                Slider(value: Binding(
-                    get: { settingsService.settings.cameraVisibility },
-                    set: { settingsService.settings.cameraVisibility = ($0 * 100).rounded() / 100 }
-                ), in: 0...1) {
-                    Text("Camera Visibility")
-                } onEditingChanged: { editing in
-                    guard !editing else { return }
-                    AnalyticsEvents.logButtonClick("settings_camera_visibility", screen: screen,
-                                                   parameters: ["value": "\(Int((settingsService.settings.cameraVisibility * 100).rounded()))"])
-                }
-            }
+            PercentSlider(
+                title: "Camera Visibility",
+                detail: "How much the camera shows behind your script.",
+                value: $settingsService.settings.cameraVisibility,
+                range: 0...1,
+                logName: "settings_camera_visibility",
+                screen: screen
+            )
 
             if options.cinematic {
                 Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
@@ -1143,6 +1140,40 @@ private struct SettingLabel: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(wraps ? nil : 1)
                 .fixedSize(horizontal: false, vertical: wraps)
+        }
+    }
+}
+
+/// A share set by dragging, with its percentage beside the title. Logged once
+/// the slider is let go of.
+private struct PercentSlider: View {
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let logName: String
+    let screen: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                SettingLabel(title, detail: detail, wraps: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(value, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            // Rounded here, as a slider with steps draws a tick for each.
+            Slider(value: Binding(
+                get: { value },
+                set: { value = ($0 * 100).rounded() / 100 }
+            ), in: range) {
+                Text(title)
+            } onEditingChanged: { editing in
+                guard !editing else { return }
+                AnalyticsEvents.logButtonClick(logName, screen: screen,
+                                               parameters: ["value": "\(Int((value * 100).rounded()))"])
+            }
         }
     }
 }

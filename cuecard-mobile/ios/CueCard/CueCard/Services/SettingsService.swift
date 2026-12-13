@@ -282,6 +282,9 @@ struct TeleprompterSettings: Codable, Equatable {
     var scriptMargin: Double
     /// How the teleprompter and floating window set the script's lines.
     var textAlignment: TeleprompterTextAlignment
+    /// How strongly the teleprompter's script shows, from 0.1 (faint) to 1
+    /// (solid). Never less, so the script can't disappear.
+    var textVisibility: Double
 
     static let `default` = TeleprompterSettings(
         editorFontSize: ScreenTextScale.scaled(16, by: ScreenTextScale.editor),
@@ -316,8 +319,12 @@ struct TeleprompterSettings: Codable, Equatable {
         // top fade — so the most of the script is in view under it.
         readingGuidePosition: 0,
         scriptMargin: TeleprompterSettings.scriptMarginRange.lowerBound,
-        textAlignment: .left
+        textAlignment: .left,
+        textVisibility: 1
     )
+
+    /// How strongly the script can be set to show.
+    static let textVisibilityRange = 0.1...1.0
 
     /// The margins a dragged margin is held to. The teleprompter also keeps
     /// the script at least 40% of the screen wide, whatever this allows.
@@ -451,6 +458,7 @@ struct TeleprompterSettings: Codable, Equatable {
         case readingGuidePosition
         case scriptMargin
         case textAlignment
+        case textVisibility
     }
 
     init(
@@ -478,7 +486,8 @@ struct TeleprompterSettings: Codable, Equatable {
         showsReadingGuide: Bool,
         readingGuidePosition: Double,
         scriptMargin: Double,
-        textAlignment: TeleprompterTextAlignment
+        textAlignment: TeleprompterTextAlignment,
+        textVisibility: Double
     ) {
         self.editorFontSize = editorFontSize
         self.fontSize = fontSize
@@ -505,6 +514,7 @@ struct TeleprompterSettings: Codable, Equatable {
         self.readingGuidePosition = readingGuidePosition
         self.scriptMargin = scriptMargin
         self.textAlignment = textAlignment
+        self.textVisibility = textVisibility
     }
 
     init(from decoder: Decoder) throws {
@@ -579,6 +589,9 @@ struct TeleprompterSettings: Codable, Equatable {
             TeleprompterSettings.scriptMarginRange.upperBound)
         textAlignment = try container.decodeIfPresent(TeleprompterTextAlignment.self, forKey: .textAlignment)
             ?? TeleprompterSettings.default.textAlignment
+        textVisibility = min(max(try container.decodeIfPresent(Double.self, forKey: .textVisibility)
+            ?? TeleprompterSettings.default.textVisibility, TeleprompterSettings.textVisibilityRange.lowerBound),
+            TeleprompterSettings.textVisibilityRange.upperBound)
     }
 
     static func clamp(_ value: Int, to range: ClosedRange<Int>) -> Int {
@@ -612,6 +625,7 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(readingGuidePosition, forKey: .readingGuidePosition)
         try container.encode(scriptMargin, forKey: .scriptMargin)
         try container.encode(textAlignment, forKey: .textAlignment)
+        try container.encode(textVisibility, forKey: .textVisibility)
     }
 }
 

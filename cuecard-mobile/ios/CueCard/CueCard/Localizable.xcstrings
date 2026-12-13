@@ -6601,6 +6601,34 @@
         }
       }
     },
+    "How strongly your script shows on screen." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con qué intensidad se ve el guion en la pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'intensité d'affichage de votre script à l'écran."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A intensidade com que o roteiro aparece na tela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насколько ярко текст сценария виден на экране."
+          }
+        }
+      }
+    },
     "How the lines line up across the screen." : {
       "localizations" : {
         "es" : {
@@ -15281,6 +15309,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Размер текста, цвета, тема, таймер и язык"
+          }
+        }
+      }
+    },
+    "Text Visibility" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibilidad del texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibilité du texte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibilidade do texto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видимость текста"
           }
         }
       }
