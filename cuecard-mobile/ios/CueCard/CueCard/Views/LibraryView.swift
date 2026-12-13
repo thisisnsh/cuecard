@@ -450,7 +450,7 @@ private struct LibraryList: View {
                     showingSettings = true
                 } label: {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 18, weight: .medium))
+                        .headerSymbol()
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                         .frame(width: 34, height: 36)
                         .contentShape(Rectangle())
@@ -645,7 +645,7 @@ private struct LibraryList: View {
             .disabled(settingsService.savedNotes.isEmpty)
         } label: {
             Image(systemName: "ellipsis")
-                .font(.body.weight(.semibold))
+                .headerSymbol()
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 .frame(width: 34, height: 36)
                 .contentShape(Rectangle())

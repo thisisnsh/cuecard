@@ -63,7 +63,7 @@ struct TakesIcon: View {
 
     var body: some View {
         Image(systemName: "film.stack")
-            .font(.system(size: 18, weight: .semibold))
+            .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(AppColors.textPrimary(for: colorScheme))
             .frame(width: 52, height: 52)
             // The zoom's source sits inside the glass: its clip would cut off
@@ -469,7 +469,7 @@ private struct TakePlayerView: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .semibold))
+                    .headerSymbol()
                     .frame(width: 44, height: 44)
                     .glassedEffect(in: Circle(), interactive: true)
             }
@@ -648,7 +648,7 @@ private struct TakePlayerView: View {
             }
         } label: {
             Image(systemName: "trash")
-                .font(.title3)
+                .headerSymbol()
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

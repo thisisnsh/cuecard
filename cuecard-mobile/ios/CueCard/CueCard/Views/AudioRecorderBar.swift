@@ -48,7 +48,7 @@ struct AudioRecorderBar: View {
                         .transition(.opacity)
                 }
             }
-            .font(.system(size: 17, weight: .semibold))
+            .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(AppColors.textPrimary(for: colorScheme))
             .padding(.vertical, 4)
             .padding(.horizontal, 6)

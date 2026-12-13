@@ -398,7 +398,7 @@ struct HomeView: View {
                     confirmingCardRemoval = true
                 } label: {
                     Image(systemName: "trash")
-                        .font(.system(size: 17, weight: .medium))
+                        .headerSymbol()
                         .foregroundStyle(AppColors.red(for: colorScheme))
                         .frame(width: 34, height: 36)
                         .contentShape(Rectangle())
@@ -806,7 +806,7 @@ struct HomeView: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.body.weight(.semibold))
+                        .headerSymbol()
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                         .frame(width: 34, height: 36)
                         .contentShape(Rectangle())
@@ -822,7 +822,7 @@ struct HomeView: View {
                     showingSettings = true
                 }) {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 18, weight: .medium))
+                        .headerSymbol()
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                         .frame(width: 34, height: 36)
                         .contentShape(Rectangle())

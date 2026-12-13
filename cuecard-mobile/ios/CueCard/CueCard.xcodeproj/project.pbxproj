@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A0D1A0000000000000000005 /* AudioRecorderBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000006 /* AudioRecorderBar.swift */; };
+		A0D1A0000000000000000015 /* ReaderHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000016 /* ReaderHeader.swift */; };
 		A0D1A0000000000000000003 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000004 /* AudioRecorder.swift */; };
 		A0D1A0000000000000000001 /* AudioSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000002 /* AudioSettings.swift */; };
 		001 /* CueCardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101 /* CueCardApp.swift */; };
@@ -150,6 +151,7 @@
 
 /* Begin PBXFileReference section */
 		A0D1A0000000000000000006 /* AudioRecorderBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorderBar.swift; sourceTree = "<group>"; };
+		A0D1A0000000000000000016 /* ReaderHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderHeader.swift; sourceTree = "<group>"; };
 		A0D1A0000000000000000004 /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
 		A0D1A0000000000000000002 /* AudioSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSettings.swift; sourceTree = "<group>"; };
 		101 /* CueCardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueCardApp.swift; sourceTree = "<group>"; };
@@ -295,6 +297,7 @@
 			isa = PBXGroup;
 			children = (
 				A0D1A0000000000000000006 /* AudioRecorderBar.swift */,
+				A0D1A0000000000000000016 /* ReaderHeader.swift */,
 				CA4E4A000000000000000004 /* CameraRecordingView.swift */,
 				140 /* CueCardsView.swift */,
 				D1E000000000000000000002 /* TimerSheet.swift */,
@@ -589,6 +592,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A0D1A0000000000000000005 /* AudioRecorderBar.swift in Sources */,
+				A0D1A0000000000000000015 /* ReaderHeader.swift in Sources */,
 				A0D1A0000000000000000003 /* AudioRecorder.swift in Sources */,
 				A0D1A0000000000000000001 /* AudioSettings.swift in Sources */,
 				CA4E4A000000000000000003 /* CameraRecordingView.swift in Sources */,

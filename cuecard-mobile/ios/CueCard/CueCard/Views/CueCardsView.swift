@@ -79,207 +79,115 @@ struct CueCardsView: View {
                             showingSettings: $showingSettings, settingsPage: .reader(.cards),
                             settingsColorScheme: deviceColorScheme,
                             isRecording: $cameraRecording) {
-            NavigationStack {
-                GeometryReader { geometry in
-                    ZStack {
-                        AppColors.background(for: colorScheme)
-                            .ignoresSafeArea()
+            GeometryReader { geometry in
+                ZStack {
+                    AppColors.background(for: colorScheme)
+                        .ignoresSafeArea()
 
-                        // Under the cards, up past the navigation bar.
-                        CameraBackground()
+                    // Under the cards, up past the header.
+                    CameraBackground()
+
+                    VStack(spacing: 0) {
+                        PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            // Glass, or the camera's quiet surface over it,
+                            // like the deck's other controls.
+                            .readerControlSurface(in: Capsule(), camera: showingCamera)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 12)
+                            // The timer reads out where the deck is,
+                            // while it's shown.
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(progress)
+                            .accessibilityHidden(settings.cards.showsTimer)
+
+                        deck(width: geometry.size.width)
+                            .padding(.horizontal, 20)
+                            .padding(.top, 20)
+                            .padding(.bottom, Self.peek * 2)
+                            .frame(maxHeight: .infinity)
 
                         VStack(spacing: 0) {
-                            PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 10)
-                                // Glass, or the camera's quiet surface over it,
-                                // like the deck's other controls.
-                                .readerControlSurface(in: Capsule(), camera: showingCamera)
-                                .padding(.horizontal, 24)
+                            hint
+                                .padding(.horizontal, 32)
                                 .padding(.top, 12)
-                                // The timer reads out where the deck is,
-                                // while it's shown.
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(progress)
-                                .accessibilityHidden(settings.cards.showsTimer)
 
-                            deck(width: geometry.size.width)
+                            // The microphone's controls, just above the
+                            // deck's own.
+                            if showingMic {
+                                AudioRecorderBar(recorder: audio, scriptID: scriptID, mode: .cards,
+                                                 settingsColorScheme: deviceColorScheme)
+                                    .padding(.top, 8)
+                                    .transition(.opacity)
+                            }
+
+                            // The camera's buttons, in a row just above
+                            // the deck's own.
+                            if showingCamera {
+                                Color.clear
+                                    .frame(height: Self.cameraButtonRowHeight)
+                                    .cameraButtonRow()
+                                    .padding(.top, 8)
+                            }
+
+                            controls
+                                .frame(maxWidth: 600)
+                                .frame(maxWidth: .infinity)
                                 .padding(.horizontal, 20)
-                                .padding(.top, 20)
-                                .padding(.bottom, Self.peek * 2)
-                                .frame(maxHeight: .infinity)
-
-                            VStack(spacing: 0) {
-                                hint
-                                    .padding(.horizontal, 32)
-                                    .padding(.top, 12)
-
-                                // The microphone's controls, just above the
-                                // deck's own.
-                                if showingMic {
-                                    AudioRecorderBar(recorder: audio, scriptID: scriptID, mode: .cards,
-                                                     settingsColorScheme: deviceColorScheme)
-                                        .padding(.top, 8)
-                                        .transition(.opacity)
-                                }
-
-                                // The camera's buttons, in a row just above
-                                // the deck's own.
-                                if showingCamera {
-                                    Color.clear
-                                        .frame(height: Self.cameraButtonRowHeight)
-                                        .cameraButtonRow()
-                                        .padding(.top, 8)
-                                }
-
-                                controls
-                                    .frame(maxWidth: 600)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.horizontal, 20)
-                                    .padding(.top, 16)
-                                    .padding(.bottom, 16)
-                            }
-                            // The camera's notes and recording time sit above.
-                            .cameraFooter()
+                                .padding(.top, 16)
+                                .padding(.bottom, 16)
                         }
+                        // The camera's notes and recording time sit above.
+                        .cameraFooter()
                     }
-                    // Over the full-screen camera, touches between the
-                    // buttons focus and zoom it.
-                    .fullScreenCameraGestures()
                 }
-                .cameraArea()
-                // No title: the dots show where the deck is, and the middle
-                // of the bar is the timer's, or empty without it.
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(AppColors.background(for: colorScheme), for: .navigationBar)
-                // Clear over the full-screen camera, which runs up under it.
-                .toolbarBackground(showingCamera ? .hidden : .visible, for: .navigationBar)
-                .toolbar {
-                    if !cameraRecording {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button(action: {
-                                AnalyticsEvents.logButtonClick("cards_close", screen: "cards")
-                                finishFollowingVoice()
-                                session.end()
-                                TakeStore.shared.end()
-                                dismiss()
-                            }) {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                // Over the full-screen camera, touches between the
+                // buttons focus and zoom it.
+                .fullScreenCameraGestures()
+            }
+            .cameraArea()
+            // The same row as the teleprompter's, not a navigation bar.
+            .safeAreaInset(edge: .top, spacing: 0) { header }
+            .sheet(isPresented: $showingLockScreenHelp) {
+                NavigationStack {
+                    List {
+                        Section {
+                            Label("Use Back and Next on the Live Activity to turn cards.", systemImage: "hand.tap")
+                            Label("Authenticate with Face ID, Touch ID or your passcode to use the buttons.", systemImage: "lock.open")
+                        } header: {
+                            Text("Read from your Lock Screen")
+                        } footer: {
+                            Text("Your place stays in sync with the app and Apple Watch. Closing this deck ends its Live Activity.")
+                        }
+                        if session.lockScreenUnavailable && !session.isOnLockScreen {
+                            Text("Check that Live Activities are enabled for CueCard in Settings, then return to this deck and try again.")
+                                .foregroundStyle(.secondary)
+                            Button("Open Settings") {
+                                AnalyticsEvents.logButtonClick("cards_lock_screen_open_settings", screen: "cards")
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    openURL(url)
+                                }
                             }
-                            .accessibilityLabel("Close")
+                            Button("Try Again") {
+                                AnalyticsEvents.logButtonClick("cards_lock_screen_try_again", screen: "cards")
+                                session.showOnLockScreen()
+                                showingLockScreenHelp = false
+                            }
                         }
                     }
-                    if settings.cards.showsTimer {
-                        ToolbarItem(placement: .principal) {
-                            // The dots show where the deck is, so the title
-                            // bar is the timer's.
-                            TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
-                                timerText(at: context.date)
+                    .navigationTitle("Lock Screen")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") {
+                                AnalyticsEvents.logButtonClick("cards_lock_screen_help_done", screen: "cards")
+                                showingLockScreenHelp = false
                             }
-                            // Match the teleprompter's camera controls.
-                            .padding(.horizontal, showingCamera ? 6 : 0)
-                            .frame(height: showingCamera ? 44 : nil)
-                            .background {
-                                if showingCamera { Color.clear.cameraControlSurface(in: Capsule()) }
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityValue(progress)
-                        }
-                    }
-                    if !cameraRecording {
-                        // While audio records, neither can be switched: Stop
-                        // is on the recorder's own bar.
-                        ToolbarItemGroup(placement: .topBarTrailing) {
-                            Button {
-                                AnalyticsEvents.logButtonClick(showingMic ? "cards_audio_close" : "cards_audio", screen: "cards")
-                                // The deck makes room for the recorder smoothly.
-                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                                    if !showingMic { showingCamera = false }
-                                    showingMic.toggle()
-                                }
-                            } label: {
-                                Image(systemName: showingMic ? "mic.fill" : "mic")
-                                    .foregroundStyle(audio.isRecording ? AppColors.red(for: colorScheme)
-                                                     : AppColors.textPrimary(for: colorScheme))
-                            }
-                            .disabled(audio.isRecording)
-                            .accessibilityLabel(showingMic ? "Close Audio Recorder" : "Record Audio")
-                            Button {
-                                AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
-                                // The deck makes room for the camera's buttons smoothly.
-                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                                    if !showingCamera { showingMic = false }
-                                    showingCamera.toggle()
-                                }
-                            } label: {
-                                Image(systemName: showingCamera ? "camera.fill" : "camera")
-                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                            }
-                            .disabled(audio.isRecording)
-                            .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
-                        }
-                        // Settings in a group of its own, apart from the
-                        // microphone and the camera.
-                        if #available(iOS 26.0, *) {
-                            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                        }
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                AnalyticsEvents.logButtonClick("cards_settings", screen: "cards")
-                                // Follow Me AI stops listening, so no card
-                                // turns while its settings change.
-                                if voice.isListening { voice.stop() }
-                                showingSettings = true
-                            } label: {
-                                Image(systemName: "gearshape")
-                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                            }
-                            .accessibilityLabel("Settings")
                         }
                     }
                 }
-                .sheet(isPresented: $showingLockScreenHelp) {
-                    NavigationStack {
-                        List {
-                            Section {
-                                Label("Use Back and Next on the Live Activity to turn cards.", systemImage: "hand.tap")
-                                Label("Authenticate with Face ID, Touch ID or your passcode to use the buttons.", systemImage: "lock.open")
-                            } header: {
-                                Text("Read from your Lock Screen")
-                            } footer: {
-                                Text("Your place stays in sync with the app and Apple Watch. Closing this deck ends its Live Activity.")
-                            }
-                            if session.lockScreenUnavailable && !session.isOnLockScreen {
-                                Text("Check that Live Activities are enabled for CueCard in Settings, then return to this deck and try again.")
-                                    .foregroundStyle(.secondary)
-                                Button("Open Settings") {
-                                    AnalyticsEvents.logButtonClick("cards_lock_screen_open_settings", screen: "cards")
-                                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                                        openURL(url)
-                                    }
-                                }
-                                Button("Try Again") {
-                                    AnalyticsEvents.logButtonClick("cards_lock_screen_try_again", screen: "cards")
-                                    session.showOnLockScreen()
-                                    showingLockScreenHelp = false
-                                }
-                            }
-                        }
-                        .navigationTitle("Lock Screen")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") {
-                                    AnalyticsEvents.logButtonClick("cards_lock_screen_help_done", screen: "cards")
-                                    showingLockScreenHelp = false
-                                }
-                            }
-                        }
-                    }
-                    .presentationDetents([.medium, .large])
-                }
+                .presentationDetents([.medium, .large])
             }
         }
         .environment(\.colorScheme, colorScheme)
@@ -335,6 +243,55 @@ struct CueCardsView: View {
         }
     }
 
+    // MARK: - Header
+
+    private var header: some View {
+        ReaderHeader(
+            colorScheme: colorScheme,
+            showingMic: showingMic,
+            showingCamera: showingCamera,
+            isRecordingAudio: audio.isRecording,
+            buttonsHidden: cameraRecording,
+            showsTimer: settings.cards.showsTimer,
+            onClose: {
+                AnalyticsEvents.logButtonClick("cards_close", screen: "cards")
+                finishFollowingVoice()
+                session.end()
+                TakeStore.shared.end()
+                dismiss()
+            },
+            onMic: {
+                AnalyticsEvents.logButtonClick(showingMic ? "cards_audio_close" : "cards_audio", screen: "cards")
+                // The deck makes room for the recorder smoothly.
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    if !showingMic { showingCamera = false }
+                    showingMic.toggle()
+                }
+            },
+            onCamera: {
+                AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
+                // The deck makes room for the camera's buttons smoothly.
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    if !showingCamera { showingMic = false }
+                    showingCamera.toggle()
+                }
+            },
+            onSettings: {
+                AnalyticsEvents.logButtonClick("cards_settings", screen: "cards")
+                // Follow Me AI stops listening, so no card turns while its
+                // settings change.
+                if voice.isListening { voice.stop() }
+                showingSettings = true
+            }
+        ) {
+            TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
+                timerText(at: context.date)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(progress)
+        }
+    }
+
     // MARK: - Timer
 
     /// Time left on the cards timer, or time since the deck opened with no
@@ -345,7 +302,6 @@ struct CueCardsView: View {
             let elapsed = Int(date.timeIntervalSince(session.startedAt))
             let seconds = session.timerDuration > 0 ? session.timerDuration - elapsed : elapsed
             Text(" \(TeleprompterParser.formatTime(seconds)) ")
-                .font(.system(size: 16, weight: .bold, design: .monospaced))
                 .foregroundStyle(state.tint.color(for: colorScheme))
         }
     }

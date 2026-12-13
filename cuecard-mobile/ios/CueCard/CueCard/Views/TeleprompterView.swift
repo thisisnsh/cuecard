@@ -334,110 +334,47 @@ struct TeleprompterView: View {
 
     // MARK: - Header
 
-    /// Close and the timer on the left, the reading buttons on the right. The
-    /// buttons fade like the ones below, in place. The timer stays up, and
-    /// moves to the middle of the row while they're gone. A tap anywhere else
-    /// on the row does what a tap on the script does.
+    /// The buttons fade like the ones below. A tap anywhere else on the row
+    /// does what a tap on the script does.
     private var header: some View {
-        let buttonsHidden = (!showControls && !showingCamera) || cameraRecording
-        return HStack(spacing: 8) {
-            headerButton("xmark") {
+        ReaderHeader(
+            colorScheme: colorScheme,
+            showingMic: showingMic,
+            showingCamera: showingCamera,
+            isRecordingAudio: audio.isRecording,
+            buttonsHidden: (!showControls && !showingCamera) || cameraRecording,
+            // Play shows the countdown too, so with the timer turned off
+            // nothing goes missing.
+            showsTimer: settings.showsTimer,
+            onClose: {
                 AnalyticsEvents.logButtonClick("teleprompter_close", screen: "teleprompter")
                 stopAndDismiss()
-            }
-            .accessibilityLabel("Close")
-            .fadedOut(buttonsHidden)
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 8) {
-                // The microphone and the camera share one surface; Settings
-                // has its own. While audio records, neither can be switched:
-                // Stop is on the recorder's own bar.
-                HStack(spacing: 0) {
-                    headerIcon(showingMic ? "mic.fill" : "mic",
-                               tint: audio.isRecording ? AppColors.red(for: colorScheme) : nil) {
-                        AnalyticsEvents.logButtonClick(showingMic ? "teleprompter_audio_close" : "teleprompter_audio",
-                                                       screen: "teleprompter")
-                        stopControlsTimer()
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            if !showingMic { showingCamera = false }
-                            showingMic.toggle()
-                        }
-                    }
-                    .disabled(audio.isRecording)
-                    .accessibilityLabel(showingMic ? "Close Audio Recorder" : "Record Audio")
-
-                    headerIcon(showingCamera ? "camera.fill" : "camera") {
-                        AnalyticsEvents.logButtonClick("teleprompter_camera", screen: "teleprompter")
-                        stopControlsTimer()
-                        if !showingCamera { showingMic = false }
-                        showingCamera.toggle()
-                    }
-                    .disabled(audio.isRecording)
-                    .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
+            },
+            onMic: {
+                AnalyticsEvents.logButtonClick(showingMic ? "teleprompter_audio_close" : "teleprompter_audio",
+                                               screen: "teleprompter")
+                stopControlsTimer()
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    if !showingMic { showingCamera = false }
+                    showingMic.toggle()
                 }
-                .readerControlSurface(in: Capsule(), camera: showingCamera)
-
-                headerButton("gearshape") {
-                    AnalyticsEvents.logButtonClick("teleprompter_settings", screen: "teleprompter")
-                    openSettings()
-                }
-                .accessibilityLabel("Settings")
+            },
+            onCamera: {
+                AnalyticsEvents.logButtonClick("teleprompter_camera", screen: "teleprompter")
+                stopControlsTimer()
+                if !showingCamera { showingMic = false }
+                showingCamera.toggle()
+            },
+            onSettings: {
+                AnalyticsEvents.logButtonClick("teleprompter_settings", screen: "teleprompter")
+                openSettings()
             }
-            .fadedOut(buttonsHidden)
-        }
-        .overlay {
-            // Over the row rather than in it, so it can slide from beside
-            // Close to the middle. Play shows the countdown too, so with the
-            // timer turned off nothing goes missing.
-            if settings.showsTimer {
-                Text(timeDisplay)
-                    .font(.system(size: 16, weight: .bold, design: .monospaced))
-                    .foregroundStyle(timerColor)
-                    .lineLimit(1)
-                    .fixedSize()
-                    // Match the quiet surface of the buttons beside it.
-                    .padding(.horizontal, showingCamera ? 6 : 0)
-                    .frame(height: showingCamera ? Self.headerButtonSize : nil)
-                    .background {
-                        if showingCamera { Color.clear.cameraControlSurface(in: Capsule()) }
-                    }
-                    .padding(.leading, buttonsHidden ? 0 : Self.headerButtonSize + 8)
-                    .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
-                    .animation(controlsFade, value: buttonsHidden)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 4)
-        // Past the row, so a tap on the status bar's strip counts too. Clear
-        // over the full-screen camera, which runs up under it.
-        .background {
-            AppColors.background(for: colorScheme)
-                .opacity(showingCamera ? 0 : 1)
-                .ignoresSafeArea(edges: .top)
-                .animation(.easeInOut(duration: 0.2), value: showingCamera)
+        ) {
+            Text(timeDisplay)
+                .foregroundStyle(timerColor)
         }
         .onTapGesture(perform: toggleControls)
     }
-
-    private func headerButton(_ systemImage: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
-        headerIcon(systemImage, tint: tint, action: action)
-            .readerControlSurface(in: Circle(), camera: showingCamera)
-    }
-
-    /// A header button with no surface of its own, for a group that shares one.
-    private func headerIcon(_ systemImage: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(tint ?? AppColors.textPrimary(for: colorScheme))
-                .frame(width: Self.headerButtonSize, height: Self.headerButtonSize)
-                .contentShape(Rectangle())
-        }
-    }
-
-    private static let headerButtonSize: CGFloat = 44
 
     private func toggleControls() {
         guard !showingCamera else { return }
@@ -793,9 +730,6 @@ struct TeleprompterView: View {
     }
 }
 
-/// How the teleprompter's buttons, top and bottom, fade out and back in.
-private let controlsFade = Animation.easeInOut(duration: 0.3)
-
 private extension View {
     /// Keep a button's place in the row while it has nothing to do, so the
     /// buttons around it don't move.
@@ -803,15 +737,6 @@ private extension View {
         opacity(isShown ? 1 : 0)
             .disabled(!isShown)
             .accessibilityHidden(!isShown)
-    }
-
-    /// Fade controls out and back in, and take them out of reach of taps and
-    /// VoiceOver while they're gone.
-    func fadedOut(_ isHidden: Bool) -> some View {
-        opacity(isHidden ? 0 : 1)
-            .allowsHitTesting(!isHidden)
-            .accessibilityHidden(isHidden)
-            .animation(controlsFade, value: isHidden)
     }
 }
 

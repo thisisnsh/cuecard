@@ -727,7 +727,7 @@ private struct HelpButton: View {
             isPresented = true
         } label: {
             Image(systemName: "questionmark")
-                .font(.system(size: 15, weight: .semibold))
+                .headerSymbol()
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
         }
         .accessibilityLabel("Help")

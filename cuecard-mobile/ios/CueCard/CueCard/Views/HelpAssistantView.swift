@@ -67,7 +67,7 @@ struct HelpAssistantView: View {
                         withAnimation(.snappy(duration: 0.25)) { assistant.reset() }
                     } label: {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 15, weight: .semibold))
+                            .headerSymbol()
                     }
                     .accessibilityLabel("Back")
                 }
