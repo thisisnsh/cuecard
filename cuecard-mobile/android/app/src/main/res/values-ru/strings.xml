@@ -84,13 +84,9 @@
     <string name="cancel">Отмена</string>
     <string name="card_progress">%1$d из %2$d</string>
     <string name="close">Закрыть</string>
-    <string name="swipe_to_turn">Проведите, чтобы перелистнуть карточку</string>
     <string name="all_cards_done">Все карточки пройдены</string>
     <string name="swipe_right_back">Проведите вправо, чтобы вернуть последнюю карточку, или начните сначала.</string>
     <string name="start_over">Начать сначала</string>
-    <string name="finish">Завершить</string>
-    <string name="next_card">Следующая карточка</string>
-    <string name="previous_card">Предыдущая карточка</string>
     <string name="close_overlay">Закрыть плавающее окно</string>
     <string name="start_overlay">Открыть плавающее окно</string>
     <string name="pause_starting_in">Пауза, старт через %1$d</string>
@@ -121,7 +117,7 @@
     <string name="help_change_text_size_and_colors_title">Измените размер текста и цвета</string>
     <string name="help_change_text_size_and_colors_detail">Коснитесь шестерёнки в библиотеке или редакторе. Размеры текста и цвет подсказок находятся в разделах «Телесуфлёр» и «Карточки», и у каждого свои. Чтобы ввести точный размер, используйте «Точный размер текста при чтении» или «Точный размер текста редактора» в том же разделе.</string>
     <string name="help_play_and_pause_title">Пуск и пауза</string>
-    <string name="help_play_and_pause_detail">Во время прокрутки кнопки исчезают, чтобы не мешать. Нажмите на экран, чтобы снова их показать.</string>
+    <string name="help_play_and_pause_detail">Во время прокрутки кнопки исчезают, чтобы не мешать. Коснитесь экрана, чтобы снова их показать. Кнопки микрофона или камеры остаются на экране, как и «Выключить голосовое управление».</string>
     <string name="help_scroll_by_hand_title">Прокручивайте вручную</string>
     <string name="help_scroll_by_hand_detail">Перетащите сценарий, чтобы вернуться назад или перейти вперёд. Прокрутка продолжится с того места, где вы остановились.</string>
     <string name="help_change_speed_title">Измените скорость</string>
@@ -133,7 +129,7 @@
     <string name="help_add_cards_title">Добавьте карточки</string>
     <string name="help_add_cards_detail">Каждый блок в редакторе — это одна карточка. Нажмите «Новая карточка», чтобы добавить ещё одну.</string>
     <string name="help_turn_cards_title">Листайте карточки</string>
-    <string name="help_turn_cards_detail">Проводите по экрану или нажимайте «Назад» и «Далее». Точки вверху показывают, на какой вы карточке.</string>
+    <string name="help_turn_cards_detail">Смахните влево, чтобы перейти к следующей карточке, и вправо, чтобы вернуться. Точки под карточками показывают, на какой вы карточке. После последней карточки коснитесь «Начать сначала», чтобы прочитать набор ещё раз.</string>
     <string name="help_watch_the_timer_cards_detail">Таймер вверху показывает оставшееся время. Если таймер не задан, он показывает время, прошедшее с начала.</string>
     <string name="help_bold_and_italic_title">Жирный и курсив</string>
     <string name="help_bold_and_italic_detail">Выделите слова и нажмите B или I над клавиатурой. Или введите *жирный* или _курсив_.</string>
@@ -204,7 +200,7 @@
     <string name="help_notes_summary">Коллекции, сохранение, импорт, версии и отправка</string>
     <string name="help_settings">Настройки и таймер</string>
     <string name="help_settings_summary">Размер текста, цвета, тема, таймер и язык</string>
-    <string name="help_teleprompter_summary">Прокрутка, зеркальное отражение, плавающее окно и «Следуй за мной ИИ»</string>
+    <string name="help_teleprompter_summary">Прокрутка, зеркальное отражение, плавающее окно и «Голосовое управление»</string>
     <string name="help_cards_summary">Листание карточек и таймер</string>
     <string name="help_count_down_title">Отсчёт перед прокруткой</string>
     <string name="help_count_down_detail">В таймере телесуфлёра задайте обратный отсчёт, чтобы получить несколько секунд до начала прокрутки текста.</string>
@@ -239,7 +235,7 @@
     <string name="remove_tag">Убрать «%1$s»</string>
     <string name="add_tag">Добавить «%1$s»</string>
     <string name="help_takes_summary">Видео, записанные с текстом</string>
-    <string name="help_find_your_takes_detail">Видео, записанные в CueCard с открытым сценарием или набором карточек, сохраняются как его дубли. То же относится к видео, записанным в другом приложении, пока телесуфлёр плавает поверх него. Чтобы увидеть их, коснитесь кнопки с плёнкой рядом с «Пуск» или сбоку от камеры либо дублей рядом со сценарием в библиотеке.</string>
+    <string name="help_find_your_takes_detail">Видео, записанные в CueCard с открытым сценарием или набором карточек, сохраняются как его дубли. То же относится к видео, записанным в другом приложении, пока телесуфлёр плавает поверх него. Чтобы увидеть их, коснитесь кнопки с плёнкой рядом с «Пуск» или среди кнопок камеры либо дублей рядом со сценарием в библиотеке.</string>
     <string name="help_play_a_take_title">Воспроизведение дубля</string>
     <string name="help_play_a_take_detail">Коснитесь дубля, чтобы воспроизвести его прямо в CueCard. Под видео добавьте теги и заметки: что получилось и что изменить в следующий раз.</string>
     <string name="help_favorite_a_take_title">Добавление дубля в избранное</string>
@@ -285,7 +281,7 @@
     <string name="help_keep_your_place_title">Не теряйте строку</string>
     <string name="help_keep_your_place_detail">Указатель сбоку от сценария отмечает строку, которую нужно читать. Перетащите его вверх или вниз, чтобы читать там, где удобнее глазам, и сценарий выровняется по нему. Выключите настройку «Линия чтения», чтобы скрыть его.</string>
     <string name="help_set_margins_title">Настройте поля</string>
-    <string name="help_set_margins_detail">Перетащите маленький указатель в левом верхнем углу сценария влево или вправо, чтобы задать поля сразу с обеих сторон. Он скрывается, пока сценарий прокручивается, пока включён «Следуй за мной ИИ» и пока камера записывает.</string>
+    <string name="help_set_margins_detail">Перетащите маленький указатель в левом верхнем углу сценария влево или вправо, чтобы задать поля сразу с обеих сторон. Он скрывается, пока сценарий прокручивается, пока включено «Голосовое управление» и пока камера записывает.</string>
     <string name="margins">Поля</string>
     <string name="widen_margins">Увеличить поля</string>
     <string name="narrow_margins">Уменьшить поля</string>
@@ -449,31 +445,26 @@
     <string name="help_your_privacy_title">Ваша конфиденциальность</string>
     <string name="help_your_privacy_detail">В CueCard нет учётных записей, и приложение не загружает ваши сценарии на сервер. Они хранятся на этом устройстве и в папке хранения, если вы её выберете.</string>
     <string name="help_choose_how_videos_record_title">Выберите, как записывать видео</string>
-    <string name="help_choose_how_videos_record_detail">Коснитесь шестерёнки сбоку от камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон и стабилизацию. Каждая камера записывает максимально близко к ним. Там же можно включить «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере.</string>
+    <string name="help_choose_how_videos_record_detail">Коснитесь шестерёнки среди кнопок камеры, чтобы выбрать разрешение, частоту кадров, динамический диапазон и стабилизацию. Каждая камера записывает максимально близко к ним. Там же можно включить «Отражать видео с фронтальной камеры». Каждое изменение сразу видно в камере.</string>
     <string name="help_read_over_the_camera_title">Читайте поверх камеры</string>
     <string name="help_read_over_the_camera_detail">Сценарий или карточки показываются поверх камеры и не попадают в видео. Чтобы камера за ними была видна больше или меньше, перетащите «Видимость камеры» в настройках камеры.</string>
 
-    <!-- AI Features: Follow Me AI -->
-    <string name="ai_features">Функции ИИ</string>
-    <string name="follow_me_ai">Следуй за мной ИИ</string>
-    <string name="follow_me_ai_detail">Прокручивает сценарий или перелистывает карточки, пока вы читаете вслух.</string>
-    <string name="turn_off_follow_me_ai">Выключить «Следуй за мной ИИ»</string>
-    <string name="voice_start_reading">Начните читать</string>
-    <string name="voice_listening">Слушаю</string>
-    <string name="voice_not_listening">Не слушаю</string>
+    <!-- Voice Control -->
     <string name="voice_allow_mic">Разрешите микрофон в настройках</string>
+    <string name="start_voice_control">Включить голосовое управление</string>
+    <string name="stop_voice_control">Выключить голосовое управление</string>
     <string name="voice_language_unsupported">Этот язык пока не поддерживается</string>
     <string name="voice_microphone_failed">Не удалось включить микрофон</string>
     <string name="voice_microphone_stopped">Микрофон отключился. Коснитесь «Пуск».</string>
+    <string name="voice_microphone_stopped_cards">Микрофон отключился</string>
     <string name="voice_downloading_language">Загрузка этого языка…</string>
-    <string name="beta">Бета</string>
-    <string name="voice_feedback_question">Насколько хорошо «Следуй за мной ИИ» подстраивался под ваш темп?</string>
+    <string name="voice_feedback_question">Насколько хорошо «Голосовое управление» подстраивалось под ваш темп?</string>
     <string name="send_rating">Отправить оценку</string>
     <string name="report_an_issue">Сообщить о проблеме</string>
     <string name="stars_of_five">%1$d из 5 звёзд</string>
     <string name="ai_report_body">Что произошло:\n\nЧто вы ожидали:\n</string>
-    <string name="help_follow_me_ai_title">Следуй за мной ИИ (бета)</string>
-    <string name="help_follow_me_ai_detail">Касайтесь «Следуй за мной ИИ» над кнопкой «Пуск» в телесуфлёре или над кнопками «Назад» и «Следующая карточка» в карточках при каждом их открытии. Если этой кнопки нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ». В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Коснитесь «Пауза», чтобы остановить прослушивание, и «Пуск», чтобы продолжить. Ваш голос распознаётся на этом телефоне и никогда его не покидает.</string>
+    <string name="help_voice_control_title">Голосовое управление</string>
+    <string name="help_voice_control_detail">Касайтесь «Включить голосовое управление» над кнопкой «Пуск» в телесуфлёре или под карточками при каждом их открытии. В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Чтобы остановить его, коснитесь «Выключить голосовое управление». В телесуфлёре можно также коснуться «Пауза», чтобы ненадолго прервать прослушивание, и «Пуск», чтобы продолжить. Ваш голос распознаётся на этом телефоне и никогда его не покидает.</string>
     <string name="show_timer">Показывать таймер</string>
     <string name="show_timer_detail">Показывать таймер во время чтения и его кнопку в редакторе.</string>
     <string name="exact_viewer_text_size">Точный размер текста при чтении</string>
@@ -482,6 +473,8 @@
     <string name="camera_settings">Настройки камеры</string>
     <string name="camera_visibility">Видимость камеры</string>
     <string name="camera_visibility_detail">Насколько хорошо видно изображение с камеры под текстом сценария.</string>
+    <string name="text_visibility">Видимость текста</string>
+    <string name="text_visibility_detail">Насколько ярко текст сценария виден на экране.</string>
     <string name="exposure">Экспозиция</string>
     <string name="video">Видео</string>
     <string name="more">Ещё</string>
@@ -489,7 +482,7 @@
     <string name="help_camera">Камера и запись</string>
     <string name="help_camera_summary">Запись, качество видео, фокус и масштаб</string>
     <string name="help_record_a_video_title">Запись видео</string>
-    <string name="help_record_a_video_detail">Коснитесь камеры вверху телесуфлёра или карточек — если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки сбоку, чтобы начать запись, и коснитесь её ещё раз, чтобы остановить запись и сохранить видео в галерее. Кнопки над ней открывают настройки камеры и переключают фронтальную и основную камеры. Во время записи кнопка на их месте ставит запись на паузу и возобновляет её.</string>
+    <string name="help_record_a_video_detail">Коснитесь камеры вверху телесуфлёра или карточек — если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки внизу, чтобы начать запись, и коснитесь её ещё раз, чтобы остановить запись и сохранить видео в галерее. Кнопка слева от неё переключает фронтальную и основную камеры, а во время записи ставит запись на паузу и возобновляет её.</string>
     <string name="help_record_buttons_title">Запись без касания экрана</string>
     <string name="help_record_buttons_detail">Когда камера открыта, нажмите кнопку громкости или кнопку на проводных наушниках или Bluetooth-гарнитуре, чтобы начать запись. Нажмите ещё раз, чтобы остановить.</string>
     <string name="help_focus_and_zoom_title">Настройка фокуса и масштаба камеры</string>
@@ -497,7 +490,7 @@
     <string name="help_hide_the_timer_title">Скрыть таймер</string>
     <string name="help_hide_the_timer_detail">Выключите «Показывать таймер» в настройках, в разделе «Телесуфлёр» или «Карточки». Таймер скрывается во время чтения, как и его кнопка в редакторе.</string>
     <string name="help_turn_cards_with_voice_title">Листайте карточки голосом</string>
-    <string name="help_turn_cards_with_voice_detail">Касайтесь «Следуй за мной ИИ» над кнопками «Назад» и «Следующая карточка» при каждом открытии набора и читайте карточки вслух. Каждая карточка перелистывается, как только вы скажете её последние слова. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Следуй за мной ИИ» продолжит слушать с текущей карточки. Если этой кнопки нет, включите «Следуй за мной ИИ» в настройках, в разделе «Функции ИИ».</string>
+    <string name="help_turn_cards_with_voice_detail">Касайтесь «Включить голосовое управление» под карточками при каждом открытии набора и читайте их вслух. Каждая карточка перелистывается, как только вы скажете её последние слова. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Голосовое управление» продолжит слушать с текущей карточки. Чтобы остановить его, коснитесь «Выключить голосовое управление».</string>
     <string name="paragraphs_become_cards">Абзацы — в карточки</string>
     <string name="paragraphs_become_cards_detail">Пустая строка начинает новую карточку при вводе или вставке.</string>
     <string name="select_cards">Выбрать карточки</string>
@@ -514,7 +507,6 @@
     <string name="audio_settings">Настройки звука</string>
     <string name="record_audio">Записать звук</string>
     <string name="close_audio_recorder">Закрыть диктофон</string>
-    <string name="audio_only">Только звук</string>
     <string name="audio">Аудио</string>
     <string name="quality">Качество</string>
     <string name="microphone">Микрофон</string>
@@ -530,7 +522,6 @@
     <string name="phone_microphone">Микрофон телефона</string>
     <string name="usb_microphone">USB-микрофон</string>
     <string name="wired_microphone">Проводной микрофон</string>
-    <string name="turn_on_follow_me_ai">Включить «Следуй за мной ИИ»</string>
     <string name="delete_audio_take_title">Удалить этот аудиодубль?</string>
     <string name="delete_audio_take_detail">Его файл также удаляется с этого устройства.</string>
     <string name="audio_takes_location">Аудиодубли находятся в %1$s.</string>
@@ -548,7 +539,6 @@
     <string name="reject">Отклонить</string>
     <string name="suggestions_ai">Предложения ИИ</string>
     <string name="turn_off_suggestions_ai">Выключить «Предложения ИИ»</string>
-    <string name="suggestions_ai_detail">Предлагает исправления, подсказки и оформление.</string>
     <string name="help_ai">Справка ИИ</string>
     <string name="help_ai_detail">Отвечает на ваши вопросы в «Справке».</string>
     <string name="suggesting_changes">Предлагаю правки</string>
@@ -566,8 +556,6 @@
     <string name="help_ai_not_found">Я не нашёл этого в справке. Чтобы попросить об этом, коснитесь «Предложить функцию» в справке или «Сообщить об ошибке», если что-то не работает.</string>
     <string name="help_ai_failed">Сейчас не удалось найти ответ. Попробуйте чуть позже.</string>
     <string name="help_ai_rephrase">Не удалось ответить на этот вопрос. Попробуйте задать его иначе.</string>
-    <string name="help_suggestions_ai_title">Предложения ИИ (бета)</string>
-    <string name="help_suggestions_ai_detail">Коснитесь кнопки с искрами внизу слева в редакторе, и Gemini Nano на этом телефоне предложит исправления орфографии, новые формулировки, подсказки, якоря, переносы строк и выделение полужирным или курсивом — прямо в сценарии или наборе. Коснитесь предложения, чтобы принять или отклонить его, а когда закончите, снова коснитесь кнопки с искрами. Если кнопки нет, включите «Предложения ИИ» в настройках, в разделе «Функции ИИ».</string>
-    <string name="help_ai_features_title">Включение и выключение функций ИИ</string>
-    <string name="help_ai_features_detail">Функции ИИ в CueCard работают на этом телефоне, и ничего из прочитанного ими его не покидает. Найдите их в настройках, в разделе «Функции ИИ»: «Следуй за мной ИИ» — при чтении, «Предложения ИИ» — в редакторе, «Справка ИИ» — вверху «Справки». Для «Предложений ИИ» и «Справки ИИ» нужен телефон с Gemini Nano.</string>
+    <string name="help_suggestions_ai_title">Предложения ИИ</string>
+    <string name="help_suggestions_ai_detail">Коснитесь кнопки с искрами внизу слева в редакторе, и Gemini Nano на этом телефоне предложит исправления орфографии, новые формулировки, подсказки, якоря, переносы строк и выделение полужирным или курсивом — прямо в сценарии или наборе. Коснитесь предложения, чтобы принять или отклонить его, а когда закончите, снова коснитесь кнопки с искрами.</string>
 </resources>

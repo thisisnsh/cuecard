@@ -83,13 +83,9 @@
     <string name="cancel">Cancel</string>
     <string name="card_progress">%1$d of %2$d</string>
     <string name="close">Close</string>
-    <string name="swipe_to_turn">Swipe to turn the card</string>
     <string name="all_cards_done">All cards done</string>
     <string name="swipe_right_back">Swipe right to bring the last card back, or start over.</string>
     <string name="start_over">Start Over</string>
-    <string name="finish">Finish</string>
-    <string name="next_card">Next Card</string>
-    <string name="previous_card">Previous Card</string>
     <string name="close_overlay">Close Overlay</string>
     <string name="start_overlay">Start Overlay</string>
     <string name="pause_starting_in">Pause, starting in %1$d</string>
@@ -120,7 +116,7 @@
     <string name="help_change_text_size_and_colors_title">Change Text Size and Colors</string>
     <string name="help_change_text_size_and_colors_detail">Tap the gear in your library or the editor. Text sizes and cue color are under Teleprompter and Cards, and each keeps its own. To type an exact size, use Exact Viewer Text Size or Exact Editor Text Size in the same group.</string>
     <string name="help_play_and_pause_title">Play and Pause</string>
-    <string name="help_play_and_pause_detail">The buttons fade while the script scrolls so they stay out of the way. Tap the screen to show them again.</string>
+    <string name="help_play_and_pause_detail">The buttons fade while the script scrolls so they stay out of the way. Tap the screen to show them again. The microphone\'s or camera\'s buttons stay up, and so does Stop Voice Control.</string>
     <string name="help_scroll_by_hand_title">Scroll by Hand</string>
     <string name="help_scroll_by_hand_detail">Drag the script to go back or skip ahead. It keeps scrolling from where you leave it.</string>
     <string name="help_change_speed_title">Change Speed</string>
@@ -132,7 +128,7 @@
     <string name="help_add_cards_title">Add Cards</string>
     <string name="help_add_cards_detail">Each box in the editor is one card. Tap Create New Card to add another.</string>
     <string name="help_turn_cards_title">Turn Cards</string>
-    <string name="help_turn_cards_detail">Swipe, or tap Back and Next. The dots at the top show which card you\'re on.</string>
+    <string name="help_turn_cards_detail">Swipe left for the next card, and right to go back. The dots below the cards show which card you\'re on. After the last card, tap Start Over to read the deck again.</string>
     <string name="help_watch_the_timer_cards_detail">The time at the top counts down your timer. With no timer set, it counts up from when you started.</string>
     <string name="help_bold_and_italic_title">Bold and Italic</string>
     <string name="help_bold_and_italic_detail">Select words and tap B or I above the keyboard. Or type *bold* or _italic_.</string>
@@ -203,7 +199,7 @@
     <string name="help_notes_summary">Collections, saving, import, versions and sharing</string>
     <string name="help_settings">Settings &amp; Timer</string>
     <string name="help_settings_summary">Text size, colors, theme, timer and language</string>
-    <string name="help_teleprompter_summary">Scrolling, mirroring, the floating window and Follow Me AI</string>
+    <string name="help_teleprompter_summary">Scrolling, mirroring, the floating window and Voice Control</string>
     <string name="help_cards_summary">Turning cards and the timer</string>
     <string name="help_count_down_title">Count Down Before Scrolling</string>
     <string name="help_count_down_detail">In the teleprompter\'s timer, set a Countdown to get a few seconds before the script starts scrolling.</string>
@@ -236,7 +232,7 @@
     <string name="remove_tag">Remove %1$s</string>
     <string name="add_tag">Add %1$s</string>
     <string name="help_takes_summary">The videos you record with a script</string>
-    <string name="help_find_your_takes_detail">Videos you record in CueCard with a script or deck open are kept as its takes, and so are videos you record in another app while the teleprompter floats over it. Tap the film button next to Play or at the side of the camera to see them, or the takes beside a script in your library.</string>
+    <string name="help_find_your_takes_detail">Videos you record in CueCard with a script or deck open are kept as its takes, and so are videos you record in another app while the teleprompter floats over it. Tap the film button next to Play or in the camera\'s controls to see them, or the takes beside a script in your library.</string>
     <string name="help_play_a_take_title">Play a Take</string>
     <string name="help_play_a_take_detail">Tap a take to play it right in CueCard. Below the video, add tags and notes, like what worked and what to change next time.</string>
     <string name="help_favorite_a_take_title">Favorite a Take</string>
@@ -282,7 +278,7 @@
     <string name="help_keep_your_place_title">Keep Your Place</string>
     <string name="help_keep_your_place_detail">The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it.</string>
     <string name="help_set_margins_title">Set the Margins</string>
-    <string name="help_set_margins_detail">Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Follow Me AI is on and while the camera records.</string>
+    <string name="help_set_margins_detail">Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Voice Control is on and while the camera records.</string>
     <string name="margins">Margins</string>
     <string name="widen_margins">Widen Margins</string>
     <string name="narrow_margins">Narrow Margins</string>
@@ -442,31 +438,26 @@
     <string name="help_your_privacy_title">Your Privacy</string>
     <string name="help_your_privacy_detail">There\'s no account, and CueCard doesn\'t upload your scripts. They\'re kept on this device, and in the storage folder if you choose one.</string>
     <string name="help_choose_how_videos_record_title">Choose How Videos Record</string>
-    <string name="help_choose_how_videos_record_detail">Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range and stabilization. Each camera records as close to them as it can. There you can also turn on Mirror Front Camera. Each change shows in the camera right away.</string>
+    <string name="help_choose_how_videos_record_detail">Tap the gear in the camera\'s controls to pick the resolution, frame rate, dynamic range and stabilization. Each camera records as close to them as it can. There you can also turn on Mirror Front Camera. Each change shows in the camera right away.</string>
     <string name="help_read_over_the_camera_title">Read Over the Camera</string>
     <string name="help_read_over_the_camera_detail">Your script or cards are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera\'s settings.</string>
 
-    <!-- AI Features: Follow Me AI -->
-    <string name="ai_features">AI Features</string>
-    <string name="follow_me_ai">Follow Me AI</string>
-    <string name="follow_me_ai_detail">Scrolls the script or turns cards as you read aloud.</string>
-    <string name="turn_off_follow_me_ai">Turn Off Follow Me AI</string>
-    <string name="voice_start_reading">Start reading</string>
-    <string name="voice_listening">Listening</string>
-    <string name="voice_not_listening">Not listening</string>
+    <!-- Voice Control -->
     <string name="voice_allow_mic">Allow the microphone in Settings</string>
+    <string name="start_voice_control">Start Voice Control</string>
+    <string name="stop_voice_control">Stop Voice Control</string>
     <string name="voice_language_unsupported">This language isn\'t supported yet</string>
     <string name="voice_microphone_failed">The microphone couldn\'t start</string>
     <string name="voice_microphone_stopped">Microphone stopped. Tap Play.</string>
+    <string name="voice_microphone_stopped_cards">The microphone stopped</string>
     <string name="voice_downloading_language">Downloading this language…</string>
-    <string name="beta">Beta</string>
-    <string name="voice_feedback_question">How well did Follow Me AI keep up?</string>
+    <string name="voice_feedback_question">How well did Voice Control keep up?</string>
     <string name="send_rating">Send Rating</string>
     <string name="report_an_issue">Report an Issue</string>
     <string name="stars_of_five">%1$d of 5 stars</string>
     <string name="ai_report_body">What happened:\n\nWhat you expected:\n</string>
-    <string name="help_follow_me_ai_title">Follow Me AI (Beta)</string>
-    <string name="help_follow_me_ai_detail">Tap Follow Me AI above Play in the teleprompter, or above Back and Next in your cards, each time they open. If it isn\'t there, turn on Follow Me AI in Settings, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you\'ve read it. Tap Pause to stop listening and Play to listen again. Your voice is understood on this phone and never leaves it.</string>
+    <string name="help_voice_control_title">Voice Control</string>
+    <string name="help_voice_control_detail">Tap Start Voice Control above Play in the teleprompter, or below your cards, each time they open. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you\'ve read it. Tap Stop Voice Control to turn it off. In the teleprompter, you can also tap Pause to stop listening for a moment, and Play to listen again. Your voice is understood on this phone and never leaves it.</string>
     <string name="show_timer">Show Timer</string>
     <string name="show_timer_detail">While you read, and its button in the editor.</string>
     <string name="exact_viewer_text_size">Exact Viewer Text Size</string>
@@ -475,6 +466,8 @@
     <string name="camera_settings">Camera Settings</string>
     <string name="camera_visibility">Camera Visibility</string>
     <string name="camera_visibility_detail">How much the camera shows behind your script.</string>
+    <string name="text_visibility">Text Visibility</string>
+    <string name="text_visibility_detail">How strongly your script shows on screen.</string>
     <string name="exposure">Exposure</string>
     <string name="video">Video</string>
     <string name="more">More</string>
@@ -482,7 +475,7 @@
     <string name="help_camera">Camera &amp; Recording</string>
     <string name="help_camera_summary">Recording, video quality, focus and zoom</string>
     <string name="help_record_a_video_title">Record a Video</string>
-    <string name="help_record_a_video_detail">Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to your gallery. The buttons above it open the camera\'s settings and switch between the front and back cameras. While recording, a button there pauses and resumes.</string>
+    <string name="help_record_a_video_detail">Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the bottom to record, and tap it again to stop and save the video to your gallery. The button to its left switches between the front and back cameras, and while recording, pauses and resumes.</string>
     <string name="help_record_buttons_title">Record Without Touching the Screen</string>
     <string name="help_record_buttons_detail">With the camera open, press a volume button, or the button on wired headphones or a Bluetooth headset, to start recording. Press it again to stop.</string>
     <string name="help_focus_and_zoom_title">Focus and Zoom the Camera</string>
@@ -490,7 +483,7 @@
     <string name="help_hide_the_timer_title">Hide the Timer</string>
     <string name="help_hide_the_timer_detail">Turn off Show Timer in Settings, under Teleprompter or Cards. The timer is hidden while you read, and so is its button in the editor.</string>
     <string name="help_turn_cards_with_voice_title">Turn Cards with Your Voice</string>
-    <string name="help_turn_cards_with_voice_detail">Tap Follow Me AI above Back and Next, each time a deck opens, and read your cards aloud. Each card turns once you\'ve said its last words. A card with only a picture stays up until you start the next one. Swipe any time, and Follow Me AI listens from the card you\'re on. If Follow Me AI isn\'t there, turn it on in Settings, under AI Features.</string>
+    <string name="help_turn_cards_with_voice_detail">Tap Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you\'ve said its last words. A card with only a picture stays up until you start the next one. Swipe any time, and Voice Control listens from the card you\'re on. Tap Stop Voice Control to turn it off.</string>
     <string name="paragraphs_become_cards">Paragraphs Become Cards</string>
     <string name="paragraphs_become_cards_detail">A blank line starts a new card as you type or paste.</string>
     <string name="select_cards">Select Cards</string>
@@ -507,7 +500,6 @@
     <string name="audio_settings">Audio Settings</string>
     <string name="record_audio">Record Audio</string>
     <string name="close_audio_recorder">Close Audio Recorder</string>
-    <string name="audio_only">Audio Only</string>
     <string name="audio">Audio</string>
     <string name="quality">Quality</string>
     <string name="microphone">Microphone</string>
@@ -523,7 +515,6 @@
     <string name="phone_microphone">Phone Microphone</string>
     <string name="usb_microphone">USB Microphone</string>
     <string name="wired_microphone">Wired Microphone</string>
-    <string name="turn_on_follow_me_ai">Turn On Follow Me AI</string>
     <string name="delete_audio_take_title">Delete This Audio Take?</string>
     <string name="delete_audio_take_detail">Its file is deleted from this device too.</string>
     <string name="audio_takes_location">Audio takes are in %1$s.</string>
@@ -541,7 +532,6 @@
     <string name="reject">Reject</string>
     <string name="suggestions_ai">Suggestions AI</string>
     <string name="turn_off_suggestions_ai">Turn Off Suggestions AI</string>
-    <string name="suggestions_ai_detail">Suggests fixes, cues and formatting.</string>
     <string name="help_ai">Help AI</string>
     <string name="help_ai_detail">Answers your questions in Help.</string>
     <string name="suggesting_changes">Suggesting changes</string>
@@ -559,8 +549,6 @@
     <string name="help_ai_not_found">I couldn\'t find that in Help. To ask for it, tap Request a Feature in Help, or Report a Bug if something isn\'t working.</string>
     <string name="help_ai_failed">No answer could be found right now. Try again in a little while.</string>
     <string name="help_ai_rephrase">That question couldn\'t be answered. Try asking it another way.</string>
-    <string name="help_suggestions_ai_title">Suggestions AI (Beta)</string>
-    <string name="help_suggestions_ai_detail">Tap the sparkles button at the bottom left of the editor to have Gemini Nano on this phone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you\'re done. If the button isn\'t there, turn on Suggestions AI in Settings, under AI Features.</string>
-    <string name="help_ai_features_title">Turn AI Features On or Off</string>
-    <string name="help_ai_features_detail">CueCard\'s AI features run on this phone, and nothing they read leaves it. Find them in Settings, under AI Features: Follow Me AI while you read, Suggestions AI in the editor, and Help AI at the top of Help. Suggestions AI and Help AI need a phone with Gemini Nano.</string>
+    <string name="help_suggestions_ai_title">Suggestions AI</string>
+    <string name="help_suggestions_ai_detail">Tap the sparkles button at the bottom left of the editor to have Gemini Nano on this phone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you\'re done.</string>
 </resources>

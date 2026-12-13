@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -131,6 +132,10 @@ class TakesLibrary(context: Context) {
         }
     }
     private var isObserving = false
+
+    init {
+        scope.launch { takeStore.audioTakesAdded.drop(1).collect { reload() } }
+    }
 
     /** Stop following the video library. */
     fun close() {
@@ -431,6 +436,10 @@ class TakeCounts(context: Context) {
                 reload()
             }
         }
+    }
+
+    init {
+        scope.launch { takeStore.audioTakesAdded.drop(1).collect { reload() } }
     }
 
     /**

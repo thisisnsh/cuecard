@@ -9,14 +9,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.ui.layout.boundsInRoot
 import kotlinx.coroutines.Job
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import com.thisisnsh.cuecard.android.models.ScriptMode
 import com.thisisnsh.cuecard.android.models.SpokenDeck
@@ -38,7 +34,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,18 +45,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
@@ -100,13 +88,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Dp
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.round
@@ -131,13 +125,10 @@ import kotlin.math.floor
 
 private const val CARDS_SCREEN = "cards"
 
-/** The camera's buttons, 44 dp with the record button 52, on their surface. */
-private val CAMERA_BUTTON_ROW_HEIGHT = 64.dp
-
 /** Words a card can still have unheard when the reader pauses, and be done. */
 private const val WORDS_LEFT_TO_TURN = 2
 
-/** How long the reader pauses at the end of a card before Follow Me AI turns it. */
+/** How long the reader pauses at the end of a card before Voice Control turns it. */
 private const val END_OF_CARD_PAUSE_MILLIS = 1_000L
 
 /** How far a card has to be dragged to count as a swipe. */
@@ -146,6 +137,9 @@ private val SWIPE_DISTANCE = 90.dp
 /** How far below the top card each card behind it peeks out. */
 private val PEEK = 14.dp
 
+/** Between the top card and the dots, which sit over the cards behind it. */
+private val DOTS_GAP = 9.dp
+
 private val CARD_CORNER_RADIUS = 22.dp
 
 /** The deck's spring: the SwiftUI one with a 0.4 s response and 0.84 damping. */
@@ -153,9 +147,8 @@ private fun <T> deckSpring() = spring<T>(dampingRatio = 0.84f, stiffness = 247f)
 
 /**
  * Cards mode: one card at a time, with a timer running from when the deck
- * opened. Follow Me AI turns them as the reader says their words.
+ * opened. Voice Control turns them as the reader says their words.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CueCardsView(
     cards: List<String>,
@@ -181,10 +174,12 @@ fun CueCardsView(
     /** The camera fills the screen under the deck while it's on. */
     var showingCamera by remember { mutableStateOf(false) }
     val camera = rememberCameraSession(showingCamera, scriptId)
-    /** The camera is recording, paused or not: Close and the buttons beside the timer step aside until it stops. */
+    /** The camera is recording, paused or not: the header's buttons step aside and the timer takes the middle until it stops. */
     val cameraRecording = camera?.recorder?.isRecording == true
     /** The microphone's recorder is up. The camera and it are never on together. */
     var showingMic by remember { mutableStateOf(false) }
+    /** The cards' settings are open, from the gear at the top. */
+    var showingSettings by remember { mutableStateOf(false) }
     /** Records sound alone, from the microphone button at the top. */
     val audio = rememberAudioRecorder(showingMic, scriptId, title)
     /** Light text on the dark camera, whatever the theme. */
@@ -230,20 +225,18 @@ fun CueCardsView(
         if (index > 0) show(index - 1)
     }
 
-    // MARK: Follow Me AI
+    // MARK: Voice Control
 
-    /** Listens for Follow Me AI, which turns the cards as the reader says their words. */
+    /** Listens for Voice Control, which turns the cards as the reader says their words. */
     val voice = remember { VoiceFollower(context, ScriptMode.CARDS) }
-    /** The phone can follow a voice, and Follow Me AI is on under AI Features. */
-    val offersVoice = remember { VoiceFollower.isSupported(context) } && settings.followsVoiceEnabled
-    /** Follow Me AI is on for this deck. Off every time a deck opens: it's turned on with its button above the deck's controls. */
+    /** The phone can follow a voice. */
+    val offersVoice = remember { VoiceFollower.isSupported(context) }
+    /** Voice Control is on for this deck. Off every time a deck opens: it's turned on with its button below the cards. */
     var followsVoice by remember { mutableStateOf(false) }
-    /** The deck's words, as Follow Me AI listens for them. */
+    /** The deck's words, as Voice Control listens for them. */
     val spokenDeck = remember(cards) { SpokenDeck(cards) }
     /** Where the voice last reached in the deck's words, and the card it showed then. */
     var voicePlace by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    /** Some of the deck has been read aloud since listening began. */
-    var hasHeardReader by remember { mutableStateOf(false) }
     /** Turns the card once the reader has paused at its end. */
     var endOfCardTurn by remember { mutableStateOf<Job?>(null) }
 
@@ -268,7 +261,6 @@ fun CueCardsView(
 
     /** The voice moved on to `character` in the deck's words: show its card. */
     fun voiceReached(character: Int) {
-        hasHeardReader = true
         endOfCardTurn?.cancel()
         endOfCardTurn = null
         val card = spokenDeck.cardAt(character)
@@ -306,15 +298,18 @@ fun CueCardsView(
 
     /** Hand the turning of cards to the reader's voice, and start listening. */
     fun startFollowingVoice() {
-        hasHeardReader = false
         voicePlace = null
         followsVoice = true
         startListening()
     }
 
-    /** After a session long enough to judge, the editor asks how it went. */
+    /**
+     * After a session long enough to judge, the editor asks how it went,
+     * whether or not it was stopped first.
+     */
     fun finishFollowingVoice() {
-        if (!followsVoice) return
+        voice.stop()
+        if (!followsVoice && voice.metrics.listenedSeconds <= 0) return
         followsVoice = false
         voicePlace = null
         VoiceFeedback.finish(voice.takeMetrics())
@@ -405,13 +400,9 @@ fun CueCardsView(
     val seconds = if (timerDuration > 0) timerDuration - elapsed else elapsed
     val timerColor = timerStyle.color(remaining = timerDuration - elapsed, duration = timerDuration).color(isDark)
     val progress = if (isFinished) stringResource(R.string.done) else stringResource(R.string.card_progress, index + 1, cards.size)
-    /** How tall the hint and controls at the bottom are: the camera's notes and recording time sit above them. */
-    var footerHeight by remember { mutableStateOf(0.dp) }
-    /** The room left for the camera's buttons in a row, above the deck's own, on screen. */
-    var cameraButtonRow by remember { mutableStateOf(Rect.Zero) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Under the cards, up past the bar.
+        // Under the cards, up past the header.
         AnimatedVisibility(visible = camera != null, enter = fadeIn(), exit = fadeOut()) {
             rememberLast(camera)?.let { CameraBackground(it, visibility = settings.cameraVisibility) }
         }
@@ -419,263 +410,201 @@ fun CueCardsView(
         Scaffold(
             containerColor = if (showingCamera) Color.Transparent else AppColors.background(isDark),
             topBar = {
-                CenterAlignedTopAppBar(
-                    title = {
-                        // The dots show where the deck is, so the title bar is the timer's.
-                        if (settings.cards.showsTimer) {
-                            TimerText(
-                                text = " ${TeleprompterParser.formatTime(seconds)} ",
-                                color = timerColor,
-                                camera = showingCamera,
-                                modifier = Modifier.semantics(mergeDescendants = true) {
-                                    contentDescription = "${TeleprompterParser.formatTime(seconds)}, $progress"
-                                }
-                            )
-                        }
+                ReaderHeader(
+                    isDark = isDark,
+                    showingMic = showingMic,
+                    showingCamera = showingCamera,
+                    isRecordingAudio = audio.isRecording,
+                    buttonsHidden = cameraRecording,
+                    showsTimer = settings.cards.showsTimer,
+                    onClose = ::close,
+                    onMic = {
+                        AnalyticsEvents.logButtonClick(if (showingMic) "cards_audio_close" else "cards_audio", CARDS_SCREEN)
+                        if (!showingMic) showingCamera = false
+                        showingMic = !showingMic
                     },
-                    navigationIcon = {
-                        if (!cameraRecording) {
-                            HeaderButton(
-                                icon = Icons.Filled.Close,
-                                description = stringResource(R.string.close),
-                                isDark = isDark,
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                camera = showingCamera,
-                                onClick = ::close
-                            )
-                        }
+                    onCamera = {
+                        AnalyticsEvents.logButtonClick("cards_camera", CARDS_SCREEN)
+                        if (!showingCamera) showingMic = false
+                        showingCamera = !showingCamera
                     },
-                    actions = {
-                        if (!cameraRecording) {
-                            // While audio records, neither can be switched: Stop
-                            // is on the recorder's own bar.
-                            MicButton(
-                                isOn = showingMic,
-                                isRecording = audio.isRecording,
-                                isDark = isDark,
-                                camera = showingCamera,
-                                isEnabled = !audio.isRecording,
-                                modifier = Modifier.padding(end = 8.dp)
-                            ) {
-                                AnalyticsEvents.logButtonClick(if (showingMic) "cards_audio_close" else "cards_audio", CARDS_SCREEN)
-                                if (!showingMic) showingCamera = false
-                                showingMic = !showingMic
-                            }
-                            CameraButton(
-                                isOn = showingCamera,
-                                isDark = isDark,
-                                isEnabled = !audio.isRecording,
-                                modifier = Modifier
-                                    .padding(end = 12.dp)
-                                    .alpha(if (audio.isRecording) 0.4f else 1f)
-                            ) {
-                                AnalyticsEvents.logButtonClick("cards_camera", CARDS_SCREEN)
-                                if (!showingCamera) showingMic = false
-                                showingCamera = !showingCamera
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        // Clear over the camera, which runs up under it.
-                        containerColor = if (showingCamera) Color.Transparent else AppColors.background(isDark)
-                    )
-                )
+                    onSettings = {
+                        AnalyticsEvents.logButtonClick("cards_settings", CARDS_SCREEN)
+                        // Voice Control stops listening, so no card turns while
+                        // its settings change.
+                        voice.stop()
+                        showingSettings = true
+                    }
+                ) {
+                    TimerText(text = " ${TeleprompterParser.formatTime(seconds)} ", color = timerColor)
+                }
             }
         ) { padding ->
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    // Over the camera, touches between the buttons focus and zoom it.
-                    .cameraGestures(camera)
+                    // Over the camera, touches on the deck and around it focus
+                    // and zoom it. A pinch is taken before the deck sees it, so
+                    // it never turns a card.
+                    .cameraGestures(camera),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(modifier = Modifier.fillMaxSize()) {
+                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    val widthPx = with(density) { (maxWidth - DECK_SIDE_PADDING * 2).toPx() }
+                    val swipePx = with(density) { SWIPE_DISTANCE.toPx() }
+                    val deckPadding = Modifier
+                        .padding(horizontal = DECK_SIDE_PADDING)
+                        .padding(top = 12.dp, bottom = PEEK * 2)
+                    // See-through over the camera, as one layer so cards
+                    // stacked behind don't darken where they overlap. The layer
+                    // takes in the room around the deck, where the cards
+                    // behind peek out, as it cuts off what's past its edges.
+                    val backsAlpha by animateFloatAsState(if (showingCamera) 0.72f else 1f, tween(200), label = "cardBacks")
+
+                    Deck(
+                        cards = cards,
+                        position = position.value,
+                        rubberBand = rubberBand,
+                        isFinished = isFinished,
+                        widthPx = widthPx,
+                        settings = settings,
+                        isDark = isDark,
+                        camera = showingCamera,
+                        layer = DeckLayer.BACKS,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                alpha = backsAlpha
+                                compositingStrategy =
+                                    if (backsAlpha < 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                            }
+                            .then(deckPadding)
+                    )
+                    Deck(
+                        cards = cards,
+                        position = position.value,
+                        rubberBand = rubberBand,
+                        isFinished = isFinished,
+                        widthPx = widthPx,
+                        settings = settings,
+                        isDark = isDark,
+                        camera = showingCamera,
+                        layer = DeckLayer.WORDS,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(deckGestures(widthPx, swipePx))
+                            .then(deckPadding),
+                        onStartOver = {
+                            AnalyticsEvents.logButtonClick("restart_cards", CARDS_SCREEN)
+                            show(0)
+                        }
+                    )
+
+                    // Where the camera focused. Cards keep turning while it records.
+                    if (camera != null) CameraControls(session = camera, onControl = {})
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Up over the cards peeking out, clear of the top one.
+                        .overlapAbove(PEEK * 2 - DOTS_GAP)
+                        .padding(bottom = readerBottomPadding()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Part of the deck, so they stay with it, above the
+                    // recording time and any note.
+                    val cardsLabel = stringResource(R.string.cards)
                     PageDots(
                         count = cards.size,
                         index = index,
                         isDark = isDark,
                         modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .padding(horizontal = 24.dp)
-                            .padding(top = 12.dp)
+                            .padding(bottom = RecorderControls.stackSpacing)
                             // Glass, or the camera's quiet surface over it,
                             // like the deck's other controls.
                             .readerControlSurface(Capsule, isDark, showingCamera)
                             .padding(horizontal = 12.dp, vertical = 10.dp)
-                            // The timer reads out where the deck is, while it's shown.
+                            // TalkBack takes the swipe that turns a card, so it
+                            // turns them here instead, as it would a slider.
                             .clearAndSetSemantics {
-                                if (!settings.cards.showsTimer) contentDescription = progress
+                                contentDescription = cardsLabel
+                                stateDescription = progress
+                                progressBarRangeInfo = ProgressBarRangeInfo(
+                                    index.toFloat(), 0f..cards.size.toFloat(), steps = (cards.size - 1).coerceAtLeast(0)
+                                )
+                                setProgress { target ->
+                                    // At least a card that way, however small the step.
+                                    show(
+                                        when {
+                                            target > index -> maxOf(target.roundToInt(), index + 1)
+                                            target < index -> minOf(target.roundToInt(), index - 1)
+                                            else -> index
+                                        }
+                                    )
+                                    true
+                                }
                             }
                     )
 
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 20.dp, bottom = PEEK * 2)
-                    ) {
-                        val widthPx = with(density) { maxWidth.toPx() }
-                        val swipePx = with(density) { SWIPE_DISTANCE.toPx() }
-                        // See-through over the camera, as one layer so cards
-                        // stacked behind don't darken where they overlap.
-                        val backsAlpha by animateFloatAsState(if (showingCamera) 0.72f else 1f, tween(200), label = "cardBacks")
+                    // Any note, then the recording time.
+                    if (showingMic) AudioRecorderStatus(recorder = audio, isDark = isDark)
+                    if (camera != null) CameraRecorderStatus(session = camera, isDark = isDark)
 
-                        Deck(
-                            cards = cards,
-                            position = position.value,
-                            rubberBand = rubberBand,
-                            isFinished = isFinished,
-                            widthPx = widthPx,
-                            settings = settings,
+                    if (offersVoice) {
+                        FollowVoiceButton(
+                            status = voice.status,
+                            isOn = followsVoice,
                             isDark = isDark,
                             camera = showingCamera,
-                            layer = DeckLayer.BACKS,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    alpha = backsAlpha
-                                    compositingStrategy = CompositingStrategy.Offscreen
-                                }
-                        )
-                        Deck(
-                            cards = cards,
-                            position = position.value,
-                            rubberBand = rubberBand,
-                            isFinished = isFinished,
-                            widthPx = widthPx,
-                            settings = settings,
-                            isDark = isDark,
-                            camera = showingCamera,
-                            layer = DeckLayer.WORDS,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .then(deckGestures(widthPx, swipePx))
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.onSizeChanged { footerHeight = with(density) { it.height.toDp() } }
-                    ) {
-                        // The microphone's controls, just above the deck's own.
-                        AnimatedVisibility(
-                            visible = showingMic,
-                            modifier = Modifier.fillMaxWidth(),
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically()
+                            modifier = Modifier.padding(horizontal = 32.dp)
                         ) {
-                            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                                AudioRecorderBar(recorder = audio, scriptId = scriptId, screen = "cards_audio", isDark = isDark)
-                            }
-                        }
-
-                        // Follow Me AI's switch, or how to move through the deck.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 44.dp)
-                                .padding(horizontal = 32.dp)
-                                .padding(top = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (offersVoice) {
-                                FollowVoiceButton(
-                                    status = voice.status,
-                                    isOn = followsVoice,
-                                    isWaiting = !hasHeardReader,
-                                    isDark = isDark,
-                                    camera = showingCamera
-                                ) {
-                                    AnalyticsEvents.logButtonClick(
-                                        if (followsVoice) "cards_follow_voice_off" else "cards_follow_voice_on",
-                                        CARDS_SCREEN
-                                    )
-                                    if (followsVoice) {
-                                        voice.stop()
-                                        followsVoice = false
-                                    } else {
-                                        startFollowingVoice()
-                                    }
-                                }
-                            } else if (!isFinished) {
-                                Text(
-                                    text = stringResource(R.string.swipe_to_turn),
-                                    fontSize = 13.sp,
-                                    color = AppColors.textSecondary(isDark)
-                                )
-                            }
-                        }
-
-                        // The camera's buttons, in a row just above the deck's own.
-                        AnimatedVisibility(
-                            visible = showingCamera,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically()
-                        ) {
-                            Spacer(
-                                modifier = Modifier
-                                    .padding(top = 8.dp)
-                                    .fillMaxWidth()
-                                    .height(CAMERA_BUTTON_ROW_HEIGHT)
-                                    .onGloballyPositioned { cameraButtonRow = it.boundsInRoot() }
+                            AnalyticsEvents.logButtonClick(
+                                if (followsVoice) "cards_follow_voice_off" else "cards_follow_voice_on",
+                                CARDS_SCREEN
                             )
-                        }
-
-                        Controls(
-                            index = index,
-                            count = cards.size,
-                            isDark = isDark,
-                            camera = showingCamera,
-                            // Pause and Play between Back and Next stop and
-                            // start listening while Follow Me AI is on.
-                            voiceButton = if (followsVoice) {
-                                {
-                                    VoicePlayButton(
-                                        isListening = voice.isListening,
-                                        isDark = isDark,
-                                        camera = showingCamera,
-                                        size = 52.dp
-                                    ) {
-                                        AnalyticsEvents.logButtonClick(
-                                            if (voice.isListening) "cards_follow_voice_stop" else "cards_follow_voice_listen",
-                                            CARDS_SCREEN
-                                        )
-                                        if (voice.isListening) voice.stop() else startListening()
-                                    }
-                                }
+                            if (followsVoice) {
+                                voice.stop()
+                                followsVoice = false
                             } else {
-                                null
-                            },
-                            onBack = {
-                                AnalyticsEvents.logButtonClick("previous_card", CARDS_SCREEN)
-                                previous()
-                            },
-                            onNext = {
-                                if (isFinished) {
-                                    AnalyticsEvents.logButtonClick("restart_cards", CARDS_SCREEN)
-                                    show(0)
-                                } else {
-                                    AnalyticsEvents.logButtonClick("next_card", CARDS_SCREEN)
-                                    next()
-                                }
-                            },
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .widthIn(max = 600.dp)
-                                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp)
-                        )
+                                startFollowingVoice()
+                            }
+                        }
                     }
-                }
 
-                // The camera's buttons and notes. Cards keep turning while it records.
-                if (camera != null) {
-                    CameraControls(session = camera, footer = footerHeight, buttonRow = cameraButtonRow, onControl = {})
+                    // The microphone's controls at the bottom, or the camera's
+                    // in the same place. The deck makes room for them smoothly.
+                    RecorderSlot(visible = showingMic, hasRoomAbove = !offersVoice) {
+                        AudioRecorderBar(recorder = audio, scriptId = scriptId, screen = "cards_audio", isDark = isDark)
+                    }
+                    RecorderSlot(visible = camera != null, hasRoomAbove = !offersVoice) {
+                        rememberLast(camera)?.let { CameraButtonRow(session = it, isDark = isDark, onControl = {}) }
+                    }
                 }
             }
         }
 
         CameraSheets(camera)
+        if (showingSettings) {
+            ReaderSettingsSheet(mode = ScriptMode.CARDS) {
+                showingSettings = false
+                // Opening it stopped Voice Control, and there's no Play here to
+                // carry on with.
+                if (followsVoice && !voice.isListening) startListening()
+            }
+        }
     }
+}
+
+/** How far the deck sits in from each side. */
+private val DECK_SIDE_PADDING = 20.dp
+
+/** Moves something up over what's above it by `distance`, taking that much less room. */
+private fun Modifier.overlapAbove(distance: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val overlap = distance.roundToPx()
+    layout(placeable.width, (placeable.height - overlap).coerceAtLeast(0)) { placeable.place(0, -overlap) }
 }
 
 /**
@@ -689,7 +618,7 @@ private enum class DeckLayer { BACKS, WORDS }
 /**
  * The card before the top one waits just off the left edge, ready to be swiped
  * back in. The next two sit behind the top card, peeking out below. Every card
- * is placed from the deck's position, so a swipe and a button move the deck the
+ * is placed from the deck's position, so a swipe and the voice move the deck the
  * same way.
  */
 @Composable
@@ -704,7 +633,8 @@ private fun Deck(
     /** The camera is behind the deck. */
     camera: Boolean,
     layer: DeckLayer,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onStartOver: () -> Unit = {}
 ) {
     val density = LocalDensity.current
     val peekPx = with(density) { PEEK.toPx() }
@@ -716,7 +646,7 @@ private fun Deck(
 
     Box(modifier = modifier) {
         if (finishedAlpha > 0f && layer == DeckLayer.WORDS) {
-            FinishedCard(isDark = isDark, camera = camera, modifier = Modifier.alpha(finishedAlpha))
+            FinishedCard(isDark = isDark, camera = camera, modifier = Modifier.alpha(finishedAlpha), onStartOver = onStartOver)
         }
 
         val lower = maxOf(floor(position).toInt() - 1, 0)
@@ -842,7 +772,7 @@ private fun Modifier.cardBack(isDark: Boolean, camera: Boolean): Modifier {
 }
 
 @Composable
-private fun FinishedCard(isDark: Boolean, camera: Boolean, modifier: Modifier = Modifier) {
+private fun FinishedCard(isDark: Boolean, camera: Boolean, modifier: Modifier = Modifier, onStartOver: () -> Unit) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -869,6 +799,28 @@ private fun FinishedCard(isDark: Boolean, camera: Boolean, modifier: Modifier = 
             color = AppColors.textSecondary(isDark),
             textAlign = TextAlign.Center
         )
+        val onFill = if (isDark) Color.Black else Color.White
+        Row(
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .heightIn(min = 48.dp)
+                .clip(Capsule)
+                .background(AppColors.textPrimary(isDark))
+                .clickableWithoutRipple(onStartOver)
+                .semantics(mergeDescendants = true) { role = Role.Button }
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(imageVector = Icons.Filled.Refresh, contentDescription = null, tint = onFill, modifier = Modifier.size(18.dp))
+            Text(
+                text = stringResource(R.string.start_over),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = onFill,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -911,106 +863,6 @@ private fun PageDots(count: Int, index: Int, isDark: Boolean, modifier: Modifier
                     .scale(if (moreBefore || moreAfter) 0.55f else 1f)
                     .clip(Capsule)
                     .background(color)
-            )
-        }
-    }
-}
-
-// MARK: - Controls
-
-/**
- * A stable back control and a wider primary action, within thumb reach. With
- * `voiceButton`, Follow Me AI's Play and Pause, between them, and the two share
- * the rest of the row evenly, so it stays in the middle.
- */
-@Composable
-private fun Controls(
-    index: Int,
-    count: Int,
-    isDark: Boolean,
-    camera: Boolean,
-    voiceButton: (@Composable () -> Unit)?,
-    onBack: () -> Unit,
-    onNext: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isFinished = index >= count
-    val isLast = index == count - 1
-    val nextLabel = when {
-        isFinished -> stringResource(R.string.start_over)
-        isLast -> stringResource(R.string.finish)
-        else -> stringResource(R.string.next_card)
-    }
-
-    val previousCard = stringResource(R.string.previous_card)
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            modifier = Modifier
-                .then(if (voiceButton != null) Modifier.weight(1f) else Modifier)
-                .height(52.dp)
-                .alpha(if (index == 0) 0.4f else 1f)
-                .readerControlSurface(Capsule, isDark, camera)
-                .clickableWithoutRipple { if (index > 0) onBack() }
-                .semantics { contentDescription = previousCard }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.ChevronLeft,
-                contentDescription = null,
-                tint = AppColors.textPrimary(isDark),
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = stringResource(R.string.back),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.textPrimary(isDark),
-                maxLines = 1
-            )
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        if (voiceButton != null) {
-            voiceButton()
-            Spacer(modifier = Modifier.width(12.dp))
-        }
-
-        val onGreen = if (isDark) Color.Black else Color.White
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .height(52.dp)
-                .clip(Capsule)
-                .background(AppColors.textPrimary(isDark))
-                .clickableWithoutRipple(onNext)
-                .semantics { contentDescription = nextLabel }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-        ) {
-            Text(
-                text = nextLabel,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = onGreen,
-                maxLines = 1
-            )
-            Icon(
-                imageVector = when {
-                    isFinished -> Icons.Filled.Refresh
-                    isLast -> Icons.Filled.Check
-                    else -> Icons.AutoMirrored.Filled.ArrowForward
-                },
-                contentDescription = null,
-                tint = onGreen,
-                modifier = Modifier.size(18.dp)
             )
         }
     }

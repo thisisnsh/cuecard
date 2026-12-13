@@ -38,7 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -69,22 +72,6 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.AutoAwesome
 
-/** Marks a feature as still in beta. */
-@Composable
-internal fun BetaBadge(isDark: Boolean, modifier: Modifier = Modifier) {
-    val purple = AppColors.purple(isDark)
-    Text(
-        text = stringResource(R.string.beta).uppercase(),
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        color = purple,
-        maxLines = 1,
-        modifier = modifier
-            .background(purple.copy(alpha = 0.15f), CircleShape)
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    )
-}
-
 /**
  * Marks a round button as an AI feature's: a ring of colors turning slowly
  * around it, with a soft glow outside.
@@ -97,12 +84,7 @@ internal fun Modifier.aiGlow(isDark: Boolean): Modifier {
         animationSpec = infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart),
         label = "aiGlowTurn"
     )
-    val ring = Brush.sweepGradient(
-        listOf(
-            AppColors.purple(isDark), AppColors.pink(isDark), Color(0xFFFF9500),
-            AppColors.blue(isDark), AppColors.purple(isDark)
-        )
-    )
+    val ring = aiBrush(isDark)
     val glow = if (isDark) 0.8f else 0.6f
     return this
         .drawBehind {
@@ -121,6 +103,36 @@ internal fun Modifier.aiGlow(isDark: Boolean): Modifier {
         }
 }
 
+/** The AI features' colors, ending where they began. */
+private fun aiBrush(isDark: Boolean): Brush = Brush.sweepGradient(
+    listOf(
+        AppColors.purple(isDark), AppColors.pink(isDark), Color(0xFFFF9500),
+        AppColors.blue(isDark), AppColors.purple(isDark)
+    )
+)
+
+/**
+ * The AI features' colors turning slowly within a symbol, which itself stays
+ * put.
+ */
+@Composable
+internal fun Modifier.aiColors(isDark: Boolean): Modifier {
+    val turn by rememberInfiniteTransition(label = "aiColors").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart),
+        label = "aiColorsTurn"
+    )
+    val colors = aiBrush(isDark)
+    return this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            // Past the symbol's corners, whichever way it's turned.
+            rotate(turn) { drawCircle(colors, radius = size.maxDimension, blendMode = BlendMode.SrcIn) }
+        }
+}
+
 /** What was asked of Help AI while Help was open. */
 data class HelpChatMetrics(
     val questions: Int = 0,
@@ -130,13 +142,13 @@ data class HelpChatMetrics(
 )
 
 /**
- * A beta AI feature that has just been used, waiting on the user to say how
+ * An AI feature that has just been used, waiting on the user to say how
  * it went. Each place it's used reports as its own metric.
  */
 sealed interface AIExperience {
     /** Suggestions in the editor, on a script or a deck. */
     data class Suggestions(val metrics: SuggestionsMetrics) : AIExperience
-    /** Follow Me AI in a reader. */
+    /** Voice Control in a reader. */
     data class Voice(val metrics: VoiceSessionMetrics) : AIExperience
     /** Help AI, answering questions in Help. */
     data class Help(val metrics: HelpChatMetrics) : AIExperience
@@ -176,19 +188,19 @@ sealed interface AIExperience {
     }
 }
 
-/** A Suggestions AI review or a Help AI chat waiting to be rated. Follow Me AI keeps its own. */
+/** A Suggestions AI review or a Help AI chat waiting to be rated. Voice Control keeps its own. */
 object AIFeedback {
     var pending: AIExperience? by mutableStateOf(null)
 }
 
-/** Asked after Follow Me AI. */
+/** Asked after Voice Control. */
 @Composable
 internal fun VoiceFeedbackSheet(metrics: VoiceSessionMetrics, isDark: Boolean, onDismiss: () -> Unit) {
     AIFeedbackSheet(AIExperience.Voice(metrics), isDark, onDismiss)
 }
 
 /**
- * Asked after a beta AI feature: a rating from one to five stars, and a way
+ * Asked after an AI feature: a rating from one to five stars, and a way
  * to report what went wrong.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -220,7 +232,6 @@ internal fun AIFeedbackSheet(experience: AIExperience, isDark: Boolean, onDismis
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BetaBadge(isDark = isDark)
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
                     text = stringResource(R.string.not_now),
@@ -399,6 +410,5 @@ internal fun SuggestionsStatus(review: ScriptReview, isDark: Boolean, modifier: 
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)
         )
-        if (review.isRunning) BetaBadge(isDark = isDark)
     }
 }

@@ -83,13 +83,9 @@
     <string name="cancel">Cancelar</string>
     <string name="card_progress">%1$d de %2$d</string>
     <string name="close">Cerrar</string>
-    <string name="swipe_to_turn">Desliza para pasar la tarjeta</string>
     <string name="all_cards_done">Todas las tarjetas terminadas</string>
     <string name="swipe_right_back">Desliza a la derecha para volver a la última tarjeta o empieza de nuevo.</string>
     <string name="start_over">Volver a empezar</string>
-    <string name="finish">Terminar</string>
-    <string name="next_card">Siguiente tarjeta</string>
-    <string name="previous_card">Tarjeta anterior</string>
     <string name="close_overlay">Cerrar superposición</string>
     <string name="start_overlay">Iniciar superposición</string>
     <string name="pause_starting_in">Pausa, empieza en %1$d</string>
@@ -120,7 +116,7 @@
     <string name="help_change_text_size_and_colors_title">Cambia el tamaño del texto y los colores</string>
     <string name="help_change_text_size_and_colors_detail">Toca el engranaje en tu biblioteca o en el editor. El tamaño del texto y el color de las indicaciones están en Teleprompter y en Tarjetas, y cada uno guarda los suyos. Para escribir un tamaño exacto, usa Tamaño exacto del texto al leer o Tamaño exacto del texto del editor en el mismo grupo.</string>
     <string name="help_play_and_pause_title">Reproducir y pausar</string>
-    <string name="help_play_and_pause_detail">Los botones se atenúan mientras el guion se desplaza para no molestar. Toca la pantalla para volver a verlos.</string>
+    <string name="help_play_and_pause_detail">Los botones se atenúan mientras el guion se desplaza para no molestar. Toca la pantalla para volver a verlos. Los botones del micrófono o de la cámara siguen a la vista, igual que Detener control por voz.</string>
     <string name="help_scroll_by_hand_title">Desplaza a mano</string>
     <string name="help_scroll_by_hand_detail">Arrastra el guion para retroceder o avanzar. Seguirá desplazándose desde donde lo dejes.</string>
     <string name="help_change_speed_title">Cambia la velocidad</string>
@@ -132,7 +128,7 @@
     <string name="help_add_cards_title">Añade tarjetas</string>
     <string name="help_add_cards_detail">Cada recuadro del editor es una tarjeta. Toca Crear tarjeta para añadir otra.</string>
     <string name="help_turn_cards_title">Pasa las tarjetas</string>
-    <string name="help_turn_cards_detail">Desliza o toca Atrás y Siguiente. Los puntos de arriba indican en qué tarjeta estás.</string>
+    <string name="help_turn_cards_detail">Desliza a la izquierda para pasar a la siguiente tarjeta y a la derecha para volver. Los puntos debajo de las tarjetas indican en cuál estás. Después de la última tarjeta, toca Volver a empezar para leer el mazo de nuevo.</string>
     <string name="help_watch_the_timer_cards_detail">El tiempo de arriba muestra la cuenta atrás del temporizador. Si no hay temporizador, cuenta desde que empezaste.</string>
     <string name="help_bold_and_italic_title">Negrita y cursiva</string>
     <string name="help_bold_and_italic_detail">Selecciona palabras y toca B o I encima del teclado. O escribe *negrita* o _cursiva_.</string>
@@ -203,7 +199,7 @@
     <string name="help_notes_summary">Colecciones, guardado, importación, versiones y compartir</string>
     <string name="help_settings">Ajustes y temporizador</string>
     <string name="help_settings_summary">Tamaño de texto, colores, tema, temporizador e idioma</string>
-    <string name="help_teleprompter_summary">Desplazamiento, reflejo, ventana flotante y Sígueme IA</string>
+    <string name="help_teleprompter_summary">Desplazamiento, reflejo, ventana flotante y Control por voz</string>
     <string name="help_cards_summary">Pasar tarjetas y el temporizador</string>
     <string name="help_count_down_title">Cuenta atrás antes de desplazar</string>
     <string name="help_count_down_detail">En el temporizador del teleprompter, pon una cuenta atrás para tener unos segundos antes de que el guion empiece a desplazarse.</string>
@@ -237,7 +233,7 @@
     <string name="remove_tag">Quitar %1$s</string>
     <string name="add_tag">Añadir %1$s</string>
     <string name="help_takes_summary">Los vídeos que grabas con un guion</string>
-    <string name="help_find_your_takes_detail">Los vídeos que grabas en CueCard con un guion o mazo abierto se guardan como sus tomas, al igual que los que grabas en otra app mientras el teleprompter flota sobre ella. Toca el botón de película junto a Reproducir o en el lateral de la cámara para verlas, o las tomas junto a un guion en tu biblioteca.</string>
+    <string name="help_find_your_takes_detail">Los vídeos que grabas en CueCard con un guion o mazo abierto se guardan como sus tomas, al igual que los que grabas en otra app mientras el teleprompter flota sobre ella. Toca el botón de película junto a Reproducir o en los controles de la cámara para verlas, o las tomas junto a un guion en tu biblioteca.</string>
     <string name="help_play_a_take_title">Reproduce una toma</string>
     <string name="help_play_a_take_detail">Toca una toma para reproducirla en CueCard. Debajo del vídeo, añade etiquetas y notas, como qué funcionó y qué cambiar la próxima vez.</string>
     <string name="help_favorite_a_take_title">Marca una toma como favorita</string>
@@ -283,7 +279,7 @@
     <string name="help_keep_your_place_title">No pierdas el hilo</string>
     <string name="help_keep_your_place_detail">El puntero al lado del guion marca la línea que hay que leer. Arrástralo hacia arriba o hacia abajo para leer donde te resulte más cómodo, y el guion se alinea con él. Desactiva Línea guía de lectura en Ajustes para ocultarlo.</string>
     <string name="help_set_margins_title">Ajusta los márgenes</string>
-    <string name="help_set_margins_detail">Arrastra el pequeño puntero de la parte superior izquierda del guion hacia la izquierda o la derecha para ajustar a la vez los márgenes de ambos lados. Se oculta mientras el guion se desplaza, mientras Sígueme IA está activado y mientras la cámara graba.</string>
+    <string name="help_set_margins_detail">Arrastra el pequeño puntero de la parte superior izquierda del guion hacia la izquierda o la derecha para ajustar a la vez los márgenes de ambos lados. Se oculta mientras el guion se desplaza, mientras Control por voz está activado y mientras la cámara graba.</string>
     <string name="margins">Márgenes</string>
     <string name="widen_margins">Ampliar márgenes</string>
     <string name="narrow_margins">Reducir márgenes</string>
@@ -445,31 +441,26 @@
     <string name="help_your_privacy_title">Tu privacidad</string>
     <string name="help_your_privacy_detail">No hay cuentas y CueCard no sube tus guiones a ningún servidor. Se guardan en este dispositivo y en la carpeta de almacenamiento, si eliges una.</string>
     <string name="help_choose_how_videos_record_title">Elige cómo se graban los vídeos</string>
-    <string name="help_choose_how_videos_record_detail">Toca el engranaje del lateral de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico y la estabilización. Cada cámara graba lo más parecido posible. Ahí también puedes activar Reflejar cámara frontal. Cada cambio se ve en la cámara al instante.</string>
+    <string name="help_choose_how_videos_record_detail">Toca el engranaje de los controles de la cámara para elegir la resolución, la frecuencia de fotogramas, el rango dinámico y la estabilización. Cada cámara graba lo más parecido posible. Ahí también puedes activar Reflejar cámara frontal. Cada cambio se ve en la cámara al instante.</string>
     <string name="help_read_over_the_camera_title">Lee sobre la cámara</string>
     <string name="help_read_over_the_camera_detail">Tu guion o tus tarjetas se muestran sobre la cámara y no aparecen en el vídeo. Para ver más o menos la cámara detrás de ellos, arrastra Visibilidad de la cámara en los ajustes de la cámara.</string>
 
-    <!-- AI Features: Follow Me AI -->
-    <string name="ai_features">Funciones de IA</string>
-    <string name="follow_me_ai">Sígueme IA</string>
-    <string name="follow_me_ai_detail">Desplaza el guion o pasa las tarjetas mientras lees en voz alta.</string>
-    <string name="turn_off_follow_me_ai">Desactivar Sígueme IA</string>
-    <string name="voice_start_reading">Empieza a leer</string>
-    <string name="voice_listening">Escuchando</string>
-    <string name="voice_not_listening">Sin escuchar</string>
+    <!-- Voice Control -->
     <string name="voice_allow_mic">Permite el micrófono en Ajustes</string>
+    <string name="start_voice_control">Iniciar control por voz</string>
+    <string name="stop_voice_control">Detener control por voz</string>
     <string name="voice_language_unsupported">Este idioma aún no es compatible</string>
     <string name="voice_microphone_failed">No se ha podido iniciar el micrófono</string>
     <string name="voice_microphone_stopped">El micrófono se ha detenido. Toca Reproducir.</string>
+    <string name="voice_microphone_stopped_cards">El micrófono se ha detenido</string>
     <string name="voice_downloading_language">Descargando este idioma…</string>
-    <string name="beta">Beta</string>
-    <string name="voice_feedback_question">¿Qué tal ha seguido tu ritmo Sígueme IA?</string>
+    <string name="voice_feedback_question">¿Qué tal ha seguido tu ritmo Control por voz?</string>
     <string name="send_rating">Enviar valoración</string>
     <string name="report_an_issue">Informar de un problema</string>
     <string name="stars_of_five">%1$d de 5 estrellas</string>
     <string name="ai_report_body">Qué ha pasado:\n\nQué esperabas:\n</string>
-    <string name="help_follow_me_ai_title">Sígueme IA (beta)</string>
-    <string name="help_follow_me_ai_detail">Toca Sígueme IA encima de Reproducir en el teleprompter, o encima de Atrás y Siguiente tarjeta en tus tarjetas, cada vez que los abras. Si no aparece, activa Sígueme IA en Ajustes, en Funciones de IA. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Pausa para dejar de escuchar y Reproducir para volver a escuchar. Tu voz se reconoce en este teléfono y nunca sale de él.</string>
+    <string name="help_voice_control_title">Control por voz</string>
+    <string name="help_voice_control_detail">Toca Iniciar control por voz encima de Reproducir en el teleprompter, o debajo de tus tarjetas, cada vez que los abras. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Detener control por voz para desactivarlo. En el teleprompter también puedes tocar Pausa para dejar de escuchar un momento y Reproducir para volver a escuchar. Tu voz se reconoce en este teléfono y nunca sale de él.</string>
     <string name="show_timer">Mostrar temporizador</string>
     <string name="show_timer_detail">Mientras lees, y su botón en el editor.</string>
     <string name="exact_viewer_text_size">Tamaño exacto del texto al leer</string>
@@ -478,6 +469,8 @@
     <string name="camera_settings">Ajustes de la cámara</string>
     <string name="camera_visibility">Visibilidad de la cámara</string>
     <string name="camera_visibility_detail">Cuánto se ve la cámara detrás del guion.</string>
+    <string name="text_visibility">Visibilidad del texto</string>
+    <string name="text_visibility_detail">Con qué intensidad se ve el guion en la pantalla.</string>
     <string name="exposure">Exposición</string>
     <string name="video">Vídeo</string>
     <string name="more">Más</string>
@@ -485,7 +478,7 @@
     <string name="help_camera">Cámara y grabación</string>
     <string name="help_camera_summary">Grabación, calidad de vídeo, enfoque y zoom</string>
     <string name="help_record_a_video_title">Grabar un vídeo</string>
-    <string name="help_record_a_video_detail">Toca la cámara en la parte superior del teleprompter o de tus tarjetas; si los botones están ocultos, toca antes la pantalla. Toca el botón rojo del lateral para grabar, y tócalo otra vez para detener y guardar el vídeo en tu galería. Los botones de encima abren los ajustes de la cámara y cambian entre la cámara frontal y la trasera. Mientras grabas, un botón ahí pausa y reanuda.</string>
+    <string name="help_record_a_video_detail">Toca la cámara en la parte superior del teleprompter o de tus tarjetas; si los botones están ocultos, toca antes la pantalla. Toca el botón rojo de la parte inferior para grabar, y tócalo otra vez para detener y guardar el vídeo en tu galería. El botón de su izquierda cambia entre la cámara frontal y la trasera y, mientras grabas, pausa y reanuda.</string>
     <string name="help_record_buttons_title">Grabar sin tocar la pantalla</string>
     <string name="help_record_buttons_detail">Con la cámara abierta, pulsa un botón de volumen, o el botón de unos auriculares con cable o de unos auriculares Bluetooth, para empezar a grabar. Vuelve a pulsarlo para detener.</string>
     <string name="help_focus_and_zoom_title">Enfoca y haz zoom con la cámara</string>
@@ -493,7 +486,7 @@
     <string name="help_hide_the_timer_title">Ocultar el temporizador</string>
     <string name="help_hide_the_timer_detail">Desactiva Mostrar temporizador en Ajustes, en Teleprompter o en Tarjetas. El temporizador se oculta mientras lees, y también su botón en el editor.</string>
     <string name="help_turn_cards_with_voice_title">Pasa las tarjetas con la voz</string>
-    <string name="help_turn_cards_with_voice_detail">Toca Sígueme IA encima de Atrás y Siguiente tarjeta cada vez que abras un mazo y lee tus tarjetas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Sígueme IA escuchará desde la tarjeta en la que estés. Si no aparece Sígueme IA, actívalo en Ajustes, en Funciones de IA.</string>
+    <string name="help_turn_cards_with_voice_detail">Toca Iniciar control por voz debajo de tus tarjetas cada vez que abras un mazo y léelas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Control por voz escuchará desde la tarjeta en la que estés. Toca Detener control por voz para desactivarlo.</string>
     <string name="paragraphs_become_cards">Párrafos como tarjetas</string>
     <string name="paragraphs_become_cards_detail">Una línea en blanco empieza una tarjeta nueva al escribir o pegar.</string>
     <string name="select_cards">Seleccionar tarjetas</string>
@@ -510,7 +503,6 @@
     <string name="audio_settings">Ajustes de audio</string>
     <string name="record_audio">Grabar audio</string>
     <string name="close_audio_recorder">Cerrar grabadora de audio</string>
-    <string name="audio_only">Solo audio</string>
     <string name="audio">Audio</string>
     <string name="quality">Calidad</string>
     <string name="microphone">Micrófono</string>
@@ -526,7 +518,6 @@
     <string name="phone_microphone">Micrófono del teléfono</string>
     <string name="usb_microphone">Micrófono USB</string>
     <string name="wired_microphone">Micrófono con cable</string>
-    <string name="turn_on_follow_me_ai">Activar Sígueme IA</string>
     <string name="delete_audio_take_title">¿Eliminar esta toma de audio?</string>
     <string name="delete_audio_take_detail">Su archivo también se elimina de este dispositivo.</string>
     <string name="audio_takes_location">Las tomas de audio están en %1$s.</string>
@@ -544,7 +535,6 @@
     <string name="reject">Rechazar</string>
     <string name="suggestions_ai">Sugerencias IA</string>
     <string name="turn_off_suggestions_ai">Desactivar Sugerencias IA</string>
-    <string name="suggestions_ai_detail">Sugiere correcciones, indicaciones y formato.</string>
     <string name="help_ai">Ayuda IA</string>
     <string name="help_ai_detail">Responde a tus preguntas en Ayuda.</string>
     <string name="suggesting_changes">Sugiriendo cambios</string>
@@ -562,8 +552,6 @@
     <string name="help_ai_not_found">No encontré eso en la Ayuda. Para pedirlo, toca Sugerir una función en la Ayuda, o Informar de un error si algo no funciona.</string>
     <string name="help_ai_failed">No se ha podido encontrar una respuesta ahora. Inténtalo de nuevo dentro de un rato.</string>
     <string name="help_ai_rephrase">No se ha podido responder a esa pregunta. Prueba a formularla de otra manera.</string>
-    <string name="help_suggestions_ai_title">Sugerencias IA (beta)</string>
-    <string name="help_suggestions_ai_detail">Toca el botón de destellos en la parte inferior izquierda del editor para que Gemini Nano en este teléfono sugiera correcciones ortográficas, reescrituras, indicaciones, anclas, saltos de línea y palabras en negrita o cursiva, directamente en tu guion o mazo. Toca una sugerencia para aceptarla o rechazarla, y vuelve a tocar el botón de destellos cuando termines. Si el botón no aparece, activa Sugerencias IA en Ajustes, en Funciones de IA.</string>
-    <string name="help_ai_features_title">Activar o desactivar las funciones de IA</string>
-    <string name="help_ai_features_detail">Las funciones de IA de CueCard se ejecutan en este teléfono, y nada de lo que leen sale de él. Encuéntralas en Ajustes, en Funciones de IA: Sígueme IA mientras lees, Sugerencias IA en el editor y Ayuda IA arriba en la Ayuda. Sugerencias IA y Ayuda IA necesitan un teléfono con Gemini Nano.</string>
+    <string name="help_suggestions_ai_title">Sugerencias IA</string>
+    <string name="help_suggestions_ai_detail">Toca el botón de destellos en la parte inferior izquierda del editor para que Gemini Nano en este teléfono sugiera correcciones ortográficas, reescrituras, indicaciones, anclas, saltos de línea y palabras en negrita o cursiva, directamente en tu guion o mazo. Toca una sugerencia para aceptarla o rechazarla, y vuelve a tocar el botón de destellos cuando termines.</string>
 </resources>

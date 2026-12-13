@@ -4,30 +4,18 @@ import com.thisisnsh.cuecard.android.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.Activity
-import android.content.pm.PackageManager
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.runtime.SideEffect
 import com.thisisnsh.cuecard.android.services.VoiceFeedback
 import com.thisisnsh.cuecard.android.services.VoiceFollower
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.ui.BiasAlignment
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -51,20 +39,13 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -83,7 +64,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -119,10 +99,7 @@ import com.thisisnsh.cuecard.android.models.hasWideScript
 import com.thisisnsh.cuecard.android.modifiers.scriptEdgeFade
 import com.thisisnsh.cuecard.android.modifiers.scriptEdgeMask
 import com.thisisnsh.cuecard.android.modifiers.glassed
-import com.thisisnsh.cuecard.android.modifiers.Capsule
-import com.thisisnsh.cuecard.android.modifiers.cameraControlSurface
 import com.thisisnsh.cuecard.android.modifiers.readerControlSurface
-import androidx.compose.animation.animateColorAsState
 import com.thisisnsh.cuecard.android.services.ReviewPromptService
 import com.thisisnsh.cuecard.android.services.TakeStore
 import com.thisisnsh.cuecard.android.services.TeleprompterPiPManager
@@ -166,18 +143,26 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.IntOffset
 import com.thisisnsh.cuecard.android.services.SettingsService
+import com.thisisnsh.cuecard.android.models.ScriptMode
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
- * How far the script fades into the background at each end, as in the editor.
- * The reading line sits clear of both.
+ * How far the reading line stays below the header, and how far the script
+ * fades out at the bottom. At the top it runs up behind the header, fading out
+ * toward the top of the screen.
  */
-private val TOP_FADE = CUE_EDITOR_EDGE_FADE
+private val TOP_CLEARANCE = CUE_EDITOR_EDGE_FADE
 private val BOTTOM_FADE = 72.dp
 
 /** The size of the round buttons at the top and beside Play. */
 private val HEADER_BUTTON_SIZE = 44.dp
+
+/** The play button, and the gap between it and what's stacked above it. */
+private val PLAY_BUTTON_SIZE = 64.dp
+private val PLAYBACK_TOP_PADDING = 16.dp
 
 /**
  * Where on screen the line being read sits, as a fraction of the view height,
@@ -216,10 +201,6 @@ private const val TIMER_TO_TEXT_RATIO = 16f / 28f
 /** How far the floating window's script fades out at its top and bottom. */
 private val OVERLAY_EDGE_FADE = 40.dp
 
-/** How the teleprompter's buttons, top and bottom, fade out and back in. */
-private fun <T> controlsFade() = tween<T>(durationMillis = 300, easing = FastOutSlowInEasing)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeleprompterView(
     content: TeleprompterContent,
@@ -252,7 +233,7 @@ fun TeleprompterView(
     var showControls by remember { mutableStateOf(true) }
     /**
      * The camera is on, filling the screen under the script: touches on the
-     * script focus and zoom it, and the controls stay up.
+     * script focus and zoom it.
      */
     var showingCamera by remember { mutableStateOf(false) }
     val camera = rememberCameraSession(showingCamera, scriptId)
@@ -263,6 +244,8 @@ fun TeleprompterView(
     val cameraRecording = camera?.recorder?.isRecording == true
     /** The microphone's recorder is up. The camera and it are never on together. */
     var showingMic by remember { mutableStateOf(false) }
+    /** The teleprompter's settings are open, from the gear at the top. */
+    var showingSettings by remember { mutableStateOf(false) }
     /** Records sound alone, from the microphone button at the top. Kept through the floating window. */
     val audio = rememberAudioRecorder(showingMic, scriptId, title)
     /** Light text on the dark camera, whatever the theme. */
@@ -275,19 +258,21 @@ fun TeleprompterView(
      */
     var hasStarted by remember { mutableStateOf(false) }
 
-    // MARK: - Follow Me AI state
+    // MARK: - Voice Control state
 
-    /** Listens for Follow Me AI, which moves the script with the reader's words. */
+    /** Listens for Voice Control, which moves the script with the reader's words. */
     val voice = remember { VoiceFollower(context) }
-    /** The phone can follow a voice, and Follow Me AI is on under AI Features. */
-    val offersVoice = remember { VoiceFollower.isSupported(context) } && settings.followsVoiceEnabled
+    /** The phone can follow a voice. */
+    val offersVoice = remember { VoiceFollower.isSupported(context) }
     /**
-     * Follow Me AI is on for this read. Off every time the teleprompter opens:
-     * it's turned on with the waveform at the top.
+     * Voice Control is on for this read. Off every time the teleprompter opens:
+     * it's turned on with its button over Play.
      */
     var followsVoice by remember { mutableStateOf(false) }
+    /** The script is moving, or ready to with the next word: the controls get out of the way. */
+    val isReading = if (followsVoice) voice.isListening else isPlaying
     /**
-     * The character Follow Me AI last brought to the reading line, until the
+     * The character Voice Control last brought to the reading line, until the
      * script is moved some other way. The reading line sits on the start of
      * the line it's on, and this keeps where the voice actually is.
      */
@@ -478,6 +463,11 @@ fun TeleprompterView(
         showControls = true
     }
 
+    // Back as soon as reading stops, whatever stopped it.
+    LaunchedEffect(isReading) {
+        if (!isReading) showControls = true
+    }
+
     /** Back to the first line, which the script scrolls up to rather than snapping. */
     fun restart() {
         isCountingDown = false
@@ -493,9 +483,13 @@ fun TeleprompterView(
         AnalyticsEvents.logEvent("teleprompter_restart")
     }
 
-    /** After a session long enough to judge, the library asks how it went. */
+    /**
+     * After a session long enough to judge, the library asks how it went,
+     * whether or not it was stopped first.
+     */
     fun finishFollowingVoice() {
-        if (!followsVoice) return
+        voice.stop()
+        if (!followsVoice && voice.metrics.listenedSeconds <= 0) return
         followsVoice = false
         followedCharacter = null
         VoiceFeedback.finish(voice.takeMetrics())
@@ -662,13 +656,13 @@ fun TeleprompterView(
     // MARK: - Reading guide
 
     val lineHeightPx = with(density) { (settings.fontSize * LINE_HEIGHT_RATIO).sp.toPx() }
-    val topFadePx = with(density) { TOP_FADE.toPx() }
+    val topClearancePx = with(density) { TOP_CLEARANCE.toPx() }
     val bottomFadePx = with(density) { BOTTOM_FADE.toPx() }
 
-    /** Keeps the line on the reading guide clear of the fades at both ends. */
+    /** Keeps the line on the reading guide clear of the header and the fade at the bottom. */
     fun clampedReadingLine(line: Float): Float {
-        val lowest = maxOf(topFadePx, viewportHeightPx - bottomFadePx - lineHeightPx)
-        return line.coerceIn(topFadePx, lowest)
+        val lowest = maxOf(topClearancePx, viewportHeightPx - bottomFadePx - lineHeightPx)
+        return line.coerceIn(topClearancePx, lowest)
     }
 
     /**
@@ -755,15 +749,16 @@ fun TeleprompterView(
                     }
                 }
 
-                // Controls auto-hide after three seconds of playback.
+                // Controls auto-hide after three seconds of reading, over the
+                // camera too.
                 if (showControls) {
                     if (controlsShownAt == 0L) controlsShownAt = now
-                    // They stay while the camera is open, to reach its button.
-                    if (isPlaying && !showingCamera && now - controlsShownAt >= 3_000_000_000L) {
+                    val reading = if (followsVoice) voice.isListening else isPlaying
+                    if (reading && now - controlsShownAt >= 3_000_000_000L) {
                         showControls = false
                         controlsShownAt = 0L
                     }
-                    if (!isPlaying) controlsShownAt = now
+                    if (!reading) controlsShownAt = now
                 } else {
                     controlsShownAt = 0L
                 }
@@ -820,7 +815,7 @@ fun TeleprompterView(
 
     /**
      * The margin line is for setting up a read: it steps aside while the
-     * script moves, Follow Me AI is on, or the camera is recording.
+     * script moves, Voice Control is on, or the camera is recording.
      */
     val hidesMarginLine = isPlaying || isCountingDown || followsVoice || cameraRecording
 
@@ -839,7 +834,7 @@ fun TeleprompterView(
         )
     }
 
-    // MARK: - Follow Me AI
+    // MARK: - Voice Control
 
     /** Where the reading line is in the script's text. */
     fun readingCharacter(): Int? =
@@ -952,131 +947,113 @@ fun TeleprompterView(
         return
     }
 
-    /**
-     * The buttons at the top fade with the ones below, and stay while the
-     * camera is open, unless it's recording.
-     */
-    val headerButtonsHidden = (!showControls && !showingCamera) || cameraRecording
-    /** Taps on the script show and hide the controls, except over the camera, where they focus it. */
+    /** What a tap on the script or the header does. Over the camera, one on the script focuses it once they're showing. */
     fun toggleControls() {
-        if (!showingCamera) showControls = !showControls
+        showControls = !showControls
     }
-    /** How tall the controls at the bottom are: the camera's notes and recording time sit above them. */
-    var footerHeight by remember { mutableStateOf(0.dp) }
+    /** How tall the header is, up to the top of the screen, which the script runs up behind. */
+    var headerHeightPx by remember { mutableFloatStateOf(0f) }
+    val headerHeight = with(density) { headerHeightPx.toDp() }
+    var voiceButtonHeight by remember { mutableStateOf(0.dp) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // With the playback controls faded, what stays up slides down into their
+    // place, and the notes and the recording time into Start Voice Control's.
+    val staysUp = followsVoice || showingMic || showingCamera
+    val controlsDrop = if (!showControls && staysUp) PLAYBACK_TOP_PADDING + PLAY_BUTTON_SIZE else 0.dp
+    val hidesVoiceButton = !showControls && !followsVoice
+    val statusDrop = if (hidesVoiceButton && offersVoice && staysUp) voiceButtonHeight + RecorderControls.stackSpacing else 0.dp
+    val stackOffset by animateDpAsState(controlsDrop, controlsFade(), label = "controlsDrop")
+    val statusOffset by animateDpAsState(statusDrop, controlsFade(), label = "statusDrop")
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppColors.background(isDark))
+            // Nothing under the reader takes its touches.
+            .pointerInput(Unit) {}
+    ) {
         // Under everything, up past the header.
         AnimatedVisibility(visible = camera != null, enter = fadeIn(), exit = fadeOut()) {
             rememberLast(camera)?.let { CameraBackground(it, visibility = settings.cameraVisibility) }
         }
 
-        Scaffold(
-            containerColor = if (showingCamera) Color.Transparent else AppColors.background(isDark),
-            topBar = {
-                TeleprompterHeader(
-                    timeDisplay = timeDisplay,
-                    timerColor = timerColor,
-                    showsTimer = settings.showsTimer,
-                    buttonsHidden = headerButtonsHidden,
-                    showingCamera = showingCamera,
-                    showingMic = showingMic,
-                    isRecordingAudio = audio.isRecording,
-                    isDark = isDark,
-                    onMic = {
-                        AnalyticsEvents.logButtonClick(
-                            if (showingMic) "teleprompter_audio_close" else "teleprompter_audio",
-                            "teleprompter"
-                        )
-                        if (!showingMic) showingCamera = false
-                        showingMic = !showingMic
-                    },
-                    onClose = {
-                        AnalyticsEvents.logButtonClick("teleprompter_close", "teleprompter")
-                        stopAndDismiss()
-                    },
-                    onCamera = {
-                        AnalyticsEvents.logButtonClick("teleprompter_camera", "teleprompter")
-                        if (!showingCamera) showingMic = false
-                        showingCamera = !showingCamera
-                    },
-                    onTap = ::toggleControls
-                )
-            }
-        ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+            // The script, up behind the header to the top of the screen.
+            // Everything about where it is counts from below the header.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .clipToBounds()
+                    .scrollable(state = scrollableState, orientation = Orientation.Vertical)
+                    // Over the camera, a tap focuses it, touch and hold
+                    // locks it, and a pinch zooms. With the controls
+                    // hidden, the first tap brings them back instead.
+                    .cameraGestures(camera, tapFocuses = { showControls }, onTap = ::toggleControls)
+                    // A mask rather than a painted fade, so the header and
+                    // the camera behind stay clear.
+                    .scriptEdgeMask(top = headerHeight, bottom = BOTTOM_FADE)
+                    // Held back while the overlay is closing, so the script
+                    // arrives on the blank page rather than being there waiting
+                    // behind it. See `scriptVisible`.
+                    // Upside down about the view, inside the fades, which stay
+                    // where they are on screen.
+                    .graphicsLayer {
+                        alpha = scriptAlpha * settings.textVisibility
+                        scaleY = if (settings.flipsTextVertically) -1f else 1f
+                    }
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clipToBounds()
-                        .onSizeChanged { size ->
-                            viewportWidthPx = size.width.toFloat()
-                            if (size.height.toFloat() != viewportHeightPx) {
-                                viewportHeightPx = size.height.toFloat()
-                                settleNext = true
-                            }
-                        }
-                        .scrollable(state = scrollableState, orientation = Orientation.Vertical)
-                        // Over the camera, a tap focuses it, touch and hold
-                        // locks it, and a pinch zooms.
-                        .cameraGestures(camera, onTap = ::toggleControls)
-                        // A mask rather than a painted fade while the camera is
-                        // open, so the picture behind stays clear.
-                        .then(
-                            if (showingCamera) {
-                                Modifier.scriptEdgeMask(top = TOP_FADE, bottom = BOTTOM_FADE)
-                            } else {
-                                Modifier.scriptEdgeFade(isDark = isDark, top = TOP_FADE, bottom = BOTTOM_FADE)
-                            }
-                        )
-                        // Held back while the overlay is closing, so the script
-                        // arrives on the blank page rather than being there waiting
-                        // behind it. See `scriptVisible`.
-                        // Upside down about the view, inside the fades, which stay
-                        // where they are on screen.
-                        .graphicsLayer {
-                            alpha = scriptAlpha
-                            scaleY = if (settings.flipsTextVertically) -1f else 1f
-                        }
-                ) {
-                    val topPadding = with(density) { readingLine().toDp() }
-                    val bottomPadding = with(density) { (viewportHeightPx - readingLine()).toDp() }
+                val topPadding = with(density) { readingLine().toDp() }
+                val bottomPadding = with(density) { (viewportHeightPx - readingLine()).toDp() }
 
-                    Column(
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                        .graphicsLayer {
+                            // Turned upside down, the room behind the
+                            // header is past the bottom of the script.
+                            translationY = (if (settings.flipsTextVertically) 0f else headerHeightPx) - scrollPx
+                        }
+                        .onSizeChanged { contentHeightPx = it.height.toFloat() }
+                ) {
+                    Spacer(modifier = Modifier.height(topPadding))
+
+                    Text(
+                        text = script.text,
+                        inlineContent = script.inlineContent,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                            .graphicsLayer { translationY = -scrollPx }
-                            .onSizeChanged { contentHeightPx = it.height.toFloat() }
-                    ) {
-                        Spacer(modifier = Modifier.height(topPadding))
-
-                        Text(
-                            text = script.text,
-                            inlineContent = script.inlineContent,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = with(density) { scriptMarginPx().toDp() })
-                                // Flipped for reading off a teleprompter's mirror.
-                                .graphicsLayer { scaleX = if (settings.mirrorsText) -1f else 1f },
-                            onTextLayout = { layout ->
-                                scriptLayout.layout = layout
-                                val offsets = script.readingLineOffsets(layout)
-                                if (!offsets.contentEquals(lineOffsets)) {
-                                    lineOffsets = offsets
-                                    settleNext = true
-                                }
-                                anchorLines = script.anchorLines(layout)
+                            .padding(horizontal = with(density) { scriptMarginPx().toDp() })
+                            // Flipped for reading off a teleprompter's mirror.
+                            .graphicsLayer { scaleX = if (settings.mirrorsText) -1f else 1f },
+                        onTextLayout = { layout ->
+                            scriptLayout.layout = layout
+                            val offsets = script.readingLineOffsets(layout)
+                            if (!offsets.contentEquals(lineOffsets)) {
+                                lineOffsets = offsets
+                                settleNext = true
                             }
-                        )
+                            anchorLines = script.anchorLines(layout)
+                        }
+                    )
 
-                        Spacer(modifier = Modifier.height(bottomPadding))
-                    }
+                    Spacer(modifier = Modifier.height(bottomPadding))
                 }
+            }
 
+            // The reading area, below the header.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = headerHeight)
+                    .onSizeChanged { size ->
+                        viewportWidthPx = size.width.toFloat()
+                        if (size.height.toFloat() != viewportHeightPx) {
+                            viewportHeightPx = size.height.toFloat()
+                            settleNext = true
+                        }
+                    }
+            ) {
                 // Under the reading guide, so where their touch areas meet at
                 // the top, the guide wins. Not flipped with the script: the
                 // margins are the same on both sides, so it stays at the top
@@ -1091,7 +1068,7 @@ fun TeleprompterView(
                         MarginLine(
                             x = draggedMargin ?: scriptMarginPx(),
                             bottom = viewportHeightPx - bottomFadePx,
-                            handleHeight = topFadePx,
+                            handleHeight = topClearancePx,
                             isDark = isDark,
                             onDrag = { amount -> draggedMargin = clampedMargin((draggedMargin ?: scriptMarginPx()) + amount) },
                             onDragEnd = {
@@ -1130,373 +1107,289 @@ fun TeleprompterView(
                     )
                 }
 
-                // The anchors out at the edges, when the script has any, and the
-                // floating window, Play and restart together in the middle.
-                // Up the whole time the camera fills the screen: a tap there
-                // focuses it instead.
-                AnimatedVisibility(
-                    visible = showControls || showingCamera,
+                // Where the camera focused, under the controls.
+                if (camera != null) CameraControls(session = camera, onControl = ::followCamera)
+
+                // From the top: any note and the recording time, Voice Control,
+                // the microphone's or the camera's buttons, then the playback
+                // controls, which fade while reading.
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
-                        .onSizeChanged { footerHeight = with(density) { it.height.toDp() } },
-                    enter = fadeIn(controlsFade()),
-                    exit = fadeOut(controlsFade())
+                        .padding(bottom = readerBottomPadding()),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        // Follow Me AI's switch over the play button: its name while
-                        // it's off, and what it's doing, or why it can't, while it's on.
+                    Column(
+                        modifier = Modifier.offset { IntOffset(0, stackOffset.roundToPx()) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Column(
+                            modifier = Modifier.offset { IntOffset(0, statusOffset.roundToPx()) },
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            if (showingMic) AudioRecorderStatus(recorder = audio, isDark = isDark)
+                            if (camera != null) CameraRecorderStatus(session = camera, isDark = isDark)
+                        }
+
+                        // Stop Voice Control stays up while it's on. Its place
+                        // is kept when it fades, so nothing else jumps.
                         if (offersVoice) {
-                            FollowVoiceButton(
-                                status = voice.status,
-                                isOn = followsVoice,
-                                isWaiting = !hasStarted,
-                                isDark = isDark,
-                                camera = showingCamera,
-                                // Clear of the play button's glow.
-                                modifier = Modifier.padding(start = 44.dp, end = 44.dp, bottom = 16.dp)
-                            ) {
-                                AnalyticsEvents.logButtonClick(
-                                    if (followsVoice) "teleprompter_follow_voice_off" else "teleprompter_follow_voice_on",
-                                    "teleprompter"
-                                )
-                                if (followsVoice) stopFollowingVoice() else startFollowingVoice()
+                            Box(modifier = Modifier.heightIn(min = voiceButtonHeight), contentAlignment = Alignment.Center) {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = !hidesVoiceButton,
+                                    enter = fadeIn(controlsFade()),
+                                    exit = fadeOut(controlsFade())
+                                ) {
+                                    FollowVoiceButton(
+                                        status = voice.status,
+                                        isOn = followsVoice,
+                                        isDark = isDark,
+                                        camera = showingCamera,
+                                        modifier = Modifier
+                                            .padding(horizontal = 32.dp)
+                                            .onSizeChanged { voiceButtonHeight = with(density) { it.height.toDp() } }
+                                    ) {
+                                        AnalyticsEvents.logButtonClick(
+                                            if (followsVoice) "teleprompter_follow_voice_off" else "teleprompter_follow_voice_on",
+                                            "teleprompter"
+                                        )
+                                        if (followsVoice) stopFollowingVoice() else startFollowingVoice()
+                                    }
+                                }
                             }
                         }
 
-                        Row(
-                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        RecorderSlot(visible = showingMic, hasRoomAbove = !offersVoice) {
+                            AudioRecorderBar(recorder = audio, scriptId = scriptId, screen = "teleprompter_audio", isDark = isDark)
+                        }
+                        RecorderSlot(visible = camera != null, hasRoomAbove = !offersVoice) {
+                            rememberLast(camera)?.let { CameraButtonRow(session = it, isDark = isDark, onControl = ::followCamera) }
+                        }
+                    }
+
+                    // The anchors out at the edges, when the script has any, and the
+                    // floating window, Play and restart together in the middle. Their
+                    // room is kept while they're gone.
+                    Box(modifier = Modifier.padding(top = PLAYBACK_TOP_PADDING).height(PLAY_BUTTON_SIZE)) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showControls,
+                            enter = fadeIn(controlsFade()),
+                            exit = fadeOut(controlsFade())
                         ) {
-                            // Kept in the row while there's none, so the buttons around
-                            // them don't move.
-                            AnchorButton(
-                                forward = false,
-                                isEnabled = canJumpToPreviousAnchor,
-                                isShown = content.hasAnchors,
-                                isDark = isDark,
-                                camera = showingCamera
-                            ) {
-                                AnalyticsEvents.logButtonClick("previous_anchor", "teleprompter")
-                                jumpToAnchor(forward = false)
-                            }
-
-                            Spacer(modifier = Modifier.weight(1f).widthIn(min = 8.dp))
-
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                modifier = Modifier.padding(horizontal = 20.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Kept in the row even when the overlay is unavailable,
-                                // and only made invisible and untouchable. Gone too
-                                // while the camera is open: the overlay doesn't open then.
-                                Box(
-                                    modifier = Modifier
-                                        .size(HEADER_BUTTON_SIZE)
-                                        .alpha(if (!pipManager.isPiPPossible || showingCamera) 0f else 1f)
-                                        .glassed(CircleShape, isDark)
-                                        .clickableWithoutRipple {
-                                            if (!pipManager.isPiPPossible || showingCamera) return@clickableWithoutRipple
-                                            AnalyticsEvents.logButtonClick(
-                                                if (pipManager.isPiPActive) "pip_exit" else "pip_enter",
-                                                "teleprompter"
-                                            )
-                                            if (pipManager.isPiPActive) {
-                                                pipManager.stopPiP()
-                                                AnalyticsEvents.logEvent("teleprompter_pip_stopped")
-                                            } else if (pipManager.enterPiP()) {
-                                                AnalyticsEvents.logEvent("teleprompter_pip_started")
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center
+                                // Kept in the row while there's none, so the buttons around
+                                // them don't move.
+                                AnchorButton(
+                                    forward = false,
+                                    isEnabled = canJumpToPreviousAnchor,
+                                    isShown = content.hasAnchors,
+                                    isDark = isDark,
+                                    camera = showingCamera
                                 ) {
-                                    Icon(
-                                        imageVector = if (pipManager.isPiPActive) {
-                                            Icons.Filled.PictureInPictureAlt
-                                        } else {
-                                            Icons.Filled.PictureInPicture
-                                        },
-                                        contentDescription = if (pipManager.isPiPActive) {
-                                            stringResource(R.string.close_overlay)
-                                        } else {
-                                            stringResource(R.string.start_overlay)
-                                        },
-                                        tint = AppColors.textPrimary(isDark),
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    AnalyticsEvents.logButtonClick("previous_anchor", "teleprompter")
+                                    jumpToAnchor(forward = false)
                                 }
 
-                                if (followsVoice) {
-                                    VoicePlayButton(
-                                        isListening = voice.isListening,
-                                        isDark = isDark,
-                                        camera = showingCamera,
-                                        onClick = {
-                                            AnalyticsEvents.logButtonClick(
-                                                if (voice.isListening) "teleprompter_follow_voice_stop" else "teleprompter_follow_voice_listen",
-                                                "teleprompter"
-                                            )
-                                            if (voice.isListening) stopListening() else startListening()
-                                            showControls = true
-                                        }
-                                    )
-                                } else {
-                                    // During the countdown the button shows the seconds left,
-                                    // on the countdown color, and switches to the pause icon
-                                    // once playback starts. It still pauses while showing a number.
+                                Spacer(modifier = Modifier.weight(1f).widthIn(min = 8.dp))
+
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Kept in the row even when the overlay is unavailable,
+                                    // and only made invisible and untouchable. Gone too
+                                    // while the camera is open: the overlay doesn't open then.
                                     Box(
                                         modifier = Modifier
-                                            .size(64.dp)
-                                            .readerControlSurface(
-                                                CircleShape,
-                                                isDark,
-                                                camera = showingCamera,
-                                                tint = when {
-                                                    isCountingDown -> settings.timerStyle.countdownColor.color(isDark)
-                                                    // Solid white over the camera.
-                                                    showingCamera -> Color.White
-                                                    else -> AppColors.green(isDark)
-                                                }
-                                            )
+                                            .size(HEADER_BUTTON_SIZE)
+                                            .alpha(if (!pipManager.isPiPPossible || showingCamera) 0f else 1f)
+                                            .glassed(CircleShape, isDark)
                                             .clickableWithoutRipple {
+                                                if (!pipManager.isPiPPossible || showingCamera) return@clickableWithoutRipple
                                                 AnalyticsEvents.logButtonClick(
-                                                    if (isPlaying || isCountingDown) "pause" else "play",
+                                                    if (pipManager.isPiPActive) "pip_exit" else "pip_enter",
                                                     "teleprompter"
                                                 )
-                                                togglePlayPause()
+                                                if (pipManager.isPiPActive) {
+                                                    pipManager.stopPiP()
+                                                    AnalyticsEvents.logEvent("teleprompter_pip_stopped")
+                                                } else if (pipManager.enterPiP()) {
+                                                    AnalyticsEvents.logEvent("teleprompter_pip_started")
+                                                }
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Crossfade(
-                                            targetState = isCountingDown,
-                                            animationSpec = tween(120),
-                                            label = "playButton"
-                                        ) { showsNumber ->
-                                            if (showsNumber) {
-                                                val startingIn = stringResource(R.string.pause_starting_in, countdownValue)
-                                                Text(
-                                                    text = "$countdownValue",
-                                                    fontSize = 30.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isDark) Color.Black else Color.White,
-                                                    modifier = Modifier.semantics {
-                                                        contentDescription = startingIn
+                                        Icon(
+                                            imageVector = if (pipManager.isPiPActive) {
+                                                Icons.Filled.PictureInPictureAlt
+                                            } else {
+                                                Icons.Filled.PictureInPicture
+                                            },
+                                            contentDescription = if (pipManager.isPiPActive) {
+                                                stringResource(R.string.close_overlay)
+                                            } else {
+                                                stringResource(R.string.start_overlay)
+                                            },
+                                            tint = AppColors.textPrimary(isDark),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+
+                                    if (followsVoice) {
+                                        VoicePlayButton(
+                                            isListening = voice.isListening,
+                                            isDark = isDark,
+                                            camera = showingCamera,
+                                            onClick = {
+                                                AnalyticsEvents.logButtonClick(
+                                                    if (voice.isListening) "teleprompter_follow_voice_stop" else "teleprompter_follow_voice_listen",
+                                                    "teleprompter"
+                                                )
+                                                if (voice.isListening) stopListening() else startListening()
+                                                showControls = true
+                                            }
+                                        )
+                                    } else {
+                                        // During the countdown the button shows the seconds left,
+                                        // on the countdown color, and switches to the pause icon
+                                        // once playback starts. It still pauses while showing a number.
+                                        Box(
+                                            modifier = Modifier
+                                                .size(PLAY_BUTTON_SIZE)
+                                                .readerControlSurface(
+                                                    CircleShape,
+                                                    isDark,
+                                                    camera = showingCamera,
+                                                    tint = when {
+                                                        isCountingDown -> settings.timerStyle.countdownColor.color(isDark)
+                                                        // Solid white over the camera.
+                                                        showingCamera -> Color.White
+                                                        else -> AppColors.green(isDark)
                                                     }
                                                 )
-                                            } else {
-                                                Icon(
-                                                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                                    contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                                                    tint = if (isDark) Color.Black else Color.White,
-                                                    modifier = Modifier.size(28.dp)
-                                                )
+                                                .clickableWithoutRipple {
+                                                    AnalyticsEvents.logButtonClick(
+                                                        if (isPlaying || isCountingDown) "pause" else "play",
+                                                        "teleprompter"
+                                                    )
+                                                    togglePlayPause()
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Crossfade(
+                                                targetState = isCountingDown,
+                                                animationSpec = tween(120),
+                                                label = "playButton"
+                                            ) { showsNumber ->
+                                                if (showsNumber) {
+                                                    val startingIn = stringResource(R.string.pause_starting_in, countdownValue)
+                                                    Text(
+                                                        text = "$countdownValue",
+                                                        fontSize = 30.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isDark) Color.Black else Color.White,
+                                                        modifier = Modifier.semantics {
+                                                            contentDescription = startingIn
+                                                        }
+                                                    )
+                                                } else {
+                                                    Icon(
+                                                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                                        contentDescription = if (isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
+                                                        tint = if (isDark) Color.Black else Color.White,
+                                                        modifier = Modifier.size(28.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(HEADER_BUTTON_SIZE)
+                                            .readerControlSurface(CircleShape, isDark, camera = showingCamera)
+                                            .clickableWithoutRipple {
+                                                AnalyticsEvents.logButtonClick("restart", "teleprompter")
+                                                restart()
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Refresh,
+                                            contentDescription = stringResource(R.string.restart),
+                                            tint = AppColors.textPrimary(isDark),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
 
-                                Box(
-                                    modifier = Modifier
-                                        .size(HEADER_BUTTON_SIZE)
-                                        .readerControlSurface(CircleShape, isDark, camera = showingCamera)
-                                        .clickableWithoutRipple {
-                                            AnalyticsEvents.logButtonClick("restart", "teleprompter")
-                                            restart()
-                                        },
-                                    contentAlignment = Alignment.Center
+                                Spacer(modifier = Modifier.weight(1f).widthIn(min = 8.dp))
+
+                                AnchorButton(
+                                    forward = true,
+                                    isEnabled = canJumpToNextAnchor,
+                                    isShown = content.hasAnchors,
+                                    isDark = isDark,
+                                    camera = showingCamera
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.restart),
-                                        tint = AppColors.textPrimary(isDark),
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    AnalyticsEvents.logButtonClick("next_anchor", "teleprompter")
+                                    jumpToAnchor(forward = true)
                                 }
-                            }
-
-                            Spacer(modifier = Modifier.weight(1f).widthIn(min = 8.dp))
-
-                            AnchorButton(
-                                forward = true,
-                                isEnabled = canJumpToNextAnchor,
-                                isShown = content.hasAnchors,
-                                isDark = isDark,
-                                camera = showingCamera
-                            ) {
-                                AnalyticsEvents.logButtonClick("next_anchor", "teleprompter")
-                                jumpToAnchor(forward = true)
                             }
                         }
                     }
                 }
+            }
 
-                // The camera's buttons and notes, over the picture drawn
-                // under the script.
-                if (camera != null) {
-                    CameraControls(session = camera, footer = footerHeight, onControl = ::followCamera)
+            ReaderHeader(
+                isDark = isDark,
+                showingMic = showingMic,
+                showingCamera = showingCamera,
+                isRecordingAudio = audio.isRecording,
+                // They fade with the ones below, and while the camera records.
+                buttonsHidden = !showControls || cameraRecording,
+                // Off in Settings: Play shows the countdown too, so nothing goes missing.
+                showsTimer = settings.showsTimer,
+                isOverScript = true,
+                modifier = Modifier
+                    .onSizeChanged { headerHeightPx = it.height.toFloat() }
+                    // A tap anywhere else on the row shows and hides the controls.
+                    .pointerInput(Unit) { detectTapGestures { toggleControls() } },
+                onClose = {
+                    AnalyticsEvents.logButtonClick("teleprompter_close", "teleprompter")
+                    stopAndDismiss()
+                },
+                onMic = {
+                    AnalyticsEvents.logButtonClick(
+                        if (showingMic) "teleprompter_audio_close" else "teleprompter_audio",
+                        "teleprompter"
+                    )
+                    if (!showingMic) showingCamera = false
+                    showingMic = !showingMic
+                },
+                onCamera = {
+                    AnalyticsEvents.logButtonClick("teleprompter_camera", "teleprompter")
+                    if (!showingCamera) showingMic = false
+                    showingCamera = !showingCamera
+                },
+                onSettings = {
+                    AnalyticsEvents.logButtonClick("teleprompter_settings", "teleprompter")
+                    // The script holds still while its settings change.
+                    if (followsVoice) stopListening() else if (isPlaying || isCountingDown) pause()
+                    showingSettings = true
                 }
+            ) {
+                TimerText(text = timeDisplay, color = timerColor)
             }
         }
 
-        // The microphone's controls stay up while they're open, just below the header.
-        AnimatedVisibility(
-            visible = showingMic,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = HEADER_BUTTON_SIZE + 16.dp),
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            AudioRecorderBar(recorder = audio, scriptId = scriptId, screen = "teleprompter_audio", isDark = isDark)
-        }
-
         CameraSheets(camera)
-    }
-}
-
-/**
- * Close and the timer on the left; the microphone and the camera on the
- * right. The buttons fade
- * like the ones below, in place. The timer stays up, and moves to the middle of
- * the row while they're gone. A tap anywhere else on the row does what a tap
- * on the script does.
- */
-@Composable
-private fun TeleprompterHeader(
-    timeDisplay: String,
-    timerColor: Color,
-    /** Off in Settings: Play shows the countdown too, so nothing goes missing. */
-    showsTimer: Boolean,
-    buttonsHidden: Boolean,
-    showingCamera: Boolean,
-    showingMic: Boolean,
-    /** While audio records, neither the microphone nor the camera can be switched: Stop is on its own bar. */
-    isRecordingAudio: Boolean,
-    isDark: Boolean,
-    onMic: () -> Unit,
-    onClose: () -> Unit,
-    onCamera: () -> Unit,
-    onTap: () -> Unit
-) {
-    val buttonsAlpha by animateFloatAsState(if (buttonsHidden) 0f else 1f, controlsFade(), label = "headerButtons")
-    val timerBias by animateFloatAsState(if (buttonsHidden) 0f else -1f, controlsFade(), label = "timerPlace")
-    val timerInset by animateDpAsState(if (buttonsHidden) 0.dp else HEADER_BUTTON_SIZE + 8.dp, controlsFade(), label = "timerInset")
-    // Past the row, so a tap on the status bar's strip counts too. Clear over
-    // the camera, which runs up under it.
-    val background by animateColorAsState(
-        if (showingCamera) Color.Transparent else AppColors.background(isDark),
-        tween(200),
-        label = "headerBackground"
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(background)
-            .statusBarsPadding()
-            .pointerInput(Unit) { detectTapGestures { onTap() } }
-            .padding(horizontal = 20.dp, vertical = 4.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            HeaderButton(
-                icon = Icons.Filled.Close,
-                description = stringResource(R.string.close),
-                isDark = isDark,
-                modifier = Modifier.alpha(buttonsAlpha),
-                isEnabled = !buttonsHidden,
-                camera = showingCamera,
-                onClick = onClose
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            MicButton(
-                isOn = showingMic,
-                isRecording = isRecordingAudio,
-                isDark = isDark,
-                camera = showingCamera,
-                modifier = Modifier.alpha(buttonsAlpha),
-                isEnabled = !buttonsHidden && !isRecordingAudio,
-                onClick = onMic
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            CameraButton(
-                isOn = showingCamera,
-                isDark = isDark,
-                modifier = Modifier.alpha(if (isRecordingAudio) buttonsAlpha * 0.4f else buttonsAlpha),
-                isEnabled = !buttonsHidden && !isRecordingAudio,
-                onClick = onCamera
-            )
-        }
-        // Over the row rather than in it, so it can slide from beside Close to the middle.
-        if (showsTimer) {
-            TimerText(
-                text = timeDisplay,
-                color = timerColor,
-                camera = showingCamera,
-                modifier = Modifier
-                    .align(BiasAlignment(timerBias, 0f))
-                    .padding(start = timerInset)
-            )
-        }
-    }
-}
-
-/** A reader's timer: on the camera's quiet surface over the camera, like the buttons beside it. */
-@Composable
-internal fun TimerText(text: String, color: Color, camera: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .then(
-                if (camera) {
-                    Modifier
-                        .height(HEADER_BUTTON_SIZE)
-                        .cameraControlSurface(Capsule)
-                        .padding(horizontal = 6.dp)
-                } else {
-                    Modifier
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
-            color = color,
-            maxLines = 1
-        )
-    }
-}
-
-/** One of the round buttons at the top of a reader. */
-@Composable
-internal fun HeaderButton(
-    icon: ImageVector,
-    description: String,
-    isDark: Boolean,
-    modifier: Modifier = Modifier,
-    isEnabled: Boolean = true,
-    /** The icon's color, where it isn't the text's. */
-    tint: Color? = null,
-    /** Over the camera, on its quiet surface rather than glass. */
-    camera: Boolean = false,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = modifier
-            .size(HEADER_BUTTON_SIZE)
-            .readerControlSurface(CircleShape, isDark, camera)
-            .clickableWithoutRipple { if (isEnabled) onClick() }
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint ?: AppColors.textPrimary(isDark),
-            modifier = Modifier.size(18.dp)
-        )
+        if (showingSettings) ReaderSettingsSheet(mode = ScriptMode.TELEPROMPTER) { showingSettings = false }
     }
 }
 
@@ -1529,110 +1422,6 @@ internal fun VoicePlayButton(
             modifier = Modifier.size(size * 0.44f)
         )
     }
-}
-
-/**
- * What Follow Me AI is doing, or why it can't, on one line however long the
- * reason: it trails off rather than wrapping. `isWaiting` while it listens
- * with nothing read yet.
- */
-@Composable
-internal fun FollowVoiceStatus(
-    status: VoiceFollower.Status,
-    isWaiting: Boolean,
-    isDark: Boolean,
-    modifier: Modifier = Modifier,
-    camera: Boolean = false,
-    /** After the badge: a cross, where a tap turns it off. */
-    trailing: (@Composable () -> Unit)? = null
-) {
-    val (text, icon) = when (status) {
-        is VoiceFollower.Status.Unavailable -> status.reason to Icons.Filled.WarningAmber
-        VoiceFollower.Status.Listening ->
-            stringResource(if (isWaiting) R.string.voice_start_reading else R.string.voice_listening) to
-                Icons.Filled.GraphicEq
-        VoiceFollower.Status.Idle -> stringResource(R.string.voice_not_listening) to Icons.Filled.MicOff
-    }
-    // The waveform pulses while it listens.
-    val pulse by rememberInfiniteTransition(label = "voicePulse").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.35f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-        label = "voicePulseAlpha"
-    )
-    Row(
-        modifier = modifier
-            .readerControlSurface(CircleShape, isDark, camera)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = AppColors.textPrimary(isDark),
-            modifier = Modifier
-                .size(16.dp)
-                .alpha(if (status == VoiceFollower.Status.Listening) pulse else 1f)
-        )
-        Text(
-            text = text,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.textPrimary(isDark),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-        BetaBadge(isDark = isDark)
-        trailing?.invoke()
-    }
-}
-
-/** Opens the microphone's recorder in a reader, or closes it: red while it records. */
-@Composable
-internal fun MicButton(
-    isOn: Boolean,
-    isRecording: Boolean,
-    isDark: Boolean,
-    camera: Boolean,
-    modifier: Modifier = Modifier,
-    isEnabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    HeaderButton(
-        icon = if (isOn) Icons.Filled.Mic else Icons.Outlined.Mic,
-        description = stringResource(if (isOn) R.string.close_audio_recorder else R.string.record_audio),
-        isDark = isDark,
-        modifier = modifier,
-        isEnabled = isEnabled,
-        tint = if (isRecording) AppColors.red(isDark) else null,
-        camera = camera,
-        onClick = onClick
-    )
-}
-
-/** Opens the camera behind a reader, or closes it. Not shown on a device without a camera. */
-@Composable
-internal fun CameraButton(
-    isOn: Boolean,
-    isDark: Boolean,
-    modifier: Modifier = Modifier,
-    isEnabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    val context = LocalContext.current
-    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
-    if (!hasCamera) return
-    HeaderButton(
-        icon = if (isOn) Icons.Filled.Videocam else Icons.Outlined.Videocam,
-        description = stringResource(if (isOn) R.string.close_camera else R.string.record_video),
-        isDark = isDark,
-        modifier = modifier,
-        isEnabled = isEnabled,
-        camera = isOn,
-        onClick = onClick
-    )
 }
 
 /**
@@ -1868,7 +1657,7 @@ private fun TeleprompterOverlay(
     /** Clockwise quarter turns the page is drawn at, to stay upright to the reader. */
     quarterTurns: Int,
     /**
-     * Where the reader's voice is in the script, while Follow Me AI is on. The
+     * Where the reader's voice is in the script, while Voice Control is on. The
      * line it's on is read from the top of the window, rather than the clock
      * saying how far down the script to be.
      */

@@ -277,7 +277,7 @@ sealed class CardBlock {
 }
 
 /**
- * A deck as Follow Me AI listens for it: the words of every card one after
+ * A deck as Voice Control listens for it: the words of every card one after
  * another, without cues or images, which aren't said, and the card each
  * stretch of them came from.
  */
@@ -287,7 +287,7 @@ class SpokenDeck(cards: List<String>) {
     /** Where each card's words start in `text`. A card with none starts where the next one does. */
     private val starts: IntArray
     /**
-     * Where each card's last word ends, as Follow Me AI finds words, the same
+     * Where each card's last word ends, as Voice Control finds words, the same
      * as its start when it has none.
      */
     private val ends: IntArray

@@ -39,7 +39,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Follow Me AI (beta): the teleprompter listens to the reader and keeps the
+ * Voice Control: the teleprompter listens to the reader and keeps the
  * words being said on the reading line, instead of scrolling at a set speed,
  * and cards turn as each one's words are said. Speech is recognized on the phone, by Android's on-device recognizer, and
  * never leaves it.
@@ -77,6 +77,16 @@ class VoiceFollower(
          * gives up. Silence isn't one: it just starts over.
          */
         private const val ERRORS_BEFORE_GIVING_UP = 5
+
+        /**
+         * Listening that ends this soon with nothing heard never really
+         * listened, where silence takes a few seconds to be given up on.
+         */
+        private const val QUICK_END_MILLIS = 1_000L
+
+        /** How long to wait after one of those, and how many in a row before giving up. */
+        private const val QUICK_END_WAIT_MILLIS = 500L
+        private const val QUICK_ENDS_BEFORE_GIVING_UP = 10
     }
 
     private val context = context.applicationContext
@@ -107,6 +117,9 @@ class VoiceFollower(
     private var listeningSince: Long? = null
     private var errorsInARow = 0
     private var hasHeardAudio = false
+    /** When the recognizer was last asked to listen, and how many times in a row it ended at once. */
+    private var askedAt = 0L
+    private var quickEnds = 0
 
     /**
      * Bumped for every start and stop, so a late callback from a recognizer
@@ -194,6 +207,7 @@ class VoiceFollower(
         recognizer.setRecognitionListener(Listener(session))
         errorsInARow = 0
         hasHeardAudio = false
+        quickEnds = 0
         status = Status.Listening
         listeningSince = SystemClock.elapsedRealtime()
         listen(session)
@@ -207,9 +221,33 @@ class VoiceFollower(
         handler.postDelayed({
             if (session != generation || !isListening) return@postDelayed
             val intent = intent ?: return@postDelayed
+            askedAt = SystemClock.elapsedRealtime()
             runCatching { recognizer?.startListening(intent) }
         }, afterMillis)
     }
+
+    /**
+     * A round of listening ended with nothing heard. Silence just starts
+     * over; a recognizer that keeps ending at once is given a moment each
+     * time, then given up on, rather than asked again without end.
+     */
+    private fun endedWithNothing(session: Int) {
+        if (SystemClock.elapsedRealtime() - askedAt >= QUICK_END_MILLIS) {
+            quickEnds = 0
+            listen(session)
+            return
+        }
+        quickEnds += 1
+        if (quickEnds >= QUICK_ENDS_BEFORE_GIVING_UP) {
+            unavailable(stoppedReason, "recognition_failed")
+        } else {
+            listen(session, afterMillis = QUICK_END_WAIT_MILLIS)
+        }
+    }
+
+    /** Only the teleprompter has a Play button to pick up again with. */
+    private val stoppedReason: Int
+        get() = if (mode == ScriptMode.CARDS) R.string.voice_microphone_stopped_cards else R.string.voice_microphone_stopped
 
     private inner class Listener(private val session: Int) : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
@@ -229,9 +267,8 @@ class VoiceFollower(
 
         override fun onResults(results: Bundle?) {
             if (session != generation) return
-            heard(results)
             errorsInARow = 0
-            listen(session)
+            if (heard(results)) listen(session) else endedWithNothing(session)
         }
 
         override fun onError(error: Int) {
@@ -239,7 +276,7 @@ class VoiceFollower(
             when (error) {
                 // Nothing said for a while. Listen again.
                 SpeechRecognizer.ERROR_NO_MATCH,
-                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> listen(session)
+                SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> endedWithNothing(session)
 
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> microphoneDenied()
 
@@ -251,7 +288,7 @@ class VoiceFollower(
                     errorsInARow += 1
                     if (errorsInARow >= ERRORS_BEFORE_GIVING_UP) {
                         if (hasHeardAudio) {
-                            unavailable(R.string.voice_microphone_stopped, "audio_interrupted")
+                            unavailable(stoppedReason, "audio_interrupted")
                         } else {
                             unavailable(R.string.voice_microphone_failed, "audio_failed")
                         }
@@ -266,12 +303,14 @@ class VoiceFollower(
         }
     }
 
-    private fun heard(results: Bundle?) {
-        val said = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
+    /** Whether there were words in what was heard. */
+    private fun heard(results: Bundle?): Boolean {
+        val said = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return false
         val words = VoiceTracker.words(said)
-        if (words.isEmpty()) return
+        if (words.isEmpty()) return false
         errorsInARow = 0
-        val tracker = tracker ?: return
+        quickEnds = 0
+        val tracker = tracker ?: return true
         readingCharacter?.invoke()?.let { tracker.sync(it) }
         metrics.wordsHeard = max(metrics.wordsHeard, words.size)
         tracker.advance(words)?.let { character ->
@@ -279,6 +318,7 @@ class VoiceFollower(
             onProgress?.invoke(character)
         }
         metrics.progress = tracker.progress
+        return true
     }
 
     private fun unavailable(reason: Int, problem: String) {
@@ -412,7 +452,7 @@ class VoiceFollower(
     }
 }
 
-/** What a Follow Me AI session amounted to, for the rating sent after it. */
+/** What a Voice Control session amounted to, for the rating sent after it. */
 data class VoiceSessionMetrics(
     /** Read in the teleprompter, or as cards. */
     val mode: ScriptMode = ScriptMode.TELEPROMPTER,
@@ -581,7 +621,7 @@ class VoiceTracker(val text: String) {
 }
 
 /**
- * A Follow Me AI session that has just ended, waiting on the reader to say
+ * A Voice Control session that has just ended, waiting on the reader to say
  * how it went.
  */
 object VoiceFeedback {

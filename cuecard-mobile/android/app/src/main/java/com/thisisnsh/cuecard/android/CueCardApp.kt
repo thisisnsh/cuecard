@@ -133,26 +133,22 @@ object AppLinks {
     val featureRequest: String
         get() = supportEmail("CueCard Feature Request", AppStrings.get(R.string.feature_request_body))
 
-    /** An email to support about the AI features, which are in beta. */
-    val aiFeaturesReport: String
-        get() = supportEmail("CueCard AI Features Issue", AppStrings.get(R.string.ai_report_body))
-
-    /** An email to support about Follow Me AI, with how the session went. */
+    /** An email to support about Voice Control, with how the session went. */
     fun followVoiceReport(metrics: VoiceSessionMetrics, stars: Int): String {
-        val session = "Follow Me AI (beta) · ${metrics.listenedSeconds.toInt()}s listened · " +
+        val session = "Voice Control · ${metrics.listenedSeconds.toInt()}s listened · " +
             "${Math.round(metrics.progress * 100)}% of script" + if (stars > 0) " · $stars/5" else ""
-        return supportEmail("CueCard Follow Me AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
+        return supportEmail("CueCard Voice Control Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
     }
 
     fun suggestionsReport(metrics: SuggestionsMetrics, stars: Int): String {
-        val session = "Suggestions AI (beta) · ${if (metrics.isDeck) "cards" else "teleprompter"} · " +
+        val session = "Suggestions AI · ${if (metrics.isDeck) "cards" else "teleprompter"} · " +
             "${metrics.found} found · ${metrics.accepted} accepted · ${metrics.rejected} rejected" +
             if (stars > 0) " · $stars/5" else ""
         return supportEmail("CueCard Suggestions AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
     }
 
     fun helpAIReport(metrics: HelpChatMetrics, stars: Int): String {
-        val session = "Help AI (beta) · ${metrics.questions} asked · ${metrics.answered} answered · ${metrics.failed} failed" +
+        val session = "Help AI · ${metrics.questions} asked · ${metrics.answered} answered · ${metrics.failed} failed" +
             if (stars > 0) " · $stars/5" else ""
         return supportEmail("CueCard Help AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
     }

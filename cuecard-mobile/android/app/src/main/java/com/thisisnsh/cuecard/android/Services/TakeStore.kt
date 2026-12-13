@@ -7,6 +7,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -86,6 +89,14 @@ class TakeStore private constructor(context: Context) {
     private var openScriptId: String? = null
     private var openSessions: List<TeleprompterSession> = emptyList()
     private var heartbeat: Job? = null
+
+    /**
+     * Goes up with each audio take filed. A take is finished off the main
+     * thread, so it can come after the reader has closed and its takes have
+     * been counted.
+     */
+    private val _audioTakesAdded = MutableStateFlow(0)
+    val audioTakesAdded: StateFlow<Int> = _audioTakesAdded.asStateFlow()
 
     /** Every session the teleprompter or a deck was open on a script, oldest first. */
     fun sessions(scriptId: String): List<TeleprompterSession> {
@@ -182,6 +193,7 @@ class TakeStore private constructor(context: Context) {
 
     fun addAudioTake(take: AudioTakeRecord, scriptId: String) {
         writeAudioTakes(audioTakes(scriptId) + take, scriptId)
+        _audioTakesAdded.value += 1
     }
 
     fun setAudioFavorite(isFavorite: Boolean, takeId: String, scriptId: String) {

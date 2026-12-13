@@ -4,7 +4,6 @@ import android.app.Activity
 import android.view.KeyEvent
 import android.view.Surface
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.filled.WbSunny
@@ -12,7 +11,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
@@ -23,7 +21,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.unit.round
 import com.thisisnsh.cuecard.android.services.CameraSettings
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,7 +28,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -42,25 +38,19 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,6 +63,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,7 +74,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -93,13 +83,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,9 +94,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.thisisnsh.cuecard.android.AnalyticsEvents
 import com.thisisnsh.cuecard.android.LocalIsDarkTheme
 import com.thisisnsh.cuecard.android.R
-import com.thisisnsh.cuecard.android.models.TeleprompterParser
+import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.modifiers.Capsule
-import com.thisisnsh.cuecard.android.modifiers.cameraControlSurface
 import com.thisisnsh.cuecard.android.services.CameraRecorder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -140,8 +125,9 @@ private val CAMERA_YELLOW = Color(0xFFFFD60A)
  * the camera on and off.
  *
  * A reader draws the picture with `CameraBackground`, under everything else,
- * hands its touches over with `cameraGestures`, and lays `CameraControls`
- * over the area below its header. `CameraSheets` goes over the whole reader.
+ * hands its touches over with `cameraGestures`, lays `CameraControls` over the
+ * area below its header, and stacks `CameraRecorderStatus` and
+ * `CameraButtonRow` at the bottom. `CameraSheets` goes over the whole reader.
  */
 @Stable
 class CameraSession internal constructor(
@@ -409,12 +395,18 @@ private fun DrawScope.pictureEdgeFade(aspect: Float?, fadeLength: Float): Brush?
 
 /**
  * While the camera fills the screen, a tap here focuses it, touch and hold
- * locks focus and brightness, and a pinch zooms. Otherwise a tap does
- * `onTap`. Buttons inside keep their own taps, and one finger still scrolls
+ * locks focus and brightness, and a pinch zooms. Otherwise, or while
+ * `tapFocuses` says not to, a tap does `onTap`. Buttons inside keep their own taps, and one finger still scrolls
  * or swipes what's under it.
  */
-fun Modifier.cameraGestures(session: CameraSession?, onTap: () -> Unit = {}): Modifier = composed {
+fun Modifier.cameraGestures(
+    session: CameraSession?,
+    tapFocuses: () -> Boolean = { true },
+    onTap: () -> Unit = {}
+): Modifier = composed {
     var origin by remember { mutableStateOf(Offset.Zero) }
+    val focuses by rememberUpdatedState(tapFocuses)
+    val tapped by rememberUpdatedState(onTap)
     val isOn = session != null
     this
         .onGloballyPositioned { origin = it.positionInRoot() }
@@ -440,7 +432,9 @@ fun Modifier.cameraGestures(session: CameraSession?, onTap: () -> Unit = {}): Mo
         }
         .pointerInput(isOn) {
             detectTapGestures(
-                onTap = { point -> session?.focus(origin + point, locks = false) ?: onTap() },
+                onTap = { point ->
+                    if (session != null && focuses()) session.focus(origin + point, locks = false) else tapped()
+                },
                 onLongPress = if (isOn) {
                     { point -> session?.focus(origin + point, locks = true) }
                 } else {
@@ -451,26 +445,16 @@ fun Modifier.cameraGestures(session: CameraSession?, onTap: () -> Unit = {}): Mo
 }
 
 /**
- * The camera's controls, over the reader's area below its header: its
- * buttons in a column at the side, or in a row centered in `buttonRow`, room
- * on screen the reader leaves for them; the recording time and any note
- * centered at the bottom, `footer` above the bottom of the area; and a square
- * where the reader last focused, with a sun beside it to drag. The reader
- * takes every other touch.
+ * What the camera shows over the reader's area below its header: a square
+ * where the reader last focused, with a sun beside it to drag. The volume
+ * buttons record while it's there. The reader takes every other touch.
  */
 @Composable
-fun BoxScope.CameraControls(
-    session: CameraSession,
-    footer: Dp,
-    buttonRow: Rect = Rect.Zero,
-    onControl: (CameraControl) -> Unit
-) {
+fun BoxScope.CameraControls(session: CameraSession, onControl: (CameraControl) -> Unit) {
     val recorder = session.recorder
     var origin by remember { mutableStateOf(Offset.Zero) }
     val buttons = CameraButtons(recorder, onControl)
-    var areaHeight by remember { mutableIntStateOf(0) }
     var areaWidth by remember { mutableIntStateOf(0) }
-    val inRow = !buttonRow.isEmpty
 
     // Focus starts over with each camera, and each time it's turned on.
     DisposableEffect(Unit) {
@@ -502,7 +486,6 @@ fun BoxScope.CameraControls(
             .matchParentSize()
             .onGloballyPositioned {
                 origin = it.positionInRoot()
-                areaHeight = it.size.height
                 areaWidth = it.size.width
             }
     ) {
@@ -514,122 +497,100 @@ fun BoxScope.CameraControls(
             val shown = rememberLast(mark) ?: return@AnimatedVisibility
             val center = shown.point - origin
             FocusSquare(key = shown.id, center = center)
-            ExposureSun(session = session, center = Offset(sunX(center.x, areaWidth.toFloat(), buttonsAtSide = !inRow), center.y))
+            ExposureSun(session = session, center = Offset(sunX(center.x, areaWidth.toFloat()), center.y))
         }
 
-        // Any note, what a touch held, and the recording time, centered at
-        // the bottom. They never take touches.
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 12.dp, end = 12.dp, bottom = footer + 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            AnimatedVisibility(visible = recorder.message != null, enter = fadeIn(), exit = fadeOut()) {
-                val message = rememberLast(recorder.message) ?: return@AnimatedVisibility
-                CameraMessage(message)
-            }
-            AnimatedVisibility(
-                visible = mark?.focus == CameraRecorder.Focus.LOCKED,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Text(
-                    text = stringResource(R.string.focus_locked),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.Black,
-                    modifier = Modifier
-                        .clip(Capsule)
-                        .background(CAMERA_YELLOW)
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
-            AnimatedVisibility(visible = recorder.isRecording, enter = fadeIn(), exit = fadeOut()) {
-                buttons.Duration()
-            }
-        }
+    }
+}
 
-        // Not recording: settings and flip before record, zoom and takes
-        // after. Recording, only what works then: pause before and zoom after.
-        // Zoom is there only for a camera that has stops, and the rest close
-        // up around it. A column at the side, closer together when the device
-        // lies on its side, to fit; or a row where the reader left room for
-        // one. The capsule grows and shrinks with the buttons coming and going.
-        val compact = with(LocalDensity.current) { areaHeight.toDp() } < 420.dp
-        val gap = if (compact && !inRow) 2.dp else 8.dp
-        val content: @Composable () -> Unit = {
-            if (recorder.isRecording) {
-                buttons.Pause()
-            } else {
-                RailButton(
-                    icon = Icons.Filled.Settings,
-                    description = stringResource(R.string.camera_settings)
-                ) {
-                    AnalyticsEvents.logButtonClick("camera_settings", CAMERA_SCREEN)
-                    session.showingSettings = true
-                }
-                buttons.Flip()
-            }
-            buttons.RecordOrStop()
-            // Always there, at 1× where the camera has no other stops or isn't
-            // ready, so the rail doesn't change size as it comes and goes.
-            buttons.Zoom()
-            if (!recorder.isRecording) {
-                RailButton(
-                    icon = Icons.Filled.VideoLibrary,
-                    description = stringResource(R.string.takes),
-                    enabled = session.scriptId != null
-                ) {
-                    AnalyticsEvents.logButtonClick("camera_takes", CAMERA_SCREEN)
-                    session.showingTakes = true
-                }
-            }
+/**
+ * Any note, what a touch held, and the recording time, above the camera's
+ * buttons in a reader's bottom stack. Nothing there takes touches, or room
+ * while there's nothing to say.
+ */
+@Composable
+internal fun CameraRecorderStatus(session: CameraSession, isDark: Boolean) {
+    val recorder = session.recorder
+    Column(
+        modifier = Modifier.padding(horizontal = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        StackedCapsule(visible = recorder.message != null) {
+            rememberLast(recorder.message)?.let { RecorderMessage(it, isDark, camera = true) }
         }
-        if (inRow) {
-            val density = LocalDensity.current
-            Box(
+        StackedCapsule(visible = session.mark?.focus == CameraRecorder.Focus.LOCKED) {
+            Text(
+                text = stringResource(R.string.focus_locked),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.Black,
                 modifier = Modifier
-                    .offset { (buttonRow.topLeft - origin).round() }
-                    .size(with(density) { buttonRow.width.toDp() }, with(density) { buttonRow.height.toDp() }),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .animateContentSize(tween(200))
-                        .cameraControlSurface(Capsule)
-                        .padding(vertical = 6.dp, horizontal = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(gap),
-                    verticalAlignment = Alignment.CenterVertically
-                ) { content() }
-            }
+                    .clip(Capsule)
+                    .background(CAMERA_YELLOW)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
+        StackedCapsule(visible = recorder.isRecording) {
+            RecordingTime(
+                seconds = recorder.recordedSeconds.toInt(),
+                isPaused = recorder.isPaused,
+                isDark = isDark,
+                camera = true
+            )
+        }
+    }
+}
+
+/**
+ * The camera's buttons, in one row at the bottom of a reader. Not recording:
+ * settings and flip before record, zoom and takes after. Recording, only what
+ * works then: pause before and zoom after.
+ */
+@Composable
+internal fun CameraButtonRow(session: CameraSession, isDark: Boolean, onControl: (CameraControl) -> Unit) {
+    val recorder = session.recorder
+    val buttons = CameraButtons(recorder, onControl)
+    RecorderCapsule(isDark = isDark, camera = true) {
+        if (recorder.isRecording) {
+            buttons.Pause(isDark)
         } else {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp)
-                    .animateContentSize(tween(200))
-                    .cameraControlSurface(Capsule)
-                    .padding(vertical = 10.dp, horizontal = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(gap)
-            ) { content() }
+            RecorderButton(
+                icon = Icons.Filled.Settings,
+                description = stringResource(R.string.camera_settings),
+                isDark = isDark
+            ) {
+                AnalyticsEvents.logButtonClick("camera_settings", CAMERA_SCREEN)
+                session.showingSettings = true
+            }
+            buttons.Flip(isDark)
+        }
+        buttons.RecordOrStop(isDark)
+        // Always there, at 1× where the camera has no other stops or isn't
+        // ready, so the row doesn't change size as it comes and goes.
+        buttons.Zoom(isDark)
+        if (!recorder.isRecording) {
+            RecorderButton(
+                icon = Icons.Filled.VideoLibrary,
+                description = stringResource(R.string.takes),
+                isDark = isDark,
+                enabled = session.scriptId != null
+            ) {
+                AnalyticsEvents.logButtonClick("camera_takes", CAMERA_SCREEN)
+                session.showingTakes = true
+            }
         }
     }
 }
 
 /**
  * Where the sun goes beside a square at `x`: to its right, as in a camera
- * app, unless that's under the camera's buttons or off the screen, then to
- * its left.
+ * app, unless that's off the screen, then to its left.
  */
 @Composable
-private fun sunX(x: Float, width: Float, buttonsAtSide: Boolean): Float = with(LocalDensity.current) {
+private fun sunX(x: Float, width: Float): Float = with(LocalDensity.current) {
     val distance = (FOCUS_SQUARE_SIZE / 2 + 26.dp).toPx()
-    val buttons = if (buttonsAtSide) 72.dp.toPx() else 0f
     val right = x + distance
-    if (right + 22.dp.toPx() <= width - buttons) right else x - distance
+    if (right + 22.dp.toPx() <= width) right else x - distance
 }
 
 /**
@@ -786,45 +747,6 @@ private fun ExposureSun(session: CameraSession, center: Offset) {
     }
 }
 
-@Composable
-private fun CameraMessage(message: String) {
-    Text(
-        text = message,
-        fontSize = 11.sp,
-        color = Color.White,
-        textAlign = TextAlign.Center,
-        maxLines = 4,
-        modifier = Modifier
-            .widthIn(max = 320.dp)
-            .cameraControlSurface(RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-    )
-}
-
-/** One of the camera's buttons: the rail supplies the surface, and each glyph keeps a full tap target. */
-@Composable
-private fun RailButton(
-    icon: ImageVector,
-    description: String,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .alpha(if (enabled) 1f else 0.4f)
-            .clip(CircleShape)
-            .clickableWithoutRipple { if (enabled) onClick() }
-            .semantics {
-                contentDescription = description
-                if (!enabled) disabled()
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-    }
-}
-
 /** The camera's buttons, built afresh by composables that read the recorder. */
 @Stable
 private class CameraButtons(
@@ -837,10 +759,11 @@ private class CameraButtons(
     override fun hashCode(): Int = recorder.hashCode()
 
     @Composable
-    fun Flip() {
-        RailButton(
+    fun Flip(isDark: Boolean) {
+        RecorderButton(
             icon = Icons.Filled.Cameraswitch,
             description = stringResource(R.string.flip_camera),
+            isDark = isDark,
             enabled = recorder.isReady && !recorder.isBusy && !recorder.isRecording
         ) {
             AnalyticsEvents.logButtonClick("camera_flip", CAMERA_SCREEN)
@@ -850,46 +773,20 @@ private class CameraButtons(
 
     /** A familiar red shutter that becomes a stop square during a take. */
     @Composable
-    fun RecordOrStop() {
-        val diameter = 52.dp
-        val enabled = !recorder.isBusy && (recorder.isRecording || recorder.isReady)
-        val description = stringResource(if (recorder.isRecording) R.string.stop_recording else R.string.record_video)
-        val inner by animateDpAsState(
-            if (recorder.isRecording) diameter * 0.38f else diameter - 10.dp,
-            label = "recordShape"
-        )
-        val corner by animateDpAsState(
-            if (recorder.isRecording) 5.dp else (diameter - 10.dp) / 2,
-            label = "recordCorner"
-        )
-        Box(
-            modifier = Modifier
-                .size(diameter)
-                .alpha(if (enabled) 1f else 0.6f)
-                .border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape)
-                .clip(CircleShape)
-                .clickableWithoutRipple {
-                    if (!enabled) return@clickableWithoutRipple
-                    if (recorder.isRecording) {
-                        AnalyticsEvents.logButtonClick("camera_stop", CAMERA_SCREEN)
-                        stopRecording()
-                    } else {
-                        AnalyticsEvents.logButtonClick("camera_record", CAMERA_SCREEN)
-                        startRecording()
-                    }
-                }
-                .semantics { contentDescription = description },
-            contentAlignment = Alignment.Center
+    fun RecordOrStop(isDark: Boolean) {
+        RecordButton(
+            isRecording = recorder.isRecording,
+            isBusy = recorder.isBusy,
+            enabled = recorder.isRecording || recorder.isReady,
+            description = stringResource(if (recorder.isRecording) R.string.stop_recording else R.string.record_video),
+            isDark = isDark
         ) {
-            if (recorder.isBusy) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+            if (recorder.isRecording) {
+                AnalyticsEvents.logButtonClick("camera_stop", CAMERA_SCREEN)
+                stopRecording()
             } else {
-                Box(
-                    modifier = Modifier
-                        .size(inner)
-                        .clip(RoundedCornerShape(corner))
-                        .background(Color(0xFFF54747))
-                )
+                AnalyticsEvents.logButtonClick("camera_record", CAMERA_SCREEN)
+                startRecording()
             }
         }
     }
@@ -918,43 +815,12 @@ private class CameraButtons(
 
     /** Pauses the recording under way, or picks it up again. */
     @Composable
-    fun Pause() {
-        RailButton(
-            icon = if (recorder.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-            description = stringResource(if (recorder.isPaused) R.string.resume_recording else R.string.pause_recording),
-            enabled = !recorder.isBusy
-        ) {
+    fun Pause(isDark: Boolean) {
+        PauseRecordingButton(isPaused = recorder.isPaused, isDark = isDark, enabled = !recorder.isBusy) {
             AnalyticsEvents.logButtonClick(if (recorder.isPaused) "camera_resume" else "camera_pause", CAMERA_SCREEN)
             val control = if (recorder.isPaused) CameraControl.RECORD else CameraControl.PAUSE
             recorder.togglePause()
             onControl(control)
-        }
-    }
-
-    @Composable
-    fun Duration() {
-        val description = stringResource(if (recorder.isPaused) R.string.recording_paused else R.string.recording_duration)
-        Row(
-            modifier = Modifier
-                .cameraControlSurface(Capsule)
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-                .semantics(mergeDescendants = true) { contentDescription = description },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(if (recorder.isPaused) CAMERA_YELLOW else Color.Red)
-            )
-            Text(
-                text = TeleprompterParser.formatTime(recorder.recordedSeconds.toInt()),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
-                color = Color.White
-            )
         }
     }
 
@@ -963,7 +829,7 @@ private class CameraButtons(
      * TalkBack can also swipe it up and down by half steps.
      */
     @Composable
-    fun Zoom() {
+    fun Zoom(isDark: Boolean) {
         val steps = if (recorder.isReady) recorder.zoomSteps else emptyList()
         val canZoom = steps.size > 1
         val zoom = if (recorder.isReady) recorder.zoom else 1.0
@@ -972,7 +838,7 @@ private class CameraButtons(
         val description = stringResource(R.string.camera_zoom)
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(RecorderControls.buttonSize)
                 .clip(CircleShape)
                 .clickableWithoutRipple {
                     if (!canZoom) return@clickableWithoutRipple
@@ -985,7 +851,7 @@ private class CameraButtons(
                 },
             contentAlignment = Alignment.Center
         ) {
-            Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppColors.textPrimary(isDark))
         }
     }
 }

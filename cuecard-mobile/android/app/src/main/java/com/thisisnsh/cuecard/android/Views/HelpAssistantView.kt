@@ -127,10 +127,7 @@ internal fun HelpAIRow(isDark: Boolean, onClick: () -> Unit) {
             modifier = Modifier.size(22.dp)
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = stringResource(R.string.help_ai), fontSize = 17.sp, color = AppColors.textPrimary(isDark))
-                BetaBadge(isDark = isDark)
-            }
+            Text(text = stringResource(R.string.help_ai), fontSize = 17.sp, color = AppColors.textPrimary(isDark))
             Text(text = stringResource(R.string.help_ai_detail), fontSize = 13.sp, color = AppColors.textSecondary(isDark))
         }
         Icon(
@@ -196,7 +193,6 @@ internal fun HelpAssistantPage(availability: OnDeviceModelAvailability, isDark: 
                             fontWeight = FontWeight.SemiBold,
                             color = AppColors.textPrimary(isDark)
                         )
-                        BetaBadge(isDark = isDark)
                     }
                     Text(
                         text = (availability as? OnDeviceModelAvailability.Unavailable)?.reason

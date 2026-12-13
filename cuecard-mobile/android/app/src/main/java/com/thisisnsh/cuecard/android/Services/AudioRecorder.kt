@@ -41,6 +41,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.log10
 
@@ -137,7 +138,8 @@ object Microphones {
  * Records a take as sound alone, from the microphone chosen with its gear, at
  * the quality chosen there. The file goes into the device's recordings, under
  * Recordings/CueCard (Music/CueCard before Android 12), and the take is filed
- * with its script. Lives on the main thread.
+ * with its script. Lives on the main thread; the microphone and the files,
+ * which can take a moment, are worked on a queue of their own.
  *
  * The camera and it are never on together.
  */
@@ -155,6 +157,11 @@ class AudioRecorder(context: Context) {
             get() = "${if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Environment.DIRECTORY_RECORDINGS else Environment.DIRECTORY_MUSIC} › CueCard"
 
         private const val METER_MILLIS = 80L
+
+        /** One thing at a time, in the order asked, so a stop waits for a start or a resume before it. */
+        private val work = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "CueCard Recorder").apply { isDaemon = true }
+        }
     }
 
     private val context = context.applicationContext
@@ -166,9 +173,12 @@ class AudioRecorder(context: Context) {
         private set
     var isPaused by mutableStateOf(false)
         private set
-    /** The microphone being recorded from. */
-    var microphoneName by mutableStateOf<String?>(null)
-        private set
+    /** Waiting on the microphone to start, or to pick a paused take back up. */
+    private var isStarting by mutableStateOf(false)
+    /** Waiting on a take to be finished. */
+    private var isStopping by mutableStateOf(false)
+    /** Waiting on the microphone, for Record to say so. */
+    val isBusy: Boolean get() = isStarting || isStopping
     /** How loud it is now, from 0 to 1, while recording. */
     var level by mutableDoubleStateOf(0.0)
         private set
@@ -181,6 +191,10 @@ class AudioRecorder(context: Context) {
     private var startedAt = 0L
     private var pausedAt: Long? = null
     private var pausedDuration = 0L
+    /** The start being waited on. Cleared to call it off. */
+    private var startId: UUID? = null
+    /** The script the take under way started with. */
+    private var recordingScriptId: String? = null
 
     private var output: Output? = null
     private var mediaRecorder: MediaRecorder? = null
@@ -207,8 +221,7 @@ class AudioRecorder(context: Context) {
             return
         }
         isReady = true
-        updateMicrophoneName()
-        if (!isRecording) show(null)
+        if (!isRecording && !isBusy) show(null)
     }
 
     /** The microphone chosen in Settings, if it's connected. */
@@ -217,59 +230,102 @@ class AudioRecorder(context: Context) {
         return Microphones.connected(context).firstOrNull { it.id == id }
     }
 
-    /** Which microphone a take would record from, for the bar to say. */
-    fun updateMicrophoneName() {
+    /** Starts a take, or picks up a paused one. */
+    fun record() {
+        if (isBusy) return
+        if (isRecording) {
+            resume()
+            return
+        }
         if (!isReady) return
-        microphoneName = chosenMicrophone()?.name ?: run {
-            // Android records from the one connected last, else the phone's own.
-            Microphones.connected(context).lastOrNull()?.name ?: AppStrings.get(R.string.phone_microphone)
+        val id = UUID.randomUUID()
+        startId = id
+        isStarting = true
+        recordingScriptId = scriptId
+        show(null)
+        val settings = AudioSettings.saved(context)
+        val lossless = settings.quality == AudioSettings.Quality.LOSSLESS
+        val name = fileName(if (lossless) "wav" else "m4a")
+        work.execute {
+            val take = start(name, settings.quality, lossless)
+            handler.post { started(take, id) }
         }
     }
 
-    /** Starts a take, or picks up a paused one. */
-    fun record() {
-        if (isRecording) {
-            if (!isPaused) return
-            runCatching {
-                mediaRecorder?.resume()
-                wav?.isPaused = false
-            }
-            pausedAt?.let { pausedDuration += System.currentTimeMillis() - it }
-            pausedAt = null
-            isPaused = false
-            handler.post(meter)
-            return
+    /** A take under way: what's recording it, and where to. */
+    private class Started(val output: Output, val mediaRecorder: MediaRecorder?, val wav: WavRecorder?, val at: Long) {
+        fun release() {
+            mediaRecorder?.release()
+            wav?.release()
         }
-        if (!isReady) return
-        val settings = AudioSettings.saved(context)
-        val microphone = chosenMicrophone()
-        val lossless = settings.quality == AudioSettings.Quality.LOSSLESS
-        val output = Output.create(context, fileName(if (lossless) "wav" else "m4a"), if (lossless) "audio/x-wav" else "audio/mp4")
-        if (output == null) {
-            show(AppStrings.get(R.string.recording_not_started))
-            return
-        }
-        val started = runCatching {
+    }
+
+    /** Off the main thread: opens the file and the microphone. Null when either can't be. */
+    private fun start(name: String, quality: AudioSettings.Quality, lossless: Boolean): Started? {
+        val device = chosenMicrophone()?.device
+        val output = Output.create(context, name, if (lossless) "audio/x-wav" else "audio/mp4") ?: return null
+        return runCatching {
             if (lossless) {
-                wav = WavRecorder.start(output.descriptor, microphone?.device)
+                WavRecorder.start(output.descriptor, device)?.let { Started(output, null, it, System.currentTimeMillis()) }
             } else {
-                mediaRecorder = startMediaRecorder(output, settings.quality, microphone?.device)
+                Started(output, startMediaRecorder(output, quality, device), null, System.currentTimeMillis())
             }
-        }
-        if (started.isFailure || (lossless && wav == null)) {
-            releaseRecorders()
+        }.getOrNull() ?: run {
             output.discard(context)
+            null
+        }
+    }
+
+    private fun started(take: Started?, id: UUID) {
+        // Called off while it was starting: nothing of it is kept.
+        if (startId != id) {
+            if (take != null) {
+                work.execute {
+                    take.wav?.finish()
+                    take.release()
+                    take.output.discard(context)
+                }
+            }
+            return
+        }
+        startId = null
+        isStarting = false
+        if (take == null) {
             show(AppStrings.get(R.string.recording_not_started))
             return
         }
-        this.output = output
-        startedAt = System.currentTimeMillis()
+        output = take.output
+        mediaRecorder = take.mediaRecorder
+        wav = take.wav
+        startedAt = take.at
         pausedAt = null
         pausedDuration = 0
         isPaused = false
         isRecording = true
-        show(null)
         handler.post(meter)
+    }
+
+    private fun resume() {
+        if (!isPaused) return
+        isStarting = true
+        val mediaRecorder = mediaRecorder
+        val wav = wav
+        work.execute {
+            val resumed = runCatching {
+                mediaRecorder?.resume()
+                wav?.isPaused = false
+            }.isSuccess
+            val now = System.currentTimeMillis()
+            handler.post {
+                isStarting = false
+                if (!resumed || !isRecording) return@post
+                pausedAt?.let { pausedDuration += now - it }
+                pausedAt = null
+                isPaused = false
+                // Stopped meanwhile: there's nothing left to show the level of.
+                if (!isStopping) handler.post(meter)
+            }
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -301,52 +357,77 @@ class AudioRecorder(context: Context) {
     }
 
     fun pause() {
-        if (!isRecording || isPaused) return
-        runCatching {
-            mediaRecorder?.pause()
-            wav?.isPaused = true
-        }
+        if (!isRecording || isPaused || isBusy) return
+        val mediaRecorder = mediaRecorder
+        val wav = wav
+        wav?.isPaused = true
+        work.execute { runCatching { mediaRecorder?.pause() } }
         pausedAt = System.currentTimeMillis()
         isPaused = true
         stopMetering()
     }
 
-    /** Ends the take, and files it with its script. */
+    /** Ends the take, and files it with the script it started with. One still starting is called off. */
     fun stop() {
-        if (!isRecording) return
-        val duration = recordedMillis(System.currentTimeMillis())
-        val start = startedAt
-        val stopped = runCatching { mediaRecorder?.stop() }.isSuccess && (wav?.finish() ?: true)
-        releaseRecorders()
-        stopMetering()
-        isRecording = false
-        isPaused = false
-        pausedAt = null
-        val output = output ?: return
-        this.output = null
-        // Stopped too soon after starting, a recorder has nothing to keep.
-        if (!stopped) {
-            output.discard(context)
-            show(AppStrings.get(R.string.recording_not_saved), fadesAfterMillis = 6_000)
-            return
+        if (startId != null) {
+            startId = null
+            isStarting = false
         }
-        val scriptId = scriptId
-        output.publish(context) { uri ->
-            if (uri == null) {
-                show(AppStrings.get(R.string.recording_not_saved), fadesAfterMillis = 6_000)
-                return@publish
+        if (!isRecording || isStopping) return
+        isStopping = true
+        stopMetering()
+        val end = System.currentTimeMillis()
+        val mediaRecorder = mediaRecorder
+        val wav = wav
+        val output = output
+        val start = startedAt
+        val scriptId = recordingScriptId
+        work.execute {
+            val stopped = runCatching { mediaRecorder?.stop() }.isSuccess && (wav?.finish() ?: true)
+            mediaRecorder?.release()
+            wav?.release()
+            handler.post {
+                val duration = recordedMillis(end)
+                this.mediaRecorder = null
+                this.wav = null
+                this.output = null
+                isStopping = false
+                isRecording = false
+                isPaused = false
+                pausedAt = null
+                if (output != null) file(output, stopped, start, duration, scriptId)
             }
-            if (scriptId != null) {
-                TakeStore.getInstance(context).addAudioTake(
-                    AudioTakeRecord(UUID.randomUUID().toString(), uri.toString(), start, duration),
-                    scriptId
-                )
-            }
-            show(AppStrings.get(R.string.saved_audio_to, folderName))
         }
     }
 
-    /** The recorder is put away: a take under way is kept. */
+    /** Keeps a finished take with its script, or throws away one with nothing in it. */
+    private fun file(output: Output, stopped: Boolean, start: Long, duration: Long, scriptId: String?) {
+        // Stopped too soon after starting, a recorder has nothing to keep.
+        if (!stopped) {
+            work.execute { output.discard(context) }
+            showResult(AppStrings.get(R.string.recording_not_saved), fadesAfterMillis = 6_000)
+            return
+        }
+        work.execute {
+            output.publish(context) { uri ->
+                handler.post {
+                    if (uri == null) {
+                        showResult(AppStrings.get(R.string.recording_not_saved), fadesAfterMillis = 6_000)
+                        return@post
+                    }
+                    if (scriptId != null) {
+                        TakeStore.getInstance(context).addAudioTake(
+                            AudioTakeRecord(UUID.randomUUID().toString(), uri.toString(), start, duration),
+                            scriptId
+                        )
+                    }
+                    showResult(AppStrings.get(R.string.saved_audio_to, folderName))
+                }
+            }
+        }
+    }
+
+    /** The recorder is put away: a take under way is kept, and one still starting is called off. */
     fun close() {
         stop()
         isReady = false
@@ -357,13 +438,6 @@ class AudioRecorder(context: Context) {
     fun recordedMillis(now: Long): Long {
         if (!isRecording) return 0
         return ((pausedAt ?: now) - startedAt - pausedDuration).coerceAtLeast(0)
-    }
-
-    private fun releaseRecorders() {
-        mediaRecorder?.release()
-        mediaRecorder = null
-        wav?.release()
-        wav = null
     }
 
     /** A new file named for the script and the time, as a voice recorder names its recordings. */
@@ -389,6 +463,11 @@ class AudioRecorder(context: Context) {
     private fun stopMetering() {
         handler.removeCallbacks(meter)
         level = 0.0
+    }
+
+    /** How a take ended, unless the recorder has been put away since. */
+    private fun showResult(text: String, fadesAfterMillis: Long = 3_000) {
+        if (isReady) show(text, fadesAfterMillis)
     }
 
     private fun show(text: String?, fadesAfterMillis: Long? = 3_000) {

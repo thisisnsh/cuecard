@@ -80,7 +80,6 @@ import com.thisisnsh.cuecard.android.services.WhatsNewService
 import androidx.compose.runtime.collectAsState
 import com.thisisnsh.cuecard.android.services.OnDeviceModelAvailability
 import com.thisisnsh.cuecard.android.services.OnDeviceModel
-import com.thisisnsh.cuecard.android.services.SettingsService
 
 // MARK: - Pages
 
@@ -143,23 +142,12 @@ internal object AllHelp {
     private val hasModel: Boolean
         get() = OnDeviceModel.availability.value != OnDeviceModelAvailability.Unsupported
 
-    /**
-     * Suggestions are left out on a phone with no Gemini Nano. Turned off
-     * in Settings, they stay, so help can say how to turn them on.
-     */
+    /** Suggestions are left out on a phone with no Gemini Nano. */
     private val writingNow: HelpSection
         get() = if (hasModel) {
             writing.copy(topics = writing.topics + HelpTopic(R.string.help_suggestions_ai_title, R.string.help_suggestions_ai_detail))
         } else {
             writing
-        }
-
-    /** Turning the AI features on and off, where Settings shows them. */
-    private val settingsNow: HelpSection
-        get() = if (hasModel || VoiceFollower.isSupported(AppStrings.context)) {
-            settings.copy(topics = settings.topics + HelpTopic(R.string.help_ai_features_title, R.string.help_ai_features_detail))
-        } else {
-            settings
         }
 
     val notes = HelpSection(
@@ -200,9 +188,8 @@ internal object AllHelp {
             HelpTopic(R.string.help_set_margins_title, R.string.help_set_margins_detail),
             HelpTopic(R.string.help_use_over_other_apps_title, R.string.help_use_over_other_apps_detail),
             HelpTopic(R.string.help_watch_the_timer_title, R.string.help_watch_the_timer_detail),
-            // Stays while Follow Me AI is turned off, so help can say how to turn it on.
             if (VoiceFollower.isSupported(AppStrings.context)) {
-                HelpTopic(R.string.help_follow_me_ai_title, R.string.help_follow_me_ai_detail)
+                HelpTopic(R.string.help_voice_control_title, R.string.help_voice_control_detail)
             } else {
                 null
             }
@@ -213,7 +200,6 @@ internal object AllHelp {
         "cards", R.string.cards, R.string.help_cards_summary, Icons.Filled.ViewCarousel,
         listOfNotNull(
             HelpTopic(R.string.help_turn_cards_title, R.string.help_turn_cards_detail),
-            // Stays while Follow Me AI is turned off, so help can say how to turn it on.
             if (VoiceFollower.isSupported(AppStrings.context)) {
                 HelpTopic(R.string.help_turn_cards_with_voice_title, R.string.help_turn_cards_with_voice_detail)
             } else {
@@ -253,7 +239,7 @@ internal object AllHelp {
     )
 
     val sections: List<HelpSection>
-        get() = listOf(writingNow, notes, settingsNow, teleprompter, cards, camera, takes)
+        get() = listOf(writingNow, notes, settings, teleprompter, cards, camera, takes)
 
     /** `sections` as Help AI reads them: each title, then each topic's title and explanation. */
     fun text(sections: List<HelpSection>): String = sections.joinToString("\n\n") { section ->
@@ -299,11 +285,9 @@ fun HelpView(page: HelpPage, onDismiss: () -> Unit) {
     val openSection = AllHelp.sections.firstOrNull { it.id == openSectionId }
     /** Help AI's chat is open in place of the front page. */
     var showingAssistant by remember { mutableStateOf(false) }
-    val settingsService = remember { SettingsService.getInstance(context) }
-    val settings by settingsService.settings.collectAsState()
     val modelAvailability by OnDeviceModel.availability.collectAsState()
-    /** Help AI is on, and the phone has Gemini Nano, or is getting it. */
-    val offersAssistant = settings.askAIEnabled && modelAvailability != OnDeviceModelAvailability.Unsupported
+    /** The phone has Gemini Nano, or is getting it. */
+    val offersAssistant = modelAvailability != OnDeviceModelAvailability.Unsupported
 
     val trimmed = query.trim()
     // The topics with any of the words searched for, best match first.
@@ -339,7 +323,7 @@ fun HelpView(page: HelpPage, onDismiss: () -> Unit) {
                             tint = AppColors.textPrimary(isDark),
                             modifier = Modifier
                                 .padding(horizontal = 16.dp)
-                                .size(20.dp)
+                                .size(HEADER_SYMBOL_SIZE)
                                 .clickableWithoutRipple {
                                     if (showingAssistant) AnalyticsEvents.logButtonClick("help_ask_back", HELP_SCREEN)
                                     openSectionId = null
@@ -601,7 +585,7 @@ fun HelpButton(page: HelpPage, isDark: Boolean, modifier: Modifier = Modifier, o
         tint = AppColors.textPrimary(isDark),
         modifier = modifier
             .padding(horizontal = 12.dp)
-            .size(20.dp)
+            .size(HEADER_SYMBOL_SIZE)
             .clickableWithoutRipple {
                 AnalyticsEvents.logButtonClick("help_${page.rawValue}", page.rawValue)
                 onClick()

@@ -1,5 +1,16 @@
 package com.thisisnsh.cuecard.android.views
 
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -38,7 +49,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -193,6 +203,10 @@ fun HomeView(
     var isEditorFocused by remember { mutableStateOf(false) }
     /** Cards are being picked to remove together. */
     var isSelectingCards by remember { mutableStateOf(false) }
+    /** The cards picked to remove. */
+    var selectedCards by remember { mutableStateOf(emptySet<Long>()) }
+    /** Asks before the picked cards are removed. */
+    var confirmingCardRemoval by remember { mutableStateOf(false) }
     val editorController = remember { CueEditorController() }
 
     val hasNotes = notes.trim().isNotEmpty()
@@ -232,6 +246,10 @@ fun HomeView(
 
     // Another script, or the other mode, isn't the deck being picked from.
     LaunchedEffect(currentNoteId, isCardsMode) { isSelectingCards = false }
+    // Not as picking starts: a card held to start it is picked already.
+    LaunchedEffect(isSelectingCards) {
+        if (!isSelectingCards) selectedCards = emptySet()
+    }
 
 
     // Coming back to the app, a video may have been recorded or deleted.
@@ -274,17 +292,13 @@ fun HomeView(
     var suggestionsUnavailable by remember { mutableStateOf<String?>(null) }
     /** What Suggestions AI is doing shows over the controls; how to take a suggestion only for a few seconds. */
     var showsSuggestionsStatus by remember { mutableStateOf(true) }
-    /**
-     * Not shown where the phone has no model to ask, or Suggestions AI is
-     * turned off in Settings.
-     */
-    val showsSuggestions = hasNotes && settings.suggestionsEnabled &&
-        modelAvailability != OnDeviceModelAvailability.Unsupported
+    /** Not shown where the phone has no model to ask. */
+    val showsSuggestions = hasNotes && modelAvailability != OnDeviceModelAvailability.Unsupported
 
     // Anything but an accepted suggestion changing the script, like another
     // note opened, leaves the suggestions pointing at the wrong words.
     LaunchedEffect(notes) { review.scriptDidChange(notes) }
-    LaunchedEffect(currentNoteId, isCardsMode, settings.suggestionsEnabled) { review.end() }
+    LaunchedEffect(currentNoteId, isCardsMode) { review.end() }
     DisposableEffect(Unit) { onDispose { review.end() } }
     // Once the script's read, how to take a suggestion shows for a few
     // seconds. "No suggestions" stays until they're turned off.
@@ -294,7 +308,7 @@ fun HomeView(
         delay(4000)
         showsSuggestionsStatus = false
     }
-    // A review seen through is rated, as Follow Me AI is.
+    // A review seen through is rated, as Voice Control is.
     LaunchedEffect(review.finished) {
         val finished = review.finished ?: return@LaunchedEffect
         review.finished = null
@@ -432,7 +446,7 @@ fun HomeView(
                             tint = AppColors.textPrimary(isDark),
                             modifier = Modifier
                                 .padding(horizontal = 12.dp)
-                                .size(22.dp)
+                                .size(HEADER_SYMBOL_SIZE)
                                 .clickableWithoutRipple {
                                     AnalyticsEvents.logButtonClick("editor_back", HOME_SCREEN)
                                     isEditorFocused = false
@@ -443,7 +457,7 @@ fun HomeView(
                     title = {},
                     actions = {
                         // Save, beside the options, while there are changes to save.
-                        AnimatedVisibility(visible = hasUnsavedChanges, enter = fadeIn(), exit = fadeOut()) {
+                        AnimatedVisibility(visible = hasUnsavedChanges && !isSelectingCards, enter = fadeIn(), exit = fadeOut()) {
                             val savesChanges = stringResource(R.string.saves_your_changes)
                             Text(
                                 text = stringResource(R.string.save),
@@ -458,6 +472,31 @@ fun HomeView(
                             )
                         }
 
+                        // Takes the picked cards out of the deck, after asking.
+                        AnimatedVisibility(visible = isSelectingCards, enter = fadeIn(), exit = fadeOut()) {
+                            val canRemove = selectedCards.isNotEmpty()
+                            val removeCards = stringResource(R.string.remove_cards)
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = null,
+                                tint = AppColors.red(isDark),
+                                modifier = Modifier
+                                    .padding(horizontal = 8.dp)
+                                    .size(HEADER_SYMBOL_SIZE)
+                                    .alpha(if (canRemove) 1f else 0.4f)
+                                    .clickableWithoutRipple {
+                                        if (!canRemove) return@clickableWithoutRipple
+                                        AnalyticsEvents.logButtonClick("remove_selected_cards_top", HOME_SCREEN)
+                                        confirmingCardRemoval = true
+                                    }
+                                    .semantics {
+                                        contentDescription = removeCards
+                                        role = Role.Button
+                                        if (!canRemove) disabled()
+                                    }
+                            )
+                        }
+
                         Box {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
@@ -465,7 +504,7 @@ fun HomeView(
                                 tint = AppColors.textPrimary(isDark),
                                 modifier = Modifier
                                     .padding(horizontal = 8.dp)
-                                    .size(20.dp)
+                                    .size(HEADER_SYMBOL_SIZE)
                                     .clickableWithoutRipple {
                                         AnalyticsEvents.logButtonClick("editor_menu", HOME_SCREEN)
                                         showingMenu = true
@@ -529,7 +568,7 @@ fun HomeView(
                             tint = AppColors.textPrimary(isDark),
                             modifier = Modifier
                                 .padding(horizontal = 8.dp)
-                                .size(20.dp)
+                                .size(HEADER_SYMBOL_SIZE)
                                 .clickableWithoutRipple {
                                     AnalyticsEvents.logButtonClick("settings", HOME_SCREEN)
                                     isEditorFocused = false
@@ -573,6 +612,10 @@ fun HomeView(
                         splitsParagraphs = settings.cards.splitsParagraphs,
                         isSelecting = isSelectingCards,
                         onSelectingChange = { isSelectingCards = it },
+                        selection = selectedCards,
+                        onSelectionChange = { selectedCards = it },
+                        confirmingRemoval = confirmingCardRemoval,
+                        onConfirmingRemovalChange = { confirmingCardRemoval = it },
                         suggestionMarks = suggestionMarks
                     )
                 } else {
@@ -797,7 +840,7 @@ fun HomeView(
                     showingTeleprompter = false
                     // Anything recorded while it was open is a take now.
                     scope.launch { takesLibrary.reload() }
-                    // After Follow Me AI, the reader is asked how it went, in
+                    // After Voice Control, the reader is asked how it went, in
                     // place of the review prompt, so it's one question at a time.
                     if (VoiceFeedback.pending == null) requestReviewIfEarned()
                 }
@@ -1195,6 +1238,11 @@ fun CardsEditorView(
      */
     isSelecting: Boolean,
     onSelectingChange: (Boolean) -> Unit,
+    /** The cards picked so far, removed from the top bar once confirmed here. */
+    selection: Set<Long>,
+    onSelectionChange: (Set<Long>) -> Unit,
+    confirmingRemoval: Boolean,
+    onConfirmingRemovalChange: (Boolean) -> Unit,
     /**
      * Suggestions being reviewed, shown in the cards they're on. The deck
      * can't be changed meanwhile, other than by taking one.
@@ -1206,8 +1254,7 @@ fun CardsEditorView(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var nextId by remember { mutableLongStateOf(0L) }
-    var selection by remember { mutableStateOf(emptySet<Long>()) }
-    var confirmingRemoval by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
 
     fun editable(texts: List<String>): List<EditableCard> =
         texts.map { EditableCard(nextId++, it) }
@@ -1228,7 +1275,7 @@ fun CardsEditorView(
                 cards.zip(texts) { card, new -> card.copy(text = new) }
             } else {
                 // The cards are new, and none of them picked.
-                selection = emptySet()
+                onSelectionChange(emptySet())
                 editable(texts)
             }
             writtenText = text
@@ -1246,7 +1293,6 @@ fun CardsEditorView(
     }
 
     LaunchedEffect(isSelecting) {
-        selection = emptySet()
         if (isSelecting) focusedCard = null
     }
 
@@ -1299,8 +1345,17 @@ fun CardsEditorView(
     val allSelected = cards.isNotEmpty() && cards.all { it.id in selection }
 
     fun toggleSelection(id: Long) {
-        selection = if (id in selection) selection - id else selection + id
+        onSelectionChange(if (id in selection) selection - id else selection + id)
     }
+
+    /** Starts picking cards with this one, as holding it does. Only ever adds. */
+    fun startSelecting(id: Long) {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (!isSelecting) AnalyticsEvents.logButtonClick("select_cards_long_press", "home")
+        onSelectionChange(selection + id)
+        onSelectingChange(true)
+    }
+    val hasWords = cards.any { it.text.isNotBlank() }
 
     /**
      * Takes the picked cards out of the deck. With none left, an empty one
@@ -1350,9 +1405,9 @@ fun CardsEditorView(
             message = "",
             confirmLabel = stringResource(R.string.remove_cards),
             isDark = isDark,
-            onDismiss = { confirmingRemoval = false },
+            onDismiss = { onConfirmingRemovalChange(false) },
             onConfirm = {
-                confirmingRemoval = false
+                onConfirmingRemovalChange(false)
                 AnalyticsEvents.logButtonClick(
                     "remove_selected_cards", "home", mapOf("count" to selection.size.toString())
                 )
@@ -1426,6 +1481,10 @@ fun CardsEditorView(
                         isSelecting = isSelecting,
                         isSelected = isSelecting && card.id in selection,
                         onToggleSelection = { toggleSelection(card.id) },
+                        // Not in the card being written in, where holding the
+                        // text selects it.
+                        canPick = hasWords && !isReviewing && focusedCard != card.id,
+                        onPick = { startSelecting(card.id) },
                         // Every card gets marks while reviewing, none or some,
                         // so none can be typed in.
                         suggestionMarks = suggestionMarks?.let { marks ->
@@ -1479,7 +1538,7 @@ fun CardsEditorView(
             }
         }
 
-        // Done, Select All and Remove, in place of the editor's own controls.
+        // Done and Select All, in place of the editor's own controls.
         AnimatedVisibility(
             visible = isSelecting,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
@@ -1505,16 +1564,7 @@ fun CardsEditorView(
                     isDark = isDark
                 ) {
                     AnalyticsEvents.logButtonClick(if (allSelected) "deselect_all_cards" else "select_all_cards", "home")
-                    selection = if (allSelected) emptySet() else cards.map { it.id }.toSet()
-                }
-                SelectionBarButton(
-                    text = stringResource(R.string.remove),
-                    icon = Icons.Filled.Delete,
-                    color = AppColors.red(isDark),
-                    isDark = isDark,
-                    isEnabled = selection.isNotEmpty()
-                ) {
-                    confirmingRemoval = true
+                    onSelectionChange(if (allSelected) emptySet() else cards.map { it.id }.toSet())
                 }
             }
         }
@@ -1530,24 +1580,17 @@ private fun SelectionBarButton(
     text: String,
     color: Color,
     isDark: Boolean,
-    icon: ImageVector? = null,
-    isEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .height(52.dp)
-            .alpha(if (isEnabled) 1f else 0.4f)
             .glassed(Capsule, isDark)
-            .clickableWithoutRipple { if (isEnabled) onClick() }
+            .clickableWithoutRipple(onClick)
             .semantics { role = Role.Button }
             .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        }
         Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
     }
 }
@@ -1567,6 +1610,9 @@ private fun CardEditorRow(
     isSelecting: Boolean,
     isSelected: Boolean,
     onToggleSelection: () -> Unit,
+    /** Holding the card starts picking cards, with this one picked. */
+    canPick: Boolean,
+    onPick: () -> Unit,
     suggestionMarks: SuggestionMarks? = null
 ) {
     val measure = remember(card.text, cardLimit) { CueCards.measure(card.text, cardLimit) }
@@ -1577,10 +1623,18 @@ private fun CardEditorRow(
     val showsCount = measure.length * 5 >= cardLimit * 4
     val secondary = AppColors.textSecondary(isDark)
     val shape = RoundedCornerShape(CARD_EDITOR_CORNER_RADIUS)
+    val viewConfiguration = LocalViewConfiguration.current
+    // Where holding the card picks it, its text mustn't be selected as well.
+    val withoutLongPress = remember(viewConfiguration) {
+        object : ViewConfiguration by viewConfiguration {
+            override val longPressTimeoutMillis: Long get() = Int.MAX_VALUE.toLong()
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .onHold(enabled = canPick, onHold = onPick)
             .clip(shape)
             .background(cardBackground(isDark))
             .border(
@@ -1609,6 +1663,8 @@ private fun CardEditorRow(
                             true
                         }
                     )
+                } else if (canPick) {
+                    customActions = listOf(CustomAccessibilityAction(selectLabel) { onPick(); true })
                 }
             }
             .padding(18.dp),
@@ -1662,19 +1718,23 @@ private fun CardEditorRow(
                 )
             }
 
-            CueTextEditor(
-                text = card.text,
-                onTextChange = onTextChange,
-                isFocused = isFocused,
-                onFocusChange = onFocusChange,
-                controller = controller,
-                cueColor = cueColor,
-                isDark = isDark,
-                fontSize = fontSize,
-                cardLimit = cardLimit,
-                growsWithText = true,
-                suggestionMarks = suggestionMarks
-            )
+            CompositionLocalProvider(
+                LocalViewConfiguration provides if (canPick || isSelecting) withoutLongPress else viewConfiguration
+            ) {
+                CueTextEditor(
+                    text = card.text,
+                    onTextChange = onTextChange,
+                    isFocused = isFocused,
+                    onFocusChange = onFocusChange,
+                    controller = controller,
+                    cueColor = cueColor,
+                    isDark = isDark,
+                    fontSize = fontSize,
+                    cardLimit = cardLimit,
+                    growsWithText = true,
+                    suggestionMarks = suggestionMarks
+                )
+            }
             // While picking, a tap anywhere on the card picks it.
             if (isSelecting) {
                 Box(
@@ -1687,6 +1747,37 @@ private fun CardEditorRow(
     }
 }
 
+/**
+ * Does `onHold` once a finger has rested on this for as long as a long press.
+ * It sees the touch before what's inside does, and takes the rest of it, so
+ * letting go isn't a tap. Moving away, as a scroll or a swipe, calls it off.
+ */
+@Composable
+private fun Modifier.onHold(enabled: Boolean, onHold: () -> Unit): Modifier {
+    val isEnabled by rememberUpdatedState(enabled)
+    val held by rememberUpdatedState(onHold)
+    // Not started over as `enabled` changes, which holding itself does.
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!isEnabled) return@awaitEachGesture
+            val wasLetGo = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.singleOrNull() ?: break
+                    if (!change.pressed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                }
+                true
+            }
+            if (wasLetGo != null || !isEnabled) return@awaitEachGesture
+            held()
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+}
 
 /** The activity behind a composable's context, for the Play review flow. */
 internal fun Context.findActivity(): Activity? {

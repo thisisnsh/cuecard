@@ -106,13 +106,12 @@ import com.thisisnsh.cuecard.android.services.OverlayAspectRatio
 import com.thisisnsh.cuecard.android.services.RemoteNotificationService
 import com.thisisnsh.cuecard.android.services.SettingPreset
 import com.thisisnsh.cuecard.android.services.SettingsService
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.rememberUpdatedState
 import com.thisisnsh.cuecard.android.services.TeleprompterSettings
 import com.thisisnsh.cuecard.android.services.TeleprompterTextAlignment
 import com.thisisnsh.cuecard.android.services.ThemePreference
-import com.thisisnsh.cuecard.android.services.VoiceFollower
 import kotlinx.coroutines.launch
-import com.thisisnsh.cuecard.android.services.OnDeviceModelAvailability
-import com.thisisnsh.cuecard.android.services.OnDeviceModel
 
 // MARK: - Settings
 
@@ -166,7 +165,6 @@ fun SettingsView(
         TeleprompterSection(settings = settings, isDark = isDark, update = ::update)
         CardsSection(settings = settings, isDark = isDark, update = ::update)
         AudioSection(screen = SETTINGS_SCREEN, isDark = isDark)
-        AIFeaturesSection(settings = settings, isDark = isDark, update = ::update)
         LanguageSection(screen = SETTINGS_SCREEN, isDark = isDark)
         AboutSection(screen = SETTINGS_SCREEN, isDark = isDark)
 
@@ -218,10 +216,12 @@ fun SettingsView(
 private fun TeleprompterSection(
     settings: TeleprompterSettings,
     isDark: Boolean,
-    update: ((TeleprompterSettings) -> TeleprompterSettings) -> Unit
+    update: ((TeleprompterSettings) -> TeleprompterSettings) -> Unit,
+    screen: String = SETTINGS_SCREEN,
+    showsTitle: Boolean = true
 ) {
     fun logged(button: String, change: (TeleprompterSettings) -> TeleprompterSettings) {
-        AnalyticsEvents.logButtonClick(button, SETTINGS_SCREEN)
+        AnalyticsEvents.logButtonClick(button, screen)
         update(change)
     }
 
@@ -229,7 +229,7 @@ private fun TeleprompterSection(
     val pip = TeleprompterSettings.PIP_FONT_SIZE_RANGE
     val editor = TeleprompterSettings.EDITOR_FONT_SIZE_RANGE
 
-    SettingsSection(title = stringResource(R.string.teleprompter), isDark = isDark) {
+    SettingsSection(title = if (showsTitle) stringResource(R.string.teleprompter) else null, isDark = isDark) {
         NumberRow(
             label = stringResource(R.string.scroll_speed),
             detail = stringResource(R.string.scroll_speed_detail),
@@ -247,6 +247,17 @@ private fun TeleprompterSection(
             presets = TeleprompterSettings.FONT_SIZE_PRESETS,
             isDark = isDark,
             onSelect = { size -> logged("settings_text_size") { it.copy(fontSize = size) } }
+        )
+
+        PercentSliderRow(
+            label = stringResource(R.string.text_visibility),
+            detail = stringResource(R.string.text_visibility_detail),
+            value = settings.textVisibility,
+            range = TeleprompterSettings.TEXT_VISIBILITY_RANGE,
+            button = "settings_text_visibility",
+            screen = screen,
+            isDark = isDark,
+            onChange = { value -> update { it.copy(textVisibility = value) } }
         )
 
         MenuPickerRow(
@@ -451,22 +462,16 @@ internal fun CameraSettingsSheet(recorder: CameraRecorder, onDismiss: () -> Unit
                     }
                 )
 
-                SliderRow(
+                PercentSliderRow(
                     label = stringResource(R.string.camera_visibility),
                     detail = stringResource(R.string.camera_visibility_detail),
-                    valueLabel = "${(settings.cameraVisibility * 100).roundToInt()}%",
                     value = settings.cameraVisibility,
                     range = 0f..1f,
-                    steps = 19,
+                    button = "settings_camera_visibility",
+                    screen = screen,
                     isDark = isDark,
                     onChange = { value ->
-                        scope.launch { settingsService.update { it.copy(cameraVisibility = (value * 20).roundToInt() / 20f) } }
-                    },
-                    onChangeFinished = {
-                        AnalyticsEvents.logButtonClick(
-                            "settings_camera_visibility", screen,
-                            mapOf("value" to (settingsService.settings.value.cameraVisibility * 100).roundToInt().toString())
-                        )
+                        scope.launch { settingsService.update { it.copy(cameraVisibility = value) } }
                     }
                 )
             }
@@ -544,21 +549,23 @@ internal fun CameraSettingsSheet(recorder: CameraRecorder, onDismiss: () -> Unit
 }
 
 /**
- * A setting dragged along a range: its name and line on what it does, with
- * its value at the trailing edge, and the slider below.
+ * A setting dragged along a range of percentages: its name and line on what
+ * it does, with the percentage at the trailing edge, and the slider below.
+ * Logged as `button` once it's let go.
  */
 @Composable
-private fun SliderRow(
+private fun PercentSliderRow(
     label: String,
     detail: String,
-    valueLabel: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    steps: Int,
+    button: String,
+    screen: String,
     isDark: Boolean,
-    onChange: (Float) -> Unit,
-    onChangeFinished: () -> Unit
+    onChange: (Float) -> Unit
 ) {
+    val percent = "${(value * 100).roundToInt()}%"
+    val current by rememberUpdatedState(value)
     Column(
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -567,7 +574,7 @@ private fun SliderRow(
             SettingLabel(title = label, detail = detail, isDark = isDark, wraps = true, modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = valueLabel,
+                text = percent,
                 fontSize = 17.sp,
                 fontFamily = FontFamily.Monospace,
                 color = AppColors.textSecondary(isDark)
@@ -575,20 +582,68 @@ private fun SliderRow(
         }
         Slider(
             value = value,
-            onValueChange = onChange,
+            onValueChange = { onChange(((it * 100).roundToInt() / 100f).coerceIn(range)) },
             valueRange = range,
-            steps = steps,
-            onValueChangeFinished = onChangeFinished,
+            onValueChangeFinished = {
+                AnalyticsEvents.logButtonClick(button, screen, mapOf("value" to (current * 100).roundToInt().toString()))
+            },
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
-                activeTrackColor = AppColors.green(isDark),
-                activeTickColor = Color.Transparent,
-                inactiveTickColor = Color.Transparent
+                activeTrackColor = AppColors.green(isDark)
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { stateDescription = valueLabel }
+                .semantics {
+                    contentDescription = label
+                    stateDescription = percent
+                }
         )
+    }
+}
+
+/**
+ * A reader's own settings, in a sheet from the gear at its top: the same ones
+ * as in Settings, so a change shows in the script or the cards behind it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ReaderSettingsSheet(mode: ScriptMode, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
+    val scope = rememberCoroutineScope()
+    val settingsService = remember { SettingsService.getInstance(context) }
+    val settings by settingsService.settings.collectAsState()
+    val isCards = mode == ScriptMode.CARDS
+    val screen = if (isCards) "cards_settings" else "teleprompter_settings"
+
+    fun update(change: (TeleprompterSettings) -> TeleprompterSettings) {
+        scope.launch { settingsService.update(change) }
+    }
+
+    LaunchedEffect(Unit) { AnalyticsEvents.logScreenView(screen) }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppColors.background(isDark)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(bottom = 32.dp)
+        ) {
+            Text(
+                text = stringResource(if (isCards) R.string.cards else R.string.teleprompter),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.textPrimary(isDark),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (isCards) {
+                CardsSection(settings = settings, isDark = isDark, update = ::update, screen = screen, showsTitle = false)
+            } else {
+                TeleprompterSection(settings = settings, isDark = isDark, update = ::update, screen = screen, showsTitle = false)
+            }
+        }
     }
 }
 
@@ -597,17 +652,19 @@ private fun SliderRow(
 private fun CardsSection(
     settings: TeleprompterSettings,
     isDark: Boolean,
-    update: ((TeleprompterSettings) -> TeleprompterSettings) -> Unit
+    update: ((TeleprompterSettings) -> TeleprompterSettings) -> Unit,
+    screen: String = SETTINGS_SCREEN,
+    showsTitle: Boolean = true
 ) {
     fun updateCards(button: String, change: (CardsSettings) -> CardsSettings) {
-        AnalyticsEvents.logButtonClick(button, SETTINGS_SCREEN)
+        AnalyticsEvents.logButtonClick(button, screen)
         update { it.copy(cards = change(it.cards)) }
     }
 
     val prompter = TeleprompterSettings.FONT_SIZE_RANGE
     val editor = TeleprompterSettings.EDITOR_FONT_SIZE_RANGE
 
-    SettingsSection(title = stringResource(R.string.cards), isDark = isDark) {
+    SettingsSection(title = if (showsTitle) stringResource(R.string.cards) else null, isDark = isDark) {
         SizePresetPicker(
             label = stringResource(R.string.viewer_text_size),
             detail = stringResource(R.string.cards_viewer_text_size_detail),
@@ -805,76 +862,6 @@ private fun openLanguageSettings(context: Context, hasAppLanguage: Boolean) {
         .recoverCatching { context.startActivity(phoneLanguage) }
 }
 
-/**
- * A switch for each of CueCard's beta AI features the phone can run, with a
- * line on what it does, and a way to report a problem with them: Follow Me
- * AI where speech is recognized without the internet, and Suggestions AI
- * and Help AI where the phone has Gemini Nano.
- */
-@Composable
-private fun AIFeaturesSection(
-    settings: TeleprompterSettings,
-    isDark: Boolean,
-    update: ((TeleprompterSettings) -> TeleprompterSettings) -> Unit
-) {
-    val context = LocalContext.current
-    val hasVoice = remember { VoiceFollower.isSupported(context) }
-    val model by OnDeviceModel.availability.collectAsState()
-    val hasModel = model != OnDeviceModelAvailability.Unsupported
-    if (!hasVoice && !hasModel) return
-
-    SettingsSection(title = stringResource(R.string.ai_features), isDark = isDark) {
-        if (hasVoice) {
-            ToggleRow(
-                label = stringResource(R.string.follow_me_ai),
-                detail = stringResource(R.string.follow_me_ai_detail),
-                isOn = settings.followsVoiceEnabled,
-                isDark = isDark,
-                showsBetaBadge = true,
-                onChange = { isOn ->
-                    AnalyticsEvents.logButtonClick(
-                        "settings_follow_voice", SETTINGS_SCREEN, mapOf("enabled" to isOn.toString())
-                    )
-                    update { it.copy(followsVoiceEnabled = isOn) }
-                }
-            )
-        }
-        if (hasModel) {
-            ToggleRow(
-                label = stringResource(R.string.suggestions_ai),
-                detail = stringResource(R.string.suggestions_ai_detail),
-                isOn = settings.suggestionsEnabled,
-                isDark = isDark,
-                showsBetaBadge = true,
-                onChange = { isOn ->
-                    AnalyticsEvents.logButtonClick(
-                        "settings_ai_suggestions", SETTINGS_SCREEN, mapOf("enabled" to isOn.toString())
-                    )
-                    update { it.copy(suggestionsEnabled = isOn) }
-                }
-            )
-            ToggleRow(
-                label = stringResource(R.string.help_ai),
-                detail = stringResource(R.string.help_ai_detail),
-                isOn = settings.askAIEnabled,
-                isDark = isDark,
-                showsBetaBadge = true,
-                onChange = { isOn ->
-                    AnalyticsEvents.logButtonClick(
-                        "settings_ask_ai", SETTINGS_SCREEN, mapOf("enabled" to isOn.toString())
-                    )
-                    update { it.copy(askAIEnabled = isOn) }
-                }
-            )
-        }
-
-        LinkRow(title = stringResource(R.string.report_an_issue), icon = Icons.Filled.ArrowOutward, isDark = isDark) {
-            AnalyticsEvents.logButtonClick("settings_ai_features_report", SETTINGS_SCREEN)
-            openLink(context, AppLinks.aiFeaturesReport)
-        }
-    }
-}
-
 /** Share and review. */
 @Composable
 private fun AboutSection(screen: String, isDark: Boolean) {
@@ -933,20 +920,11 @@ internal fun SettingLabel(
     detail: String?,
     isDark: Boolean,
     modifier: Modifier = Modifier,
-    /** Marks the setting as a feature still in beta. */
-    showsBetaBadge: Boolean = false,
     /** The line below takes as many lines as it needs, rather than one. */
     wraps: Boolean = false
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (showsBetaBadge) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = title, fontSize = 17.sp, color = AppColors.textPrimary(isDark))
-                BetaBadge(isDark = isDark)
-            }
-        } else {
-            Text(text = title, fontSize = 17.sp, color = AppColors.textPrimary(isDark))
-        }
+        Text(text = title, fontSize = 17.sp, color = AppColors.textPrimary(isDark))
         detail?.let {
             Text(
                 text = it,
@@ -1094,7 +1072,6 @@ internal fun ToggleRow(
     detail: String? = null,
     isOn: Boolean,
     isDark: Boolean,
-    showsBetaBadge: Boolean = false,
     onChange: (Boolean) -> Unit
 ) {
     Row(
@@ -1108,8 +1085,7 @@ internal fun ToggleRow(
             title = label,
             detail = detail,
             isDark = isDark,
-            modifier = Modifier.weight(1f),
-            showsBetaBadge = showsBetaBadge
+            modifier = Modifier.weight(1f)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Switch(
