@@ -230,30 +230,35 @@ struct TeleprompterView: View {
                             if isFollowVoiceEnabled {
                                 followVoiceButton
                                     .padding(.horizontal, 20)
-                                    // Clear of the play button's glow.
-                                    .padding(.bottom, 16)
+                                    .fadedOut(hidesControls)
+                            }
+
+                            // The microphone's controls, just above the
+                            // teleprompter's own. They stay up while they're
+                            // open, so Stop is always in reach.
+                            if showingMic {
+                                AudioRecorderBar(recorder: audio, scriptID: settingsService.teleprompterScriptID,
+                                                 mode: .teleprompter, settingsColorScheme: deviceColorScheme)
+                                    .padding(.horizontal, 20)
+                                    .padding(.top, 8)
+                                    .transition(.opacity)
+                            }
+
+                            // The camera's buttons, in the same place.
+                            if showingCamera {
+                                CameraButtonRow()
+                                    .padding(.top, 8)
                             }
 
                             playbackControls
                                 .padding(.horizontal, 20)
+                                // Clear of the play button's glow.
+                                .padding(.top, 16)
                                 .padding(.bottom, 20)
+                                .fadedOut(hidesControls)
                         }
                         // The camera's notes and recording time sit above.
                         .cameraFooter()
-                    }
-                    // Up the whole time the camera fills the screen: a tap
-                    // there focuses it instead.
-                    .fadedOut(!showControls && !showingCamera)
-
-                    // The microphone's controls stay up while they're open,
-                    // just below the header.
-                    if showingMic {
-                        AudioRecorderBar(recorder: audio, scriptID: settingsService.teleprompterScriptID,
-                                         mode: .teleprompter, settingsColorScheme: deviceColorScheme)
-                            .padding(.horizontal, 20)
-                            .padding(.top, 8)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .transition(.opacity)
                     }
                 }
                 .onAppear {
@@ -342,7 +347,7 @@ struct TeleprompterView: View {
             showingMic: showingMic,
             showingCamera: showingCamera,
             isRecordingAudio: audio.isRecording,
-            buttonsHidden: (!showControls && !showingCamera) || cameraRecording,
+            buttonsHidden: hidesControls || cameraRecording,
             // Play shows the countdown too, so with the timer turned off
             // nothing goes missing.
             showsTimer: settings.showsTimer,
@@ -375,6 +380,10 @@ struct TeleprompterView: View {
         }
         .onTapGesture(perform: toggleControls)
     }
+
+    /// Up the whole time the camera fills the screen: a tap there focuses it
+    /// instead.
+    private var hidesControls: Bool { !showControls && !showingCamera }
 
     private func toggleControls() {
         guard !showingCamera else { return }

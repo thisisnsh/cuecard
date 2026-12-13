@@ -217,20 +217,20 @@ private enum AllHelp {
                     summary: "Recording, video quality, focus and zoom",
                     systemImage: "video", topics: [
             HelpTopic("Record a Video",
-                      detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the side to record, and tap it again to stop and save the video to Photos. The button above it switches between the front and back cameras, and while recording, pauses and resumes."),
+                      detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the bottom to record, and tap it again to stop and save the video to Photos. The button to its left switches between the front and back cameras, and while recording, pauses and resumes."),
             HelpTopic("Record Audio Only",
                       detail: "Tap the microphone at the top of the teleprompter or your cards, then the red button to record sound without video, and the square to stop. Each take is saved in the Files app, in On My iPhone › CueCard, and shows with the script's takes. Tap the gear beside the red button to choose the quality and the microphone."),
             recordButtonsTopic,
             HelpTopic("Record in Step with the Script",
                       detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),
             HelpTopic("Choose How Videos Record",
-                      detail: "Tap the gear at the side of the camera to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away."),
+                      detail: "Tap the gear in the camera's controls to pick the resolution, frame rate, dynamic range, codec and stabilization. There you can also turn on Cinematic Mode, Center Stage or Mirror Front Camera. Each change shows in the camera right away."),
             HelpTopic("Blur the Background",
-                      detail: "Tap the gear at the side of the camera and turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit."),
+                      detail: "Tap the gear in the camera's controls and turn on Cinematic Mode. The camera keeps you in focus as you move and blurs the background, as Cinematic mode does in the Camera app. Set how much under Depth. It's there on iPhones that record Cinematic video, with iOS 26 or later, and needs good light. Afterward, change the focus or the blur in Photos by tapping Edit."),
             HelpTopic("Focus and Zoom the Camera",
                       detail: "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Drag the sun beside the square up to brighten the video, or down to darken it. On the back camera, pinch to zoom, or tap the zoom button next to the red button to switch lenses. In Cinematic Mode, a tap picks who to keep in focus."),
             HelpTopic("Stay in Frame with Center Stage",
-                      detail: "Tap the gear at the side of the camera and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it."),
+                      detail: "Tap the gear in the camera's controls and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it."),
             HelpTopic("Read Over the Camera",
                       detail: "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera's settings.")
         ].compactMap { $0 })
@@ -240,7 +240,7 @@ private enum AllHelp {
                                     summary: "The videos you record with a script",
                                     systemImage: "film.stack", topics: [
         HelpTopic("Find Your Takes",
-                  detail: "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes beside Play at the bottom of the editor or at the side of the camera, or the takes count beside a script in your library."),
+                  detail: "Videos you record with a script or deck open, in CueCard or in another app under the floating window, are kept as its takes. Tap Takes beside Play at the bottom of the editor or in the camera's controls, or the takes count beside a script in your library."),
         HelpTopic("Play a Take",
                   detail: "Tap a take to play it right in CueCard. Below the video, add tags and notes, like what worked and what to change next time."),
         HelpTopic("Favorite a Take",

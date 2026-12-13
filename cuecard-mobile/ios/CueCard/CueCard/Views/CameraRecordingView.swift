@@ -8,16 +8,15 @@ import SwiftUI
 /// position and controls survive turning the camera on and off.
 ///
 /// The reader draws the picture with `CameraBackground`, under everything
-/// else, and hands its touches over to focus and zoom. The camera's buttons
-/// are in a column at the side of the area the reader marks with
-/// `cameraArea()`, below its navigation bar, or in a row in the room it
-/// marks with `cameraButtonRow()`. The recording time and any note
+/// else, and hands its touches over to focus and zoom. It marks its area
+/// below the header with `cameraArea()`, and the camera's buttons go in the
+/// room it leaves with `CameraButtonRow`. The recording time and any note
 /// are centered at the bottom, above the controls the reader marks with
 /// `cameraFooter()`.
 ///
 /// The reader's Settings open from here too, so Show All Settings can show
 /// the camera's for the camera on screen. The camera's own open from the
-/// gear in its column.
+/// gear in its row.
 struct CameraRecordingView<Content: View>: View {
     @Binding var isPresented: Bool
     let scriptID: UUID?
@@ -184,17 +183,24 @@ extension View {
         }
     }
 
-    /// Marks the reader below its navigation bar: where the camera's buttons
-    /// and notes go.
+    /// Marks the reader below its header: where the camera's notes go.
     func cameraArea() -> some View { modifier(CameraAreaMarker(kind: .area)) }
 
     /// Marks the reader's own controls at the bottom: the camera's notes and
     /// recording time sit just above them.
     func cameraFooter() -> some View { modifier(CameraAreaMarker(kind: .footer)) }
+}
 
-    /// Marks room the reader leaves for the camera's buttons, in a row,
-    /// instead of their column at the side. Taken away with the camera.
-    func cameraButtonRow() -> some View { modifier(CameraAreaMarker(kind: .row)) }
+/// Room a reader leaves for the camera's buttons, just above its own. There
+/// only while the camera is on.
+struct CameraButtonRow: View {
+    var body: some View {
+        // The buttons, 44 points with the record button 52, on their surface.
+        Color.clear
+            .frame(height: 64)
+            .modifier(CameraAreaMarker(kind: .row))
+            .allowsHitTesting(false)
+    }
 }
 
 private struct CameraControlSurface<S: Shape>: ViewModifier {
@@ -227,19 +233,19 @@ private struct CameraAreaMarker: ViewModifier {
                 }
             }
         }
-        // The buttons go back to the side once the room for their row is gone.
+        // The buttons go once the room for their row is gone.
         .onDisappear { if kind == .row { report.row(.zero) } }
     }
 }
 
-/// The reader's area below its navigation bar, and its controls at the
+/// The reader's area below its header, and its controls at the
 /// bottom, in global coordinates. Read only by the camera's controls, so the
 /// reader doesn't redraw when they move.
 @MainActor @Observable
 private final class CameraArea {
     var rect = CGRect.zero
     var footer = CGRect.zero
-    /// Where the reader wants the buttons in a row; empty for a column.
+    /// Where the buttons go; empty until the reader has made room.
     var row = CGRect.zero
 }
 
@@ -285,6 +291,8 @@ final class FullScreenCamera {
     @ObservationIgnored fileprivate weak var recorder: CameraRecorder?
     /// The full-screen picture, to find the camera's point under a touch.
     @ObservationIgnored fileprivate weak var preview: UIView?
+    /// Where the sun beside the square takes its drags.
+    @ObservationIgnored fileprivate var sunFrame = CGRect.zero
     /// The zoom when a pinch began.
     @ObservationIgnored private var pinchStart: Double?
     /// The exposure when a drag on the sun began.
@@ -300,6 +308,12 @@ final class FullScreenCamera {
 
     /// How far the sun moves for one stop of exposure.
     static let pointsPerStop: CGFloat = 40
+
+    /// The sun is showing there, and the touch is its own.
+    fileprivate func isOnSun(_ point: CGPoint) -> Bool {
+        guard let mark, mark.focus != .automatic else { return false }
+        return sunFrame.contains(point)
+    }
 
     func focus(at point: CGPoint, locks: Bool) {
         guard let recorder, let preview, let layer = preview.layer as? AVCaptureVideoPreviewLayer else { return }
@@ -426,37 +440,124 @@ struct WithFullScreenCamera<Content: View>: View {
 
 extension View {
     /// While the camera fills the screen, a tap here focuses it, touch and
-    /// hold locks focus and brightness, and a pinch zooms. Buttons inside
-    /// keep their own taps. For a reader drawn in SwiftUI.
-    func fullScreenCameraGestures() -> some View { modifier(FullScreenCameraGestures()) }
-}
-
-private struct FullScreenCameraGestures: ViewModifier {
-    @Environment(\.fullScreenCamera) private var camera
-    /// Where the finger is, for touch and hold, which doesn't say.
-    @State private var touch: CGPoint?
-
-    func body(content: Content) -> some View {
-        // Always attached, only switched on, so turning the camera on and off
-        // keeps the reader's own state.
-        let mask: GestureMask = camera == nil ? .subviews : .all
-        let lock = LongPressGesture(minimumDuration: 0.5)
-            .onEnded { _ in if let touch { camera?.focus(at: touch, locks: true) } }
-        let tap = SpatialTapGesture(coordinateSpace: .global)
-            .onEnded { camera?.focus(at: $0.location, locks: false) }
-        content
-            .simultaneousGesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                .onChanged { touch = $0.location }, including: mask)
-            .gesture(lock.exclusively(before: tap), including: mask)
-            .simultaneousGesture(MagnifyGesture()
-                .onChanged { camera?.zoom(by: $0.magnification, ended: false) }
-                .onEnded { camera?.zoom(by: $0.magnification, ended: true) }, including: mask)
+    /// hold locks focus and brightness, and a pinch zooms, as they do over
+    /// the teleprompter's script. For a reader drawn in SwiftUI, over a part
+    /// of it with no buttons. `isPinching` is true while a pinch is under way.
+    func fullScreenCameraGestures(isPinching: Binding<Bool>) -> some View {
+        modifier(FullScreenCameraGestures(isPinching: isPinching))
     }
 }
 
-/// The camera's controls: its buttons in a column at the side of the
-/// reader's area, the recording time and any note centered at the bottom,
-/// and a square where the reader last focused. The reader takes every other
+private struct FullScreenCameraGestures: ViewModifier {
+    @Binding var isPinching: Bool
+    @Environment(\.fullScreenCamera) private var camera
+
+    func body(content: Content) -> some View {
+        content.background {
+            CameraTouchArea(camera: camera) { isPinching = $0 }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Follows touches that land within it, whatever is drawn over it. SwiftUI's
+/// own gestures lose a tap to the reader's scroll views and swipes, so these
+/// are UIKit's, on the reader's whole view, and recognized alongside them.
+private struct CameraTouchArea: UIViewRepresentable {
+    let camera: FullScreenCamera?
+    let onPinching: (Bool) -> Void
+
+    func makeUIView(context: Context) -> AreaView { AreaView() }
+
+    func updateUIView(_ view: AreaView, context: Context) {
+        view.onPinching = onPinching
+        view.camera = camera
+    }
+
+    static func dismantleUIView(_ view: AreaView, coordinator: ()) {
+        view.detach()
+    }
+
+    final class AreaView: UIView, UIGestureRecognizerDelegate {
+        var onPinching: (Bool) -> Void = { _ in }
+        /// There only while the camera is on.
+        var camera: FullScreenCamera? {
+            didSet { gestures.forEach { $0.isEnabled = camera != nil } }
+        }
+        private var gestures: [UIGestureRecognizer] = []
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            gestures = [
+                UITapGestureRecognizer(target: self, action: #selector(handleTap(_:))),
+                UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:))),
+                UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
+            ]
+            for gesture in gestures {
+                gesture.cancelsTouchesInView = false
+                gesture.isEnabled = false
+                gesture.delegate = self
+            }
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            detach()
+            guard window != nil else { return }
+            // The reader's own view, not the window, so a sheet over the
+            // reader keeps its touches.
+            let controller = sequence(first: self as UIResponder, next: \.next).lazy
+                .compactMap { $0 as? UIViewController }.first
+            guard let reader = controller?.view else { return }
+            gestures.forEach(reader.addGestureRecognizer)
+        }
+
+        func detach() {
+            for gesture in gestures { gesture.view?.removeGestureRecognizer(gesture) }
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            bounds.contains(touch.location(in: self)) && camera?.isOnSun(touch.location(in: nil)) == false
+        }
+
+        /// Alongside the reader's own gestures, but one of these at a time.
+        func gestureRecognizer(_ gesture: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            !gestures.contains(other)
+        }
+
+        @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+            camera?.focus(at: gesture.location(in: nil), locks: false)
+        }
+
+        @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+            guard gesture.state == .began else { return }
+            camera?.focus(at: gesture.location(in: nil), locks: true)
+        }
+
+        @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+            switch gesture.state {
+            case .began:
+                onPinching(true)
+            case .changed:
+                camera?.zoom(by: gesture.scale, ended: false)
+            case .ended, .cancelled, .failed:
+                camera?.zoom(by: gesture.scale, ended: true)
+                onPinching(false)
+            default:
+                break
+            }
+        }
+    }
+}
+
+/// The camera's controls: its buttons in the row the reader left for them,
+/// the recording time and any note centered above the reader's controls, and
+/// a square where the reader last focused. The reader takes every other
 /// touch.
 private struct FullScreenCameraControls: View {
     @ObservedObject var recorder: CameraRecorder
@@ -474,20 +575,16 @@ private struct FullScreenCameraControls: View {
     let settingsColorScheme: ColorScheme
     let onControl: (CameraLink.Control) -> Void
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.layoutDirection) private var layoutDirection
     @State private var showingCameraSettings = false
 
     private static let margin: CGFloat = 12
 
     var body: some View {
         let row = area.row.offsetBy(dx: -origin.x, dy: -origin.y)
-        let inRow = !area.row.isEmpty
         let footer = area.footer.offsetBy(dx: -origin.x, dy: -origin.y)
         let area = area.rect.offsetBy(dx: -origin.x, dy: -origin.y)
         // Just above the reader's controls at the bottom.
         let bottom = footer.isEmpty ? area.maxY : min(area.maxY, footer.minY)
-        // Closer together when the phone lies on its side, to fit.
-        let compact = area.height < 420
         let size: CGFloat = 44
         let buttons = CameraButtons(recorder: recorder, onControl: onControl)
         ZStack(alignment: .topLeading) {
@@ -498,7 +595,7 @@ private struct FullScreenCameraControls: View {
                     .position(point)
                     .transition(.opacity)
                 ExposureSun(camera: camera)
-                    .position(x: sunX(beside: point.x, in: area, buttonsAtSide: !inRow), y: point.y)
+                    .position(x: sunX(beside: point.x, in: area), y: point.y)
                     .transition(.opacity)
             }
 
@@ -510,44 +607,38 @@ private struct FullScreenCameraControls: View {
             // Not recording: settings and flip before record, zoom and takes
             // after. Recording, only what works then: pause before and zoom
             // after. Zoom is always there, at 1× for a camera with no other
-            // stops, so the capsule keeps its size. A column at the side, or
-            // a row where the reader left room for one.
-            let gap: CGFloat = compact && !inRow ? 2 : 8
-            let layout = inRow ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
-            layout {
-                if recorder.isRecording {
-                    buttons.pause(size: size)
-                        .transition(.opacity)
-                } else {
-                    settingsButton(size: size)
-                        .transition(.opacity)
-                    buttons.flip(size: size)
-                        .transition(.opacity)
+            // stops, so the capsule keeps its size.
+            if !row.isEmpty {
+                HStack(spacing: 8) {
+                    if recorder.isRecording {
+                        buttons.pause(size: size)
+                            .transition(.opacity)
+                    } else {
+                        settingsButton(size: size)
+                            .transition(.opacity)
+                        buttons.flip(size: size)
+                            .transition(.opacity)
+                    }
+                    buttons.recordOrStop(diameter: size + 8)
+                    buttons.zoom(size: size)
+                    if !recorder.isRecording {
+                        takesButton(size: size)
+                            .transition(.opacity)
+                    }
                 }
-                buttons.recordOrStop(diameter: size + 8)
-                buttons.zoom(size: size)
-                if !recorder.isRecording {
-                    takesButton(size: size)
-                        .transition(.opacity)
-                }
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white)
+                .tint(.white)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 10)
+                .cameraControlSurface(in: Capsule())
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .fixedSize()
+                .position(x: row.midX, y: row.midY)
+                // After the capsule and its place, so it grows and shrinks with
+                // the buttons coming and going rather than jumping ahead of them.
+                .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
             }
-            .font(.system(size: compact ? 16 : 18, weight: .semibold))
-            .foregroundStyle(.white)
-            .tint(.white)
-            .padding(.vertical, inRow ? 6 : 10)
-            .padding(.horizontal, inRow ? 10 : 6)
-            .cameraControlSurface(in: Capsule())
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .fixedSize()
-            .position(inRow
-                      ? CGPoint(x: row.midX, y: row.midY)
-                      : CGPoint(x: layoutDirection == .rightToLeft
-                                ? area.minX + 8 + (size + 20) / 2
-                                : area.maxX - 8 - (size + 20) / 2,
-                                y: area.midY))
-            // After the capsule and its place, so it grows and shrinks with
-            // the buttons coming and going rather than jumping ahead of them.
-            .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Not over Settings or Takes, where a press would act out of sight.
@@ -593,14 +684,11 @@ private struct FullScreenCameraControls: View {
     }
 
     /// Where the sun goes beside a square at `x`: to its right, as in the
-    /// Camera app, unless that's under the camera's buttons or off the
-    /// screen, then to its left.
-    private func sunX(beside x: CGFloat, in area: CGRect, buttonsAtSide: Bool) -> CGFloat {
+    /// Camera app, unless that's off the screen, then to its left.
+    private func sunX(beside x: CGFloat, in area: CGRect) -> CGFloat {
         let distance = FocusSquare.size / 2 + 26
-        let buttons: CGFloat = buttonsAtSide ? 72 : 0
         let right = x + distance
-        let rightLimit = layoutDirection == .rightToLeft ? area.maxX : area.maxX - buttons
-        return right + 22 <= rightLimit ? right : x - distance
+        return right + 22 <= area.maxX ? right : x - distance
     }
 
     /// Any note, what a touch held or let go of, and the recording time,
@@ -761,6 +849,13 @@ private struct ExposureSun: View {
         // The whole of the sun's travel takes the drag.
         .frame(width: 44, height: track + 44)
         .contentShape(Rectangle())
+        .background {
+            GeometryReader { geometry in
+                Color.clear.onChange(of: geometry.frame(in: .global), initial: true) { _, frame in
+                    camera.sunFrame = frame
+                }
+            }
+        }
         .gesture(DragGesture(minimumDistance: 0)
             .updating($isDragging) { _, dragging, _ in dragging = true }
             .onChanged { camera.adjustExposure(by: $0.translation.height, ended: false) }

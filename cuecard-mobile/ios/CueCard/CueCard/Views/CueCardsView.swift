@@ -19,6 +19,10 @@ struct CueCardsView: View {
     @ObservedObject private var session = CueCardsSession.shared
     @State private var hasOpenedDeck = false
     @State private var dragOffset: CGFloat = 0
+    /// Two fingers are zooming the camera, which mustn't turn the card.
+    @State private var isPinchingCamera = false
+    /// Where a swipe that became a pinch began: the rest of it is ignored.
+    @State private var pinchedSwipe: CGPoint?
     @State private var showingLockScreenHelp = false
     @State private var showingCamera = false
     /// The deck's Settings are open, half height over it.
@@ -54,8 +58,6 @@ struct CueCardsView: View {
     /// will be saved under.
     private var scriptID: UUID { session.deckID ?? settingsService.cardsScriptID }
 
-    /// The camera's buttons, 44 points with the record button 52, on their surface.
-    private static let cameraButtonRowHeight: CGFloat = 64
     /// How far a card has to be dragged to count as a swipe.
     private static let swipeDistance: CGFloat = 90
     private static let deckAnimation = Animation.spring(response: 0.4, dampingFraction: 0.84)
@@ -88,25 +90,30 @@ struct CueCardsView: View {
                     CameraBackground()
 
                     VStack(spacing: 0) {
-                        PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            // Glass, or the camera's quiet surface over it,
-                            // like the deck's other controls.
-                            .readerControlSurface(in: Capsule(), camera: showingCamera)
-                            .padding(.horizontal, 24)
-                            .padding(.top, 12)
-                            // The timer reads out where the deck is,
-                            // while it's shown.
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(progress)
-                            .accessibilityHidden(settings.cards.showsTimer)
+                        VStack(spacing: 0) {
+                            PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                // Glass, or the camera's quiet surface over it,
+                                // like the deck's other controls.
+                                .readerControlSurface(in: Capsule(), camera: showingCamera)
+                                .padding(.horizontal, 24)
+                                .padding(.top, 12)
+                                // The timer reads out where the deck is,
+                                // while it's shown.
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(progress)
+                                .accessibilityHidden(settings.cards.showsTimer)
 
-                        deck(width: geometry.size.width)
-                            .padding(.horizontal, 20)
-                            .padding(.top, 20)
-                            .padding(.bottom, Self.peek * 2)
-                            .frame(maxHeight: .infinity)
+                            deck(width: geometry.size.width)
+                                .padding(.horizontal, 20)
+                                .padding(.top, 20)
+                                .padding(.bottom, Self.peek * 2)
+                                .frame(maxHeight: .infinity)
+                        }
+                        // Over the full-screen camera, touches on the deck
+                        // and around it focus and zoom it.
+                        .fullScreenCameraGestures(isPinching: $isPinchingCamera)
 
                         VStack(spacing: 0) {
                             hint
@@ -125,9 +132,7 @@ struct CueCardsView: View {
                             // The camera's buttons, in a row just above
                             // the deck's own.
                             if showingCamera {
-                                Color.clear
-                                    .frame(height: Self.cameraButtonRowHeight)
-                                    .cameraButtonRow()
+                                CameraButtonRow()
                                     .padding(.top, 8)
                             }
 
@@ -142,9 +147,6 @@ struct CueCardsView: View {
                         .cameraFooter()
                     }
                 }
-                // Over the full-screen camera, touches between the
-                // buttons focus and zoom it.
-                .fullScreenCameraGestures()
             }
             .cameraArea()
             // The same row as the teleprompter's, not a navigation bar.
@@ -438,13 +440,17 @@ struct CueCardsView: View {
     private func swipe(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
+                guard !isPinch(value) else {
+                    withAnimation(animation) { dragOffset = 0 }
+                    return
+                }
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
                 dragOffset = value.translation.width
             }
             .onEnded { value in
                 let distance = value.translation.width
                 let predicted = value.predictedEndTranslation.width
-                guard abs(distance) > abs(value.translation.height) else {
+                guard !isPinch(value), abs(distance) > abs(value.translation.height) else {
                     withAnimation(animation) { dragOffset = 0 }
                     return
                 }
@@ -459,6 +465,12 @@ struct CueCardsView: View {
                     dragOffset = 0
                 }
             }
+    }
+
+    /// Whether a swipe is one finger of a pinch, or was before the other lifted.
+    private func isPinch(_ swipe: DragGesture.Value) -> Bool {
+        if isPinchingCamera { pinchedSwipe = swipe.startLocation }
+        return pinchedSwipe == swipe.startLocation
     }
 
     private var finishedCard: some View {
