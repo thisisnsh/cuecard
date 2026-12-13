@@ -40,6 +40,8 @@ final class VoiceFollower: ObservableObject {
     /// When the audio was last restarted after a change, to give up on a
     /// recorder that keeps taking it back.
     private var recentRestarts: [Date] = []
+    /// Recognition tasks in a row that failed almost as soon as they began.
+    private var quickFailures = 0
     /// Bumped for every start, stop and recognition task, so a late result
     /// from a task that was replaced is ignored, and a start still waiting on
     /// the microphone gives up if it was stopped or started again.
@@ -95,6 +97,7 @@ final class VoiceFollower: ObservableObject {
         }
 
         recentRestarts = []
+        quickFailures = 0
         status = .listening
         listeningSince = Date()
         beginRecognition()
@@ -111,9 +114,9 @@ final class VoiceFollower: ObservableObject {
         generation += 1
         task?.cancel()
         task = nil
+        audioTarget.set(nil)
         request?.endAudio()
         request = nil
-        audioTarget.set(nil)
         microphone.stop()
         pendingRestart?.cancel()
         pendingRestart = nil
@@ -145,6 +148,7 @@ final class VoiceFollower: ObservableObject {
         request.contextualStrings = contextualWords
         self.request = request
         audioTarget.set(request)
+        let began = Date()
 
         task = recognizer.recognitionTask(with: request, resultHandler: Self.results { [weak self] words, isOver in
             Task { @MainActor in
@@ -152,12 +156,35 @@ final class VoiceFollower: ObservableObject {
                 if !words.isEmpty { self.heard(words) }
                 if isOver {
                     self.task = nil
+                    self.audioTarget.set(nil)
                     self.request?.endAudio()
-                    self.beginRecognition()
+                    self.recognitionEnded(failedQuickly: words.isEmpty && Date().timeIntervalSince(began) < 1)
                 }
             }
         })
     }
+
+    /// Starts the next task: at once as a rule, but after a pause when they
+    /// fail as soon as they begin, so as not to spin, and not at all if that
+    /// goes on.
+    private func recognitionEnded(failedQuickly: Bool) {
+        quickFailures = failedQuickly ? quickFailures + 1 : 0
+        guard quickFailures > 0 else { return beginRecognition() }
+        guard quickFailures < Self.quickFailureLimit else {
+            stop()
+            status = .unavailable(stoppedReason)
+            log("recognition_failed")
+            return
+        }
+        let current = generation
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(0.5))
+            guard let self, current == self.generation else { return }
+            self.beginRecognition()
+        }
+    }
+
+    private static let quickFailureLimit = 10
 
     /// The words recognized so far, and whether this task is over, from
     /// whatever queue the recognizer calls back on.
@@ -219,6 +246,7 @@ final class VoiceFollower: ObservableObject {
             // already under way can't take.
             task?.cancel()
             task = nil
+            audioTarget.set(nil)
             request?.endAudio()
             beginRecognition()
         } catch {
@@ -379,16 +407,27 @@ private final class Microphone: @unchecked Sendable {
         // the engine can still give the old one for both.
         guard format.sampleRate == input.inputFormat(forBus: 0).sampleRate,
               format.sampleRate == AVAudioSession.sharedInstance().sampleRate else { throw Failure.changing }
-        input.removeTap(onBus: 0)
         // No format of its own: the tap takes whatever the microphone gives.
         // A format passed here raises that exception if the microphone has
         // changed since it was read, as it can while the camera turns on or
         // off on its own queue. Speech recognition takes any format.
-        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
-            target.append(buffer)
+        //
+        // It can still change between that check and here. The exception then
+        // counts as a change, and the microphone is tried again.
+        var startError: Error?
+        do {
+            try ExceptionCatcher.perform {
+                input.removeTap(onBus: 0)
+                input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+                    target.append(buffer)
+                }
+                self.engine.prepare()
+                do { try self.engine.start() } catch { startError = error }
+            }
+        } catch {
+            throw Failure.changing
         }
-        engine.prepare()
-        try engine.start()
+        if let startError { throw startError }
     }
 
     func stop() {
@@ -415,8 +454,9 @@ private final class AudioTarget: @unchecked Sendable {
         lock.withLock { self.request = request }
     }
 
+    /// Within the lock, so nothing is added to a request once it's replaced.
     func append(_ buffer: AVAudioPCMBuffer) {
-        lock.withLock { request }?.append(buffer)
+        lock.withLock { request?.append(buffer) }
     }
 }
 

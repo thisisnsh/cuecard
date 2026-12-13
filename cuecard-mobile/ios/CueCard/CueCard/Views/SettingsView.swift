@@ -831,7 +831,7 @@ private struct CameraRows: View {
 
     @State private var preferred = CameraSettings.saved
     /// The same for every camera and app session, and in Control Center.
-    @State private var centerStage = AVCaptureDevice.isCenterStageEnabled
+    @State private var centerStage = CameraCapture.isCenterStageOn
 
     var body: some View {
         let offered = CameraCapture.offered(for: preferred, position: position)
@@ -875,11 +875,12 @@ private struct CameraRows: View {
                     SettingLabel("Cinematic Mode", detail: "Keeps the subject in focus and blurs the background.", wraps: true)
                 }
             }
-            if CameraCapture.hasCenterStage(position: position) {
-                Toggle(isOn: $centerStage.loggingClicks("camera_center_stage", screen: screen)) {
+            // Cinematic Mode can't run with it.
+            if !settings.cinematic, CameraCapture.hasCenterStage(position: position) {
+                Toggle(isOn: centerStageSetting(savesDepth: settings.savesDepth && options.savesDepth)
+                    .loggingClicks("camera_center_stage", screen: screen)) {
                     SettingLabel("Center Stage", detail: "Pans and zooms to keep you in the picture as you move.", wraps: true)
                 }
-                .onChange(of: centerStage) { _, enabled in CameraCapture.setCenterStageEnabled(enabled) }
             }
             if settings.cinematic, !options.apertures.isEmpty {
                 SettingPicker("Depth", detail: "How much the background blurs.",
@@ -936,6 +937,26 @@ private struct CameraRows: View {
         } header: {
             Text("Camera")
         }
+        .onAppear { CameraCapture.watchCenterStage() }
+        // Turned on or off in Control Center, or off by the camera for depth.
+        .onReceive(NotificationCenter.default.publisher(for: CameraCapture.centerStageDidChange).receive(on: DispatchQueue.main)) { _ in
+            centerStage = CameraCapture.isCenterStageOn
+        }
+    }
+
+    /// Center Stage and Save Depth can't be on together either: turning one
+    /// on turns the other off.
+    private func centerStageSetting(savesDepth: Bool) -> Binding<Bool> {
+        Binding {
+            centerStage && !savesDepth
+        } set: { enabled in
+            centerStage = enabled
+            if enabled, preferred.savesDepth {
+                preferred.savesDepth = false
+                preferred.save()
+            }
+            CameraCapture.setCenterStageEnabled(enabled)
+        }
     }
 
     /// Shows what the cameras will record with, and saves a change to the
@@ -948,8 +969,10 @@ private struct CameraRows: View {
             guard value != shown[keyPath: keyPath] else { return }
             AnalyticsEvents.logButtonClick("camera_setting", screen: screen,
                                            parameters: ["setting": name, "value": "\(value)"])
+            let usedDepth = preferred.cinematic || preferred.savesDepth
             preferred[keyPath: keyPath] = value
             preferred.save()
+            if !usedDepth, preferred.cinematic || preferred.savesDepth { CameraCapture.yieldCenterStage() }
         }
     }
 }

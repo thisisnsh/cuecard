@@ -28,6 +28,8 @@ final class AudioRecorder: NSObject, ObservableObject {
     /// Set while a take is being started or resumed, which happens on the
     /// queue. Cleared to call that off.
     private var startID: UUID?
+    /// The take is being ended, once a resume under way has landed.
+    private var isStopping = false
     private var scriptID: UUID?
     private var scriptTitle = ""
     private var startedAt: Date?
@@ -137,7 +139,7 @@ final class AudioRecorder: NSObject, ObservableObject {
 
     /// Starts a take, or picks up a paused one.
     func record() {
-        guard startID == nil else { return }
+        guard startID == nil, !isStopping else { return }
         if isRecording {
             guard isPaused, let recorder else { return }
             let id = UUID()
@@ -218,15 +220,26 @@ final class AudioRecorder: NSObject, ObservableObject {
 
     /// Ends the take, and files it with its script.
     func stop() {
-        guard isRecording, let recorder else { return }
-        if startID != nil {
-            // Being resumed: let that land first, as recording again after
-            // the stop would write over the take.
-            startID = nil
-            queue.sync {}
+        guard isRecording, !isStopping, let recorder else { return }
+        guard startID != nil else {
+            recorder.stop()
+            finish(recorder.url)
+            return
         }
-        recorder.stop()
-        finish(recorder.url)
+        // Being resumed: let that land first, as recording again after the
+        // stop would write over the take. Waiting for it here could freeze
+        // the app for long enough that iOS closes it.
+        startID = nil
+        isStopping = true
+        let scriptID = scriptID
+        Task {
+            await onQueue {}
+            isStopping = false
+            // Ended by iOS meanwhile, and already filed.
+            guard self.recorder === recorder, isRecording else { return }
+            recorder.stop()
+            finish(recorder.url, scriptID: scriptID)
+        }
     }
 
     /// The recorder is put away: a take under way is kept.
@@ -243,7 +256,8 @@ final class AudioRecorder: NSObject, ObservableObject {
         return max(0, (pausedAt ?? date).timeIntervalSince(startedAt) - pausedDuration)
     }
 
-    private func finish(_ url: URL) {
+    /// Files it with `scriptID`, or else the script open now.
+    private func finish(_ url: URL, scriptID: UUID? = nil) {
         stopMetering()
         let start = startedAt ?? Date()
         let duration = recordedDuration(at: Date())
@@ -257,7 +271,7 @@ final class AudioRecorder: NSObject, ObservableObject {
             show(String(localized: "The recording couldn't be saved."), fadesAfter: 6)
             return
         }
-        if let scriptID {
+        if let scriptID = scriptID ?? self.scriptID {
             let path = url.path.replacingOccurrences(of: TakeStore.documents.path + "/", with: "")
             TakeStore.shared.addAudioTake(AudioTakeRecord(id: UUID(), path: path, recordedAt: start,
                                                           duration: duration),

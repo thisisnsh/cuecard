@@ -230,7 +230,7 @@ private enum AllHelp {
             HelpTopic("Focus and Zoom the Camera",
                       detail: "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Drag the sun beside the square up to brighten the video, or down to darken it. On the back camera, pinch to zoom, or tap the zoom button next to the red button to switch lenses. In Cinematic Mode, a tap picks who to keep in focus."),
             HelpTopic("Stay in Frame with Center Stage",
-                      detail: "Tap the gear in the camera's controls and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it."),
+                      detail: "Tap the gear in the camera's controls and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it. It can't run with Cinematic Mode, which hides it, or with Save Depth: turning one of those on turns Center Stage off."),
             HelpTopic("Read Over the Camera",
                       detail: "Your words are drawn over the camera, and stay out of the video. To see more or less of the camera behind them, drag Camera Visibility in the camera's settings.")
         ].compactMap { $0 })

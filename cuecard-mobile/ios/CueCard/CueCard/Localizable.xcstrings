@@ -15145,30 +15145,30 @@
         }
       }
     },
-    "Tap the gear in the camera's controls and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it." : {
+    "Tap the gear in the camera's controls and turn on Center Stage. The camera pans and zooms to keep you in the picture as you move, in either mode. It's there on cameras that have Center Stage, and the camera tells you if your other settings can't use it. It can't run with Cinematic Mode, which hides it, or with Save Depth: turning one of those on turns Center Stage off." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el engranaje de los controles de la cámara y activa Encuadre centrado. La cámara se desplaza y hace zoom para mantenerte en la imagen mientras te mueves, en cualquiera de los dos modos. Está disponible en las cámaras con Encuadre centrado, y la cámara te avisa si tus otros ajustes no lo permiten."
+            "value" : "Toca el engranaje de los controles de la cámara y activa Encuadre centrado. La cámara se desplaza y hace zoom para mantenerte en la imagen mientras te mueves, en cualquiera de los dos modos. Está disponible en las cámaras con Encuadre centrado, y la cámara te avisa si tus otros ajustes no lo permiten. No funciona con Modo Cine, que lo oculta, ni con Guardar profundidad: al activar uno de ellos, se desactiva Encuadre centrado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'engrenage dans les commandes de l'appareil photo et activez Cadre centré. La caméra se déplace et zoome pour vous garder dans l'image pendant que vous bougez, dans les deux modes. Cette option est disponible sur les caméras dotées de Cadre centré, et la caméra vous prévient si vos autres réglages ne le permettent pas."
+            "value" : "Touchez l'engrenage dans les commandes de l'appareil photo et activez Cadre centré. La caméra se déplace et zoome pour vous garder dans l'image pendant que vous bougez, dans les deux modes. Cette option est disponible sur les caméras dotées de Cadre centré, et la caméra vous prévient si vos autres réglages ne le permettent pas. Cette option ne fonctionne pas avec Mode Cinématique, qui la masque, ni avec Enregistrer la profondeur : activer l'un des deux désactive Cadre centré."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na engrenagem nos controles da câmera e ative Palco Central. A câmera se move e dá zoom para manter você na imagem enquanto você se move, em qualquer um dos modos. Está disponível nas câmeras com Palco Central, e a câmera avisa se seus outros ajustes não permitem usá-lo."
+            "value" : "Toque na engrenagem nos controles da câmera e ative Palco Central. A câmera se move e dá zoom para manter você na imagem enquanto você se move, em qualquer um dos modos. Está disponível nas câmeras com Palco Central, e a câmera avisa se seus outros ajustes não permitem usá-lo. Não funciona com o Modo Cinema, que o oculta, nem com Salvar profundidade: ativar um deles desativa o Palco Central."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь шестерёнки среди кнопок камеры и включите «Объект в центре». Камера смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь, в любом из режимов. Функция доступна на камерах с «Объектом в центре», и камера сообщит, если ваши другие настройки не позволяют её использовать."
+            "value" : "Коснитесь шестерёнки среди кнопок камеры и включите «Объект в центре». Камера смещается и меняет масштаб, чтобы вы оставались в кадре, пока двигаетесь, в любом из режимов. Функция доступна на камерах с «Объектом в центре», и камера сообщит, если ваши другие настройки не позволяют её использовать. Функция не работает вместе с «Киноэффектом», который её скрывает, и с «Сохранять глубину»: при включении любой из них «Объект в центре» выключается."
           }
         }
       }

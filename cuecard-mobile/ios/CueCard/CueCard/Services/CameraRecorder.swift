@@ -82,9 +82,6 @@ final class CameraRecorder: ObservableObject {
     /// From the flip until the other camera is in place. The preview holds
     /// the last picture meanwhile, so the switch never shows half-turned frames.
     @Published private(set) var isSwitchingCamera = false
-    /// Center Stage keeps the reader framed as they move, on a camera that
-    /// has it. Turned on and off in the camera's settings or Control Center.
-    private var centerStageEnabled = AVCaptureDevice.isCenterStageEnabled
     /// Center Stage changed during a take; the camera follows once it's done.
     private var centerStageChangedMidTake = false
     /// The reader's choice in Settings; each camera records the nearest it can.
@@ -257,7 +254,7 @@ final class CameraRecorder: ObservableObject {
         Task {
             guard let state = await capture.apply(preferredSettings) else { return }
             update(state)
-            if centerStageEnabled, state.hasCenterStage, !state.formatHasCenterStage {
+            if CameraCapture.isCenterStageOn, state.hasCenterStage, !state.formatHasCenterStage {
                 show(String(localized: "Center Stage isn't available with these camera settings."))
             }
         }
@@ -403,8 +400,7 @@ final class CameraRecorder: ObservableObject {
             // that still change the picture are offered.
             guard isReady, state.device == device else { return }
             update(state)
-        case let .centerStage(enabled):
-            centerStageEnabled = enabled
+        case .centerStageChanged:
             // With the camera off, it follows the next time it's on.
             guard isReady else { return }
             if isRecording || isStartingRecording {
@@ -420,7 +416,8 @@ final class CameraRecorder: ObservableObject {
             isRecording = true
             isBusy = false
         case .paused:
-            pausedAt = Date()
+            // Already paused when a take couldn't be resumed.
+            if pausedAt == nil { pausedAt = Date() }
             isPaused = true
             isBusy = false
         case .recordingResumed:
@@ -504,13 +501,15 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         case cinematicLighting(Bool)
         case configurationFailed(String)
         /// Center Stage was turned on or off, in Settings or Control Center.
-        case centerStage(Bool)
+        case centerStageChanged
         /// The camera's zoom can now reach less or more than before.
         case zoomRangeChanged(CameraState)
     }
     let session = AVCaptureSession()
     var onEvent: ((Event) -> Void)?
-    private let queue = DispatchQueue(label: "com.thisisnsh.cuecard.camera")
+    /// One for every capture: Center Stage is the same for them all.
+    private static let queue = DispatchQueue(label: "com.thisisnsh.cuecard.camera")
+    private var queue: DispatchQueue { Self.queue }
     private let output = AVCaptureMovieFileOutput()
     /// The faces the focus follows, and in Cinematic mode the faces and
     /// bodies it needs to find its subject.
@@ -541,7 +540,8 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     private var cinematicObservation: NSKeyValueObservation?
     private var zoomRangeObservations: [NSKeyValueObservation] = []
     private var subjectAreaObserver: NSObjectProtocol?
-    private let centerStageObserver = CenterStageObserver()
+    /// Tells this capture's hold on Center Stage from another's.
+    private let id = UUID()
     /// Whether Center Stage was on when the format was last picked.
     private var appliedCenterStage = false
 
@@ -553,9 +553,17 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         super.init()
         // CueCard's button and Control Center both turn Center Stage on and
         // off, and the camera follows either.
-        AVCaptureDevice.centerStageControlMode = .cooperative
-        centerStageObserver.onChange = { [weak self] enabled in self?.onEvent?(.centerStage(enabled)) }
+        Self.shareCenterStageControl()
+        Self.watchCenterStage()
         let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: Self.centerStageDidChange, object: nil, queue: nil) { [weak self] _ in
+            guard let self else { return }
+            self.queue.async {
+                // Not when the camera was set up with it this way already.
+                guard Self.isCenterStageOn != self.appliedCenterStage else { return }
+                self.onEvent?(.centerStageChanged)
+            }
+        })
         observers.append(center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: nil) { [weak self] _ in
             self?.stop()
             self?.onEvent?(.unavailable(String(localized: "Camera interrupted. Recording will stop and save.")))
@@ -572,6 +580,8 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     deinit {
         observers.forEach(NotificationCenter.default.removeObserver)
         if let subjectAreaObserver { NotificationCenter.default.removeObserver(subjectAreaObserver) }
+        // Once the session has gone too, which happens after this.
+        Self.queue.asyncAfter(deadline: .now() + 1) { [id] in Self.releaseCenterStage(from: id) }
     }
 
     func prepare(settings: CameraSettings) async throws -> CameraState {
@@ -579,13 +589,15 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             queue.async {
                 do {
                     let isNew = self.videoInput == nil
-                    let centerStageChanged = self.appliedCenterStage != AVCaptureDevice.isCenterStageEnabled
+                    let centerStageChanged = self.appliedCenterStage != Self.isCenterStageOn
                     if isNew || ((!self.settingsApplied || settings != self.preferred || centerStageChanged)
                                  && !self.recordingRequested) {
                         // Before configuring, which picks the camera for them.
                         self.preferred = settings
                         if isNew { try self.configure() }
                         try self.applySettings()
+                    } else if self.usesDepth {
+                        self.holdCenterStage(forNow: false)
                     }
                     Self.isOn.withLock { $0 = true }
                     self.session.startRunning()
@@ -628,12 +640,98 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                            formatHasCenterStage: hasCenterStage && device.activeFormat.isCenterStageSupported)
     }
 
+    // MARK: Center Stage
+
+    // Center Stage and depth, which Cinematic mode and Save Depth use, can't
+    // be on together. Turning depth off with Center Stage on sends iOS round
+    // in circles, each stopping and starting the other, until the app crashes.
+    // So a capture holds Center Stage off from before it turns depth on until
+    // after it's off. Meanwhile Control Center can't turn it on either.
+
+    private struct CenterStageHold {
+        /// The capture using depth.
+        var holder: UUID?
+        /// Center Stage was turned on meanwhile, and follows once it can.
+        var isWanted = false
+    }
+    /// Changed only on the queue.
+    private static let centerStageHold = OSAllocatedUnfairLock(initialState: CenterStageHold())
+
+    /// Posted when Center Stage is turned on or off, in CueCard or Control Center.
+    static let centerStageDidChange = Notification.Name("CameraCapture.centerStageDidChange")
+
+    /// Posts that from now on, with a camera on or not.
+    static func watchCenterStage() { _ = centerStageObserver }
+
+    /// Whether Center Stage is on, or will be once depth is off.
+    static var isCenterStageOn: Bool {
+        centerStageHold.withLock { $0.isWanted } || AVCaptureDevice.isCenterStageEnabled
+    }
+
     /// Turns Center Stage on or off for every camera, as Control Center does.
     /// A camera that's on picks its format again once it hears of the change.
     static func setCenterStageEnabled(_ enabled: Bool) {
+        queue.async {
+            let isHeld = centerStageHold.withLock { hold in
+                hold.isWanted = enabled && hold.holder != nil
+                return hold.holder != nil
+            }
+            if isHeld {
+                NotificationCenter.default.post(name: centerStageDidChange, object: nil)
+            } else {
+                shareCenterStageControl()
+                if AVCaptureDevice.isCenterStageEnabled != enabled { AVCaptureDevice.isCenterStageEnabled = enabled }
+            }
+        }
+    }
+
+    /// Center Stage goes off for a setting that uses depth. A camera that's on
+    /// does that itself, once any take is done: the framing shouldn't jump
+    /// in the middle of one.
+    static func yieldCenterStage() {
+        guard !isOn.withLock({ $0 }) else { return }
+        setCenterStageEnabled(false)
+    }
+
+    /// Both CueCard and Control Center can turn Center Stage on and off.
+    private static func shareCenterStageControl() {
         if AVCaptureDevice.centerStageControlMode == .user { AVCaptureDevice.centerStageControlMode = .cooperative }
-        guard AVCaptureDevice.isCenterStageEnabled != enabled else { return }
-        AVCaptureDevice.isCenterStageEnabled = enabled
+    }
+
+    /// Turns Center Stage off, and keeps it off. `forNow` if it was only in
+    /// the way of turning depth off, and comes back after.
+    private func holdCenterStage(forNow: Bool) {
+        let isOn = Self.isCenterStageOn
+        Self.centerStageHold.withLock { $0 = CenterStageHold(holder: id, isWanted: forNow && isOn) }
+        AVCaptureDevice.centerStageControlMode = .app
+        if AVCaptureDevice.isCenterStageEnabled { AVCaptureDevice.isCenterStageEnabled = false }
+    }
+
+    private static func releaseCenterStage(from id: UUID) {
+        guard let isWanted = centerStageHold.withLock({ hold -> Bool? in
+            guard hold.holder == id else { return nil }
+            defer { hold = CenterStageHold() }
+            return hold.isWanted
+        }) else { return }
+        AVCaptureDevice.centerStageControlMode = .cooperative
+        if isWanted, !AVCaptureDevice.isCenterStageEnabled { AVCaptureDevice.isCenterStageEnabled = true }
+    }
+
+    /// Whether the camera is set up with depth now.
+    private var usesDepth: Bool {
+        if #available(iOS 26.0, *), videoInput?.isCinematicVideoCaptureEnabled == true { return true }
+        if #available(iOS 27.0, *), output.isCinematicVideoMetadataCaptureEnabled { return true }
+        return false
+    }
+
+    /// Whether what the reader asked for uses depth, on a camera that has it.
+    private var wantsDepth: Bool {
+        guard preferred.cinematic || preferred.savesDepth, let input = videoInput,
+              let device = Self.camera(at: input.device.position, cinematic: preferred.cinematic) else { return false }
+        var settings = preferred
+        var options = CameraOptions()
+        _ = Self.format(of: device, for: &settings, options: &options)
+        return settings.cinematic || settings.savesDepth
     }
 
     /// Whether a camera, on this side or either, has Center Stage, for Settings.
@@ -752,7 +850,16 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     }
 
     private func applySettings() throws {
-        try configureSettings()
+        let wantsDepth = wantsDepth
+        if wantsDepth || usesDepth { holdCenterStage(forNow: !wantsDepth) }
+        defer { if !usesDepth { Self.releaseCenterStage(from: id) } }
+        do {
+            try configureSettings()
+        } catch {
+            // Center Stage was turned on or off in the middle of it.
+            guard appliedCenterStage != Self.isCenterStageOn else { throw error }
+            try configureSettings()
+        }
         // Once that's committed, when the output knows what the format allows.
         setDepthCapture(effective.savesDepth)
     }
@@ -778,7 +885,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     /// stabilization, to the nearest this camera has to what was asked for.
     private func configureSettings() throws {
         settingsApplied = false
-        appliedCenterStage = AVCaptureDevice.isCenterStageEnabled
+        appliedCenterStage = Self.isCenterStageOn
         // Commit the format, frame timing, color and Cinematic pipeline together.
         session.beginConfiguration()
         defer { session.commitConfiguration() }
@@ -810,8 +917,11 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                 device.activeColorSpace = space
             }
             let duration = CMTime(value: 1, timescale: CMTimeScale(settings.frameRate))
-            device.activeVideoMinFrameDuration = duration
-            device.activeVideoMaxFrameDuration = duration
+            // Center Stage, turned on since the format was picked, refuses some.
+            try ExceptionCatcher.perform {
+                device.activeVideoMinFrameDuration = duration
+                device.activeVideoMaxFrameDuration = duration
+            }
             if #available(iOS 18.0, *), options.autoFrameRate {
                 device.isAutoVideoFrameRateEnabled = settings.autoFrameRate
             }
@@ -1030,6 +1140,8 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     private func replace(_ old: AVCaptureDeviceInput, with input: AVCaptureDeviceInput) -> Bool {
         session.beginConfiguration()
         setDepthCapture(false)
+        // Cinematic mode needs the faces it's finding for as long as it's on.
+        setCinematic(false, on: old)
         // A new camera starts without Cinematic mode, which adds it back.
         removeMetadataOutput()
         session.removeInput(old)
@@ -1060,11 +1172,12 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         let cinematicFormats = device.formats.filter(recordsCinematic)
         options.cinematic = !cinematicFormats.isEmpty
         if cinematicFormats.isEmpty { settings.cinematic = false }
+        if settings.cinematic || !device.formats.contains(where: savesDepth) { settings.savesDepth = false }
         let formats = settings.cinematic ? cinematicFormats : device.formats
         let cinematic = settings.cinematic
         // Center Stage, when it's on, takes a format that has it, at a frame
-        // rate it records: setting another would be refused.
-        let centerStage = AVCaptureDevice.isCenterStageEnabled
+        // rate it records: setting another would be refused. Depth turns it off.
+        let centerStage = isCenterStageOn && !cinematic && !settings.savesDepth
         let byResolution = Dictionary(grouping: formats.filter { resolution(of: $0) != nil }) { resolution(of: $0)! }
         let resolutions = Settings.Resolution.allCases.filter { byResolution[$0] != nil }
         guard !resolutions.isEmpty else { return nil }
@@ -1105,11 +1218,12 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         let stabilized = timed.filter {
             settings.stabilization == .off || settings.stabilization == .automatic || $0.isVideoStabilizationModeSupported(settings.stabilization.mode)
         }
-        // Depth is on offer where it doesn't cost Center Stage.
-        let framed = centerStage && stabilized.contains(where: \.isCenterStageSupported)
-            ? stabilized.filter(\.isCenterStageSupported) : stabilized
-        options.savesDepth = !cinematic && framed.contains(where: savesDepth)
-        settings.savesDepth = settings.savesDepth && options.savesDepth
+        options.savesDepth = !cinematic && stabilized.contains(where: savesDepth)
+        if settings.savesDepth, !options.savesDepth {
+            // No depth with the rest of these, so Center Stage can be on.
+            settings.savesDepth = false
+            return Self.format(of: device, for: &settings, options: &options)
+        }
         let wantsDepth = settings.savesDepth
         // Depth if it's asked for, then full sensor readout, then Auto FPS at the requested maximum,
         // 8-bit for SDR unless it's ProRes (10-bit is for HDR, Log and ProRes),
@@ -1170,7 +1284,6 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         if cinematic, #available(iOS 26.0, *) {
             ranges = format.videoFrameRateRangeForCinematicVideo.map { [$0] } ?? []
         }
-        // In Cinematic mode too: both limits hold at once.
         if centerStage, format.isCenterStageSupported {
             guard let range = format.videoFrameRateRangeForCenterStage, range.contains(frameRate) else { return false }
         }
@@ -1221,6 +1334,8 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         session.addInput(audio)
         guard session.canAddOutput(output) else { throw CameraError.unavailable }
         session.addOutput(output)
+        // Before iOS can turn depth on by itself.
+        setDepthCapture(false)
         videoInput = video
         Self.zoomToMainLens(camera)
     }
@@ -1274,7 +1389,12 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                                                    cinematic: self.preferred.cinematic)
                     else { throw CameraError.unavailable }
                     let input = try AVCaptureDeviceInput(device: device)
-                    guard self.replace(old, with: input) else { throw CameraError.unavailable }
+                    if self.usesDepth { self.holdCenterStage(forNow: !self.wantsDepth) }
+                    guard self.replace(old, with: input) else {
+                        // Set up again, as the camera it was.
+                        try self.applySettings()
+                        throw CameraError.unavailable
+                    }
                     try self.applySettings()
                     guard let state = self.state else { throw CameraError.unavailable }
                     continuation.resume(returning: state)
@@ -1424,14 +1544,23 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                 self.output.stopRecording()
             } else {
                 guard self.fallbackPaused, let first = self.segments.first else { return }
-                self.fallbackPaused = false
                 let url = first.deletingLastPathComponent().appendingPathComponent(UUID().uuidString).appendingPathExtension("mov")
-                self.segments.append(url)
-                if let connection = self.output.connection(with: .video),
-                   connection.isVideoRotationAngleSupported(self.recordingRotation) {
-                    connection.videoRotationAngle = self.recordingRotation
+                do {
+                    guard self.session.isRunning, let connection = self.output.connection(with: .video),
+                          connection.isActive else { throw CameraError.unavailable }
+                    if connection.isVideoRotationAngleSupported(self.recordingRotation) {
+                        connection.videoRotationAngle = self.recordingRotation
+                    }
+                    self.fallbackPaused = false
+                    self.segments.append(url)
+                    try self.startRecording(to: url)
+                } catch {
+                    // The take so far is kept, and stays paused.
+                    self.segments.removeAll { $0 == url }
+                    self.fallbackPaused = true
+                    self.onEvent?(.configurationFailed(String(localized: "Camera is not ready. Try again.")))
+                    self.onEvent?(.paused)
                 }
-                self.output.startRecording(to: url, recordingDelegate: self)
             }
         }
     }
@@ -1454,8 +1583,19 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             self.segments = [url]
             self.recordingRotation = rotation
             self.recordingRequested = true
-            self.output.startRecording(to: url, recordingDelegate: self)
+            do {
+                try self.startRecording(to: url)
+            } catch {
+                self.recordingRequested = false
+                self.segments = []
+                self.onEvent?(.finished(url, String(localized: "Camera is not ready. Try again.")))
+            }
         }
+    }
+
+    /// Raises an exception if the camera went away since it was checked.
+    private func startRecording(to url: URL) throws {
+        try ExceptionCatcher.perform { self.output.startRecording(to: url, recordingDelegate: self) }
     }
 
     func stop() {
@@ -1569,9 +1709,11 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     }
 
     /// Hears Center Stage turned on or off, which is the same for every
-    /// camera: by CueCard, or by the reader in Control Center.
+    /// camera: by CueCard, or by the reader in Control Center. There's one,
+    /// kept for good: a change can come on any thread, even as a camera closes.
+    private static let centerStageObserver = CenterStageObserver()
+
     private final class CenterStageObserver: NSObject {
-        var onChange: ((Bool) -> Void)?
         private static let keyPath = "centerStageEnabled"
 
         override init() {
@@ -1579,13 +1721,9 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             (AVCaptureDevice.self as AnyObject).addObserver(self, forKeyPath: Self.keyPath, options: [.new], context: nil)
         }
 
-        deinit {
-            (AVCaptureDevice.self as AnyObject).removeObserver(self, forKeyPath: Self.keyPath)
-        }
-
         override func observeValue(forKeyPath keyPath: String?, of object: Any?,
                                    change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
-            onChange?(AVCaptureDevice.isCenterStageEnabled)
+            NotificationCenter.default.post(name: CameraCapture.centerStageDidChange, object: nil)
         }
     }
 
