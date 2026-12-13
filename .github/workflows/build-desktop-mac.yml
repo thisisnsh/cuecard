@@ -4,6 +4,9 @@ name: Build Desktop - macOS
 # it to App Store Connect, where it shows up under CueCard's macOS platform for
 # TestFlight and App Review. Not notarized and no DMG: the App Store is the
 # only way the Mac app is handed out. Windows still ships from GitHub releases.
+#
+# Until the signing secrets are added (see cuecard-desktop/README.md), it only
+# checks that the app builds, and warns that nothing was signed or uploaded.
 
 on:
   push:
@@ -60,7 +63,32 @@ jobs:
         run: |
           echo '${{ secrets.FIREBASE_CONFIG }}' > firebase-config.json
 
+      # None of them set: build only. Some of them set is a mistake, so it fails.
+      - name: Check the signing secrets
+        id: signing
+        env:
+          CERTIFICATES_P12: ${{ secrets.MAC_APP_STORE_CERTIFICATES }}
+          CERTIFICATES_PASSWORD: ${{ secrets.MAC_APP_STORE_CERTIFICATES_PASSWORD }}
+          PROFILE_B64: ${{ secrets.MAC_APP_STORE_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CERTIFICATES_P12$CERTIFICATES_PASSWORD$PROFILE_B64" ]]; then
+            echo "::warning::The MAC_APP_STORE secrets are not set, so this build is not signed or uploaded (see cuecard-desktop/README.md)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Not bundled either: the bundle has the provisioning profile in it.
+      - name: Build without signing
+        if: steps.signing.outputs.ready != 'true'
+        working-directory: cuecard-desktop
+        run: |
+          npm run tauri build -- --target universal-apple-darwin \
+            --config src-tauri/tauri.appstore.conf.json --no-bundle
+
       - name: Import signing certificates
+        if: steps.signing.outputs.ready == 'true'
         env:
           CERTIFICATES_P12: ${{ secrets.MAC_APP_STORE_CERTIFICATES }}
           CERTIFICATES_PASSWORD: ${{ secrets.MAC_APP_STORE_CERTIFICATES_PASSWORD }}
@@ -105,6 +133,7 @@ jobs:
           echo "INSTALLER_IDENTITY=$INSTALLER_IDENTITY" >> "$GITHUB_ENV"
 
       - name: Install provisioning profile
+        if: steps.signing.outputs.ready == 'true'
         env:
           PROFILE_B64: ${{ secrets.MAC_APP_STORE_PROVISIONING_PROFILE }}
         run: |
@@ -132,6 +161,7 @@ jobs:
           echo "Profile for $APP_IDENTIFIER, expires $EXPIRES"
 
       - name: Build the App Store package
+        if: steps.signing.outputs.ready == 'true'
         working-directory: cuecard-desktop
         run: |
           set -euo pipefail
@@ -144,7 +174,7 @@ jobs:
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
 
       - name: Upload to App Store Connect
-        if: github.ref == 'refs/heads/main'
+        if: steps.signing.outputs.ready == 'true' && github.ref == 'refs/heads/main'
         env:
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
@@ -175,6 +205,7 @@ jobs:
           exit "$STATUS"
 
       - name: Keep the package
+        if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: macos-app-store

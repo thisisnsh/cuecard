@@ -89,7 +89,7 @@ Note: 32-bit (x86) Windows builds are intentionally not supported.
 
 The Mac app is the same app with `src-tauri/tauri.appstore.conf.json` merged on top. It uses the iOS app's bundle ID, `com.thisisnsh.cuecard.ios`, so it is the macOS platform of the iPhone app's App Store Connect record, and one purchase covers both. It is sandboxed (`src-tauri/appstore/Entitlements.plist`) and leaves the updater out, since the App Store delivers updates. It is not notarized and there is no DMG.
 
-Pushing to `main` builds it and uploads it to App Store Connect (`.github/workflows/build-desktop-mac.yml`). Every build gets the date and time as its build number. Once a version is released, App Store Connect takes no more builds of it: the workflow warns, and the next upload needs the version bumped in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`. Pushes to `develop` build and sign without uploading.
+Pushing to `main` builds it and uploads it to App Store Connect (`.github/workflows/build-desktop-mac.yml`). Every build gets the date and time as its build number. Once a version is released, App Store Connect takes no more builds of it: the workflow warns, and the next upload needs the version bumped in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`. Pushes to `develop` build and sign without uploading. Until the `MAC_APP_STORE_*` secrets below are added, it only checks that the app builds, and warns that nothing was signed or uploaded.
 
 1. One-time setup:
    - In App Store Connect, open CueCard and add the **macOS** platform.
