@@ -120,7 +120,6 @@ struct SuggestionsStatus: View {
             label
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-            if review.isRunning { BetaBadge() }
         }
         .font(.footnote.weight(.semibold))
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))

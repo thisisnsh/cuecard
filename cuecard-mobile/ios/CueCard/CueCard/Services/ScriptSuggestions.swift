@@ -31,57 +31,9 @@ struct SuggestionsMetrics: Equatable {
     var rejected = 0
 }
 
-/// CueCard's own switches for its Apple Intelligence features, in Settings,
-/// one for each. Each is on unless the user turns it off; off, the feature
-/// is gone everywhere.
-enum AppleIntelligenceSetting {
-    /// Suggestions AI in the editor.
-    static let suggestionsKey = "cuecard_ai_suggestions_enabled"
-    /// Help AI, answering questions in Help.
-    static let askAIKey = "cuecard_ai_ask_enabled"
-    /// Voice Control's button in the teleprompter.
-    static let followVoiceKey = "cuecard_follow_voice_enabled"
-
-    /// The feature under `key` is on.
-    static func isEnabled(_ key: String) -> Bool {
-        UserDefaults.standard.object(forKey: key) as? Bool ?? true
-    }
-}
-
-/// How much Apple Intelligence has been used in CueCard on this iPhone, shown
-/// in Settings and sent with a report about it.
-enum AIUsage {
-    private static let reviewsKey = "cuecard_ai_suggestion_reviews"
-    private static let foundKey = "cuecard_ai_suggestions_found"
-    private static let acceptedKey = "cuecard_ai_suggestions_accepted"
-    private static let questionsKey = "cuecard_ai_help_questions"
-
-    /// Suggestion reviews seen through to the end.
-    static var reviews: Int { UserDefaults.standard.integer(forKey: reviewsKey) }
-    static var suggestionsFound: Int { UserDefaults.standard.integer(forKey: foundKey) }
-    static var suggestionsAccepted: Int { UserDefaults.standard.integer(forKey: acceptedKey) }
-    /// Questions asked in Help.
-    static var questions: Int { UserDefaults.standard.integer(forKey: questionsKey) }
-
-    static func recordReview(_ metrics: SuggestionsMetrics) {
-        add(1, to: reviewsKey)
-        add(metrics.found, to: foundKey)
-        add(metrics.accepted, to: acceptedKey)
-    }
-
-    static func recordQuestion() {
-        add(1, to: questionsKey)
-    }
-
-    private static func add(_ amount: Int, to key: String) {
-        UserDefaults.standard.set(UserDefaults.standard.integer(forKey: key) + amount, forKey: key)
-    }
-}
-
 /// Whether this iPhone has Apple's on-device model to ask — for suggestions
 /// and for answers in Help — and if not, whether the user could do
-/// something about that. For a feature turned off in Settings, it's as if
-/// there were none.
+/// something about that.
 enum OnDeviceModelAvailability: Equatable {
     case available
     /// Apple Intelligence is off, or still getting ready: what uses it shows,
@@ -90,18 +42,8 @@ enum OnDeviceModelAvailability: Equatable {
     /// No on-device model on this iPhone or this version of iOS.
     case unsupported
 
-    /// For Suggestions AI, which can be turned off on its own.
-    static var forSuggestions: OnDeviceModelAvailability {
-        AppleIntelligenceSetting.isEnabled(AppleIntelligenceSetting.suggestionsKey) ? onDevice : .unsupported
-    }
-
-    /// For Help AI, which can be turned off on its own.
-    static var forAskAI: OnDeviceModelAvailability {
-        AppleIntelligenceSetting.isEnabled(AppleIntelligenceSetting.askAIKey) ? onDevice : .unsupported
-    }
-
-    /// What this iPhone can do, whatever the switches in Settings say.
-    static var onDevice: OnDeviceModelAvailability {
+    /// What this iPhone can do right now.
+    static var current: OnDeviceModelAvailability {
         guard #available(iOS 26.0, macOS 26.0, *) else { return .unsupported }
         switch SystemLanguageModel.default.availability {
         case .available:
@@ -193,7 +135,6 @@ final class ScriptReview: ObservableObject {
     func finish() {
         let result = metrics
         end()
-        AIUsage.recordReview(result)
         if result.found > 0 { finished = result }
     }
 

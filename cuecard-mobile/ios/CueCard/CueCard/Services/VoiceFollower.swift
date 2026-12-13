@@ -2,7 +2,7 @@ import AVFoundation
 import NaturalLanguage
 import Speech
 
-/// Voice Control (beta): the teleprompter listens to the reader and keeps
+/// Voice Control: the teleprompter listens to the reader and keeps
 /// the words being said on the reading line, instead of scrolling at a set
 /// speed, and cards turn as each one's words are said. Speech is recognized
 /// on the iPhone and never leaves it.

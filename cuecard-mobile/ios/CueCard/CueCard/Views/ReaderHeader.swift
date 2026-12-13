@@ -7,6 +7,12 @@ extension Image {
     }
 }
 
+/// The room under a reader's lowest controls, above the home bar. An iPhone
+/// with a Home button has no bar there, and needs more to clear the edge.
+func readerBottomPadding(safeArea: CGFloat) -> CGFloat {
+    safeArea > 0 ? 8 : 16
+}
+
 /// How a reader's buttons, top and bottom, fade out and back in.
 let controlsFade = Animation.easeInOut(duration: 0.3)
 
@@ -34,11 +40,16 @@ struct ReaderHeader<TimerText: View>: View {
     let isRecordingAudio: Bool
     let buttonsHidden: Bool
     let showsTimer: Bool
+    /// The script runs up under the row, so it has no background of its own
+    /// and the timer gets a surface to stay readable over the words.
+    var isOverScript = false
     let onClose: () -> Void
     let onMic: () -> Void
     let onCamera: () -> Void
     let onSettings: () -> Void
     @ViewBuilder let timer: TimerText
+
+    private var timerHasSurface: Bool { showingCamera || isOverScript }
 
     // Computed, as a generic type can't store a static.
     private static var buttonSize: CGFloat { 44 }
@@ -82,10 +93,10 @@ struct ReaderHeader<TimerText: View>: View {
                     .lineLimit(1)
                     .fixedSize()
                     // Match the quiet surface of the buttons beside it.
-                    .padding(.horizontal, showingCamera ? 6 : 0)
-                    .frame(height: showingCamera ? Self.buttonSize : nil)
+                    .padding(.horizontal, timerHasSurface ? 6 : 0)
+                    .frame(height: timerHasSurface ? Self.buttonSize : nil)
                     .background {
-                        if showingCamera { Color.clear.cameraControlSurface(in: Capsule()) }
+                        if timerHasSurface { Color.clear.readerControlSurface(in: Capsule(), camera: showingCamera) }
                     }
                     .padding(.leading, buttonsHidden ? 0 : Self.buttonSize + 8)
                     .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
@@ -95,10 +106,10 @@ struct ReaderHeader<TimerText: View>: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 4)
         // Past the row, under the status bar. Clear over the full-screen
-        // camera, which runs up under it.
+        // camera or the script, which run up under it.
         .background {
             AppColors.background(for: colorScheme)
-                .opacity(showingCamera ? 0 : 1)
+                .opacity(timerHasSurface ? 0 : 1)
                 .ignoresSafeArea(edges: .top)
                 .animation(.easeInOut(duration: 0.2), value: showingCamera)
         }

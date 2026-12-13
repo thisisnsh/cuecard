@@ -40,8 +40,8 @@ private enum SettingsGroup: CaseIterable {
 }
 
 /// Settings, opened from the library, the editor and both readers. Each
-/// shows the settings for its own screen, then AI Features, Apple Watch and
-/// About, which every one has. Show All Settings adds the groups of every
+/// shows the settings for its own screen, then Apple Watch and About,
+/// which every one has. Show All Settings adds the groups of every
 /// other screen below, until Settings closes. The camera's, opened from its
 /// own gear, show only the camera's settings.
 struct SettingsView: View {
@@ -130,7 +130,6 @@ struct SettingsView: View {
                 section(for: group, isOwn: true)
             }
 
-            AIFeaturesSection(page: page, showsAll: showsAll, screen: screen)
             WatchAndAboutSection(screen: screen)
 
             Section {
@@ -861,7 +860,11 @@ private struct CameraRows: View {
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
-                Slider(value: $settingsService.settings.cameraVisibility, in: 0...1, step: 0.05) {
+                // Rounded here, as a slider with steps draws a tick for each.
+                Slider(value: Binding(
+                    get: { settingsService.settings.cameraVisibility },
+                    set: { settingsService.settings.cameraVisibility = ($0 * 100).rounded() / 100 }
+                ), in: 0...1) {
                     Text("Camera Visibility")
                 } onEditingChanged: { editing in
                     guard !editing else { return }
@@ -978,77 +981,6 @@ private struct CameraRows: View {
 }
 
 // MARK: - On Every Page
-
-/// A switch for each of CueCard's beta Apple Intelligence features that
-/// works on this page, each with a line on what it does, and a way to report
-/// a problem with them. Help AI is on every page; Voice Control on the
-/// readers' and Suggestions AI on the editors', and every one once all
-/// settings are shown. Only on an iPhone that has it. Every switch is logged
-/// with which way it went.
-private struct AIFeaturesSection: View {
-    let page: SettingsPage
-    let showsAll: Bool
-    let screen: String
-
-    @Environment(\.openURL) private var openURL
-    @AppStorage(AppleIntelligenceSetting.suggestionsKey) private var isSuggestionsEnabled = true
-    @AppStorage(AppleIntelligenceSetting.askAIKey) private var isAskAIEnabled = true
-    @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
-
-    /// What Voice Control does in this reader, or in both.
-    private var followDetail: LocalizedStringKey {
-        switch page {
-        case .reader(.teleprompter): "Scrolls the script as you read aloud."
-        case .reader(.cards): "Turns cards as you read aloud."
-        default: "Scrolls the script or turns cards as you read aloud."
-        }
-    }
-
-    var body: some View {
-        if OnDeviceModelAvailability.onDevice != .unsupported {
-            Section {
-                if showsAll || page.isReader {
-                    feature("Voice Control", detail: followDetail,
-                            isOn: $isFollowVoiceEnabled, button: "settings_follow_voice")
-                }
-                if showsAll || page.isEditor {
-                    feature("Suggestions AI",
-                            detail: "Suggests fixes, cues and formatting.",
-                            isOn: $isSuggestionsEnabled, button: "settings_ai_suggestions")
-                }
-                feature("Help AI",
-                        detail: "Answers your questions in Help.",
-                        isOn: $isAskAIEnabled, button: "settings_ask_ai")
-
-                Button {
-                    AnalyticsEvents.logButtonClick("settings_apple_intelligence_report", screen: screen)
-                    openURL(AppLinks.appleIntelligenceReport)
-                } label: {
-                    Text("Report an Issue")
-                }
-            } header: {
-                Text("AI Features")
-            }
-        }
-    }
-
-    /// A feature's switch, with a line below its name on what it does.
-    private func feature(_ title: LocalizedStringKey, detail: LocalizedStringKey,
-                         isOn: Binding<Bool>, button: String) -> some View {
-        Toggle(isOn: isOn.loggingToggle(button, screen: screen)) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    Text(title)
-                    BetaBadge()
-                }
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        }
-    }
-}
 
 /// Apple Watch first, then share and review, with no header. How big the
 /// watch app draws cards, once it's installed, or a way to install it on a

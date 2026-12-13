@@ -19,8 +19,6 @@ final class CueCardsSession: ObservableObject {
     private(set) var deckID: UUID?
     /// Whether the deck is up on the Lock Screen right now.
     @Published private(set) var isOnLockScreen = false
-    /// Live Activities are disabled or the activity could not be started.
-    @Published private(set) var lockScreenUnavailable = false
     /// When the deck was opened. Its timer runs from here.
     @Published private(set) var startedAt = Date()
     /// The cards timer as it was set when the deck was opened, in seconds.
@@ -77,7 +75,6 @@ final class CueCardsSession: ObservableObject {
         timerDuration = SettingsService.shared.settings.cards.timerDurationSeconds
         timerStyle = SettingsService.shared.settings.cards.timerStyle
         isOnLockScreen = false
-        lockScreenUnavailable = false
         save()
         scheduleTimerColorUpdate()
         WatchSessionService.shared.stateChanged()
@@ -99,7 +96,6 @@ final class CueCardsSession: ObservableObject {
             guard self.sessionID == sessionID, !cards.isEmpty else { return }
             isOnLockScreen = shown
             if shown { await CueCardsLockScreen.sync(widgetState) }
-            lockScreenUnavailable = !shown
             save()
         }
     }
@@ -113,7 +109,6 @@ final class CueCardsSession: ObservableObject {
             await CueCardsLockScreen.clear()
             guard self.sessionID == sessionID, !cards.isEmpty else { return }
             isOnLockScreen = false
-            lockScreenUnavailable = false
             save()
         }
     }
@@ -153,7 +148,6 @@ final class CueCardsSession: ObservableObject {
         deckID = nil
         UserDefaults.standard.removeObject(forKey: Self.storageKey)
         isOnLockScreen = false
-        lockScreenUnavailable = false
         timerColorUpdate?.cancel()
         enqueue { await CueCardsLockScreen.clear() }
         WatchSessionService.shared.stateChanged()

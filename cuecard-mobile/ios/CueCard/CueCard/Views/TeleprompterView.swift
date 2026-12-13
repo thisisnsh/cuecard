@@ -20,8 +20,6 @@ struct TeleprompterView: View {
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false
-    /// Voice Control is turned on in Settings, under AI Features.
-    @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
 
     private var isPlaying: Bool { pipManager.playback.isPlaying }
     private var elapsedTime: Double { pipManager.playback.elapsedTime }
@@ -90,12 +88,12 @@ struct TeleprompterView: View {
         return " \(TeleprompterParser.formatTime(Int(elapsedTime))) "
     }
 
-    /// How far the script fades into the background at each end, as in the
-    /// editor. The top fade starts `topFadeOverlap` up under the header, so
-    /// only `CueTextEditor.edgeFade` of it shows. The reading line sits clear
-    /// of both.
-    private static let topFadeOverlap: CGFloat = 22
-    private static let topFade: CGFloat = CueTextEditor.edgeFade
+    /// How far below the header the reading line has to stay. The margin
+    /// line's pointer sits in this strip.
+    private static let topClearance: CGFloat = CueTextEditor.edgeFade
+    /// How far the script fades into the background at the bottom, behind the
+    /// controls. At the top it fades behind the header instead, from the
+    /// header's bottom edge to the top of the screen.
     private static let bottomFade: CGFloat = 72
 
     /// Where the reading line sits, as a fraction of the height, with the guide
@@ -119,9 +117,9 @@ struct TeleprompterView: View {
         return clampedReadingLine(height * CGFloat(settings.readingGuidePosition), in: height)
     }
 
-    /// Keeps the line on the reading guide clear of the fades at both ends.
+    /// Keeps the line on the reading guide clear of the header and the bottom fade.
     private func clampedReadingLine(_ line: CGFloat, in height: CGFloat) -> CGFloat {
-        let highest = Self.topFade
+        let highest = Self.topClearance
         let lowest = max(highest, height - Self.bottomFade - lineHeight)
         return min(max(line, highest), lowest)
     }
@@ -169,6 +167,8 @@ struct TeleprompterView: View {
 
                     // The script scrolls at the reader's own pace: so many rendered
                     // lines a minute, counted from the time on the clock.
+                    // It runs up behind the header to the top of the screen.
+                    let headerHeight = geometry.safeAreaInsets.top
                     WithFullScreenCamera { camera in
                         AttributedTextView(
                             content: content,
@@ -180,7 +180,10 @@ struct TeleprompterView: View {
                             seesThrough: showingCamera,
                             camera: camera,
                             topPadding: readingLine(in: geometry.size.height),
-                            bottomPadding: geometry.size.height - readingLine(in: geometry.size.height),
+                            // Flipped, the script's end is what's behind the header.
+                            topExtension: isFlippedVertically ? 0 : headerHeight,
+                            bottomPadding: geometry.size.height - readingLine(in: geometry.size.height)
+                                + (isFlippedVertically ? headerHeight : 0),
                             horizontalPadding: scriptMargin(in: geometry.size.width),
                             snapToken: pipManager.playback.snapToken,
                             restorationRequest: pipManager.restorationRequest,
@@ -199,10 +202,10 @@ struct TeleprompterView: View {
                         )
                         .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
                         // Lines arrive and leave through a fade rather than being cut
-                        // off flat against the header and the controls. A mask,
+                        // off flat at the screen's edge and the controls. A mask,
                         // not a painted fade, so the camera behind stays clear.
-                        .scriptEdgeMask(top: Self.topFadeOverlap + Self.topFade, bottom: Self.bottomFade,
-                                        topOverlap: Self.topFadeOverlap)
+                        .scriptEdgeMask(top: headerHeight, bottom: Self.bottomFade)
+                        .ignoresSafeArea(.container, edges: .top)
                     }
 
                     // Under the reading guide, so where their touch areas
@@ -231,14 +234,12 @@ struct TeleprompterView: View {
                         Spacer()
 
                         VStack(spacing: 0) {
-                            if isFollowVoiceEnabled {
-                                // Up through a read the voice leads, so it
-                                // can be stopped there and then.
-                                followVoiceButton
-                                    .padding(.horizontal, 20)
-                                    .fadedOut(!showControls && !followsVoice)
-                                    .offset(y: controlsDrop)
-                            }
+                            // Up through a read the voice leads, so it can
+                            // be stopped there and then.
+                            followVoiceButton
+                                .padding(.horizontal, 20)
+                                .fadedOut(!showControls && !followsVoice)
+                                .offset(y: controlsDrop)
 
                             // The microphone's controls, just above the
                             // teleprompter's own. They stay up while they're
@@ -263,10 +264,11 @@ struct TeleprompterView: View {
                                 .padding(.horizontal, 20)
                                 // Clear of the play button's glow.
                                 .padding(.top, Self.playbackTopPadding)
-                                .padding(.bottom, 20)
+                                .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
                                 .fadedOut(!showControls)
                                 .offset(y: controlsDrop)
                         }
+                        .audioRecorderStatus(audio, isShown: showingMic, drop: controlsDrop)
                         // The camera's notes and recording time sit above.
                         .cameraFooter()
                     }
@@ -348,10 +350,6 @@ struct TeleprompterView: View {
                 stopFollowingVoice()
             }
         }
-        .onChange(of: isFollowVoiceEnabled) { _, enabled in
-            // Turned off in Settings, which takes its capsule away.
-            if !enabled { followsVoice = false }
-        }
     }
 
     // MARK: - Header
@@ -368,6 +366,7 @@ struct TeleprompterView: View {
             // Play shows the countdown too, so with the timer turned off
             // nothing goes missing.
             showsTimer: settings.showsTimer,
+            isOverScript: true,
             onClose: {
                 AnalyticsEvents.logButtonClick("teleprompter_close", screen: "teleprompter")
                 stopAndDismiss()
@@ -620,7 +619,7 @@ struct TeleprompterView: View {
         return MarginLine(
             x: margin,
             bottom: size.height - Self.bottomFade,
-            handleHeight: Self.topFade,
+            handleHeight: Self.topClearance,
             colorScheme: colorScheme,
             onDrag: { translation in
                 let start = marginAtDragStart ?? margin
@@ -1037,6 +1036,9 @@ struct AttributedTextView: UIViewRepresentable {
     /// scroll.
     var camera: FullScreenCamera? = nil
     let topPadding: CGFloat
+    /// How far the view runs up past where `topPadding` is measured from,
+    /// behind the header.
+    var topExtension: CGFloat = 0
     let bottomPadding: CGFloat
     /// How far the script sits in from each side.
     var horizontalPadding: CGFloat = 24
@@ -1076,6 +1078,7 @@ struct AttributedTextView: UIViewRepresentable {
         var lineOffsets: [CGFloat] = []
         var lastLayoutSize: CGSize = .zero
         var lastHorizontalPadding: CGFloat = -1
+        var lastTopPadding: CGFloat?
         var lastReportedLineStarts: [Int] = []
         var lastTarget: CGFloat = -1
         var lastSnapToken = 0
@@ -1265,7 +1268,7 @@ struct AttributedTextView: UIViewRepresentable {
         // A tap on the status bar would jump the script back to the first line
         // without telling playback, which then pulls it back down.
         textView.scrollsToTop = false
-        textView.textContainerInset = UIEdgeInsets(top: topPadding, left: horizontalPadding,
+        textView.textContainerInset = UIEdgeInsets(top: topPadding + topExtension, left: horizontalPadding,
                                                    bottom: bottomPadding, right: horizontalPadding)
         textView.textContainer.lineFragmentPadding = 0
         // The room at each end is in the insets already, and the mask's fades
@@ -1329,9 +1332,11 @@ struct AttributedTextView: UIViewRepresentable {
         coordinator.onTap = onTap
         coordinator.onHandOff = onHandOff
         // How far the reading line moved since the last update, when the reader
-        // moves the reading guide.
-        let readingLineShift = topPadding - textView.textContainerInset.top
-        textView.textContainerInset = UIEdgeInsets(top: topPadding, left: horizontalPadding,
+        // moves the reading guide. The header's share isn't part of it: that
+        // changing leaves the reader on the same line.
+        let readingLineShift = topPadding - (coordinator.lastTopPadding ?? topPadding)
+        coordinator.lastTopPadding = topPadding
+        textView.textContainerInset = UIEdgeInsets(top: topPadding + topExtension, left: horizontalPadding,
                                                    bottom: bottomPadding, right: horizontalPadding)
         // New margins rewrap the script, like a new screen size.
         let marginsChanged = coordinator.lastHorizontalPadding != horizontalPadding
@@ -1540,7 +1545,6 @@ struct FollowVoiceButton: View {
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-                BetaBadge()
                 if problem != nil {
                     Image(systemName: "xmark")
                         .font(.caption2.weight(.bold))

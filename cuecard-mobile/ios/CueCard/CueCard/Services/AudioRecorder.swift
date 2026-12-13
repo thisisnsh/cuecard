@@ -13,8 +13,6 @@ final class AudioRecorder: NSObject, ObservableObject {
     @Published private(set) var isReady = false
     @Published private(set) var isRecording = false
     @Published private(set) var isPaused = false
-    /// The microphone being recorded from, as iOS names it.
-    @Published private(set) var microphoneName: String?
     /// How loud it is now, from 0 to 1, while recording.
     @Published private(set) var level: Double = 0
     /// What just happened, until it fades, or why recording can't start.
@@ -45,10 +43,6 @@ final class AudioRecorder: NSObject, ObservableObject {
     override init() {
         super.init()
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil,
-                                            queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.updateMicrophoneName() }
-        })
         // A call or Siri pauses the recording, as iOS does by itself; it's
         // picked up again with Record.
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
@@ -101,14 +95,13 @@ final class AudioRecorder: NSObject, ObservableObject {
     /// Sets the session up for the quality and microphone in Settings.
     private func configureSession() async {
         let settings = AudioSettings.saved
-        let result: Result<String?, Error> = await withCheckedContinuation { continuation in
+        let result: Result<Void, Error> = await withCheckedContinuation { continuation in
             queue.async {
                 continuation.resume(returning: Result { try Self.configure(for: settings) })
             }
         }
         switch result {
-        case .success(let name):
-            microphoneName = name
+        case .success:
             isReady = true
             if message != nil, !isRecording { show(nil) }
         case .failure(let error):
@@ -117,7 +110,7 @@ final class AudioRecorder: NSObject, ObservableObject {
         }
     }
 
-    nonisolated private static func configure(for settings: AudioSettings) throws -> String? {
+    nonisolated private static func configure(for settings: AudioSettings) throws {
         let session = AVAudioSession.sharedInstance()
         var options: AVAudioSession.CategoryOptions = [.mixWithOthers, .defaultToSpeaker, .allowBluetoothHFP]
         // Full-quality sound from AirPods that have it, rather than a phone
@@ -129,12 +122,6 @@ final class AudioRecorder: NSObject, ObservableObject {
         let chosen = settings.microphoneID.flatMap { id in session.availableInputs?.first { $0.uid == id } }
         // A microphone that's gone, or none chosen: the one iOS picks.
         try? session.setPreferredInput(chosen)
-        return session.currentRoute.inputs.first?.portName
-    }
-
-    private func updateMicrophoneName() {
-        guard isReady else { return }
-        microphoneName = AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName
     }
 
     /// Starts a take, or picks up a paused one.

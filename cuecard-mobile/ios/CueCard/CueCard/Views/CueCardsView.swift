@@ -23,14 +23,12 @@ struct CueCardsView: View {
     @State private var isPinchingCamera = false
     /// Where a swipe that became a pinch began: the rest of it is ignored.
     @State private var pinchedSwipe: CGPoint?
-    @State private var showingLockScreenHelp = false
     @State private var showingCamera = false
     /// The deck's Settings are open, half height over it.
     @State private var showingSettings = false
     /// The camera is recording, paused or not: Close and the camera button
     /// step aside, leaving the timer, until it stops.
     @State private var cameraRecording = false
-    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Listens for Voice Control, which turns the cards as the reader says
     /// their words. The watch and the Lock Screen turn with them.
@@ -42,8 +40,6 @@ struct CueCardsView: View {
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false
-    /// Voice Control is turned on in Settings, under AI Features.
-    @AppStorage(AppleIntelligenceSetting.followVoiceKey) private var isFollowVoiceEnabled = true
     /// The deck's words, as Voice Control listens for them.
     @State private var spokenDeck: SpokenDeck?
     /// Where the voice last reached, and the card it showed then.
@@ -110,7 +106,7 @@ struct CueCardsView: View {
 
                             deck(width: geometry.size.width)
                                 .padding(.horizontal, 20)
-                                .padding(.top, 20)
+                                .padding(.top, 12)
                                 .padding(.bottom, Self.peek * 2)
                                 .frame(maxHeight: .infinity)
                         }
@@ -120,9 +116,9 @@ struct CueCardsView: View {
                         .fullScreenCameraGestures(isPinching: $isPinchingCamera, isEnabled: !session.isFinished)
 
                         VStack(spacing: 0) {
-                            hint
+                            FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
                                 .padding(.horizontal, 32)
-                                .padding(.top, 12)
+                                .padding(.top, 4)
 
                             // The microphone's controls, at the bottom.
                             if showingMic {
@@ -139,7 +135,8 @@ struct CueCardsView: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.bottom, 16)
+                        .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
+                        .audioRecorderStatus(audio, isShown: showingMic)
                         // The camera's notes and recording time sit above.
                         .cameraFooter()
                     }
@@ -148,46 +145,6 @@ struct CueCardsView: View {
             .cameraArea()
             // The same row as the teleprompter's, not a navigation bar.
             .safeAreaInset(edge: .top, spacing: 0) { header }
-            .sheet(isPresented: $showingLockScreenHelp) {
-                NavigationStack {
-                    List {
-                        Section {
-                            Label("Use Back and Next on the Live Activity to turn cards.", systemImage: "hand.tap")
-                            Label("Authenticate with Face ID, Touch ID or your passcode to use the buttons.", systemImage: "lock.open")
-                        } header: {
-                            Text("Read from your Lock Screen")
-                        } footer: {
-                            Text("Your place stays in sync with the app and Apple Watch. Closing this deck ends its Live Activity.")
-                        }
-                        if session.lockScreenUnavailable && !session.isOnLockScreen {
-                            Text("Check that Live Activities are enabled for CueCard in Settings, then return to this deck and try again.")
-                                .foregroundStyle(.secondary)
-                            Button("Open Settings") {
-                                AnalyticsEvents.logButtonClick("cards_lock_screen_open_settings", screen: "cards")
-                                if let url = URL(string: UIApplication.openSettingsURLString) {
-                                    openURL(url)
-                                }
-                            }
-                            Button("Try Again") {
-                                AnalyticsEvents.logButtonClick("cards_lock_screen_try_again", screen: "cards")
-                                session.showOnLockScreen()
-                                showingLockScreenHelp = false
-                            }
-                        }
-                    }
-                    .navigationTitle("Lock Screen")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") {
-                                AnalyticsEvents.logButtonClick("cards_lock_screen_help_done", screen: "cards")
-                                showingLockScreenHelp = false
-                            }
-                        }
-                    }
-                }
-                .presentationDetents([.medium, .large])
-            }
         }
         .environment(\.colorScheme, colorScheme)
         .onAppear {
@@ -231,10 +188,6 @@ struct CueCardsView: View {
             } else {
                 voice.stop()
             }
-        }
-        .onChange(of: isFollowVoiceEnabled) { _, enabled in
-            // Turned off in Settings.
-            if !enabled { followsVoice = false }
         }
         .onChange(of: showingSettings) { _, showing in
             // Opening Settings stopped it, and there's no Play here to carry
@@ -507,62 +460,6 @@ struct CueCardsView: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(CueCardBack(colorScheme: colorScheme, camera: showingCamera))
-    }
-
-    // MARK: - Hint
-
-    /// Voice Control's switch, whether the deck is on the Lock Screen too, or
-    /// else how to move through it. A deck meant for the Lock Screen says so
-    /// from the start, not only once its Live Activity is up.
-    @ViewBuilder
-    private var hint: some View {
-        let secondary = AppColors.textSecondary(for: colorScheme)
-
-        if followsVoice {
-            FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
-        } else if isFollowVoiceEnabled {
-            // Voice Control's switch, with the Lock Screen's note beside it
-            // or, without the room, below it.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
-                    lockScreenHint
-                }
-                VStack(spacing: 4) {
-                    FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
-                    lockScreenHint
-                }
-            }
-        } else if session.isOnLockScreen || settings.cards.showOnLockScreen {
-            lockScreenHint
-        } else if !session.isFinished {
-            Text("Swipe to turn the card")
-                .font(.footnote)
-                .foregroundStyle(secondary)
-                .frame(minHeight: 44)
-        }
-    }
-
-    /// Whether the deck is on the Lock Screen too, opening how that works.
-    @ViewBuilder
-    private var lockScreenHint: some View {
-        let secondary = AppColors.textSecondary(for: colorScheme)
-        let unavailable = session.lockScreenUnavailable && !session.isOnLockScreen
-
-        if session.isOnLockScreen || settings.cards.showOnLockScreen {
-            Button {
-                AnalyticsEvents.logButtonClick("cards_lock_screen_help", screen: "cards")
-                showingLockScreenHelp = true
-            } label: {
-                Label(unavailable ? "Enable Lock Screen cards" : "Also on Lock Screen",
-                      systemImage: unavailable ? "lock.slash" : "lock.fill")
-                    .font(.footnote)
-                    .foregroundStyle(secondary)
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Shows Lock Screen instructions")
-        }
     }
 
     // MARK: - Voice Control

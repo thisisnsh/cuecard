@@ -60,17 +60,16 @@ private struct HelpSection: Identifiable {
 
 private enum AllHelp {
     /// Suggestions are left out on an iPhone with no Apple Intelligence.
-    /// Turned off in Settings, they stay, so help can say how to turn them on.
     static var writing: HelpSection {
         var section = allWriting
-        if OnDeviceModelAvailability.onDevice == .unsupported {
+        if OnDeviceModelAvailability.current == .unsupported {
             section.topics.removeAll { $0.id == suggestionsTopic.id }
         }
         return section
     }
 
-    private static let suggestionsTopic = HelpTopic("Suggestions AI (Beta)",
-                  detail: "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence on this iPhone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs Apple Intelligence turned on, and Suggestions AI on in the editor's settings.")
+    private static let suggestionsTopic = HelpTopic("Suggestions AI",
+                  detail: "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence on this iPhone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs Apple Intelligence turned on.")
 
     private static let allWriting = HelpSection("writing", title: "Writing",
                                     summary: "Modes, cues, formatting, images and cards",
@@ -117,20 +116,7 @@ private enum AllHelp {
                   detail: "In your library, touch and hold a script and tap Share. It's sent as text, cues included. A script with images is sent as a TextPack, with its images.")
     ])
 
-    /// Turning the AI features on and off is left out on an iPhone with no
-    /// Apple Intelligence, where Settings doesn't show them.
-    static var settings: HelpSection {
-        var section = allSettings
-        if OnDeviceModelAvailability.onDevice == .unsupported {
-            section.topics.removeAll { $0.id == aiFeaturesTopic.id }
-        }
-        return section
-    }
-
-    private static let aiFeaturesTopic = HelpTopic("Turn AI Features On or Off",
-                  detail: "Voice Control, Suggestions AI and Help AI use Apple Intelligence on this iPhone, and nothing they read leaves it. Tap the gear on any screen to find them under AI Features: Voice Control while you read, Suggestions AI in the editor, and Help AI everywhere. Tap Show All Settings to see all three.")
-
-    private static let allSettings = HelpSection("settings", title: "Settings & Timer",
+    static let settings = HelpSection("settings", title: "Settings & Timer",
                                     summary: "Text size, colors, theme, timer and language",
                                     systemImage: "gearshape", topics: [
         HelpTopic("Change Text Size and Colors",
@@ -144,12 +130,11 @@ private enum AllHelp {
         HelpTopic("Count Down Before Scrolling",
                   detail: "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling."),
         HelpTopic("Change the Language",
-                  detail: "Tap the gear in your library, then Language, and pick one in the Settings app. It's only offered once your iPhone has a second language, in Settings › General › Language & Region. CueCard is in English, French, Portuguese, Russian and Spanish."),
-        aiFeaturesTopic
+                  detail: "Tap the gear in your library, then Language, and pick one in the Settings app. It's only offered once your iPhone has a second language, in Settings › General › Language & Region. CueCard is in English, French, Portuguese, Russian and Spanish.")
     ])
 
-    private static let followVoiceTopic = HelpTopic("Voice Control (Beta)",
-                  detail: "Tap Start Voice Control above Play in the teleprompter, or below your cards, each time they open. If it isn't there, tap the gear and turn on Voice Control, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Stop Voice Control to turn it off. In the teleprompter, you can also tap Pause to stop listening for a moment, and Play to listen again. Your voice never leaves this iPhone.")
+    private static let followVoiceTopic = HelpTopic("Voice Control",
+                  detail: "Tap Start Voice Control above Play in the teleprompter, or below your cards, each time they open. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Stop Voice Control to turn it off. In the teleprompter, you can also tap Pause to stop listening for a moment, and Play to listen again. Your voice never leaves this iPhone.")
 
     /// The Play or Pause control needs iOS 18. The Action button is only
     /// named on an iPhone that has one.
@@ -163,7 +148,6 @@ private enum AllHelp {
                          detail: "Open Control Center, tap + at the top left, then Add a Control, and pick CueCard's Play or Pause. You can also put it on the Lock Screen.")
     }
 
-    /// Voice Control stays while it's turned off, so help can say how to turn it on.
     static var teleprompter: HelpSection {
         HelpSection("teleprompter", title: "Teleprompter",
                     summary: "Scrolling, mirroring, the floating window and Voice Control",
@@ -197,7 +181,7 @@ private enum AllHelp {
         HelpTopic("Turn Cards",
                   detail: "Swipe left for the next card, and right to go back. The dots at the top show which card you're on. After the last card, tap Start Over to read the deck again."),
         HelpTopic("Turn Cards with Your Voice",
-                  detail: "Tap Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Voice Control listens from the card you're on. Tap Stop Voice Control to turn it off. If the button isn't there, tap the gear and turn on Voice Control, under AI Features."),
+                  detail: "Tap Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Voice Control listens from the card you're on. Tap Stop Voice Control to turn it off."),
         HelpTopic("Read from the Lock Screen",
                   detail: "Tap the gear at the top of your cards and turn on Show on Lock Screen. While a deck is open, lock your iPhone and tap Back and Next on the Lock Screen to turn cards. The buttons ask for Face ID, Touch ID or your passcode. Cards over 120 characters are cut short there. If the deck doesn't show, check that Live Activities are on for CueCard in the Settings app."),
         HelpTopic("Count Up Without a Timer",
@@ -339,7 +323,7 @@ struct HelpView: View {
     static let screen = "help"
 
     private var asksFirst: Bool {
-        OnDeviceModelAvailability.forAskAI == .available
+        OnDeviceModelAvailability.current == .available
     }
 
     var body: some View {
@@ -424,7 +408,7 @@ private struct HelpTopicsList: View {
     private var frontPage: some View {
         // Only where the iPhone has Apple Intelligence to answer with. While
         // it isn't ready, the page says why.
-        if OnDeviceModelAvailability.forAskAI != .unsupported {
+        if OnDeviceModelAvailability.current != .unsupported {
             Section {
                 NavigationLink {
                     HelpAssistantView(close: close)
@@ -435,11 +419,8 @@ private struct HelpTopicsList: View {
                             .foregroundStyle(AppColors.purple(for: colorScheme))
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 8) {
-                                Text("Help AI")
-                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                                BetaBadge()
-                            }
+                            Text("Help AI")
+                                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                             Text("Answered on this iPhone with Apple Intelligence")
                                 .font(.footnote)
                                 .foregroundStyle(AppColors.textSecondary(for: colorScheme))

@@ -201,7 +201,7 @@ extension View {
 /// only while the camera is on.
 struct CameraButtonRow: View {
     var body: some View {
-        // The buttons, 44 points with the record button 52, on their surface.
+        // The record button, with the capsule's 6 points above and below.
         Color.clear
             .frame(height: 64)
             .modifier(CameraAreaMarker(kind: .row))
@@ -595,7 +595,6 @@ private struct FullScreenCameraControls: View {
         let area = area.rect.offsetBy(dx: -origin.x, dy: -origin.y)
         // Just above the reader's controls at the bottom.
         let bottom = footer.isEmpty ? area.maxY : min(area.maxY, footer.minY)
-        let size: CGFloat = 44
         let buttons = CameraButtons(recorder: recorder, onControl: onControl)
         ZStack(alignment: .topLeading) {
             if let mark = camera.mark, mark.focus != .automatic {
@@ -621,29 +620,22 @@ private struct FullScreenCameraControls: View {
             if !row.isEmpty {
                 HStack(spacing: 8) {
                     if recorder.isRecording {
-                        buttons.pause(size: size)
+                        buttons.pause()
                             .transition(.opacity)
                     } else {
-                        settingsButton(size: size)
+                        settingsButton
                             .transition(.opacity)
-                        buttons.flip(size: size)
+                        buttons.flip()
                             .transition(.opacity)
                     }
-                    buttons.recordOrStop(diameter: size + 8)
-                    buttons.zoom(size: size)
+                    buttons.recordOrStop()
+                    buttons.zoom()
                     if !recorder.isRecording {
-                        takesButton(size: size)
+                        takesButton
                             .transition(.opacity)
                     }
                 }
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
-                .tint(.white)
-                .padding(.vertical, 6)
-                .padding(.horizontal, 10)
-                .cameraControlSurface(in: Capsule())
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .fixedSize()
+                .recorderCapsule()
                 .position(x: row.midX, y: row.midY)
                 .offset(y: drop)
                 // After the capsule and its place, so it grows and shrinks with
@@ -725,9 +717,7 @@ private struct FullScreenCameraControls: View {
                     .transition(.opacity)
             }
             if recorder.isRecording {
-                buttons.duration()
-                    .fixedSize()
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                RecordingTime(isPaused: recorder.isPaused) { [recorder] in recorder.recordedDuration(at: $0) }
                     .transition(.opacity)
             }
         }
@@ -739,23 +729,23 @@ private struct FullScreenCameraControls: View {
 
     /// How the camera records, and whether the teleprompter follows it.
     /// Hidden mid-take: a new format would end it.
-    private func settingsButton(size: CGFloat) -> some View {
+    private var settingsButton: some View {
         Button {
             AnalyticsEvents.logButtonClick("camera_settings", screen: "camera")
             showingCameraSettings = true
         } label: {
-            CameraButtons.circledIcon("gearshape", size: size)
+            RecorderControls.icon("gearshape")
         }
         .accessibilityLabel("Camera Settings")
     }
 
     /// The videos recorded with this script, in Photos.
-    private func takesButton(size: CGFloat) -> some View {
+    private var takesButton: some View {
         Button {
             AnalyticsEvents.logButtonClick("camera_takes", screen: "camera")
             showingTakes = true
         } label: {
-            CameraButtons.circledIcon("film.stack", size: size)
+            RecorderControls.icon("film.stack")
         }
         .accessibilityLabel("Takes")
         .disabled(scriptID == nil)
@@ -893,13 +883,6 @@ private struct CameraButtons {
     let recorder: CameraRecorder
     let onControl: (CameraLink.Control) -> Void
 
-    /// The shared rail supplies the surface; each glyph keeps a full tap target.
-    static func circledIcon(_ name: String, size: CGFloat) -> some View {
-        Image(systemName: name)
-            .frame(width: size, height: size)
-            .contentShape(Circle())
-    }
-
     static func message(_ message: String, lineLimit: Int) -> some View {
         Text(message)
             .font(.caption2)
@@ -912,19 +895,19 @@ private struct CameraButtons {
             .accessibilityAddTraits(.updatesFrequently)
     }
 
-    func flip(size: CGFloat) -> some View {
+    func flip() -> some View {
         Button {
             AnalyticsEvents.logButtonClick("camera_flip", screen: "camera")
             Task { await recorder.switchCamera() }
         } label: {
-            Self.circledIcon("arrow.triangle.2.circlepath.camera", size: size)
+            RecorderControls.icon("arrow.triangle.2.circlepath.camera")
         }
         .accessibilityLabel("Flip Camera")
         .disabled(!recorder.isReady || recorder.isBusy || recorder.isRecording)
     }
 
     /// A familiar red shutter becomes a stop square during a take.
-    func recordOrStop(diameter: CGFloat) -> some View {
+    func recordOrStop() -> some View {
         Button {
             if recorder.isRecording {
                 AnalyticsEvents.logButtonClick("camera_stop", screen: "camera")
@@ -934,19 +917,7 @@ private struct CameraButtons {
                 startRecording()
             }
         } label: {
-            ZStack {
-                Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2)
-                if recorder.isBusy {
-                    ProgressView().tint(.white)
-                } else {
-                    RoundedRectangle(cornerRadius: recorder.isRecording ? 5 : diameter / 2)
-                        .fill(Color(red: 0.96, green: 0.28, blue: 0.28))
-                        .frame(width: recorder.isRecording ? diameter * 0.38 : diameter - 10,
-                               height: recorder.isRecording ? diameter * 0.38 : diameter - 10)
-                }
-            }
-            .frame(width: diameter, height: diameter)
-            .contentShape(Circle())
+            RecordButtonLabel(isRecording: recorder.isRecording, isBusy: recorder.isBusy)
         }
         .accessibilityLabel(recorder.isRecording ? "Stop Recording" : "Record Video")
         .disabled(recorder.isBusy || (!recorder.isRecording && !recorder.isReady))
@@ -979,38 +950,23 @@ private struct CameraButtons {
     }
 
     /// Pauses the recording under way, or picks it up again.
-    func pause(size: CGFloat) -> some View {
+    func pause() -> some View {
         Button {
             AnalyticsEvents.logButtonClick(recorder.isPaused ? "camera_resume" : "camera_pause", screen: "camera")
             let control: CameraLink.Control = recorder.isPaused ? .record : .pause
             recorder.togglePause()
             onControl(control)
         } label: {
-            Self.circledIcon(recorder.isPaused ? "play.fill" : "pause.fill", size: size)
+            RecorderControls.pauseIcon(isPaused: recorder.isPaused)
         }
         .accessibilityLabel(recorder.isPaused ? "Resume Recording" : "Pause Recording")
         .disabled(recorder.isBusy)
     }
 
-    func duration() -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { [recorder] context in
-            HStack(spacing: 7) {
-                Circle().fill(recorder.isPaused ? .yellow : .red).frame(width: 6, height: 6)
-                Text(TeleprompterParser.formatTime(Int(recorder.recordedDuration(at: context.date))))
-                    .font(Font.caption.monospacedDigit().weight(.semibold))
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .cameraControlSurface(in: Capsule())
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(recorder.isPaused ? "Recording paused" : "Recording duration")
-    }
-
     /// Steps through the Camera app's stops this camera has, such as 0.5×, 1×,
     /// 2× and 5×, switching lenses on the way. A camera with no other stops,
     /// or one not ready yet, shows 1× and can't be tapped.
-    func zoom(size: CGFloat) -> some View {
+    func zoom() -> some View {
         let steps = recorder.zoomSteps
         let canZoom = recorder.isReady && steps.count > 1
         let shown = canZoom ? recorder.zoom : 1
@@ -1021,7 +977,7 @@ private struct CameraButtons {
         } label: {
             Text(verbatim: shown.formatted(.number.precision(.fractionLength(0...1))) + "×")
                 .font(.caption.monospacedDigit().weight(.bold))
-                .frame(width: size, height: size)
+                .frame(width: RecorderControls.buttonSize, height: RecorderControls.buttonSize)
                 .contentShape(Circle())
         }
         .accessibilityLabel("Camera Zoom")

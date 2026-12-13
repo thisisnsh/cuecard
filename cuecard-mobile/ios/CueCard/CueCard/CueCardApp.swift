@@ -134,7 +134,7 @@ enum AppLinks {
 
     /// An email to support about Voice Control, with how the session went.
     static func followVoiceReport(metrics: VoiceSessionMetrics, stars: Int) -> URL {
-        let session = "Voice Control (beta) · \(metrics.mode.rawValue) · \(Int(metrics.listenedSeconds))s listened · "
+        let session = "Voice Control · \(metrics.mode.rawValue) · \(Int(metrics.listenedSeconds))s listened · "
             + "\(Int((metrics.progress * 100).rounded()))% of script" + (stars > 0 ? " · \(stars)/5" : "")
         return supportEmail(
             subject: "CueCard Voice Control Issue",
@@ -144,7 +144,7 @@ enum AppLinks {
 
     /// An email to support about Suggestions AI, with how the review went.
     static func suggestionsReport(metrics: SuggestionsMetrics, stars: Int) -> URL {
-        let session = "Suggestions AI (beta) · \(metrics.isDeck ? "cards" : "teleprompter") · "
+        let session = "Suggestions AI · \(metrics.isDeck ? "cards" : "teleprompter") · "
             + "\(metrics.found) found · \(metrics.accepted) accepted · \(metrics.rejected) rejected"
             + (stars > 0 ? " · \(stars)/5" : "")
         return supportEmail(
@@ -156,24 +156,12 @@ enum AppLinks {
     /// An email to support about Help AI, with what was asked while Help
     /// was open.
     static func helpAIReport(metrics: HelpChatMetrics, stars: Int) -> URL {
-        let session = "Help AI (beta) · \(metrics.questions) asked · "
+        let session = "Help AI · \(metrics.questions) asked · "
             + "\(metrics.answered) answered · \(metrics.failed) failed"
             + (stars > 0 ? " · \(stars)/5" : "")
         return supportEmail(
             subject: "CueCard Help AI Issue",
             body: String(localized: "What happened:\n\nWhat you expected:\n") + "\n" + session
-        )
-    }
-
-    /// An email to support about Apple Intelligence in CueCard, with how
-    /// much it's been used.
-    static var appleIntelligenceReport: URL {
-        let usage = "Apple Intelligence (beta) · \(AIUsage.reviews) reviews · "
-            + "\(AIUsage.suggestionsFound) suggestions found · \(AIUsage.suggestionsAccepted) accepted · "
-            + "\(AIUsage.questions) questions asked"
-        return supportEmail(
-            subject: "CueCard Apple Intelligence Issue",
-            body: String(localized: "What happened:\n\nWhat you expected:\n") + "\n" + usage
         )
     }
 

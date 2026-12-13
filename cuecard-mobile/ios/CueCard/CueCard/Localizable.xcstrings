@@ -244,62 +244,6 @@
         }
       }
     },
-    "Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Voice Control is on and while the camera records." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastra el pequeño puntero de la parte superior izquierda del guion hacia la izquierda o la derecha para ajustar a la vez los márgenes de ambos lados. Se oculta mientras el guion se desplaza, mientras Control por voz está activado y mientras la cámara graba."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites glisser le petit pointeur en haut à gauche du script vers la gauche ou la droite pour régler en même temps les marges des deux côtés. Il se masque pendant que le script défile, tant que Contrôle vocal est activé et pendant que la caméra filme."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arraste o pequeno ponteiro no canto superior esquerdo do roteiro para a esquerda ou para a direita para ajustar ao mesmo tempo as margens dos dois lados. Ele se oculta enquanto o roteiro rola, enquanto o Controle por voz está ativado e enquanto a câmera grava."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перетащите маленький указатель в левом верхнем углу сценария влево или вправо, чтобы задать поля сразу с обеих сторон. Он скрывается, пока сценарий прокручивается, пока включено «Голосовое управление» и пока камера записывает."
-          }
-        }
-      }
-    },
-    "How well did Voice Control keep up?" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Qué tal ha seguido tu ritmo Control por voz?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrôle vocal a-t-il bien suivi votre rythme ?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Controle por voz acompanhou bem seu ritmo?"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Насколько хорошо «Голосовое управление» подстраивалось под ваш темп?"
-          }
-        }
-      }
-    },
     "%lld" : {
       "shouldTranslate" : false
     },
@@ -1563,35 +1507,6 @@
         }
       }
     },
-    "AI Features" : {
-      "comment" : "The section header for AI feature settings.",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Funciones de IA"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fonctions d'IA"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recursos de IA"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Функции ИИ"
-          }
-        }
-      }
-    },
     "Albums" : {
       "localizations" : {
         "es" : {
@@ -1821,34 +1736,6 @@
         }
       }
     },
-    "Also on Lock Screen" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "También en la pantalla bloqueada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aussi sur l'écran verrouillé"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Também na Tela Bloqueada"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Также на экране блокировки"
-          }
-        }
-      }
-    },
     "An image couldn't be added. Try again." : {
       "localizations" : {
         "es" : {
@@ -1989,34 +1876,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Intelligence создаёт ответы на этом iPhone на основе справки CueCard. Ответы могут быть ошибочными."
-          }
-        }
-      }
-    },
-    "Answers your questions in Help." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Responde a tus preguntas en Ayuda."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Répond à vos questions dans l'Aide."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Responde às suas perguntas na Ajuda."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отвечает на ваши вопросы в «Справке»."
           }
         }
       }
@@ -2223,34 +2082,6 @@
         }
       }
     },
-    "Audio Only" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo audio"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Son uniquement"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Só áudio"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Только звук"
-          }
-        }
-      }
-    },
     "Audio Settings" : {
       "localizations" : {
         "es" : {
@@ -2360,34 +2191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Аудиодубли сохраняются в приложении «Файлы», в разделе «На iPhone» › CueCard."
-          }
-        }
-      }
-    },
-    "Authenticate with Face ID, Touch ID or your passcode to use the buttons." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autentícate con Face ID, Touch ID o tu código para usar los botones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Authentifiez-vous avec Face ID, Touch ID ou votre code pour utiliser les boutons."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autentique-se com Face ID, Touch ID ou seu código para usar os botões."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чтобы пользоваться кнопками, подтвердите личность с помощью Face ID, Touch ID или код-пароля."
           }
         }
       }
@@ -2561,36 +2364,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Назад"
-          }
-        }
-      }
-    },
-    "Beta" : {
-      "comment" : "A label that indicates a feature is still in development.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bêta"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бета"
           }
         }
       }
@@ -3503,34 +3276,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Посмотрите: %@"
-          }
-        }
-      }
-    },
-    "Check that Live Activities are enabled for CueCard in Settings, then return to this deck and try again." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprueba que las actividades en vivo estén activadas para CueCard en Ajustes, vuelve a este mazo e inténtalo de nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vérifiez que les activités en direct sont activées pour CueCard dans Réglages, puis revenez à ce jeu et réessayez."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verifique se as Atividades ao Vivo estão ativadas para o CueCard nos Ajustes, volte a este conjunto e tente novamente."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Убедитесь, что для CueCard в Настройках включён «Эфир активности», затем вернитесь к этому набору и повторите попытку."
           }
         }
       }
@@ -5458,6 +5203,34 @@
         }
       }
     },
+    "Drag the small pointer at the top left of the script left or right to set the margins on both sides at once. It hides while the script scrolls, while Voice Control is on and while the camera records." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra el pequeño puntero de la parte superior izquierda del guion hacia la izquierda o la derecha para ajustar a la vez los márgenes de ambos lados. Se oculta mientras el guion se desplaza, mientras Control por voz está activado y mientras la cámara graba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser le petit pointeur en haut à gauche du script vers la gauche ou la droite pour régler en même temps les marges des deux côtés. Il se masque pendant que le script défile, tant que Contrôle vocal est activé et pendant que la caméra filme."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste o pequeno ponteiro no canto superior esquerdo do roteiro para a esquerda ou para a direita para ajustar ao mesmo tempo as margens dos dois lados. Ele se oculta enquanto o roteiro rola, enquanto o Controle por voz está ativado e enquanto a câmera grava."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите маленький указатель в левом верхнем углу сценария влево или вправо, чтобы задать поля сразу с обеих сторон. Он скрывается, пока сценарий прокручивается, пока включено «Голосовое управление» и пока камера записывает."
+          }
+        }
+      }
+    },
     "Duplicate" : {
       "comment" : "A button that duplicates a note.",
       "isCommentAutoGenerated" : true,
@@ -5626,34 +5399,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Редактор"
-          }
-        }
-      }
-    },
-    "Enable Lock Screen cards" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar tarjetas en pantalla bloqueada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activer les fiches sur l'écran verrouillé"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ativar cartões na Tela Bloqueada"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включить карточки на экране блокировки"
           }
         }
       }
@@ -6004,6 +5749,7 @@
       }
     },
     "Finish" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6908,6 +6654,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Насколько полезными были эти предложения?"
+          }
+        }
+      }
+    },
+    "How well did Voice Control keep up?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué tal ha seguido tu ritmo Control por voz?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôle vocal a-t-il bien suivi votre rythme ?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Controle por voz acompanhou bem seu ritmo?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насколько хорошо «Голосовое управление» подстраивалось под ваш темп?"
           }
         }
       }
@@ -8165,34 +7939,6 @@
         }
       }
     },
-    "Lock Screen" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pantalla bloqueada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écran verrouillé"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tela Bloqueada"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Экран блокировки"
-          }
-        }
-      }
-    },
     "Lossless" : {
       "localizations" : {
         "es" : {
@@ -8856,6 +8602,7 @@
       }
     },
     "Next Card" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -10428,6 +10175,7 @@
       }
     },
     "Previous Card" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -10643,34 +10391,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ler na Tela Bloqueada"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Читайте с экрана блокировки"
-          }
-        }
-      }
-    },
-    "Read from your Lock Screen" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee desde la pantalla bloqueada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lisez depuis l'écran verrouillé"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leia na Tela Bloqueada"
           }
         },
         "ru" : {
@@ -12507,64 +12227,6 @@
         }
       }
     },
-    "Scrolls the script as you read aloud." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desplaza el guion mientras lees en voz alta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fait défiler le script pendant que vous lisez à voix haute."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rola o roteiro enquanto você lê em voz alta."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прокручивает сценарий, пока вы читаете вслух."
-          }
-        }
-      }
-    },
-    "Scrolls the script or turns cards as you read aloud." : {
-      "comment" : "A description of the \"Follow My Voice\" feature.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desplaza el guion o pasa las tarjetas mientras lees en voz alta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fait défiler le script ou tourne les fiches pendant que vous lisez à voix haute."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rola o roteiro ou vira os cartões enquanto você lê em voz alta."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прокручивает сценарий или перелистывает карточки, пока вы читаете вслух."
-          }
-        }
-      }
-    },
     "Search" : {
       "localizations" : {
         "es" : {
@@ -13297,34 +12959,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показывать таймер"
-          }
-        }
-      }
-    },
-    "Shows Lock Screen instructions" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muestra instrucciones para la pantalla bloqueada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche les instructions pour l'écran verrouillé"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra instruções da Tela Bloqueada"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показывает инструкции для экрана блокировки"
           }
         }
       }
@@ -14323,34 +13957,6 @@
         }
       }
     },
-    "Suggestions AI (Beta)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugerencias IA (beta)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suggestions IA (bêta)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugestões IA (beta)"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Предложения ИИ (бета)"
-          }
-        }
-      }
-    },
     "Suggestions aren't available for this script's language yet." : {
       "comment" : "Message to show when the user tries to use the on-device model for suggestions but the language isn't supported.",
       "isCommentAutoGenerated" : true,
@@ -14407,34 +14013,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сейчас не удалось подготовить предложения. Попробуйте чуть позже."
-          }
-        }
-      }
-    },
-    "Suggests fixes, cues and formatting." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugiere correcciones, indicaciones y formato."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suggère des corrections, des repères et une mise en forme."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugere correções, deixas e formatação."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Предлагает исправления, подсказки и оформление."
           }
         }
       }
@@ -14549,34 +14127,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Смахните вправо, чтобы вернуть последнюю карточку, или начните сначала."
-          }
-        }
-      }
-    },
-    "Swipe to turn the card" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desliza para pasar la tarjeta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Balayez pour tourner la fiche"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deslize para virar o cartão"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Смахните, чтобы перелистнуть карточку"
           }
         }
       }
@@ -14949,58 +14499,58 @@
         }
       }
     },
-    "Tap Start Voice Control above Play in the teleprompter, or below your cards, each time they open. If it isn't there, tap the gear and turn on Voice Control, under AI Features. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Stop Voice Control to turn it off. In the teleprompter, you can also tap Pause to stop listening for a moment, and Play to listen again. Your voice never leaves this iPhone." : {
+    "Tap Start Voice Control above Play in the teleprompter, or below your cards, each time they open. In the teleprompter, the script moves as you read it aloud, and the timer starts with your first words. In cards, each card turns once you've read it. Tap Stop Voice Control to turn it off. In the teleprompter, you can also tap Pause to stop listening for a moment, and Play to listen again. Your voice never leaves this iPhone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca Iniciar control por voz encima de Reproducir en el teleprompter, o debajo de tus tarjetas, cada vez que los abras. Si no aparece, toca el engranaje y activa Control por voz, en Funciones de IA. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Detener control por voz para desactivarlo. En el teleprompter también puedes tocar Pausa para dejar de escuchar un momento y Reproducir para volver a escuchar. Tu voz nunca sale de este iPhone."
+            "value" : "Toca Iniciar control por voz encima de Reproducir en el teleprompter, o debajo de tus tarjetas, cada vez que los abras. En el teleprompter, el guion avanza a medida que lo lees en voz alta, y el temporizador empieza con tus primeras palabras. En las tarjetas, cada tarjeta pasa en cuanto la terminas de leer. Toca Detener control por voz para desactivarlo. En el teleprompter también puedes tocar Pausa para dejar de escuchar un momento y Reproducir para volver a escuchar. Tu voz nunca sale de este iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez Démarrer le contrôle vocal au-dessus de Lire dans le prompteur, ou sous vos fiches, à chaque ouverture. S'il n'apparaît pas, touchez l'engrenage et activez Contrôle vocal, sous Fonctions d'IA. Dans le prompteur, le script avance à mesure que vous le lisez à voix haute, et le minuteur démarre dès vos premiers mots. Avec les fiches, chaque fiche se tourne dès que vous l'avez lue. Touchez Arrêter le contrôle vocal pour le désactiver. Dans le prompteur, vous pouvez aussi toucher Pause pour suspendre l'écoute un moment, et Lire pour la reprendre. Votre voix ne quitte jamais cet iPhone."
+            "value" : "Touchez Démarrer le contrôle vocal au-dessus de Lire dans le prompteur, ou sous vos fiches, à chaque ouverture. Dans le prompteur, le script avance à mesure que vous le lisez à voix haute, et le minuteur démarre dès vos premiers mots. Avec les fiches, chaque fiche se tourne dès que vous l'avez lue. Touchez Arrêter le contrôle vocal pour le désactiver. Dans le prompteur, vous pouvez aussi toucher Pause pour suspendre l'écoute un moment, et Lire pour la reprendre. Votre voix ne quitte jamais cet iPhone."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque em Iniciar controle por voz acima de Reproduzir no teleprompter, ou abaixo dos seus cartões, sempre que eles abrirem. Se ele não aparecer, toque na engrenagem e ative Controle por voz, em Recursos de IA. No teleprompter, o roteiro avança conforme você lê em voz alta, e o timer começa com suas primeiras palavras. Nos cartões, cada cartão vira assim que você termina de lê-lo. Toque em Parar controle por voz para desativá-lo. No teleprompter, você também pode tocar em Pausar para parar de ouvir por um momento e em Reproduzir para voltar a ouvir. Sua voz nunca sai deste iPhone."
+            "value" : "Toque em Iniciar controle por voz acima de Reproduzir no teleprompter, ou abaixo dos seus cartões, sempre que eles abrirem. No teleprompter, o roteiro avança conforme você lê em voz alta, e o timer começa com suas primeiras palavras. Nos cartões, cada cartão vira assim que você termina de lê-lo. Toque em Parar controle por voz para desativá-lo. No teleprompter, você também pode tocar em Pausar para parar de ouvir por um momento e em Reproduzir para voltar a ouvir. Sua voz nunca sai deste iPhone."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Касайтесь «Включить голосовое управление» над кнопкой «Пуск» в телесуфлёре или под карточками при каждом их открытии. Если этой кнопки нет, коснитесь шестерёнки и включите «Голосовое управление» в разделе «Функции ИИ». В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Чтобы остановить его, коснитесь «Выключить голосовое управление». В телесуфлёре можно также коснуться «Пауза», чтобы ненадолго прервать прослушивание, и «Пуск», чтобы продолжить. Ваш голос никогда не покидает этот iPhone."
+            "value" : "Касайтесь «Включить голосовое управление» над кнопкой «Пуск» в телесуфлёре или под карточками при каждом их открытии. В телесуфлёре сценарий движется по мере чтения вслух, а таймер запускается с первых слов. В карточках каждая карточка перелистывается, как только вы её прочитаете. Чтобы остановить его, коснитесь «Выключить голосовое управление». В телесуфлёре можно также коснуться «Пауза», чтобы ненадолго прервать прослушивание, и «Пуск», чтобы продолжить. Ваш голос никогда не покидает этот iPhone."
           }
         }
       }
     },
-    "Tap Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Voice Control listens from the card you're on. Tap Stop Voice Control to turn it off. If the button isn't there, tap the gear and turn on Voice Control, under AI Features." : {
+    "Tap Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you've said its last words, and your Apple Watch and the Lock Screen turn with it. A card with only a picture stays up until you start the next one. Swipe any time, and Voice Control listens from the card you're on. Tap Stop Voice Control to turn it off." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca Iniciar control por voz debajo de tus tarjetas cada vez que abras un mazo y léelas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras, y tu Apple Watch y la pantalla bloqueada pasan con ella. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Control por voz escuchará desde la tarjeta en la que estés. Toca Detener control por voz para desactivarlo. Si no aparece el botón, toca el engranaje y activa Control por voz, en Funciones de IA."
+            "value" : "Toca Iniciar control por voz debajo de tus tarjetas cada vez que abras un mazo y léelas en voz alta. Cada tarjeta pasa en cuanto dices sus últimas palabras, y tu Apple Watch y la pantalla bloqueada pasan con ella. Una tarjeta que solo tiene una imagen se queda hasta que empiezas la siguiente. Desliza cuando quieras y Control por voz escuchará desde la tarjeta en la que estés. Toca Detener control por voz para desactivarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez Démarrer le contrôle vocal sous vos fiches, à chaque ouverture d'un jeu, et lisez-les à voix haute. Chaque fiche se tourne dès que vous avez dit ses derniers mots, et votre Apple Watch et l'écran verrouillé suivent. Une fiche qui n'a qu'une image reste affichée jusqu'à ce que vous commenciez la suivante. Balayez quand vous voulez, et Contrôle vocal écoute à partir de la fiche affichée. Touchez Arrêter le contrôle vocal pour le désactiver. Si le bouton n'apparaît pas, touchez l'engrenage et activez Contrôle vocal, sous Fonctions d'IA."
+            "value" : "Touchez Démarrer le contrôle vocal sous vos fiches, à chaque ouverture d'un jeu, et lisez-les à voix haute. Chaque fiche se tourne dès que vous avez dit ses derniers mots, et votre Apple Watch et l'écran verrouillé suivent. Une fiche qui n'a qu'une image reste affichée jusqu'à ce que vous commenciez la suivante. Balayez quand vous voulez, et Contrôle vocal écoute à partir de la fiche affichée. Touchez Arrêter le contrôle vocal pour le désactiver."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque em Iniciar controle por voz abaixo dos seus cartões sempre que abrir um conjunto e leia-os em voz alta. Cada cartão vira assim que você diz as últimas palavras dele, e o Apple Watch e a Tela Bloqueada viram junto. Um cartão só com uma imagem fica na tela até você começar o próximo. Deslize quando quiser, e o Controle por voz passa a ouvir a partir do cartão em que você está. Toque em Parar controle por voz para desativá-lo. Se o botão não aparecer, toque na engrenagem e ative Controle por voz, em Recursos de IA."
+            "value" : "Toque em Iniciar controle por voz abaixo dos seus cartões sempre que abrir um conjunto e leia-os em voz alta. Cada cartão vira assim que você diz as últimas palavras dele, e o Apple Watch e a Tela Bloqueada viram junto. Um cartão só com uma imagem fica na tela até você começar o próximo. Deslize quando quiser, e o Controle por voz passa a ouvir a partir do cartão em que você está. Toque em Parar controle por voz para desativá-lo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Касайтесь «Включить голосовое управление» под карточками при каждом открытии набора и читайте их вслух. Каждая карточка перелистывается, как только вы скажете её последние слова, а вместе с ней — Apple Watch и экран блокировки. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Голосовое управление» продолжит слушать с текущей карточки. Чтобы остановить его, коснитесь «Выключить голосовое управление». Если кнопки нет, коснитесь шестерёнки и включите «Голосовое управление» в разделе «Функции ИИ»."
+            "value" : "Касайтесь «Включить голосовое управление» под карточками при каждом открытии набора и читайте их вслух. Каждая карточка перелистывается, как только вы скажете её последние слова, а вместе с ней — Apple Watch и экран блокировки. Карточка, на которой только изображение, остаётся на экране, пока вы не начнёте следующую. Смахивайте в любой момент — «Голосовое управление» продолжит слушать с текущей карточки. Чтобы остановить его, коснитесь «Выключить голосовое управление»."
           }
         }
       }
@@ -15455,30 +15005,30 @@
         }
       }
     },
-    "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence on this iPhone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs Apple Intelligence turned on, and Suggestions AI on in the editor's settings." : {
+    "Tap the sparkles button at the bottom left of the editor to have Apple Intelligence on this iPhone suggest spelling fixes, rewrites, cues, anchors, line breaks, and bold or italic words, right in your script or deck. Tap a suggestion to accept or reject it, and tap the sparkles button again when you're done. Needs Apple Intelligence turned on." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el botón de destellos en la parte inferior izquierda del editor para que Apple Intelligence en este iPhone sugiera correcciones ortográficas, reescrituras, indicaciones, anclas, saltos de línea y palabras en negrita o cursiva, directamente en tu guion o mazo. Toca una sugerencia para aceptarla o rechazarla, y vuelve a tocar el botón de destellos cuando termines. Necesitas Apple Intelligence activado y Sugerencias IA activado en los ajustes del editor."
+            "value" : "Toca el botón de destellos en la parte inferior izquierda del editor para que Apple Intelligence en este iPhone sugiera correcciones ortográficas, reescrituras, indicaciones, anclas, saltos de línea y palabras en negrita o cursiva, directamente en tu guion o mazo. Toca una sugerencia para aceptarla o rechazarla, y vuelve a tocar el botón de destellos cuando termines. Necesitas Apple Intelligence activado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le bouton avec les étincelles en bas à gauche de l'éditeur pour qu'Apple Intelligence sur cet iPhone suggère des corrections orthographiques, des reformulations, des repères, des ancres, des retours à la ligne et des mots en gras ou en italique, directement dans votre script ou jeu. Touchez une suggestion pour l'accepter ou la refuser, puis touchez à nouveau le bouton avec les étincelles quand vous avez terminé. Nécessite Apple Intelligence activé et Suggestions IA activé dans les réglages de l'éditeur."
+            "value" : "Touchez le bouton avec les étincelles en bas à gauche de l'éditeur pour qu'Apple Intelligence sur cet iPhone suggère des corrections orthographiques, des reformulations, des repères, des ancres, des retours à la ligne et des mots en gras ou en italique, directement dans votre script ou jeu. Touchez une suggestion pour l'accepter ou la refuser, puis touchez à nouveau le bouton avec les étincelles quand vous avez terminé. Nécessite Apple Intelligence activé."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no botão de brilhos no canto inferior esquerdo do editor para que o Apple Intelligence neste iPhone sugira correções de ortografia, reescritas, deixas, âncoras, quebras de linha e palavras em negrito ou itálico, direto no seu roteiro ou conjunto. Toque em uma sugestão para aceitá-la ou rejeitá-la e toque no botão de brilhos de novo quando terminar. Requer o Apple Intelligence ativado e Sugestões IA ligado nos ajustes do editor."
+            "value" : "Toque no botão de brilhos no canto inferior esquerdo do editor para que o Apple Intelligence neste iPhone sugira correções de ortografia, reescritas, deixas, âncoras, quebras de linha e palavras em negrito ou itálico, direto no seu roteiro ou conjunto. Toque em uma sugestão para aceitá-la ou rejeitá-la e toque no botão de brilhos de novo quando terminar. Requer o Apple Intelligence ativado."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь кнопки с искрами внизу слева в редакторе, и Apple Intelligence на этом iPhone предложит исправления орфографии, новые формулировки, подсказки, якоря, переносы строк и выделение полужирным или курсивом — прямо в сценарии или наборе. Коснитесь предложения, чтобы принять или отклонить его, а когда закончите, снова коснитесь кнопки с искрами. Нужны включённые Apple Intelligence и «Предложения ИИ» в настройках редактора."
+            "value" : "Коснитесь кнопки с искрами внизу слева в редакторе, и Apple Intelligence на этом iPhone предложит исправления орфографии, новые формулировки, подсказки, якоря, переносы строк и выделение полужирным или курсивом — прямо в сценарии или наборе. Коснитесь предложения, чтобы принять или отклонить его, а когда закончите, снова коснитесь кнопки с искрами. Нужен включённый Apple Intelligence."
           }
         }
       }
@@ -17106,62 +16656,6 @@
         }
       }
     },
-    "Try Again" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reintentar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réessayer"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tentar Novamente"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Повторить"
-          }
-        }
-      }
-    },
-    "Turn AI Features On or Off" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar o desactivar las funciones de IA"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activer ou désactiver les fonctions d'IA"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ativar ou desativar os recursos de IA"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включение и выключение функций ИИ"
-          }
-        }
-      }
-    },
     "Turn Cards" : {
       "localizations" : {
         "es" : {
@@ -17362,34 +16856,6 @@
         }
       }
     },
-    "Turns cards as you read aloud." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasa las tarjetas mientras lees en voz alta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tourne les fiches pendant que vous lisez à voix haute."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vira os cartões enquanto você lê em voz alta."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перелистывает карточки, пока вы читаете вслух."
-          }
-        }
-      }
-    },
     "Turns its text for a sideways iPhone." : {
       "localizations" : {
         "es" : {
@@ -17584,34 +17050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пока вы не выбрали папку хранения, сценарии хранятся только в CueCard и при удалении приложения пропадают навсегда. В библиотеке коснитесь шестерёнки, затем «Папка хранения», чтобы хранить каждый сценарий там как текстовый файл; выберите папку в iCloud Drive, чтобы хранить их и там. Чтобы сменить её или перестать, снова коснитесь «Папка хранения»."
-          }
-        }
-      }
-    },
-    "Use Back and Next on the Live Activity to turn cards." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa Atrás y Siguiente en la actividad en vivo para pasar las tarjetas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilisez Retour et Suivante dans l'activité en direct pour tourner les fiches."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use Voltar e Próximo na Atividade ao Vivo para virar os cartões."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Листайте карточки кнопками «Назад» и «Далее» в Эфире активности."
           }
         }
       }
@@ -17838,62 +17276,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голосовое управление"
-          }
-        }
-      }
-    },
-    "Voice Control (Beta)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Control por voz (beta)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrôle vocal (bêta)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controle por voz (beta)"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Голосовое управление (бета)"
-          }
-        }
-      }
-    },
-    "Voice Control, Suggestions AI and Help AI use Apple Intelligence on this iPhone, and nothing they read leaves it. Tap the gear on any screen to find them under AI Features: Voice Control while you read, Suggestions AI in the editor, and Help AI everywhere. Tap Show All Settings to see all three." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Control por voz, Sugerencias IA y Ayuda IA usan Apple Intelligence en este iPhone, y nada de lo que leen sale de él. Toca el engranaje en cualquier pantalla para encontrarlas en Funciones de IA: Control por voz mientras lees, Sugerencias IA en el editor y Ayuda IA en todas partes. Toca Mostrar todos los ajustes para ver las tres."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrôle vocal, Suggestions IA et Aide IA utilisent Apple Intelligence sur cet iPhone, et rien de ce qu'elles lisent ne le quitte. Touchez l'engrenage sur n'importe quel écran pour les trouver sous Fonctions d'IA : Contrôle vocal pendant la lecture, Suggestions IA dans l'éditeur et Aide IA partout. Touchez Afficher tous les réglages pour voir les trois."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controle por voz, Sugestões IA e Ajuda IA usam o Apple Intelligence neste iPhone, e nada do que leem sai dele. Toque na engrenagem em qualquer tela para encontrá-los em Recursos de IA: Controle por voz durante a leitura, Sugestões IA no editor e Ajuda IA em todo lugar. Toque em Mostrar todos os ajustes para ver os três."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Голосовое управление», «Предложения ИИ» и «Справка ИИ» работают на Apple Intelligence на этом iPhone, и ничего из прочитанного ими его не покидает. Коснитесь шестерёнки на любом экране, чтобы найти их в разделе «Функции ИИ»: «Голосовое управление» — при чтении, «Предложения ИИ» — в редакторе, «Справка ИИ» — везде. Коснитесь «Показать все настройки», чтобы увидеть все три."
           }
         }
       }
@@ -18488,34 +17870,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Заметки удалены. %@"
-          }
-        }
-      }
-    },
-    "Your place stays in sync with the app and Apple Watch. Closing this deck ends its Live Activity." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu posición se sincroniza con la app y el Apple Watch. Al cerrar este mazo, finaliza su actividad en vivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre position reste synchronisée avec l'app et l'Apple Watch. Fermer ce jeu met fin à son activité en direct."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sua posição fica sincronizada com o app e o Apple Watch. Fechar este conjunto encerra a Atividade ao Vivo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Позиция синхронизируется с приложением и Apple Watch. Если закрыть этот набор, его Эфир активности завершится."
           }
         }
       }

@@ -45,14 +45,11 @@ struct HomeView: View {
     /// The strip at the bottom edge, home indicator and all, where the
     /// script's status sits below the controls.
     @State private var bottomEdgeHeight: CGFloat = 0
-    /// A use of a beta AI feature to ask the reader about.
+    /// A use of an AI feature to ask the reader about.
     @State private var aiExperience: AIExperience?
     /// What Suggestions AI is doing shows over the controls; how to take a
     /// suggestion only for a few seconds.
     @State private var showsSuggestionsStatus = true
-    /// Suggestions AI turned on in Settings, watched so it goes as soon as
-    /// it's turned off.
-    @AppStorage(AppleIntelligenceSetting.suggestionsKey) private var isSuggestionsEnabled = true
     @ObservedObject private var watch = WatchSessionService.shared
     @ObservedObject private var cardsSession = CueCardsSession.shared
     @StateObject private var takes = TakesLibrary()
@@ -204,15 +201,14 @@ struct HomeView: View {
     }
 
     /// Suggestions from Apple's on-device model, for a script being written for
-    /// the teleprompter. Not shown where this iPhone has no model to ask, or
-    /// Suggestions AI is turned off in Settings.
+    /// the teleprompter. Not shown where this iPhone has no model to ask.
     private var showsSuggestions: Bool {
-        hasNotes && isSuggestionsEnabled && OnDeviceModelAvailability.forSuggestions != .unsupported
+        hasNotes && OnDeviceModelAvailability.current != .unsupported
     }
 
     @ViewBuilder
     private var suggestionsControl: some View {
-        let availability = OnDeviceModelAvailability.forSuggestions
+        let availability = OnDeviceModelAvailability.current
         if showsSuggestions {
             SuggestionsButton(colorScheme: colorScheme, isOn: review.isActive) {
                 if review.isActive {
@@ -579,9 +575,6 @@ struct HomeView: View {
             }
             .onChange(of: isCardsMode) {
                 review.end()
-            }
-            .onChange(of: isSuggestionsEnabled) {
-                if !isSuggestionsEnabled { review.end() }
             }
             // Once the script's read, how to take a suggestion shows for a
             // few seconds, then goes, so it isn't mistaken for something to

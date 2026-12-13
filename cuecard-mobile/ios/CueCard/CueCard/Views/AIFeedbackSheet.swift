@@ -70,7 +70,7 @@ final class HelpFeedback {
     }
 }
 
-/// A beta AI feature that has just been used, waiting on the reader to say
+/// An AI feature that has just been used, waiting on the reader to say
 /// how it went. Each place it's used reports as its own metric.
 enum AIExperience {
     /// Suggestions in the editor, on a script or a deck.
@@ -127,7 +127,7 @@ enum AIExperience {
     }
 }
 
-/// Asked after each use of a beta AI feature: a rating from one to five
+/// Asked after each use of an AI feature: a rating from one to five
 /// stars, and a way to report what went wrong. Only as tall as what's in it.
 struct AIFeedbackSheet: View {
     let experience: AIExperience
@@ -142,7 +142,6 @@ struct AIFeedbackSheet: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                BetaBadge()
                 Spacer(minLength: 8)
                 Button {
                     AnalyticsEvents.logButtonClick("\(experience.metric)_rating_not_now", screen: "ai_feedback")
@@ -249,20 +248,5 @@ struct AIFeedbackSheet: View {
         didRespond = true
         openURL(experience.reportURL(stars: stars))
         dismiss()
-    }
-}
-
-/// Marks a feature still being tried out.
-struct BetaBadge: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        Text("Beta")
-            .font(.caption.weight(.bold))
-            .textCase(.uppercase)
-            .foregroundStyle(AppColors.purple(for: colorScheme))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(AppColors.purple(for: colorScheme).opacity(0.15)))
     }
 }

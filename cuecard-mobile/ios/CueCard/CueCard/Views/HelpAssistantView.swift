@@ -100,7 +100,6 @@ struct HelpAssistantView: View {
                 Text("Help AI")
                     .font(.headline)
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                BetaBadge()
             }
             .accessibilityElement(children: .combine)
 
@@ -243,7 +242,7 @@ final class HelpAssistant: ObservableObject {
     }
 
     @Published private(set) var exchanges: [Exchange] = []
-    let availability = OnDeviceModelAvailability.forAskAI
+    let availability = OnDeviceModelAvailability.current
     private var task: Task<Void, Never>?
     /// A session for the next question, readied so the answer starts
     /// sooner: one with all of help read in, or the one that picks the
@@ -275,7 +274,6 @@ final class HelpAssistant: ObservableObject {
 
     func ask(_ question: String) {
         guard #available(iOS 26.0, *), availability == .available else { return }
-        AIUsage.recordQuestion()
         HelpFeedback.shared.recordQuestion()
         let exchange = Exchange(question: question)
         exchanges.append(exchange)
