@@ -25,6 +25,9 @@ final class AudioRecorder: NSObject, ObservableObject {
     nonisolated static let isOn = OSAllocatedUnfairLock(initialState: false)
 
     private var recorder: AVAudioRecorder?
+    /// Set while a take is being started or resumed, which happens on the
+    /// queue. Cleared to call that off.
+    private var startID: UUID?
     private var scriptID: UUID?
     private var scriptTitle = ""
     private var startedAt: Date?
@@ -51,7 +54,9 @@ final class AudioRecorder: NSObject, ObservableObject {
             let began = (notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
                 .flatMap(AVAudioSession.InterruptionType.init) == .began
             MainActor.assumeIsolated {
-                guard began, let self, self.isRecording, !self.isPaused else { return }
+                guard began, let self else { return }
+                self.startID = nil
+                guard self.isRecording, !self.isPaused else { return }
                 self.recorder?.pause()
                 self.pausedAt = Date()
                 self.isPaused = true
@@ -63,7 +68,7 @@ final class AudioRecorder: NSObject, ObservableObject {
         observers.append(center.addObserver(forName: AudioSettings.didChange, object: nil,
                                             queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.isReady, !self.isRecording else { return }
+                guard let self, self.isReady, !self.isRecording, self.startID == nil else { return }
                 Task { await self.configureSession() }
             }
         })
@@ -87,7 +92,7 @@ final class AudioRecorder: NSObject, ObservableObject {
     /// Sets the session up again, after something else changed it: a take
     /// played from the Takes, which plays without recording.
     func refresh() async {
-        guard isReady, !isRecording else { return }
+        guard isReady, !isRecording, startID == nil else { return }
         await configureSession()
     }
 
@@ -132,16 +137,22 @@ final class AudioRecorder: NSObject, ObservableObject {
 
     /// Starts a take, or picks up a paused one.
     func record() {
+        guard startID == nil else { return }
         if isRecording {
-            guard isPaused else { return }
-            guard recorder?.record() == true else { return }
-            if let pausedAt { pausedDuration += Date().timeIntervalSince(pausedAt) }
-            pausedAt = nil
-            isPaused = false
-            startMetering()
-            return
+            guard isPaused, let recorder else { return }
+            let id = UUID()
+            startID = id
+            Task { await resume(recorder, id: id) }
+        } else {
+            guard isReady else { return }
+            let id = UUID()
+            startID = id
+            Task { await start(id: id) }
         }
-        guard isReady else { return }
+    }
+
+    private func start(id: UUID) async {
+        defer { if startID == id { startID = nil } }
         let session = AVAudioSession.sharedInstance()
         let settings = AudioSettings.saved.recorderSettings(sampleRate: session.sampleRate,
                                                             inputChannels: session.inputNumberOfChannels)
@@ -150,9 +161,13 @@ final class AudioRecorder: NSObject, ObservableObject {
             let recorder = try AVAudioRecorder(url: url, settings: settings)
             recorder.delegate = self
             recorder.isMeteringEnabled = true
-            guard recorder.prepareToRecord(), recorder.record() else {
+            let started = await onQueue { recorder.prepareToRecord() && recorder.record() }
+            // Closed, or interrupted by a call, before it got going.
+            let calledOff = startID != id
+            guard started, !calledOff else {
+                await onQueue { recorder.stop() }
                 try? FileManager.default.removeItem(at: url)
-                show(String(localized: "Couldn't start recording. Try again."))
+                if !calledOff { show(String(localized: "Couldn't start recording. Try again.")) }
                 return
             }
             self.recorder = recorder
@@ -169,6 +184,30 @@ final class AudioRecorder: NSObject, ObservableObject {
         }
     }
 
+    private func resume(_ recorder: AVAudioRecorder, id: UUID) async {
+        let resumed = await onQueue { recorder.record() }
+        guard startID == id else {
+            // Interrupted by a call as it resumed: it stays paused. A take
+            // that was stopped instead has already been filed.
+            if self.recorder === recorder { recorder.pause() }
+            return
+        }
+        startID = nil
+        guard resumed else { return }
+        if let pausedAt { pausedDuration += Date().timeIntervalSince(pausedAt) }
+        pausedAt = nil
+        isPaused = false
+        startMetering()
+    }
+
+    /// Recording turns the audio session on by itself, so it's started on the
+    /// queue, like the session's own calls.
+    private func onQueue<T>(_ work: @escaping () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: work()) }
+        }
+    }
+
     func pause() {
         guard isRecording, !isPaused else { return }
         recorder?.pause()
@@ -180,6 +219,12 @@ final class AudioRecorder: NSObject, ObservableObject {
     /// Ends the take, and files it with its script.
     func stop() {
         guard isRecording, let recorder else { return }
+        if startID != nil {
+            // Being resumed: let that land first, as recording again after
+            // the stop would write over the take.
+            startID = nil
+            queue.sync {}
+        }
         recorder.stop()
         finish(recorder.url)
     }
@@ -187,6 +232,7 @@ final class AudioRecorder: NSObject, ObservableObject {
     /// The recorder is put away: a take under way is kept.
     func close() {
         stop()
+        startID = nil
         isReady = false
         show(nil)
         Self.isOn.withLock { $0 = false }
