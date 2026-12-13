@@ -415,6 +415,9 @@ struct CueTextEditor: UIViewRepresentable {
     /// The text can't be typed in meanwhile; a tap on one offers to accept
     /// or reject it.
     var suggestionMarks: SuggestionMarks?
+    /// A long press on the text while it isn't being written in. Once it is,
+    /// a long press places the caret and selects words as usual.
+    var onLongPress: (() -> Void)?
 
     /// How far the script fades into the background at the top and bottom edges.
     /// The text starts and ends this far in, so no line sits inside a fade.
@@ -437,6 +440,11 @@ struct CueTextEditor: UIViewRepresentable {
         tap.isEnabled = false
         textView.addGestureRecognizer(tap)
         context.coordinator.suggestionTap = tap
+        let longPress = UILongPressGestureRecognizer(target: context.coordinator,
+                                                     action: #selector(Coordinator.longPressed(_:)))
+        longPress.delegate = context.coordinator
+        textView.addGestureRecognizer(longPress)
+        context.coordinator.cardLongPress = longPress
         let menu = UIEditMenuInteraction(delegate: context.coordinator)
         textView.addInteraction(menu)
         context.coordinator.suggestionMenu = menu
@@ -878,6 +886,7 @@ struct CueTextEditor: UIViewRepresentable {
         var appliedSuggestions: [ScriptSuggestion]?
         var appliedFocus: ScriptSuggestion.ID?
         weak var suggestionTap: UITapGestureRecognizer?
+        weak var cardLongPress: UILongPressGestureRecognizer?
         weak var suggestionMenu: UIEditMenuInteraction?
 
         init(parent: CueTextEditor) {
@@ -1172,7 +1181,31 @@ struct CueTextEditor: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            true
+            gestureRecognizer !== cardLongPress
+        }
+
+        // MARK: Long press
+
+        /// Only while the text isn't being written in.
+        private var takesLongPress: Bool {
+            parent.onLongPress != nil && textView?.isFirstResponder == false
+        }
+
+        @objc func longPressed(_ gesture: UILongPressGestureRecognizer) {
+            guard gesture.state == .began else { return }
+            parent.onLongPress?()
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            gestureRecognizer !== cardLongPress || takesLongPress
+        }
+
+        /// The text view's own long presses, for the caret and selecting, wait
+        /// for this one while it takes them.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            gestureRecognizer === cardLongPress && takesLongPress
+                && other is UILongPressGestureRecognizer && other.view === textView
         }
 
         // MARK: Images

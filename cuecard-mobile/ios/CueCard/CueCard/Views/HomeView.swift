@@ -40,6 +40,8 @@ struct HomeView: View {
     @State private var bottomControlsHeight: CGFloat = 128
     /// Cards are being picked to remove together.
     @State private var isSelectingCards = false
+    @State private var selectedCards: Set<UUID> = []
+    @State private var confirmingCardRemoval = false
     /// The strip at the bottom edge, home indicator and all, where the
     /// script's status sits below the controls.
     @State private var bottomEdgeHeight: CGFloat = 0
@@ -364,7 +366,8 @@ struct HomeView: View {
     /// Save, at the top beside the settings, while there are changes to save.
     @ToolbarContentBuilder
     private var saveToolbarItem: some ToolbarContent {
-        if settingsService.hasUnsavedChanges {
+        // Picking cards, the button to remove them takes its place.
+        if settingsService.hasUnsavedChanges && !isSelectingCards {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     isEditorFocused = false
@@ -378,6 +381,31 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityHint("Saves your changes")
+            }
+            if #available(iOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            }
+        }
+    }
+
+    /// Remove, on its own beside the options, while cards are being picked.
+    @ToolbarContentBuilder
+    private var removeCardsToolbarItem: some ToolbarContent {
+        if isSelectingCards {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    AnalyticsEvents.logButtonClick("remove_selected_cards_top", screen: "home")
+                    confirmingCardRemoval = true
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(AppColors.red(for: colorScheme))
+                        .frame(width: 34, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .disabled(selectedCards.isEmpty)
+                .opacity(selectedCards.isEmpty ? 0.4 : 1)
+                .accessibilityLabel("Remove Cards")
             }
             if #available(iOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
@@ -604,7 +632,9 @@ struct HomeView: View {
                         topOverlap: Self.editorTopOverlap,
                         suggestionMarks: suggestionMarks,
                         splitsParagraphs: settingsService.settings.cards.splitsParagraphs,
-                        isSelecting: $isSelectingCards
+                        isSelecting: $isSelectingCards,
+                        selection: $selectedCards,
+                        confirmingRemoval: $confirmingCardRemoval
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -719,10 +749,12 @@ struct HomeView: View {
         }
     }
 
-    /// Save, when there are changes, then the settings, options and help.
+    /// Save, when there are changes, or Remove, while picking cards, then the
+    /// options, settings and help.
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         saveToolbarItem
+        removeCardsToolbarItem
 
         // One item, so the ••• and gear sit closer than separate items'
         // buttons do.
@@ -961,10 +993,18 @@ struct CardsEditorView: View {
     /// A blank line, typed or pasted, starts a new card.
     var splitsParagraphs = false
     /// Cards are being picked, to remove them together. A tap picks a card
-    /// instead of writing in it.
+    /// instead of writing in it. A long press on a card starts it too.
     @Binding var isSelecting: Bool
+    @Binding var selection: Set<UUID>
+    /// Set by the Remove button in the top bar, to ask first.
+    @Binding var confirmingRemoval: Bool
 
     private var isReviewing: Bool { suggestionMarks != nil }
+
+    /// There is something to pick, and nothing else going on.
+    private var canSelect: Bool {
+        !isReviewing && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     private struct EditableCard: Identifiable {
         let id = UUID()
@@ -976,8 +1016,6 @@ struct CardsEditorView: View {
     /// back in as a whole new deck.
     @State private var writtenText: String?
     @State private var focusedCard: UUID?
-    @State private var selection: Set<UUID> = []
-    @State private var confirmingRemoval = false
 
     static let cornerRadius: CGFloat = 22
     private static let newCardButtonID = "new-card"
@@ -1061,8 +1099,9 @@ struct CardsEditorView: View {
             Button("Cancel", role: .cancel) {}
         }
         .onChange(of: isSelecting) {
-            selection = []
-            if isSelecting { focusedCard = nil }
+            // A long press has picked its card by now, so the picks are only
+            // cleared at the end.
+            if isSelecting { focusedCard = nil } else { selection = [] }
         }
         .onAppear(perform: loadCards)
         .onChange(of: text) {
@@ -1089,7 +1128,8 @@ struct CardsEditorView: View {
         !cards.isEmpty && cards.allSatisfy { selection.contains($0.id) }
     }
 
-    /// Done, Select All and Remove, in place of the editor's own controls.
+    /// Done and Select All, in place of the editor's own controls. Remove is
+    /// in the top bar.
     private var selectionBar: some View {
         HStack(spacing: 12) {
             Button {
@@ -1110,15 +1150,6 @@ struct CardsEditorView: View {
                                   color: AppColors.textPrimary(for: colorScheme))
             }
             .buttonStyle(.plain)
-
-            Button {
-                confirmingRemoval = true
-            } label: {
-                selectionBarLabel(Text("Remove"), systemImage: "trash", color: AppColors.red(for: colorScheme))
-            }
-            .buttonStyle(.plain)
-            .disabled(selection.isEmpty)
-            .opacity(selection.isEmpty ? 0.4 : 1)
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
@@ -1126,25 +1157,32 @@ struct CardsEditorView: View {
         .frame(maxWidth: 680)
     }
 
-    private func selectionBarLabel(_ text: Text, systemImage: String? = nil, color: Color) -> some View {
-        HStack(spacing: 8) {
-            if let systemImage {
-                Image(systemName: systemImage)
-                    .font(.system(size: 16, weight: .semibold))
-            }
-            text.font(.subheadline.weight(.semibold))
-        }
-        .foregroundStyle(color)
-        .padding(.horizontal, 16)
-        .frame(height: 52)
-        .fixedSize(horizontal: true, vertical: false)
-        .glassedEffect(in: Capsule())
-        .shadow(color: Color.black.opacity(0.1), radius: 10)
-        .contentShape(Capsule())
+    private func selectionBarLabel(_ text: Text, color: Color) -> some View {
+        text
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 16)
+            .frame(height: 52)
+            .fixedSize(horizontal: true, vertical: false)
+            .glassedEffect(in: Capsule())
+            .shadow(color: Color.black.opacity(0.1), radius: 10)
+            .contentShape(Capsule())
     }
 
     private func toggleSelection(of id: UUID) {
         if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
+    }
+
+    /// A long press picks the card, and starts picking if it hasn't yet. It
+    /// only ever adds, as the card and its text can both notice one press.
+    private func select(_ id: UUID) {
+        guard canSelect, !selection.contains(id) else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        if !isSelecting {
+            AnalyticsEvents.logButtonClick("select_cards_long_press", screen: "home")
+        }
+        selection.insert(id)
+        isSelecting = true
     }
 
     /// Takes the picked cards out of the deck. With none left, an empty one
@@ -1232,7 +1270,8 @@ struct CardsEditorView: View {
                     cardLimit: cardLimit,
                     growsWithText: true,
                     keyboardOverlayHeight: CueBar.height,
-                    suggestionMarks: marks
+                    suggestionMarks: marks,
+                    onLongPress: canSelect ? { select(card.id) } : nil
                 )
             }
             .frame(minHeight: fontSize * 3, alignment: .topLeading)
@@ -1261,10 +1300,16 @@ struct CardsEditorView: View {
                 focusedCard = card.id
             }
         }
+        // In the card being written in, a long press is for its text.
+        .onLongPressGesture {
+            if focusedCard != card.id { select(card.id) }
+        }
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityActions {
-            if isSelecting {
-                Button { toggleSelection(of: card.id) } label: {
+            if isSelecting || canSelect {
+                Button {
+                    if isSelecting { toggleSelection(of: card.id) } else { select(card.id) }
+                } label: {
                     isSelected ? Text("Deselect") : Text("Select")
                 }
             }
