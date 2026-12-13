@@ -121,7 +121,9 @@ object Microphones {
                             if (device.type == AudioDeviceInfo.TYPE_WIRED_HEADSET) R.string.wired_microphone else R.string.usb_microphone
                         )
                     }
-                    Microphone("${device.type}:${device.address}:$product", name, device)
+                    // Android 8 can't tell two of the same kind and name apart.
+                    val address = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) device.address else ""
+                    Microphone("${device.type}:$address:$product", name, device)
                 }
             }
             if (found.none { it.id == microphone.id }) found.add(microphone)
