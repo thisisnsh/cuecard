@@ -51,10 +51,11 @@ struct TeleprompterView: View {
     /// lines up with it once it's let go.
     @State private var draggedReadingLine: CGFloat?
     @State private var readingLineAtDragStart: CGFloat?
-    /// Where the margin line is while it's being dragged. The script only
-    /// rewraps to it once it's let go.
-    @State private var draggedMargin: CGFloat?
-    @State private var marginAtDragStart: CGFloat?
+    /// The ruler is open, to set the margins.
+    @State private var showingRuler = false
+    /// The margins while one is being dragged. The script follows the top and
+    /// bottom as they go, and only rewraps to the sides once they're let go.
+    @State private var draggedArea: ReaderArea?
     @Environment(\.scenePhase) private var scenePhase
 
     /// Settings are read live, so a size or speed changed mid-run shows at once.
@@ -90,72 +91,94 @@ struct TeleprompterView: View {
         return " \(TeleprompterParser.formatTime(Int(elapsedTime))) "
     }
 
-    /// How far below the header the reading line has to stay. The margin
-    /// line's pointer sits in this strip.
+    /// How far below the header the reading line has to stay.
     private static let topClearance: CGFloat = CueTextEditor.edgeFade
     /// How far the script fades into the background at the bottom, behind the
     /// controls. At the top it fades behind the header instead, from the
     /// header's bottom edge to the top of the screen.
     private static let bottomFade: CGFloat = 72
-
-    /// Where the reading line sits, as a fraction of the height, with the guide
-    /// turned off. Just above centre: high enough to leave the next few lines in
-    /// view, low enough to read as the middle of the screen rather than the top.
-    private static let unguidedReadingLine: CGFloat = 0.45
+    /// The least it fades at a margin, clear of the header and controls.
+    private static let marginFade: CGFloat = 20
 
     /// How tall one line of the script is, so the guide can point at the middle
     /// of the line on the reading line rather than its top.
     private var lineHeight: CGFloat { UIFont.script(ofSize: CGFloat(settings.fontSize)).lineHeight }
 
     /// How far down the view the top of the line being read sits: wherever the
-    /// reader has dragged the reading guide, or the default spot without it.
+    /// reader has dragged the reading guide, or the default spot without it,
+    /// between the top and bottom margins.
     ///
     /// It doubles as the script's top inset, so the first line starts on the
     /// reading line and a line's scroll target is its own position in the text.
-    private func readingLine(in height: CGFloat) -> CGFloat {
-        guard settings.showsReadingGuide else {
-            return height * Self.unguidedReadingLine
-        }
-        return clampedReadingLine(height * CGFloat(settings.readingGuidePosition), in: height)
+    private func readingLine(in size: CGSize) -> CGFloat {
+        let span = readingSpan(in: size)
+        guard settings.showsReadingGuide else { return span.unguided }
+        return span.clamp(size.height * CGFloat(settings.readingGuidePosition))
     }
 
-    /// Keeps the line on the reading guide clear of the header and the bottom fade.
-    private func clampedReadingLine(_ line: CGFloat, in height: CGFloat) -> CGFloat {
-        let highest = Self.topClearance
-        let lowest = max(highest, height - Self.bottomFade - lineHeight)
-        return min(max(line, highest), lowest)
+    /// Where the reading line can be: clear of the header, the bottom fade and
+    /// the margins.
+    private func readingSpan(in size: CGSize) -> ReadingSpan {
+        let area = area(in: size)
+        return ReadingSpan(area: area, height: size.height, headerClearance: Self.topClearance,
+                           fade: bottomFade(of: area), lineHeight: lineHeight, isFlipped: isFlippedVertically)
     }
 
-    /// How far the script sits in from each side: the reader's margin, held
-    /// so the lines keep at least 40% of the width.
-    private func scriptMargin(in width: CGFloat) -> CGFloat {
-        clampedMargin(CGFloat(settings.scriptMargin), in: width)
-    }
+    // MARK: - Margins
 
-    /// How far the margin is set in past its narrowest, as a share of the
-    /// width, which is how the floating window sizes its own.
-    private func scriptMarginShare(in width: CGFloat) -> CGFloat {
-        guard width > 0 else { return 0 }
-        return (scriptMargin(in: width) - CGFloat(TeleprompterSettings.scriptMarginRange.lowerBound)) / width
-    }
-
-    private func clampedMargin(_ margin: CGFloat, in width: CGFloat) -> CGFloat {
+    /// Where the script shows, with the margins as saved. The sides keep at
+    /// least 40% of the width, and the top and bottom, three lines.
+    private func savedArea(in size: CGSize) -> ReaderArea {
         let range = TeleprompterSettings.scriptMarginRange
         let lowest = CGFloat(range.lowerBound)
-        let highest = max(lowest, min(CGFloat(range.upperBound), width * 0.3))
-        return min(max(margin, lowest), highest)
+        let highest = max(lowest, min(CGFloat(range.upperBound), size.width * 0.3))
+        return ReaderArea(
+            bounds: CGRect(x: lowest, y: 0, width: max(size.width - 2 * lowest, 0),
+                           height: max(size.height - Self.bottomFade, 0)),
+            minimum: CGSize(width: max(size.width - 2 * highest, 0), height: ceil(lineHeight * 3) + 8),
+            side: CGFloat(settings.scriptMargin) - lowest,
+            topShare: CGFloat(settings.scriptTopMargin), bottomShare: CGFloat(settings.scriptBottomMargin)
+        )
     }
 
-    /// The margin line is for setting up a read: it steps aside while the
-    /// script moves, Voice Control is on, or the camera is recording.
-    private var hidesMarginLine: Bool {
-        isPlaying || isCountingDown || followsVoice || cameraRecording
+    /// The same, with the margin being dragged where it is now.
+    private func area(in size: CGSize) -> ReaderArea { draggedArea ?? savedArea(in: size) }
+
+    /// How far the script fades out above the area: behind the header, as far
+    /// as the top margin hasn't taken it clear of it.
+    private func topFade(of area: ReaderArea, header: CGFloat) -> CGFloat {
+        max(header - area.top, Self.marginFade)
+    }
+
+    /// How far it fades out below, behind the controls in the same way.
+    private func bottomFade(of area: ReaderArea) -> CGFloat {
+        max(Self.bottomFade - area.bottom, Self.marginFade)
+    }
+
+    /// How far the script sits in from each side.
+    private func scriptMargin(in size: CGSize) -> CGFloat { savedArea(in: size).rect.minX }
+
+    /// How far the side margins are set in past their narrowest, as a share of
+    /// the width, which is how the floating window sizes its own.
+    private func scriptMarginShare(in size: CGSize) -> CGFloat {
+        size.width > 0 ? savedArea(in: size).side / size.width : 0
+    }
+
+    /// Keep the margin of the edge that was moved. The others stay as they're
+    /// saved, even where this screen has no room for them.
+    private func saveMargin(_ edge: ReaderArea.Edge, of area: ReaderArea) {
+        switch edge {
+        case .top: settingsService.settings.scriptTopMargin = Double(area.topShare)
+        case .bottom: settingsService.settings.scriptBottomMargin = Double(area.bottomShare)
+        case .left, .right: settingsService.settings.scriptMargin = Double(area.rect.minX)
+        }
     }
 
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.teleprompter),
                             settingsColorScheme: deviceColorScheme,
+                            isAdjustingMargins: showingRuler, onAdjustMargins: openRuler,
                             link: cameraLink, isRecording: $cameraRecording, controlsDrop: controlsDrop,
                             onControl: followCamera) {
             GeometryReader { geometry in
@@ -171,6 +194,9 @@ struct TeleprompterView: View {
                     // lines a minute, counted from the time on the clock.
                     // It runs up behind the header to the top of the screen.
                     let headerHeight = geometry.safeAreaInsets.top
+                    let area = area(in: geometry.size)
+                    let topFade = topFade(of: area, header: headerHeight)
+                    let bottomFade = bottomFade(of: area)
                     WithFullScreenCamera { camera in
                         AttributedTextView(
                             content: content,
@@ -182,12 +208,15 @@ struct TeleprompterView: View {
                             colorScheme: colorScheme,
                             seesThrough: showingCamera,
                             camera: camera,
-                            topPadding: readingLine(in: geometry.size.height),
+                            topPadding: readingLine(in: geometry.size),
                             // Flipped, the script's end is what's behind the header.
                             topExtension: isFlippedVertically ? 0 : headerHeight,
-                            bottomPadding: geometry.size.height - readingLine(in: geometry.size.height)
+                            bottomPadding: geometry.size.height - readingLine(in: geometry.size)
                                 + (isFlippedVertically ? headerHeight : 0),
-                            horizontalPadding: scriptMargin(in: geometry.size.width),
+                            horizontalPadding: scriptMargin(in: geometry.size),
+                            topMargin: area.top,
+                            bottomMargin: area.bottom,
+                            maxImageHeight: savedArea(in: geometry.size).rect.height * 0.8,
                             snapToken: pipManager.playback.snapToken,
                             restorationRequest: pipManager.restorationRequest,
                             onRestorationReady: { request in
@@ -207,22 +236,13 @@ struct TeleprompterView: View {
                         // Lines arrive and leave through a fade rather than being cut
                         // off flat at the screen's edge and the controls. A mask,
                         // not a painted fade, so the camera behind stays clear.
-                        .scriptEdgeMask(top: headerHeight, bottom: Self.bottomFade)
+                        .scriptEdgeMask(top: topFade, topInset: (headerHeight + area.top - topFade).rounded(),
+                                        bottom: bottomFade, bottomInset: (Self.bottomFade + area.bottom - bottomFade).rounded())
                         .ignoresSafeArea(.container, edges: .top)
                     }
 
-                    // Under the reading guide, so where their touch areas
-                    // meet at the top, the guide wins. Not flipped with the
-                    // script: the margins are the same on both sides, so it
-                    // stays at the top left, where a drag right always widens them.
-                    marginLine(in: geometry.size)
-                        .fadedOut(hidesMarginLine)
-                        // The floating window sets its script in to match.
-                        .onChange(of: scriptMarginShare(in: geometry.size.width), initial: true) { _, share in
-                            pipManager.updateMargin(share: share)
-                        }
-
                     if settings.showsReadingGuide {
+                        // Still there with the ruler over it, but not to drag.
                         readingGuide(in: geometry.size)
                             // Flipped with the script, so it stays beside the same line.
                             .scaleEffect(x: isMirrored ? -1 : 1, y: isFlippedVertically ? -1 : 1)
@@ -280,6 +300,19 @@ struct TeleprompterView: View {
                             .fadedOut(!showControls)
                             .offset(y: controlsDrop)
                     }
+                    .fadedOut(showingRuler)
+
+                    if showingRuler {
+                        MarginsRuler(area: savedArea(in: geometry.size), dragged: $draggedArea,
+                                     colorScheme: colorScheme) { area, edge in
+                            saveMargin(edge, of: area)
+                        }
+                        .transition(.opacity)
+                    }
+                }
+                // The floating window sets its script in to match.
+                .onChange(of: scriptMarginShare(in: geometry.size), initial: true) { _, share in
+                    pipManager.updateMargin(share: share)
                 }
                 .onAppear {
                     setupPiP()
@@ -346,6 +379,8 @@ struct TeleprompterView: View {
             pipManager.update(settings: settings, colorScheme: newScheme)
         }
         .onChange(of: isReading) { _, reading in
+            // Started from the watch or Control Center.
+            if reading { closeRuler() }
             // Back up once the read stops, however it was stopped, so Play
             // is there to carry on with.
             if !reading { withAnimation(controlsFade) { showControls = true } }
@@ -370,7 +405,7 @@ struct TeleprompterView: View {
             showingMic: showingMic,
             showingCamera: showingCamera,
             isRecordingAudio: audio.isRecording,
-            buttonsHidden: !showControls || cameraRecording,
+            buttonsHidden: !showControls || cameraRecording || showingRuler,
             // Play shows the countdown too, so with the timer turned off
             // nothing goes missing.
             showsTimer: settings.showsTimer,
@@ -402,6 +437,15 @@ struct TeleprompterView: View {
                 .foregroundStyle(timerColor)
         }
         .onTapGesture(perform: toggleControls)
+        .overlay(alignment: .trailing) {
+            if showingRuler {
+                MarginsDoneButton(colorScheme: colorScheme, showingCamera: showingCamera) {
+                    AnalyticsEvents.logButtonClick("teleprompter_margins_done", screen: "teleprompter")
+                    closeRuler()
+                }
+                .transition(.opacity)
+            }
+        }
     }
 
     /// The script is moving at its set speed, or the voice is being listened
@@ -429,6 +473,7 @@ struct TeleprompterView: View {
     }
 
     private func toggleControls() {
+        guard !showingRuler else { return }
         withAnimation(controlsFade) {
             showControls.toggle()
         }
@@ -601,17 +646,18 @@ struct TeleprompterView: View {
     /// Stays up while the buttons fade: it's there to read by.
     private func readingGuide(in size: CGSize) -> some View {
         let height = size.height
-        let line = draggedReadingLine ?? readingLine(in: height)
+        let span = readingSpan(in: size)
+        let line = draggedReadingLine ?? readingLine(in: size)
         return ReadingGuide(
             y: line + lineHeight / 2,
-            margin: draggedMargin ?? scriptMargin(in: size.width),
+            margin: area(in: size).rect.minX,
             colorScheme: colorScheme,
             onDrag: { translation in
                 let start = readingLineAtDragStart ?? line
                 readingLineAtDragStart = start
                 // Upside down, a drag down the screen moves the guide up the script.
                 let moved = isFlippedVertically ? -translation : translation
-                draggedReadingLine = clampedReadingLine(start + moved, in: height)
+                draggedReadingLine = span.clamp(start + moved)
             },
             onDragEnd: {
                 if let draggedReadingLine, height > 0 {
@@ -622,36 +668,8 @@ struct TeleprompterView: View {
             },
             onStep: { lines in
                 let lines = isFlippedVertically ? -lines : lines
-                let moved = clampedReadingLine(line + lineHeight * CGFloat(lines), in: height)
+                let moved = span.clamp(line + lineHeight * CGFloat(lines))
                 if height > 0 { settingsService.settings.readingGuidePosition = Double(moved / height) }
-            }
-        )
-    }
-
-    // MARK: - Margin Line
-
-    private func marginLine(in size: CGSize) -> some View {
-        let width = size.width
-        let margin = draggedMargin ?? scriptMargin(in: width)
-        return MarginLine(
-            x: margin,
-            bottom: size.height - Self.bottomFade,
-            handleHeight: Self.topClearance,
-            colorScheme: colorScheme,
-            onDrag: { translation in
-                let start = marginAtDragStart ?? margin
-                marginAtDragStart = start
-                draggedMargin = clampedMargin(start + translation, in: width)
-            },
-            onDragEnd: {
-                if let draggedMargin {
-                    settingsService.settings.scriptMargin = Double(draggedMargin)
-                }
-                draggedMargin = nil
-                marginAtDragStart = nil
-            },
-            onStep: { points in
-                settingsService.settings.scriptMargin = Double(clampedMargin(margin + points, in: width))
             }
         )
     }
@@ -738,6 +756,20 @@ struct TeleprompterView: View {
         }
         stopControlsTimer()
         showingSettings = true
+    }
+
+    /// Set the margins over the script, in place of the controls.
+    private func openRuler() {
+        withAnimation(controlsFade) {
+            showControls = true
+            showingRuler = true
+        }
+    }
+
+    private func closeRuler() {
+        guard showingRuler else { return }
+        draggedArea = nil
+        withAnimation(controlsFade) { showingRuler = false }
     }
 
     private func restart() {
@@ -839,65 +871,6 @@ private struct ReadingGuide: View {
                     switch direction {
                     case .increment: onStep(-1)
                     case .decrement: onStep(1)
-                    @unknown default: break
-                    }
-                }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-}
-
-/// A faint rule down the left edge of the script, with a pointer at its top
-/// in the top fade, like a margin marker on a ruler. Dragging the pointer sets
-/// both margins at once. Only the pointer takes touches, so the script beside
-/// the rule still scrolls by hand.
-private struct MarginLine: View {
-    /// Where the rule sits, from the left of the view.
-    let x: CGFloat
-    /// Where the rule stops, clear of the controls at the bottom.
-    let bottom: CGFloat
-    /// How tall the strip at the top the pointer sits in is.
-    let handleHeight: CGFloat
-    let colorScheme: ColorScheme
-    /// How far the pointer has been dragged since the drag began.
-    let onDrag: (CGFloat) -> Void
-    let onDragEnd: () -> Void
-    /// Moves the margins by this many points, for VoiceOver's swipe up and down.
-    let onStep: (CGFloat) -> Void
-
-    private static let touchWidth: CGFloat = 44
-    /// How far one VoiceOver swipe moves the margins.
-    private static let step: CGFloat = 8
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            Rectangle()
-                .fill(AppColors.textPrimary(for: colorScheme).opacity(0.15))
-                .frame(width: 1, height: max(bottom - handleHeight / 2, 0))
-                .offset(x: x - 0.5, y: handleHeight / 2)
-                .allowsHitTesting(false)
-
-            Image(systemName: "arrowtriangle.down.fill")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(AppColors.green(for: colorScheme))
-                // The touch area runs a little below the strip; where it meets
-                // the reading guide's, the guide is on top.
-                .frame(width: Self.touchWidth, height: handleHeight + 8, alignment: .top)
-                .contentShape(Rectangle())
-                .offset(x: x - Self.touchWidth / 2)
-                .gesture(
-                    DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                        .onChanged { onDrag($0.translation.width) }
-                        .onEnded { _ in onDragEnd() }
-                )
-                .accessibilityElement()
-                .accessibilityLabel("Margins")
-                .accessibilityValue("\(Int(x.rounded())) points")
-                .accessibilityHint("Swipe up or down to change them.")
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: onStep(Self.step)
-                    case .decrement: onStep(-Self.step)
                     @unknown default: break
                     }
                 }
@@ -1065,6 +1038,12 @@ struct AttributedTextView: UIViewRepresentable {
     let bottomPadding: CGFloat
     /// How far the script sits in from each side.
     var horizontalPadding: CGFloat = 24
+    /// How far the script stops short of the top and bottom. `topPadding` has
+    /// them in it already; moving one carries the line being read along.
+    var topMargin: CGFloat = 0
+    var bottomMargin: CGFloat = 0
+    /// The most of the height an image takes, to be seen whole between them.
+    var maxImageHeight: CGFloat = .infinity
     /// Changes when the position was set from outside this view's own clock —
     /// coming back from the overlay. The script settles at the new position
     /// instead of easing there.
@@ -1102,6 +1081,8 @@ struct AttributedTextView: UIViewRepresentable {
         var lastLayoutSize: CGSize = .zero
         var lastHorizontalPadding: CGFloat = -1
         var lastTopPadding: CGFloat?
+        /// The top and bottom margins at the last update.
+        var lastMargins: CGSize?
         var lastReportedLineStarts: [Int] = []
         var lastTarget: CGFloat = -1
         var lastSnapToken = 0
@@ -1360,6 +1341,10 @@ struct AttributedTextView: UIViewRepresentable {
         // changing leaves the reader on the same line.
         let readingLineShift = topPadding - (coordinator.lastTopPadding ?? topPadding)
         coordinator.lastTopPadding = topPadding
+        // Moved by a margin instead, it takes the line being read with it.
+        let margins = CGSize(width: topMargin, height: bottomMargin)
+        let readingLineWasPushed = coordinator.lastMargins.map { $0 != margins } ?? false
+        coordinator.lastMargins = margins
         textView.textContainerInset = UIEdgeInsets(top: topPadding + topExtension, left: horizontalPadding,
                                                    bottom: bottomPadding, right: horizontalPadding)
         // New margins rewrap the script, like a new screen size.
@@ -1378,7 +1363,7 @@ struct AttributedTextView: UIViewRepresentable {
         let contentId = content.fullText
         // An image is at most half the screen tall, so the reading line and
         // the image passing it are in view together.
-        let imageHeight = content.hasImages ? floor(textView.bounds.height * 0.5) : 0
+        let imageHeight = content.hasImages ? floor(min(textView.bounds.height * 0.5, maxImageHeight)) : 0
         let needsFullRebuild = coordinator.lastContentId != contentId
             || coordinator.lastFontSize != fontSize
             || coordinator.lastAlignment != alignment
@@ -1438,7 +1423,7 @@ struct AttributedTextView: UIViewRepresentable {
 
         // The reading line moved on a screen of the same size: the script stays
         // where it is, and the line now on the reading line is the one being read.
-        if readingLineShift != 0, !isNewLayout, !needsFullRebuild, !needsRestoration {
+        if readingLineShift != 0, !readingLineWasPushed, !isNewLayout, !needsFullRebuild, !needsRestoration {
             let maxY = max(0, textView.contentSize.height - textView.bounds.height)
             let offset = min(max(textView.contentOffset.y + readingLineShift, 0), maxY)
             coordinator.settle(at: offset, in: textView)
@@ -1467,6 +1452,13 @@ struct AttributedTextView: UIViewRepresentable {
         // A drag in progress owns the scroll; playback picks up from wherever it
         // is let go of.
         guard !coordinator.isUserScrolling else { return }
+
+        // The margin moved the script with its inset, which can leave the
+        // scroll a little off where it was.
+        if readingLineWasPushed, !isNewLayout {
+            coordinator.settle(at: scrollY, in: textView)
+            return
+        }
 
         // Only move when the target itself moved, so a script the reader has
         // dragged by hand while paused stays where they put it.

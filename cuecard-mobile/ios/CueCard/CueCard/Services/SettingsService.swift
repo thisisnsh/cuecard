@@ -181,9 +181,18 @@ struct CardsSettings: Codable, Equatable {
     /// keeps cards short enough to read there. Off unless turned on, since
     /// anyone who can see the phone can read the card there.
     var showOnLockScreen: Bool
-    /// A blank line in a card, typed or pasted, starts a new card there.
-    /// Off unless turned on: a card can hold paragraphs of its own.
-    var splitsParagraphs: Bool
+    /// What starts a new card, as one is typed or pasted. Nothing does unless
+    /// it's chosen: a card can hold lines and paragraphs of its own.
+    var split: CardSplit
+    /// How far a card being read sits in from each side of the screen, in points.
+    var margin: Double
+    /// How far it sits down from the top, and up from the bottom, of the room
+    /// there is for it, as shares of that room's height.
+    var topMargin: Double
+    var bottomMargin: Double
+
+    /// The margins a card is held to. The least is the room it always had.
+    static let marginRange = 20.0...400.0
 
     var timerDurationSeconds: Int {
         timerMinutes * 60 + timerSeconds
@@ -196,7 +205,8 @@ struct CardsSettings: Codable, Equatable {
 
     init(editorFontSize: Int, fontSize: Int, cueColor: CueColor,
          timerMinutes: Int, timerSeconds: Int, timerStyle: TimerStyle = .default,
-         showsTimer: Bool = true, showOnLockScreen: Bool = false, splitsParagraphs: Bool = false) {
+         showsTimer: Bool = true, showOnLockScreen: Bool = false, split: CardSplit = .manual,
+         margin: Double = CardsSettings.marginRange.lowerBound, topMargin: Double = 0, bottomMargin: Double = 0) {
         self.editorFontSize = editorFontSize
         self.fontSize = fontSize
         self.cueColor = cueColor
@@ -205,11 +215,16 @@ struct CardsSettings: Codable, Equatable {
         self.timerStyle = timerStyle
         self.showsTimer = showsTimer
         self.showOnLockScreen = showOnLockScreen
-        self.splitsParagraphs = splitsParagraphs
+        self.split = split
+        self.margin = margin
+        self.topMargin = topMargin
+        self.bottomMargin = bottomMargin
     }
 
     private enum CodingKeys: String, CodingKey {
         case editorFontSize, fontSize, cueColor, timerMinutes, timerSeconds, timerStyle, showsTimer, showOnLockScreen
+        case split, margin, topMargin, bottomMargin
+        /// What `split` was while blank lines were the only choice.
         case splitsParagraphs
     }
 
@@ -223,7 +238,31 @@ struct CardsSettings: Codable, Equatable {
         timerStyle = try container.decodeIfPresent(TimerStyle.self, forKey: .timerStyle) ?? .default
         showsTimer = try container.decodeIfPresent(Bool.self, forKey: .showsTimer) ?? true
         showOnLockScreen = try container.decodeIfPresent(Bool.self, forKey: .showOnLockScreen) ?? false
-        splitsParagraphs = try container.decodeIfPresent(Bool.self, forKey: .splitsParagraphs) ?? false
+        if let split = try container.decodeIfPresent(String.self, forKey: .split) {
+            self.split = CardSplit(rawValue: split) ?? .manual
+        } else {
+            split = try container.decodeIfPresent(Bool.self, forKey: .splitsParagraphs) == true ? .blankLine : .manual
+        }
+        margin = min(max(try container.decodeIfPresent(Double.self, forKey: .margin)
+            ?? Self.marginRange.lowerBound, Self.marginRange.lowerBound), Self.marginRange.upperBound)
+        topMargin = min(max(try container.decodeIfPresent(Double.self, forKey: .topMargin) ?? 0, 0), 1)
+        bottomMargin = min(max(try container.decodeIfPresent(Double.self, forKey: .bottomMargin) ?? 0, 0), 1)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(editorFontSize, forKey: .editorFontSize)
+        try container.encode(fontSize, forKey: .fontSize)
+        try container.encode(cueColor, forKey: .cueColor)
+        try container.encode(timerMinutes, forKey: .timerMinutes)
+        try container.encode(timerSeconds, forKey: .timerSeconds)
+        try container.encode(timerStyle, forKey: .timerStyle)
+        try container.encode(showsTimer, forKey: .showsTimer)
+        try container.encode(showOnLockScreen, forKey: .showOnLockScreen)
+        try container.encode(split, forKey: .split)
+        try container.encode(margin, forKey: .margin)
+        try container.encode(topMargin, forKey: .topMargin)
+        try container.encode(bottomMargin, forKey: .bottomMargin)
     }
 }
 
@@ -280,6 +319,11 @@ struct TeleprompterSettings: Codable, Equatable {
     /// points. The same on both sides, so the lines stay centred on the
     /// screen and on a teleprompter's glass.
     var scriptMargin: Double
+    /// How far the script stops short of the top and the bottom of the
+    /// teleprompter, as shares of its height. The floating window, too small
+    /// for them, has none.
+    var scriptTopMargin: Double
+    var scriptBottomMargin: Double
     /// How the teleprompter and floating window set the script's lines.
     var textAlignment: TeleprompterTextAlignment
     /// How strongly the teleprompter's script shows, from 0.1 (faint) to 1
@@ -319,6 +363,8 @@ struct TeleprompterSettings: Codable, Equatable {
         // top fade — so the most of the script is in view under it.
         readingGuidePosition: 0,
         scriptMargin: TeleprompterSettings.scriptMarginRange.lowerBound,
+        scriptTopMargin: 0,
+        scriptBottomMargin: 0,
         textAlignment: .left,
         textVisibility: 1
     )
@@ -457,6 +503,8 @@ struct TeleprompterSettings: Codable, Equatable {
         case showsReadingGuide
         case readingGuidePosition
         case scriptMargin
+        case scriptTopMargin
+        case scriptBottomMargin
         case textAlignment
         case textVisibility
     }
@@ -486,6 +534,8 @@ struct TeleprompterSettings: Codable, Equatable {
         showsReadingGuide: Bool,
         readingGuidePosition: Double,
         scriptMargin: Double,
+        scriptTopMargin: Double,
+        scriptBottomMargin: Double,
         textAlignment: TeleprompterTextAlignment,
         textVisibility: Double
     ) {
@@ -513,6 +563,8 @@ struct TeleprompterSettings: Codable, Equatable {
         self.showsReadingGuide = showsReadingGuide
         self.readingGuidePosition = readingGuidePosition
         self.scriptMargin = scriptMargin
+        self.scriptTopMargin = scriptTopMargin
+        self.scriptBottomMargin = scriptBottomMargin
         self.textAlignment = textAlignment
         self.textVisibility = textVisibility
     }
@@ -587,6 +639,10 @@ struct TeleprompterSettings: Codable, Equatable {
         scriptMargin = min(max(try container.decodeIfPresent(Double.self, forKey: .scriptMargin)
             ?? TeleprompterSettings.default.scriptMargin, TeleprompterSettings.scriptMarginRange.lowerBound),
             TeleprompterSettings.scriptMarginRange.upperBound)
+        scriptTopMargin = min(max(try container.decodeIfPresent(Double.self, forKey: .scriptTopMargin)
+            ?? TeleprompterSettings.default.scriptTopMargin, 0), 1)
+        scriptBottomMargin = min(max(try container.decodeIfPresent(Double.self, forKey: .scriptBottomMargin)
+            ?? TeleprompterSettings.default.scriptBottomMargin, 0), 1)
         textAlignment = try container.decodeIfPresent(TeleprompterTextAlignment.self, forKey: .textAlignment)
             ?? TeleprompterSettings.default.textAlignment
         textVisibility = min(max(try container.decodeIfPresent(Double.self, forKey: .textVisibility)
@@ -624,6 +680,8 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(showsReadingGuide, forKey: .showsReadingGuide)
         try container.encode(readingGuidePosition, forKey: .readingGuidePosition)
         try container.encode(scriptMargin, forKey: .scriptMargin)
+        try container.encode(scriptTopMargin, forKey: .scriptTopMargin)
+        try container.encode(scriptBottomMargin, forKey: .scriptBottomMargin)
         try container.encode(textAlignment, forKey: .textAlignment)
         try container.encode(textVisibility, forKey: .textVisibility)
     }

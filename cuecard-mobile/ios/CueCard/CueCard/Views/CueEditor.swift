@@ -359,6 +359,11 @@ final class CueEditorController: ObservableObject {
         coordinator?.insertAnchor()
     }
 
+    /// Cut the card being written in two at the caret.
+    func splitCard() {
+        coordinator?.splitCard()
+    }
+
     /// Bold or italicize the selection — or the word at the caret —
     /// or take that style back off if it has it.
     func toggle(_ style: EmphasisStyle) {
@@ -418,6 +423,14 @@ struct CueTextEditor: UIViewRepresentable {
     /// A long press on the text while it isn't being written in. Once it is,
     /// a long press places the caret and selects words as usual.
     var onLongPress: (() -> Void)?
+    /// Where in the script the caret goes when this is next focused, for a
+    /// card cut off another. Nil leaves it where it is.
+    var caretOnFocus: Int?
+    /// The keyboard is on its way to another card, so it's kept up for that
+    /// one to take over rather than put away and brought back.
+    var handsOverKeyboard = false
+    /// Cuts the card in two at this place in the script.
+    var onSplit: ((Int) -> Void)?
 
     /// How far the script fades into the background at the top and bottom edges.
     /// The text starts and ends this far in, so no line sits inside a fade.
@@ -541,6 +554,19 @@ struct CueTextEditor: UIViewRepresentable {
             // Read the binding again — the intent may have changed while we waited.
             if coordinator.parent.isFocused {
                 textView.becomeFirstResponder()
+                if let caret = coordinator.parent.caretOnFocus {
+                    let location = Self.editorRange(for: NSRange(location: caret, length: 0),
+                                                    in: coordinator.parent.text).location
+                    textView.selectedRange = NSRange(location: min(max(location, 0), textView.textStorage.length),
+                                                     length: 0)
+                }
+                if coordinator.parent.growsWithText { textView.scrollCaretIntoView(animated: true) }
+            } else if coordinator.parent.handsOverKeyboard {
+                // Put away after all if the other card never took it.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak textView] in
+                    guard let textView, textView.isFirstResponder, !coordinator.parent.isFocused else { return }
+                    textView.resignFirstResponder()
+                }
             } else {
                 textView.resignFirstResponder()
             }
@@ -981,6 +1007,17 @@ struct CueTextEditor: UIViewRepresentable {
             if !textView.isFirstResponder {
                 textView.becomeFirstResponder()
             }
+        }
+
+        /// Cut the card in two after the selection, whatever is selected
+        /// staying on this one.
+        func splitCard() {
+            guard let textView, let onSplit = parent.onSplit else { return }
+            // Keep what's still being composed before it's moved.
+            if textView.markedTextRange != nil { textView.unmarkText() }
+            let before = textView.textStorage
+                .attributedSubstring(from: NSRange(location: 0, length: caretLocation(in: textView)))
+            onSplit((ScriptImageAttachment.script(from: before) as NSString).length)
         }
 
         /// The range of an untouched `[]` the caret is sitting inside, if this
@@ -1499,7 +1536,7 @@ private extension NSTextAttachment {
 // MARK: - Cue bar
 
 /// The strip above the keyboard while a script is being written: buttons to drop
-/// a cue or an anchor in at the caret, a group to bold, italicize or add an
+/// a cue, an anchor or a new card in at the caret, a group to bold, italicize or add an
 /// image, and one to get the keyboard out of the way.
 struct CueBar: View {
     /// The bar's height. The editor keeps this much room clear at the bottom so
@@ -1510,6 +1547,8 @@ struct CueBar: View {
     var onAddCue: () -> Void
     /// Nil where anchors aren't used, which leaves the button out.
     var onAddAnchor: (() -> Void)?
+    /// Starts a new card at the caret. Nil outside cards.
+    var onAddCard: (() -> Void)?
     var onAddImage: () -> Void
     var onFormat: (EmphasisStyle) -> Void
     var onDismissKeyboard: () -> Void
@@ -1541,6 +1580,11 @@ struct CueBar: View {
             if let onAddAnchor {
                 addButton("Anchor", systemImage: "bookmark", accessibilityLabel: "Add Anchor",
                           showsLabel: showsLabels, action: onAddAnchor)
+            }
+
+            if let onAddCard {
+                addButton("Card", systemImage: "rectangle.stack.badge.plus", accessibilityLabel: "Add Card",
+                          showsLabel: showsLabels, action: onAddCard)
             }
 
             HStack(spacing: 0) {

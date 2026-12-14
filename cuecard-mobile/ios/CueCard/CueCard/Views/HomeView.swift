@@ -42,6 +42,8 @@ struct HomeView: View {
     @State private var isSelectingCards = false
     @State private var selectedCards: Set<UUID> = []
     @State private var confirmingCardRemoval = false
+    /// Cards moved, last at the end, to undo from the options.
+    @State private var cardMoves: [CardMove] = []
     /// The strip at the bottom edge, home indicator and all, where the
     /// script's status sits below the controls.
     @State private var bottomEdgeHeight: CGFloat = 0
@@ -416,6 +418,28 @@ struct HomeView: View {
         editorController.insertCue()
     }
 
+    /// Start a new card at the caret, with whatever was after it.
+    private func splitCard() {
+        AnalyticsEvents.logButtonClick("split_card", screen: "home")
+        editorController.splitCard()
+    }
+
+    /// Put the last card moved back, while nothing has been written since.
+    @ViewBuilder
+    private var undoMoveButton: some View {
+        if isCardsMode, suggestionMarks == nil, !isSelectingCards,
+           let move = cardMoves.last, move.after == settingsService.notes {
+            Button {
+                AnalyticsEvents.logButtonClick("undo_move_card", screen: "home")
+                isEditorFocused = false
+                cardMoves.removeLast()
+                settingsService.notes = move.before
+            } label: {
+                Label("Undo Move", systemImage: "arrow.uturn.backward")
+            }
+        }
+    }
+
     /// Mark the caret's spot as an anchor the teleprompter can jump to.
     private func insertAnchor() {
         AnalyticsEvents.logButtonClick("insert_anchor", screen: "home")
@@ -460,6 +484,7 @@ struct HomeView: View {
                 // Anchors are for jumping through the teleprompter;
                 // cards are turned one at a time.
                 onAddAnchor: isCardsMode ? nil : insertAnchor,
+                onAddCard: isCardsMode ? splitCard : nil,
                 onAddImage: {
                     AnalyticsEvents.logButtonClick("insert_image", screen: "home")
                     showingImagePicker = true
@@ -624,7 +649,8 @@ struct HomeView: View {
                             : bottomControlsHeight,
                         topOverlap: Self.editorTopOverlap,
                         suggestionMarks: suggestionMarks,
-                        splitsParagraphs: settingsService.settings.cards.splitsParagraphs,
+                        split: settingsService.settings.cards.split,
+                        moves: $cardMoves,
                         isSelecting: $isSelectingCards,
                         selection: $selectedCards,
                         confirmingRemoval: $confirmingCardRemoval
@@ -730,6 +756,7 @@ struct HomeView: View {
         }
         .onChange(of: settingsService.currentScriptID) {
             isSelectingCards = false
+            cardMoves = []
             takes.load(scriptID: settingsService.currentScriptID)
         }
         .onAppear {
@@ -776,6 +803,7 @@ struct HomeView: View {
                             Label("Select Cards", systemImage: "checkmark.circle")
                         }
                     }
+                    undoMoveButton
                     if hasVersionHistory {
                         Button {
                             AnalyticsEvents.logButtonClick("version_history_menu", screen: "home")
@@ -962,6 +990,12 @@ struct NotesEditorView: View {
     private static let bottomFade: CGFloat = 72
 }
 
+/// A card moved to another place, with the script before and after.
+struct CardMove {
+    let before: String
+    let after: String
+}
+
 /// Cards mode's editor: every card its own page, written on separately, with
 /// a button below the last one to start another. A swipe removes a card.
 ///
@@ -983,8 +1017,10 @@ struct CardsEditorView: View {
     /// Suggestions being reviewed, shown in the cards they're on. The deck
     /// can't be changed meanwhile, other than by taking one.
     var suggestionMarks: SuggestionMarks?
-    /// A blank line, typed or pasted, starts a new card.
-    var splitsParagraphs = false
+    /// What starts a new card, typed or pasted.
+    var split: CardSplit = .manual
+    /// Where cards moved are kept, to be put back.
+    @Binding var moves: [CardMove]
     /// Cards are being picked, to remove them together. A tap picks a card
     /// instead of writing in it. A long press on a card starts it too.
     @Binding var isSelecting: Bool
@@ -1009,6 +1045,14 @@ struct CardsEditorView: View {
     /// back in as a whole new deck.
     @State private var writtenText: String?
     @State private var focusedCard: UUID?
+    /// Where the caret goes in a card about to be written in, once it's cut
+    /// off another.
+    @State private var caret: (card: UUID, location: Int)?
+    /// A card to bring into view. One out of view has no editor to focus yet.
+    @State private var revealedCard: UUID?
+    /// Follows a card being moved by its handle.
+    @State private var reorder = CardReorder()
+    @State private var orderBeforeMove: [UUID] = []
 
     static let cornerRadius: CGFloat = 22
     private static let newCardButtonID = "new-card"
@@ -1067,6 +1111,14 @@ struct CardsEditorView: View {
             .contentMargins(.top, topOverlap + Self.topFade - 8, for: .scrollContent)
             .contentMargins(.bottom, (isSelecting ? max(bottomInset, Self.selectionBarRoom) : bottomInset) + 16,
                             for: .scrollContent)
+            .onChange(of: revealedCard) {
+                guard let revealedCard else { return }
+                self.revealedCard = nil
+                // After the new row is laid out, so there is somewhere to scroll to.
+                DispatchQueue.main.async {
+                    withAnimation { proxy.scrollTo(revealedCard) }
+                }
+            }
         }
         // A list draws on past its frame into the home indicator's strip, below
         // where the fade ends. Kept inside it, the cards fade out before the
@@ -1077,6 +1129,14 @@ struct CardsEditorView: View {
         .scriptEdgeFade(for: colorScheme, top: topOverlap + Self.topFade,
                         bottom: isSelecting ? max(bottomInset, Self.selectionBarRoom) : bottomInset)
         .padding(.top, -topOverlap)
+        .overlay {
+            DraggedCard(reorder: reorder) { id in
+                if let index = cards.firstIndex(where: { $0.id == id }) {
+                    draggedCard(cards[index], number: index + 1)
+                        .padding(.horizontal, 20)
+                }
+            }
+        }
         .overlay(alignment: .bottom) {
             if isSelecting {
                 selectionBar
@@ -1096,12 +1156,18 @@ struct CardsEditorView: View {
             // cleared at the end.
             if isSelecting { focusedCard = nil } else { selection = [] }
         }
-        .onAppear(perform: loadCards)
+        .onAppear {
+            loadCards()
+            setUpReordering()
+        }
+        .onDisappear { reorder.cancel() }
+        .onChange(of: bottomInset) { setUpReordering() }
         .onChange(of: text) {
             guard text != writtenText else { return }
             loadCards()
         }
         .onChange(of: focusedCard) {
+            if caret?.card != focusedCard { caret = nil }
             let hasFocus = focusedCard != nil
             if isFocused != hasFocus { isFocused = hasFocus }
         }
@@ -1169,7 +1235,7 @@ struct CardsEditorView: View {
     /// A long press picks the card, and starts picking if it hasn't yet. It
     /// only ever adds, as the card and its text can both notice one press.
     private func select(_ id: UUID) {
-        guard canSelect, !selection.contains(id) else { return }
+        guard canSelect, reorder.draggedID == nil, !selection.contains(id) else { return }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if !isSelecting {
             AnalyticsEvents.logButtonClick("select_cards_long_press", screen: "home")
@@ -1224,6 +1290,7 @@ struct CardsEditorView: View {
         // The count only shows once a card is getting close to full.
         let showsCount = measure.length * 5 >= cardLimit * 4
         let secondary = AppColors.textSecondary(for: colorScheme)
+        let isDragged = reorder.draggedID == card.id
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -1239,37 +1306,19 @@ struct CardsEditorView: View {
                 if showsCount {
                     Text("\(measure.length)/\(cardLimit)")
                         .foregroundStyle(isOver ? AppColors.red(for: colorScheme) : secondary)
+                        // Clear of the handle.
+                        .padding(.trailing, canReorder ? 26 : 0)
                 }
             }
             .font(.caption.weight(.semibold).monospacedDigit())
             .accessibilityElement(children: .combine)
 
-            ZStack(alignment: .topLeading) {
-                if card.text.isEmpty {
-                    Text(placeholder(forCardNumber: number))
-                        .font(.system(size: fontSize, weight: .medium))
-                        .foregroundStyle(secondary.opacity(0.6))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .allowsHitTesting(false)
-                }
-
-                CueTextEditor(
-                    text: binding(for: card.id),
-                    isFocused: focusBinding(for: card.id),
-                    controller: controller,
-                    cueColor: cueColor,
-                    colorScheme: colorScheme,
-                    fontSize: fontSize,
-                    cardLimit: cardLimit,
-                    growsWithText: true,
-                    keyboardOverlayHeight: CueBar.height,
-                    suggestionMarks: marks,
-                    onLongPress: canSelect ? { select(card.id) } : nil
-                )
+            // Short while it's moved, however long it is.
+            if isDragged {
+                summary(of: card)
+            } else {
+                editor(for: card, number: number, marks: marks)
             }
-            .frame(minHeight: fontSize * 3, alignment: .topLeading)
-            // While picking, a tap anywhere on the card picks it.
-            .allowsHitTesting(!isSelecting)
         }
         .padding(18)
         .background(
@@ -1297,6 +1346,16 @@ struct CardsEditorView: View {
         .onLongPressGesture {
             if focusedCard != card.id { select(card.id) }
         }
+        // Over the card and its gestures, so a touch on it is only for moving.
+        .overlay(alignment: .topTrailing) {
+            if canReorder {
+                CardHandle(cardID: card.id, reorder: reorder, color: secondary)
+                    .padding(.trailing, 6)
+                    .padding(.top, 2)
+            }
+        }
+        // Where the card will go, under the one following the finger.
+        .opacity(isDragged ? 0.3 : 1)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityActions {
             if isSelecting || canSelect {
@@ -1306,7 +1365,48 @@ struct CardsEditorView: View {
                     isSelected ? Text("Deselect") : Text("Select")
                 }
             }
+            if canReorder {
+                if number > 1 {
+                    Button("Move Up") { moveCard(card.id, by: -1) }
+                }
+                if number < cards.count {
+                    Button("Move Down") { moveCard(card.id, by: 1) }
+                }
+            }
         }
+    }
+
+    /// Where a card is written.
+    private func editor(for card: EditableCard, number: Int, marks: SuggestionMarks?) -> some View {
+        ZStack(alignment: .topLeading) {
+            if card.text.isEmpty {
+                Text(placeholder(forCardNumber: number))
+                    .font(.system(size: fontSize, weight: .medium))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme).opacity(0.6))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .allowsHitTesting(false)
+            }
+
+            CueTextEditor(
+                text: binding(for: card.id),
+                isFocused: focusBinding(for: card.id),
+                controller: controller,
+                cueColor: cueColor,
+                colorScheme: colorScheme,
+                fontSize: fontSize,
+                cardLimit: cardLimit,
+                growsWithText: true,
+                keyboardOverlayHeight: CueBar.height,
+                suggestionMarks: marks,
+                onLongPress: canSelect ? { select(card.id) } : nil,
+                caretOnFocus: caret?.card == card.id ? caret?.location : nil,
+                handsOverKeyboard: focusedCard != nil && focusedCard != card.id,
+                onSplit: { splitCard(card.id, at: $0) }
+            )
+        }
+        .frame(minHeight: fontSize * 3, alignment: .topLeading)
+        // While picking, a tap anywhere on the card picks it.
+        .allowsHitTesting(!isSelecting)
     }
 
     /// The first card explains the deck. Later ones only ask for the next
@@ -1326,28 +1426,149 @@ struct CardsEditorView: View {
                       cards[index].text != newText else { return }
                 // A [separator] pasted or typed in starts a new card there
                 // and then, not only once the script is opened again. So
-                // does a blank line, when paragraphs are cards.
-                var pieces = CueCards.editableCards(
-                    in: splitsParagraphs ? CueCards.separatingParagraphs(in: newText) : newText)
-                if splitsParagraphs, pieces.count > 1 {
+                // does whatever was chosen to start one.
+                let old = CueCards.normalizingLineBreaks(in: cards[index].text)
+                let new = CueCards.normalizingLineBreaks(in: newText)
+                var pieces = CueCards.pieces(of: new, cutAt: CueCards.breaks(in: new, editedFrom: old, by: split))
+                if split != .manual, pieces.count > 1 {
                     // No empty cards from blank lines at the start; one at
-                    // the end is the next card, which return twice begins.
+                    // the end is the next card, which return begins.
                     let last = pieces.removeLast()
-                    pieces = pieces.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } + [last]
+                    pieces = pieces.filter { !$0.isBlank } + [last]
                 }
                 guard pieces.count > 1 else {
                     cards[index].text = newText
                     writeScript()
                     return
                 }
-                cards[index].text = pieces[0]
-                let added = pieces.dropFirst().map { EditableCard(text: $0) }
+                cards[index].text = pieces[0].text
+                let added = pieces.dropFirst().map { EditableCard(text: $0.text) }
                 cards.insert(contentsOf: added, at: index + 1)
                 writeScript()
-                // Writing goes on in the last of them, where the caret was.
-                focusedCard = added.last?.id
+                // Writing goes on where the caret was: after what was added.
+                let end = NSMaxRange(CueCards.editedRange(from: old, to: new))
+                let written = pieces.lastIndex { $0.range.location <= end } ?? pieces.count - 1
+                if written > 0 {
+                    focus(added[written - 1].id, at: min(end - pieces[written].range.location,
+                                                         pieces[written].range.length))
+                }
             }
         )
+    }
+
+    /// Write in a card, from a place in its text.
+    private func focus(_ id: UUID, at location: Int) {
+        caret = (id, max(location, 0))
+        focusedCard = id
+        revealedCard = id
+    }
+
+    /// Cut a card in two at `location`, and go on in the second. With nothing
+    /// after the caret that's an empty card, and with nothing before it, the
+    /// empty one goes ahead of this one.
+    private func splitCard(_ id: UUID, at location: Int) {
+        guard let index = cards.firstIndex(where: { $0.id == id }) else { return }
+        func isBlank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let halves = CueCards.splitting(cards[index].text, at: location)
+
+        switch (isBlank(halves.before), isBlank(halves.after)) {
+        case (true, true):
+            // It's an empty card already.
+            return
+        case (false, true):
+            if index + 1 < cards.count, isBlank(cards[index + 1].text) {
+                focus(cards[index + 1].id, at: 0)
+                return
+            }
+            cards.insert(EditableCard(text: ""), at: index + 1)
+            writeScript()
+            focus(cards[index + 1].id, at: 0)
+        case (true, false):
+            cards.insert(EditableCard(text: ""), at: index)
+            writeScript()
+            focus(cards[index].id, at: 0)
+        case (false, false):
+            cards[index].text = halves.before
+            cards.insert(EditableCard(text: halves.after), at: index + 1)
+            writeScript()
+            focus(cards[index + 1].id, at: 0)
+        }
+    }
+
+    // MARK: Moving cards
+
+    /// There's somewhere to move a card to, and nothing else going on.
+    private var canReorder: Bool { cards.count > 1 && !isSelecting && !isReviewing }
+
+    private func setUpReordering() {
+        reorder.index = { id in cards.firstIndex { $0.id == id } }
+        reorder.count = { cards.count }
+        reorder.onBegan = {
+            AnalyticsEvents.logButtonClick("move_card", screen: "home")
+            focusedCard = nil
+            orderBeforeMove = cards.map(\.id)
+        }
+        reorder.onMove = { from, to in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                let card = cards.remove(at: from)
+                cards.insert(card, at: to)
+            }
+        }
+        reorder.onEnded = {
+            if cards.map(\.id) != orderBeforeMove { writeMove() }
+        }
+        reorder.covered = (topOverlap, bottomInset)
+    }
+
+    /// Keep the order the cards are in now, to be undone.
+    private func writeMove() {
+        let before = text
+        writeScript()
+        if text != before { moves.append(CardMove(before: before, after: text)) }
+    }
+
+    /// One place up or down, for VoiceOver.
+    private func moveCard(_ id: UUID, by offset: Int) {
+        guard let index = cards.firstIndex(where: { $0.id == id }),
+              cards.indices.contains(index + offset) else { return }
+        AnalyticsEvents.logButtonClick("move_card_accessibility", screen: "home")
+        withAnimation { cards.swapAt(index, index + offset) }
+        writeMove()
+        UIAccessibility.post(notification: .announcement,
+                             argument: String(localized: "Card \(index + offset + 1)"))
+    }
+
+    /// The first lines of a card, as it looks while it's being moved.
+    private func summary(of card: EditableCard) -> some View {
+        CueCards.runs(for: card.text.trimmingCharacters(in: .whitespacesAndNewlines))
+            .text(primary: AppColors.textPrimary(for: colorScheme), cue: cueColor.color(for: colorScheme),
+                  cueFont: .system(size: fontSize, weight: .semibold).width(.condensed))
+            .font(.system(size: fontSize, weight: .medium))
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, minHeight: fontSize * 2.6, alignment: .topLeading)
+    }
+
+    /// The card following the finger.
+    private func draggedCard(_ card: EditableCard, number: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+        let secondary = AppColors.textSecondary(for: colorScheme)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Card \(number)")
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(secondary)
+            summary(of: card)
+        }
+        .padding(18)
+        .background(shape.fill(colorScheme == .dark ? Color(white: 0.16) : Color.white))
+        .overlay(shape.stroke(secondary.opacity(0.35), lineWidth: 0.7))
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(secondary)
+                .frame(width: CardHandle.size, height: CardHandle.size)
+                .padding(.trailing, 6)
+                .padding(.top, 2)
+        }
     }
 
     private func focusBinding(for id: UUID) -> Binding<Bool> {

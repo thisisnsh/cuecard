@@ -491,10 +491,12 @@ private struct EditorSection: View {
             }
 
             if isCards {
-                Toggle(isOn: $settingsService.settings.cards.splitsParagraphs
-                    .loggingClicks("settings_cards_split_paragraphs", screen: screen)) {
-                    SettingLabel("Paragraphs Become Cards",
-                                 detail: "A blank line starts a new card as you type or paste.", wraps: true)
+                SettingPicker("Start a New Card", detail: "As you type or paste. Cards you already have don't change.",
+                              selection: $settingsService.settings.cards.split
+                                .loggingClicks("settings_cards_split", screen: screen)) {
+                    ForEach(CardSplit.allCases) { split in
+                        Text(split.displayName).tag(split)
+                    }
                 }
             }
 
@@ -564,6 +566,8 @@ private struct TeleprompterReadingSection: View {
                 SettingLabel("Reading Guide Line", detail: "A line to read at. Drag it to move it.", wraps: true)
             }
 
+            MarginsRow(mode: .teleprompter, screen: screen)
+
             AdvancedButton(isShown: $showsAdvanced, logName: "settings_reading_advanced", screen: screen)
             if showsAdvanced {
                 NumberRow(
@@ -575,9 +579,44 @@ private struct TeleprompterReadingSection: View {
             }
         } header: {
             Text(header)
-        } footer: {
-            Text("Drag the marker at the top left of the script to change its margins.")
         }
+    }
+}
+
+/// Opens the ruler that sets a reader's margins, over the reader itself. Away
+/// from it there's nothing to measure, so it says where to go instead.
+private struct MarginsRow: View {
+    let mode: ScriptMode
+    let screen: String
+
+    @Environment(\.marginsAdjuster) private var adjuster
+
+    var body: some View {
+        if let adjuster, adjuster.mode == mode {
+            Button {
+                AnalyticsEvents.logButtonClick(mode == .cards ? "settings_cards_margins" : "settings_margins", screen: screen)
+                adjuster.open()
+            } label: {
+                HStack {
+                    SettingLabel("Margins", detail: detail, wraps: true)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            SettingLabel("Margins", detail: mode == .cards
+                         ? "Open a deck, then its settings, to set how much of the screen cards use."
+                         : "Open the teleprompter, then its settings, to set how much of the screen it uses.",
+                         wraps: true)
+        }
+    }
+
+    private var detail: LocalizedStringKey {
+        mode == .cards ? "Set how much of the screen cards use." : "Set how much of the screen the script uses."
     }
 }
 
@@ -666,6 +705,8 @@ private struct CardsReadingSection: View {
                 value: $settingsService.settings.cards.fontSize.loggingClicks("settings_cards_text_size", screen: screen),
                 presets: TeleprompterSettings.fontSizePresets
             )
+
+            MarginsRow(mode: .cards, screen: screen)
 
             Toggle(isOn: Binding(
                 get: { settingsService.settings.cards.showOnLockScreen },

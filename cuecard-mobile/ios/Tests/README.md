@@ -1,3 +1,15 @@
+# Card splitting and margins
+
+Pure logic, run on the Mac from `cuecard-mobile/ios/CueCard`. Splitting uses UIKit colors, so it's built for Mac Catalyst:
+
+```sh
+SDK=$(xcrun --show-sdk-path --sdk macosx)
+xcrun swiftc -target arm64-apple-ios17.0-macabi -sdk $SDK -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -I $SDK/System/iOSSupport/usr/lib/swift -L $SDK/System/iOSSupport/usr/lib/swift CueCard/Models/{CardSplitting,CueCards,CueCardRun,CueColor,RichText,TeleprompterParser,AppColors}.swift ../Tests/CardSplittingTests.swift -o /tmp/cuecard-splitting-tests && /tmp/cuecard-splitting-tests
+xcrun swiftc CueCard/Models/ReaderArea.swift ../Tests/ReaderAreaTests.swift -o /tmp/cuecard-area-tests && /tmp/cuecard-area-tests
+```
+
+They cover cutting text at new lines and blank lines, only splitting what was just typed or pasted, the cut at the cursor, the margins' limits, and the reading line staying between them. Dragging, focus and the keyboard need a device.
+
 # Camera quality validation
 
 ## Automated checks

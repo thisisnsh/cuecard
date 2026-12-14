@@ -26,6 +26,10 @@ struct CueCardsView: View {
     @State private var showingCamera = false
     /// The deck's Settings are open, half height over it.
     @State private var showingSettings = false
+    /// The ruler is open, to set the margins.
+    @State private var showingRuler = false
+    /// The margins while one is being dragged.
+    @State private var draggedArea: ReaderArea?
     /// The camera is recording, paused or not: Close and the camera button
     /// step aside, leaving the timer, until it stops.
     @State private var cameraRecording = false
@@ -71,6 +75,8 @@ struct CueCardsView: View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.cards),
                             settingsColorScheme: deviceColorScheme,
+                            isAdjustingMargins: showingRuler,
+                            onAdjustMargins: { withAnimation(controlsFade) { showingRuler = true } },
                             isRecording: $cameraRecording) {
             GeometryReader { geometry in
                 ZStack {
@@ -81,15 +87,29 @@ struct CueCardsView: View {
                     CameraBackground()
 
                     VStack(spacing: 0) {
-                        deck(width: geometry.size.width)
-                            .padding(.horizontal, 20)
-                            .padding(.top, 12)
-                            .padding(.bottom, Self.peek * 2)
-                            .frame(maxHeight: .infinity)
+                        // As big as its margins leave it, in the room above
+                        // the dots.
+                        GeometryReader { room in
+                            let card = (draggedArea ?? savedArea(in: room.size)).rect
+                            deck(width: geometry.size.width)
+                                .padding(.leading, card.minX)
+                                .padding(.trailing, max(room.size.width - card.maxX, 0))
+                                .padding(.top, card.minY)
+                                .padding(.bottom, max(room.size.height - card.maxY, 0))
+                                .overlay {
+                                    if showingRuler {
+                                        MarginsRuler(area: savedArea(in: room.size), dragged: $draggedArea,
+                                                     colorScheme: colorScheme) { area, edge in
+                                            saveMargin(edge, of: area)
+                                        }
+                                        .transition(.opacity)
+                                    }
+                                }
+                        }
                         // Over the full-screen camera, touches on the deck
                         // and around it focus and zoom it.
                         // Not once it's done, with Start Over to tap.
-                        .fullScreenCameraGestures(isPinching: $isPinchingCamera, isEnabled: !session.isFinished)
+                        .fullScreenCameraGestures(isPinching: $isPinchingCamera, isEnabled: !session.isFinished && !showingRuler)
 
                         VStack(spacing: 0) {
                             // Part of the deck, so they stay with it, above
@@ -125,6 +145,7 @@ struct CueCardsView: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
+                        .fadedOut(showingRuler)
                         .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
                         // Up over the cards peeking out, clear of the top one.
                         .padding(.top, Self.dotsGap - Self.peek * 2)
@@ -185,7 +206,7 @@ struct CueCardsView: View {
         .onChange(of: showingSettings) { _, showing in
             // Opening Settings stopped it, and there's no Play here to carry
             // on with.
-            if !showing, followsVoice, !voice.isListening { listen() }
+            if !showing, !showingRuler, followsVoice, !voice.isListening { listen() }
         }
         .onChange(of: session.sessionID) {
             // Another deck opened from the watch: listen for its words.
@@ -205,7 +226,7 @@ struct CueCardsView: View {
             showingMic: showingMic,
             showingCamera: showingCamera,
             isRecordingAudio: audio.isRecording,
-            buttonsHidden: cameraRecording,
+            buttonsHidden: cameraRecording || showingRuler,
             showsTimer: settings.cards.showsTimer,
             onClose: {
                 AnalyticsEvents.logButtonClick("cards_close", screen: "cards")
@@ -242,6 +263,51 @@ struct CueCardsView: View {
                 timerText(at: context.date)
             }
         }
+        .overlay(alignment: .trailing) {
+            if showingRuler {
+                MarginsDoneButton(colorScheme: colorScheme, showingCamera: showingCamera) {
+                    AnalyticsEvents.logButtonClick("cards_margins_done", screen: "cards")
+                    closeRuler()
+                }
+                .transition(.opacity)
+            }
+        }
+    }
+
+    // MARK: - Margins
+
+    /// Where the card on top goes, with the margins as saved. It keeps at
+    /// least 40% of the width, and room for three lines.
+    private func savedArea(in room: CGSize) -> ReaderArea {
+        let range = CardsSettings.marginRange
+        let lowest = CGFloat(range.lowerBound)
+        let highest = max(lowest, min(CGFloat(range.upperBound), room.width * 0.3))
+        let lineHeight = UIFont.systemFont(ofSize: CGFloat(settings.cards.fontSize), weight: .medium).lineHeight
+        return ReaderArea(
+            bounds: CGRect(x: lowest, y: 12, width: max(room.width - 2 * lowest, 0),
+                           // The cards behind it peek out below.
+                           height: max(room.height - 12 - Self.peek * 2, 0)),
+            minimum: CGSize(width: max(room.width - 2 * highest, 0),
+                            height: ceil(lineHeight * 3) + CueCardFace.padding * 2),
+            side: CGFloat(settings.cards.margin) - lowest,
+            topShare: CGFloat(settings.cards.topMargin), bottomShare: CGFloat(settings.cards.bottomMargin)
+        )
+    }
+
+    /// Keep the margin of the edge that was moved.
+    private func saveMargin(_ edge: ReaderArea.Edge, of area: ReaderArea) {
+        switch edge {
+        case .top: settingsService.settings.cards.topMargin = Double(area.topShare)
+        case .bottom: settingsService.settings.cards.bottomMargin = Double(area.bottomShare)
+        case .left, .right: settingsService.settings.cards.margin = Double(area.rect.minX)
+        }
+    }
+
+    private func closeRuler() {
+        draggedArea = nil
+        withAnimation(controlsFade) { showingRuler = false }
+        // Opening Settings stopped it.
+        if followsVoice, !voice.isListening { listen() }
     }
 
     // MARK: - Timer
@@ -447,18 +513,33 @@ struct CueCardsView: View {
         return pinchedSwipe == swipe.startLocation
     }
 
+    /// With less to say on a card kept small by its margins.
     private var finishedCard: some View {
+        ViewThatFits(in: .vertical) {
+            finishedText(isShort: false)
+            finishedText(isShort: true)
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(CueCardBack(colorScheme: colorScheme, camera: showingCamera))
+    }
+
+    private func finishedText(isShort: Bool) -> some View {
         VStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(AppColors.green(for: colorScheme))
+            if !isShort {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 44))
+                    .foregroundStyle(AppColors.green(for: colorScheme))
+            }
             Text("All cards done")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-            Text("Swipe right to bring the last card back, or start over.")
-                .font(.subheadline)
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                .multilineTextAlignment(.center)
+            if !isShort {
+                Text("Swipe right to bring the last card back, or start over.")
+                    .font(.subheadline)
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    .multilineTextAlignment(.center)
+            }
             Button {
                 AnalyticsEvents.logButtonClick("restart_cards", screen: "cards")
                 withAnimation(animation) { session.restart() }
@@ -472,11 +553,9 @@ struct CueCardsView: View {
                     .background(Capsule().fill(AppColors.textPrimary(for: colorScheme)))
             }
             .buttonStyle(.plain)
-            .padding(.top, 8)
+            .padding(.top, isShort ? 0 : 8)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CueCardBack(colorScheme: colorScheme, camera: showingCamera))
+        .padding(.vertical, isShort ? 8 : 24)
     }
 
     // MARK: - Voice Control
@@ -629,7 +708,7 @@ private struct CueCardFace: View {
     let colorScheme: ColorScheme
 
     static let cornerRadius: CGFloat = 22
-    private static let padding: CGFloat = 24
+    static let padding: CGFloat = 24
 
     var body: some View {
         GeometryReader { geometry in

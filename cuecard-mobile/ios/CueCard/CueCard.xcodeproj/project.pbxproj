@@ -16,6 +16,10 @@
 		001 /* CueCardApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101 /* CueCardApp.swift */; };
 		002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102 /* ContentView.swift */; };
 		003 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 103 /* WelcomeView.swift */; };
+		080 /* CardSplitting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180 /* CardSplitting.swift */; };
+		081 /* ReaderArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181 /* ReaderArea.swift */; };
+		082 /* CardReorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 182 /* CardReorder.swift */; };
+		083 /* MarginsRuler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183 /* MarginsRuler.swift */; };
 		004 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104 /* HomeView.swift */; };
 		007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 201 /* Assets.xcassets */; };
 		008 /* SettingsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108 /* SettingsService.swift */; };
@@ -162,6 +166,10 @@
 		101 /* CueCardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueCardApp.swift; sourceTree = "<group>"; };
 		102 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		103 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
+		180 /* CardSplitting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSplitting.swift; sourceTree = "<group>"; };
+		181 /* ReaderArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderArea.swift; sourceTree = "<group>"; };
+		182 /* CardReorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardReorder.swift; sourceTree = "<group>"; };
+		183 /* MarginsRuler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginsRuler.swift; sourceTree = "<group>"; };
 		104 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		107 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		108 /* SettingsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsService.swift; sourceTree = "<group>"; };
@@ -314,6 +322,8 @@
 				102 /* ContentView.swift */,
 				103 /* WelcomeView.swift */,
 				104 /* HomeView.swift */,
+				183 /* MarginsRuler.swift */,
+				182 /* CardReorder.swift */,
 				5A7ED0000000000000000008 /* NoteVersionsView.swift */,
 				7A4E50000000000000000006 /* TakesView.swift */,
 				117 /* CueEditor.swift */,
@@ -367,6 +377,8 @@
 				144 /* TeleprompterTimerState.swift */,
 				143 /* CueCardRun.swift */,
 				135 /* CueCards.swift */,
+				181 /* ReaderArea.swift */,
+				180 /* CardSplitting.swift */,
 				B1C400000000000000000001 /* RichText.swift */,
 				111 /* TeleprompterParser.swift */,
 				113 /* AppColors.swift */,
@@ -630,6 +642,10 @@
 				017 /* AppColors.swift in Sources */,
 				002 /* ContentView.swift in Sources */,
 				003 /* WelcomeView.swift in Sources */,
+				080 /* CardSplitting.swift in Sources */,
+				081 /* ReaderArea.swift in Sources */,
+				082 /* CardReorder.swift in Sources */,
+				083 /* MarginsRuler.swift in Sources */,
 				004 /* HomeView.swift in Sources */,
 				008 /* SettingsService.swift in Sources */,
 				5A7ED0000000000000000001 /* NoteStore.swift in Sources */,

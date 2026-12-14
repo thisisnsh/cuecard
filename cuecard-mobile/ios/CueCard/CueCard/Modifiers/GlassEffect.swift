@@ -154,15 +154,24 @@ extension View {
 
 extension View {
     /// `scriptEdgeFade` as a mask: the script itself fades out at its edges,
-    /// so whatever is drawn behind it, such as the camera, stays clear.
-    func scriptEdgeMask(top: CGFloat, bottom: CGFloat) -> some View {
+    /// so whatever is drawn behind it, such as the camera, stays clear. Each
+    /// fade starts `inset` in from its edge, with nothing showing before it.
+    func scriptEdgeMask(top: CGFloat, topInset: CGFloat = 0, bottom: CGFloat, bottomInset: CGFloat = 0) -> some View {
         mask {
             Rectangle()
                 .overlay(alignment: .top) {
-                    EdgeFade(color: .black, height: top, isTop: true).blendMode(.destinationOut)
+                    VStack(spacing: 0) {
+                        Color.black.frame(height: topInset)
+                        EdgeFade(color: .black, height: top, isTop: true)
+                    }
+                    .blendMode(.destinationOut)
                 }
                 .overlay(alignment: .bottom) {
-                    EdgeFade(color: .black, height: bottom, isTop: false).blendMode(.destinationOut)
+                    VStack(spacing: 0) {
+                        EdgeFade(color: .black, height: bottom, isTop: false)
+                        Color.black.frame(height: bottomInset)
+                    }
+                    .blendMode(.destinationOut)
                 }
                 .compositingGroup()
         }

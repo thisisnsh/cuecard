@@ -26,6 +26,10 @@ struct CameraRecordingView<Content: View>: View {
     /// The appearance the app is in. The reader turns dark over the camera,
     /// but its Settings stay like every other sheet.
     let settingsColorScheme: ColorScheme
+    /// Opens the ruler for the reader's margins, in place of its Settings.
+    let onAdjustMargins: () -> Void
+    /// The ruler is open: the camera's buttons step aside, clear of its handles.
+    let isAdjustingMargins: Bool
     /// Lets the reader start and pause the recording from its own buttons.
     let link: CameraLink?
     /// Called after the camera's record, pause or stop button is tapped.
@@ -49,6 +53,7 @@ struct CameraRecordingView<Content: View>: View {
 
     init(isPresented: Binding<Bool>, scriptID: UUID?,
          showingSettings: Binding<Bool>, settingsPage: SettingsPage, settingsColorScheme: ColorScheme,
+         isAdjustingMargins: Bool, onAdjustMargins: @escaping () -> Void,
          link: CameraLink? = nil,
          isRecording: Binding<Bool> = .constant(false),
          controlsDrop: CGFloat = 0,
@@ -59,11 +64,22 @@ struct CameraRecordingView<Content: View>: View {
         _showingSettings = showingSettings
         self.settingsPage = settingsPage
         self.settingsColorScheme = settingsColorScheme
+        self.isAdjustingMargins = isAdjustingMargins
+        self.onAdjustMargins = onAdjustMargins
         self.link = link
         _isRecording = isRecording
         self.controlsDrop = controlsDrop
         self.onControl = onControl
         self.content = content
+    }
+
+    private var marginsAdjuster: MarginsAdjuster? {
+        guard case .reader(let mode) = settingsPage else { return nil }
+        return MarginsAdjuster(mode: mode) {
+            // First, so the reader knows why its Settings closed.
+            onAdjustMargins()
+            showingSettings = false
+        }
     }
 
     /// The camera's own Settings, for this reader.
@@ -90,6 +106,7 @@ struct CameraRecordingView<Content: View>: View {
                                                  settingsColorScheme: settingsColorScheme,
                                                  onControl: onControl)
                     }
+                    .fadedOut(isAdjustingMargins)
                     .transition(.opacity)
                 }
             }
@@ -99,6 +116,7 @@ struct CameraRecordingView<Content: View>: View {
             .sheet(isPresented: $showingSettings) {
                 SettingsView(page: settingsPage, camera: isPresented ? recorder : nil)
                     .presentationDetents([.medium, .large])
+                    .environment(\.marginsAdjuster, marginsAdjuster)
                     // Passed on by hand: a reader's full screen cover may not.
                     .environmentObject(SettingsService.shared)
                     .environment(\.colorScheme, settingsColorScheme)
