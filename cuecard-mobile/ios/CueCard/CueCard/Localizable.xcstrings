@@ -1507,32 +1507,92 @@
         }
       }
     },
-    "Added new camera settings for depth control, Center Stage and Cinematic Mode." : {
-      "comment" : "What's New for 1.19.0, looked up by its English text from WhatsNew.json.",
+    "Added a new setting to set margins on all 4 sides of the teleprompter and cards." : {
+      "comment" : "What's New for 1.19.1, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se han añadido nuevos ajustes de cámara para el control de profundidad, Encuadre centrado y el modo Cine."
+            "value" : "Se ha añadido un ajuste para definir los márgenes de los 4 lados del teleprompter y las tarjetas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajout de nouveaux réglages de caméra pour le contrôle de la profondeur, Cadre centré et le mode Cinématique."
+            "value" : "Ajout d'un réglage pour définir les marges des 4 côtés du prompteur et des fiches."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionados novos ajustes de câmera para controle de profundidade, Palco Central e modo Cinema."
+            "value" : "Adicionado um novo ajuste para definir as margens dos 4 lados do teleprompter e dos cartões."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавлены новые настройки камеры для управления глубиной, функции «Объект в центре» и режима «Киноэффект»."
+            "value" : "Добавлена настройка полей со всех 4 сторон для телесуфлёра и карточек."
+          }
+        }
+      }
+    },
+    "In the Cards editor's settings, choose whether a new line or a blank line starts a new card." : {
+      "comment" : "What's New for 1.19.1, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En los ajustes del editor de tarjetas, elige si una línea nueva o una línea en blanco empieza una tarjeta nueva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les réglages de l'éditeur de fiches, choisissez si une nouvelle ligne ou une ligne vide commence une nouvelle fiche."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nos ajustes do editor de cartões, escolha se uma nova linha ou uma linha em branco começa um novo cartão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках редактора карточек выберите, что начинает новую карточку: новая строка или пустая."
+          }
+        }
+      }
+    },
+    "Drag cards to reorder them, or split one where you're writing." : {
+      "comment" : "What's New for 1.19.1, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra las tarjetas para reordenarlas o divide una donde estás escribiendo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser les fiches pour les réorganiser, ou divisez-en une là où vous écrivez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste os cartões para reordená-los ou divida um onde você está escrevendo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетаскивайте карточки, чтобы менять их порядок, или разделяйте их там, где пишете."
           }
         }
       }
@@ -5946,36 +6006,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Исправить орфографию"
-          }
-        }
-      }
-    },
-    "Fixed bugs in the teleprompter, cards and camera controls." : {
-      "comment" : "What's New for 1.19.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se han corregido errores en los controles del teleprompter, las tarjetas y la cámara."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Correction de bugs dans les commandes du prompteur, des fiches et de la caméra."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Corrigidos erros nos controles do teleprompter, dos cartões e da câmera."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Исправлены ошибки в элементах управления телесуфлёра, карточек и камеры."
           }
         }
       }
@@ -10963,36 +10993,6 @@
         }
       }
     },
-    "Record audio without video using the new microphone button." : {
-      "comment" : "What's New for 1.19.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Graba audio sin vídeo con el nuevo botón de micrófono."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrez de l'audio sans vidéo avec le nouveau bouton micro."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grave áudio sem vídeo com o novo botão de microfone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Записывайте звук без видео с помощью новой кнопки микрофона."
-          }
-        }
-      }
-    },
     "Record in Step with the Script" : {
       "localizations" : {
         "es" : {
@@ -11275,36 +11275,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Красный"
-          }
-        }
-      }
-    },
-    "Redesigned and improved Voice Control, teleprompter and cards." : {
-      "comment" : "What's New for 1.19.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Control por voz, el teleprompter y las tarjetas, rediseñados y mejorados."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrôle vocal, prompteur et fiches repensés et améliorés."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controle por voz, teleprompter e cartões redesenhados e aprimorados."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обновлены и улучшены «Голосовое управление», телесуфлёр и карточки."
           }
         }
       }
@@ -17356,36 +17326,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включите Apple Intelligence в настройках, чтобы использовать эту функцию."
-          }
-        }
-      }
-    },
-    "Turn paragraphs into cards with a new setting, and select multiple cards to delete." : {
-      "comment" : "What's New for 1.19.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Convierte párrafos en tarjetas con un nuevo ajuste y selecciona varias tarjetas para eliminarlas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transformez les paragraphes en fiches avec un nouveau réglage et sélectionnez plusieurs fiches à supprimer."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transforme parágrafos em cartões com um novo ajuste e selecione vários cartões para apagar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Превращайте абзацы в карточки с помощью новой настройки и выбирайте сразу несколько карточек для удаления."
           }
         }
       }

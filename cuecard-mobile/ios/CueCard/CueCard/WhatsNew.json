@@ -1,11 +1,9 @@
 {
-  "1.19.0": {
+  "1.19.1": {
     "features": [
-        "Record audio without video using the new microphone button.",
-        "Redesigned and improved Voice Control, teleprompter and cards.",
-        "Turn paragraphs into cards with a new setting, and select multiple cards to delete.",
-        "Added new camera settings for depth control, Center Stage and Cinematic Mode.",
-        "Fixed bugs in the teleprompter, cards and camera controls."
+        "Added a new setting to set margins on all 4 sides of the teleprompter and cards.",
+        "In the Cards editor's settings, choose whether a new line or a blank line starts a new card.",
+        "Drag cards to reorder them, or split one where you're writing."
     ]
   }
 }
