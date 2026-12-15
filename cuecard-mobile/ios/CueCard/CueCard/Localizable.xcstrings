@@ -1507,92 +1507,32 @@
         }
       }
     },
-    "Added a new setting to set margins on all 4 sides of the teleprompter and cards." : {
-      "comment" : "What's New for 1.19.1, looked up by its English text from WhatsNew.json.",
+    "Fixed an issue with zooming on the front camera." : {
+      "comment" : "What's New for 1.19.2, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ha añadido un ajuste para definir los márgenes de los 4 lados del teleprompter y las tarjetas."
+            "value" : "Se ha corregido un problema con el zoom de la cámara delantera."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajout d'un réglage pour définir les marges des 4 côtés du prompteur et des fiches."
+            "value" : "Correction d'un problème de zoom avec la caméra avant."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionado um novo ajuste para definir as margens dos 4 lados do teleprompter e dos cartões."
+            "value" : "Corrigido um problema com o zoom da câmera frontal."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавлена настройка полей со всех 4 сторон для телесуфлёра и карточек."
-          }
-        }
-      }
-    },
-    "In the Cards editor's settings, choose whether a new line or a blank line starts a new card." : {
-      "comment" : "What's New for 1.19.1, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En los ajustes del editor de tarjetas, elige si una línea nueva o una línea en blanco empieza una tarjeta nueva."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans les réglages de l'éditeur de fiches, choisissez si une nouvelle ligne ou une ligne vide commence une nouvelle fiche."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nos ajustes do editor de cartões, escolha se uma nova linha ou uma linha em branco começa um novo cartão."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В настройках редактора карточек выберите, что начинает новую карточку: новая строка или пустая."
-          }
-        }
-      }
-    },
-    "Drag cards to reorder them, or split one where you're writing." : {
-      "comment" : "What's New for 1.19.1, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastra las tarjetas para reordenarlas o divide una donde estás escribiendo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites glisser les fiches pour les réorganiser, ou divisez-en une là où vous écrivez."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arraste os cartões para reordená-los ou divida um onde você está escrevendo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перетаскивайте карточки, чтобы менять их порядок, или разделяйте их там, где пишете."
+            "value" : "Исправлена проблема с масштабированием на передней камере."
           }
         }
       }
@@ -15931,30 +15871,30 @@
         }
       }
     },
-    "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Drag the sun beside the square up to brighten the video, or down to darken it. On the back camera, pinch to zoom, or tap the zoom button next to the red button to switch lenses. In Cinematic Mode, a tap picks who to keep in focus." : {
+    "The camera keeps focus and brightness on your face, even when your hands move in front of it. Tap the screen to focus there instead, and touch and hold to lock focus and brightness. Drag the sun beside the square up to brighten the video, or down to darken it. Pinch to zoom, or tap the zoom button next to the red button to step through its stops, such as 0.5×, 1× and 2×. Next time, the camera opens on the front or back camera and at the zoom you left it on. In Cinematic Mode, a tap picks who to keep in focus." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La cámara mantiene el enfoque y el brillo en tu rostro, incluso cuando mueves las manos delante. Toca la pantalla para enfocar ahí, y mantén pulsado para bloquear el enfoque y el brillo. Arrastra el sol junto al cuadrado hacia arriba para aclarar el vídeo, o hacia abajo para oscurecerlo. Con la cámara trasera, pellizca para hacer zoom, o toca el botón de zoom junto al botón rojo para cambiar de objetivo. En el modo Cine, un toque elige a quién mantener enfocado."
+            "value" : "La cámara mantiene el enfoque y el brillo en tu rostro, incluso cuando mueves las manos delante. Toca la pantalla para enfocar ahí, y mantén pulsado para bloquear el enfoque y el brillo. Arrastra el sol junto al cuadrado hacia arriba para aclarar el vídeo, o hacia abajo para oscurecerlo. Pellizca para hacer zoom, o toca el botón de zoom junto al botón rojo para pasar por sus niveles, como 0,5×, 1× y 2×. La próxima vez, se abre la cámara delantera o trasera con el zoom que dejaste. En el modo Cine, un toque elige a quién mantener enfocado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La caméra garde la mise au point et la luminosité sur votre visage, même lorsque vos mains passent devant. Touchez l'écran pour faire plutôt la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Faites glisser le soleil à côté du carré vers le haut pour éclaircir la vidéo, ou vers le bas pour l'assombrir. Avec la caméra arrière, pincez pour zoomer, ou touchez le bouton de zoom à côté du bouton rouge pour changer d'objectif. En mode Cinématique, touchez la personne à garder nette."
+            "value" : "La caméra garde la mise au point et la luminosité sur votre visage, même lorsque vos mains passent devant. Touchez l'écran pour faire plutôt la mise au point à cet endroit, et maintenez le doigt pour verrouiller la mise au point et la luminosité. Faites glisser le soleil à côté du carré vers le haut pour éclaircir la vidéo, ou vers le bas pour l'assombrir. Pincez pour zoomer, ou touchez le bouton de zoom à côté du bouton rouge pour passer d'un niveau à l'autre, comme 0,5×, 1× et 2×. La fois suivante, la caméra s'ouvre à l'avant ou à l'arrière, avec le zoom que vous aviez laissé. En mode Cinématique, touchez la personne à garder nette."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A câmera mantém o foco e o brilho no seu rosto, mesmo quando suas mãos passam na frente dele. Toque na tela para focar ali, e mantenha pressionado para bloquear o foco e o brilho. Arraste o sol ao lado do quadrado para cima para clarear o vídeo, ou para baixo para escurecê-lo. Na câmera traseira, faça o gesto de pinça para dar zoom, ou toque no botão de zoom ao lado do botão vermelho para trocar de lente. No modo Cinema, um toque escolhe quem fica em foco."
+            "value" : "A câmera mantém o foco e o brilho no seu rosto, mesmo quando suas mãos passam na frente dele. Toque na tela para focar ali, e mantenha pressionado para bloquear o foco e o brilho. Arraste o sol ao lado do quadrado para cima para clarear o vídeo, ou para baixo para escurecê-lo. Faça o gesto de pinça para dar zoom, ou toque no botão de zoom ao lado do botão vermelho para passar pelos níveis, como 0,5×, 1× e 2×. Da próxima vez, a câmera abre na frontal ou na traseira, com o zoom em que você a deixou. No modo Cinema, um toque escolhe quem fica em foco."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Камера удерживает фокус и яркость на вашем лице, даже когда руки оказываются перед ним. Коснитесь экрана, чтобы сфокусироваться в другой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Перетащите солнце рядом с квадратом вверх, чтобы сделать видео светлее, или вниз — чтобы сделать видео темнее. На задней камере сведите или разведите пальцы, чтобы изменить масштаб, или коснитесь кнопки масштаба рядом с красной кнопкой, чтобы сменить объектив. В режиме «Киноэффект» касание выбирает, кого держать в фокусе."
+            "value" : "Камера удерживает фокус и яркость на вашем лице, даже когда руки оказываются перед ним. Коснитесь экрана, чтобы сфокусироваться в другой точке, и удерживайте палец, чтобы зафиксировать фокус и яркость. Перетащите солнце рядом с квадратом вверх, чтобы сделать видео светлее, или вниз — чтобы сделать видео темнее. Сведите или разведите пальцы, чтобы изменить масштаб, или коснитесь кнопки масштаба рядом с красной кнопкой, чтобы переключать уровни, например 0,5×, 1× и 2×. В следующий раз откроется передняя или задняя камера с тем масштабом, который вы оставили. В режиме «Киноэффект» касание выбирает, кого держать в фокусе."
           }
         }
       }

@@ -64,6 +64,24 @@ struct CameraState: @unchecked Sendable {
     let formatHasCenterStage: Bool
 }
 
+/// The side and zoom the camera was last left on, so it opens there again.
+enum LastCamera {
+    private static let positionKey = "cameraPosition"
+    private static let zoomKey = "cameraZoom"
+
+    /// The front until the camera is first flipped.
+    static var position: AVCaptureDevice.Position {
+        get { UserDefaults.standard.string(forKey: positionKey) == "back" ? .back : .front }
+        set { UserDefaults.standard.set(newValue == .back ? "back" : "front", forKey: positionKey) }
+    }
+
+    /// As the Camera app counts it, 1× being the main lens.
+    static var zoom: Double {
+        get { UserDefaults.standard.object(forKey: zoomKey) as? Double ?? 1 }
+        set { UserDefaults.standard.set(newValue, forKey: zoomKey) }
+    }
+}
+
 /// UI state lives on the main actor; capture configuration and file recording
 /// are serialized on CameraCapture's queue so starting a camera never blocks UI.
 @MainActor
@@ -240,10 +258,11 @@ final class CameraRecorder: ObservableObject {
     }
 
     func setZoom(_ value: Double, smoothly: Bool = false) {
-        // Nothing to move between, as on the front camera.
+        // Nothing to move between, as when Center Stage leaves no room.
         guard isReady, maxZoom > zoomSteps[0] else { return }
         zoom = min(max(zoomSteps[0], value), maxZoom)
         capture.setZoom(zoom * zoomBase, smoothly: smoothly)
+        LastCamera.zoom = zoom
     }
 
     /// Brighter or darker than the camera chooses, in stops.
@@ -297,16 +316,19 @@ final class CameraRecorder: ObservableObject {
         zoomBase = Double(CameraCapture.mainLensZoomFactor(of: device))
         let minZoom = Double(state.zoomRange.lowerBound) / zoomBase
         zoom = Double(device.videoZoomFactor) / zoomBase
-        // The front camera doesn't zoom, as in the Camera app: no stops, and
-        // a pinch does nothing.
+        // The front camera has one lens, so every stop is a crop: 0.5× for
+        // the whole of an ultra wide, 1× and 2×, and a pinch goes no further.
         guard device.position != .front else {
-            maxZoom = minZoom
-            zoomSteps = [minZoom]
+            maxZoom = max(min(Double(state.zoomRange.upperBound) / zoomBase, 2), minZoom)
+            zoomSteps = Set([minZoom, 1, 2].map { ($0 * 10).rounded() / 10 })
+                .filter { $0 >= minZoom - 0.01 && $0 <= maxZoom + 0.01 }
+                .sorted()
+            if zoomSteps.isEmpty { zoomSteps = [minZoom] }
             return
         }
         maxZoom = max(min(Double(state.zoomRange.upperBound) / zoomBase, 10), minZoom)
         // Only advertise real lens and native sensor-crop stops. Pinch still
-        // permits digital zoom, but a fixed-focus selfie camera gets no fake 2× lens.
+        // permits digital zoom between and beyond them.
         let lenses = device.virtualDeviceSwitchOverVideoZoomFactors.map { $0.doubleValue / zoomBase }
         let crops = device.activeFormat.secondaryNativeResolutionZoomFactors.map { Double($0) / zoomBase }
         zoomSteps = Set(([minZoom, 1] + lenses + crops).map { ($0 * 10).rounded() / 10 })
@@ -338,8 +360,12 @@ final class CameraRecorder: ObservableObject {
             isBusy = false
             isSwitchingCamera = false
         }
-        do { update(try await capture.switchCamera()) }
-        catch { show(error.localizedDescription) }
+        do {
+            update(try await capture.switchCamera())
+            // The camera opens on this side, at this zoom, next time.
+            if let device { LastCamera.position = device.position }
+            LastCamera.zoom = zoom
+        } catch { show(error.localizedDescription) }
     }
 
     /// Move every take still in CueCard into Photos. One that can't go stays
@@ -1318,7 +1344,9 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         if session.canSetSessionPreset(.hd1920x1080) { session.sessionPreset = .hd1920x1080 }
         // The color space follows the settings: SDR, HDR or Log.
         session.automaticallyConfiguresCaptureDeviceForWideColor = false
-        guard let camera = Self.camera(at: .front, cinematic: preferred.cinematic) ?? AVCaptureDevice.default(for: .video),
+        // The side the camera was last on, the front the first time.
+        guard let camera = Self.camera(at: LastCamera.position, cinematic: preferred.cinematic)
+                ?? Self.camera(at: .front, cinematic: preferred.cinematic) ?? AVCaptureDevice.default(for: .video),
               let microphone = AVCaptureDevice.default(for: .audio) else { throw CameraError.unavailable }
         let video = try AVCaptureDeviceInput(device: camera)
         let audio = try AVCaptureDeviceInput(device: microphone)
@@ -1337,7 +1365,8 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         // Before iOS can turn depth on by itself.
         setDepthCapture(false)
         videoInput = video
-        Self.zoomToMainLens(camera)
+        // Back to the zoom it was left at, as far as this camera reaches.
+        Self.zoom(camera, to: camera.position == LastCamera.position ? LastCamera.zoom : 1)
     }
 
     /// The camera on that side as the Camera app uses it. On the back, every
@@ -1359,11 +1388,18 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
 
     /// The zoom factor of the main lens, the Camera app's 1×. A device with an
     /// ultra wide starts at it, 0.5×, and reaches the main lens at its first switch.
-    /// On iOS 18 and later a back camera says so itself. A front camera is 1×
-    /// at its widest: the iPhone 17's square front camera reports its widest
-    /// as 0.5×, which labeled every stop at half the zoom it showed.
+    /// On iOS 18 and later a back camera says so itself. A front ultra wide,
+    /// such as the iPhone 17's square camera or an iPad's Center Stage camera,
+    /// is 0.5× at its widest and 1× at its 2× crop, the Camera app's usual
+    /// selfie view. Any other front camera is 1× at its widest.
     static func mainLensZoomFactor(of device: AVCaptureDevice) -> CGFloat {
-        if device.position == .front { return 1 }
+        if device.position == .front {
+            if #available(iOS 18.0, *), device.displayVideoZoomFactorMultiplier > 0,
+               device.displayVideoZoomFactorMultiplier < 0.75 {
+                return 1 / device.displayVideoZoomFactorMultiplier
+            }
+            return device.deviceType == .builtInUltraWideCamera ? 2 : 1
+        }
         if #available(iOS 18.0, *), device.displayVideoZoomFactorMultiplier > 0, device.displayVideoZoomFactorMultiplier != 1 {
             return 1 / device.displayVideoZoomFactorMultiplier
         }
@@ -1373,9 +1409,15 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     }
 
     private static func zoomToMainLens(_ device: AVCaptureDevice) {
+        zoom(device, to: 1)
+    }
+
+    /// Zooms to a stop as the Camera app counts it, 1× being the main lens.
+    private static func zoom(_ device: AVCaptureDevice, to zoom: Double) {
         guard (try? device.lockForConfiguration()) != nil else { return }
         // Within what the camera allows now, which Center Stage narrows.
-        device.videoZoomFactor = min(max(mainLensZoomFactor(of: device), device.minAvailableVideoZoomFactor),
+        let factor = CGFloat(zoom) * mainLensZoomFactor(of: device)
+        device.videoZoomFactor = min(max(factor, device.minAvailableVideoZoomFactor),
                                      device.maxAvailableVideoZoomFactor)
         device.unlockForConfiguration()
     }

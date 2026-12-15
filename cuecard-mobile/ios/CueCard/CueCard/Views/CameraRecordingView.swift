@@ -1012,6 +1012,9 @@ private struct CameraButtons {
         } label: {
             Text(verbatim: shown.formatted(.number.precision(.fractionLength(0...1))) + "×")
                 .font(.caption.monospacedDigit().weight(.bold))
+                // Grayed when there's nothing to zoom to; the capsule's own
+                // color would otherwise hide that it can't be tapped.
+                .foregroundStyle(canZoom ? .primary : .tertiary)
                 .frame(width: RecorderControls.buttonSize, height: RecorderControls.buttonSize)
                 .contentShape(Circle())
         }
