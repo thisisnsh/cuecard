@@ -14,7 +14,7 @@ On iPhone, iPad and Apple Watch, read a scrolling script over the apps you film 
 [![Windows](https://img.shields.io/badge/Windows-10%2B-0078D6?logo=windows&logoColor=white)](https://cuecard.dev/desktop/#download)
 
 [![Website](https://img.shields.io/badge/Website-cuecard.dev-blue)](https://cuecard.dev)
-![Downloads](https://img.shields.io/badge/Downloads-28K%2B-brightgreen)
+![Downloads](https://img.shields.io/badge/Downloads-30K%2B-brightgreen)
 
 <img src="./cuecard-website/src/assets/mobile-float-560.webp" width="30%" alt="CueCard's script floating over the iPhone home screen, with a timer and a cue in pink.">&nbsp;
 <img src="./cuecard-website/src/assets/mobile-record-560.webp" width="30%" alt="Recording a video with CueCard's in-app camera while the script scrolls.">&nbsp;

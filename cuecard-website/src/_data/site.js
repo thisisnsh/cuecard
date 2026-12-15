@@ -303,7 +303,7 @@ const site = {
   // a live figure: the GitHub API only knows about desktop release assets, so
   // anything computed from it undercounts the App Store badly. Edit the
   // string and every page follows. The star count beside it *is* live.
-  downloadTotal: "28K+",
+  downloadTotal: "30K+",
   downloadsVerified: "2026-12-14",
 
   // ── The apps CueCard is read over, on a phone ───────────────────────────
