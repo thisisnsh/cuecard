@@ -83,7 +83,7 @@ final class VoiceFollower: ObservableObject {
             guard current == generation else { return }
             stop()
             status = .unavailable(String(localized: "The microphone couldn't start"))
-            log("audio_failed")
+            log("audio_failed_\(Microphone.reason(for: error))")
             return
         }
 
@@ -346,8 +346,30 @@ private final class Microphone: @unchecked Sendable {
         /// The microphone has no audio to give, for now.
         case noInput
         /// The microphone is changing, to AirPods say, and the engine
-        /// hasn't caught up with its new sample rate yet.
-        case changing
+        /// hasn't caught up with its new sample rate yet. With the rates
+        /// seen, when only the session's was off from the microphone's.
+        case changing(Rates?)
+        /// The audio session couldn't be set up for recording.
+        case session(Error)
+    }
+
+    /// The sample rates the engine gives, the microphone has, and the
+    /// session runs at.
+    struct Rates: Equatable {
+        let engine: Double
+        let microphone: Double
+        let session: Double
+    }
+
+    /// Why the microphone couldn't start, for the reader's report.
+    static func reason(for error: Error) -> String {
+        switch error {
+        case Failure.noInput: "no_input"
+        case Failure.changing(.some): "rate"
+        case Failure.changing(.none): "changing"
+        case Failure.session(let error): "session_\((error as NSError).code)"
+        default: "start_\((error as NSError).code)"
+        }
     }
 
     func start(into target: AudioTarget) async throws {
@@ -357,13 +379,17 @@ private final class Microphone: @unchecked Sendable {
             // session up for its take. Changing it again as a take starts
             // leaves the take without sound; listening works either way.
             let recorderIsOn = CameraCapture.isOn.withLock({ $0 }) || AudioRecorder.isOn.withLock({ $0 })
-            if !recorderIsOn || session.category != .playAndRecord {
-                // A Bluetooth mic chosen in the Camera app is shared with it:
-                // without Bluetooth here, both would fall back to the iPhone's.
-                try session.setCategory(.playAndRecord, mode: .default,
-                                        options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothHFP])
+            do {
+                if !recorderIsOn || session.category != .playAndRecord {
+                    // A Bluetooth mic chosen in the Camera app is shared with it:
+                    // without Bluetooth here, both would fall back to the iPhone's.
+                    try session.setCategory(.playAndRecord, mode: .default,
+                                            options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothHFP])
+                }
+                try session.setActive(true)
+            } catch {
+                throw Failure.session(error)
             }
-            try session.setActive(true)
             try self.runOnceSettled(into: target)
         }
     }
@@ -380,15 +406,26 @@ private final class Microphone: @unchecked Sendable {
 
     /// Runs the engine once a change to the microphone has reached it,
     /// waiting up to a second for that.
+    ///
+    /// The session's rate can stay off from the microphone's for good when
+    /// sound goes out somewhere other than where it comes in, as with the
+    /// screen mirrored to another device. If only the session's rate is off,
+    /// and none of the rates moved the whole time, nothing is changing: the
+    /// microphone is used as it is. A camera turning on or off moves them,
+    /// and is still waited for.
     private func runOnceSettled(into target: AudioTarget) throws {
+        var seen: Rates?
+        var steady = true
         for _ in 1..<Self.settleChecks {
             do {
                 return try run(into: target)
-            } catch Failure.changing {
+            } catch Failure.changing(let rates) {
+                if rates == nil || (seen != nil && seen != rates) { steady = false }
+                seen = rates
                 Thread.sleep(forTimeInterval: Self.settleCheckInterval)
             }
         }
-        try run(into: target)
+        try run(into: target, accepting: steady ? seen : nil)
     }
 
     private static let settleChecks = 10
@@ -396,7 +433,10 @@ private final class Microphone: @unchecked Sendable {
 
     /// Hears the microphone as it is now: after a change, it can give audio
     /// in another format than before.
-    private func run(into target: AudioTarget) throws {
+    ///
+    /// `accepting` is a session rate off from the microphone's that held
+    /// while it was waited on, to start with all the same.
+    private func run(into target: AudioTarget, accepting: Rates? = nil) throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw Failure.noInput }
@@ -405,8 +445,11 @@ private final class Microphone: @unchecked Sendable {
         // exception rather than an error, and that would crash the app.
         // The camera turning on or off changes the session's rate too, and
         // the engine can still give the old one for both.
-        guard format.sampleRate == input.inputFormat(forBus: 0).sampleRate,
-              format.sampleRate == AVAudioSession.sharedInstance().sampleRate else { throw Failure.changing }
+        let rates = Rates(engine: format.sampleRate,
+                          microphone: input.inputFormat(forBus: 0).sampleRate,
+                          session: AVAudioSession.sharedInstance().sampleRate)
+        guard rates.engine == rates.microphone else { throw Failure.changing(nil) }
+        guard rates.engine == rates.session || rates == accepting else { throw Failure.changing(rates) }
         // No format of its own: the tap takes whatever the microphone gives.
         // A format passed here raises that exception if the microphone has
         // changed since it was read, as it can while the camera turns on or
@@ -425,7 +468,7 @@ private final class Microphone: @unchecked Sendable {
                 do { try self.engine.start() } catch { startError = error }
             }
         } catch {
-            throw Failure.changing
+            throw Failure.changing(nil)
         }
         if let startError { throw startError }
     }
