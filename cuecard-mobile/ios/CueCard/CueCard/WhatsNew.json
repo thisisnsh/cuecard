@@ -1,7 +1,7 @@
 {
-  "1.19.2": {
+  "1.19.3": {
     "features": [
-        "Fixed an issue with zooming on the front camera."
+        "Fixed Voice Control not starting in some cases."
     ]
   }
 }
