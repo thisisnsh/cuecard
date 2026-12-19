@@ -398,6 +398,7 @@ private struct LibraryList: View {
         .helpSheet(for: .library, isPresented: $showingHelp)
         .sheet(isPresented: $showingSettings) {
             SettingsView(page: .library)
+                .environmentObject(settingsService)
         }
         .sheet(item: $takesTarget, onDismiss: takeCounts.reload) { target in
             ScriptTakesSheet(scriptID: target.id)

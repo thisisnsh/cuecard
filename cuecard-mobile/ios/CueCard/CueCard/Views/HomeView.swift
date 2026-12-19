@@ -714,14 +714,19 @@ struct HomeView: View {
         .helpSheet(for: .writing(settingsService.settings.scriptMode), isPresented: $showingHelp)
         .sheet(isPresented: $showingSettings) {
             SettingsView(page: .editor(settingsService.settings.scriptMode))
+                // Passed on by hand here and below: opened from a menu, a sheet
+                // can come up without the editor's environment objects.
+                .environmentObject(settingsService)
         }
         .sheet(isPresented: $showingVersions) {
             if let id = settingsService.currentNoteId {
                 NoteVersionsView(noteID: id)
+                    .environmentObject(settingsService)
             }
         }
         .sheet(isPresented: $showingTimer) {
             TimerSheet()
+                .environmentObject(settingsService)
         }
         .sheet(isPresented: $showingTakes) {
             TakesView(library: takes)

@@ -1439,10 +1439,15 @@ struct SettingNumberField: View {
     @State private var text = ""
     @FocusState private var isFocused: Bool
 
+    /// Not the number pad on an iPad: with the keyboard floating, iPadOS can
+    /// crash putting it away when a tap lands outside the field in a sheet.
+    private static let keyboard: UIKeyboardType =
+        UIDevice.current.userInterfaceIdiom == .pad ? .numbersAndPunctuation : .numberPad
+
     var body: some View {
         HStack(spacing: 5) {
             TextField("", text: $text)
-                .keyboardType(.numberPad)
+                .keyboardType(Self.keyboard)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .focused($isFocused)

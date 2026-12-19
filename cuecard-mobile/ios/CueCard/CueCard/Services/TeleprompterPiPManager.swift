@@ -74,6 +74,8 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     /// phone, so the page is turned to stay upright to the reader.
     private let holdMonitor = DeviceHoldMonitor()
     private var lifecycleObservers: [NSObjectProtocol] = []
+    /// Locked with a passcode. iOS closes an app that draws then.
+    private var isDeviceLocked = false
     /// Clockwise quarter turns the page is drawn at inside the window.
     private var pageTurns = 0
     /// What the watch was last told, so it is only told again on a change.
@@ -565,7 +567,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     /// nothing in the media pipeline for another app to take away, which is what
     /// let a camera recording blank the old sample-buffer window.
     private func renderFrame(force: Bool = false) {
-        guard let contentView, renderer != nil else { return }
+        guard let contentView, renderer != nil, !isDeviceLocked else { return }
         let hostNow = CACurrentMediaTime()
         let renderingPiP = isPiPActive || isStartingPiP || isRestoringToReader
         #if DEBUG
@@ -787,17 +789,27 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     private func startFollowingHold() {
         holdMonitor.onChange = { [weak self] in self?.updatePageTurns() }
         holdMonitor.start()
+        isDeviceLocked = !UIApplication.shared.isProtectedDataAvailable
         let center = NotificationCenter.default
         lifecycleObservers = [
             UIApplication.willResignActiveNotification,
-            UIApplication.didBecomeActiveNotification
+            UIApplication.didBecomeActiveNotification,
+            UIApplication.protectedDataWillBecomeUnavailableNotification,
+            UIApplication.protectedDataDidBecomeAvailableNotification
         ].map { name in
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    if name == UIApplication.willResignActiveNotification {
+                    switch name {
+                    case UIApplication.protectedDataWillBecomeUnavailableNotification:
+                        self.isDeviceLocked = true
+                    case UIApplication.protectedDataDidBecomeAvailableNotification:
+                        self.isDeviceLocked = false
+                        self.renderFrame(force: true)
+                    case UIApplication.willResignActiveNotification:
                         self.prepareForPiPEntry()
-                    } else {
+                    default:
+                        self.isDeviceLocked = false
                         // Returning from Control Center or cancelling Home may
                         // reactivate the reader without ever starting PiP.
                         if !self.isPiPActive, !self.isStartingPiP,

@@ -63,6 +63,10 @@ final class CueTextView: UITextView {
     override func toggleBoldface(_ sender: Any?) { onToggleStyle?(.bold) }
     override func toggleItalics(_ sender: Any?) { onToggleStyle?(.italic) }
 
+    /// UIKit's formatting panel calls these without asking `canPerformAction`.
+    override func increaseSize(_ sender: Any?) {}
+    override func decreaseSize(_ sender: Any?) {}
+
     /// A script has no underline to write, so it's left out of the menu.
     /// Nor does it have sizes: the text is restyled as soon as one is set,
     /// and doing so while UIKit is still resizing it crashes. An image can be
@@ -445,6 +449,7 @@ struct CueTextEditor: UIViewRepresentable {
         textView.delegate = context.coordinator
         // Puts Bold and Italic in the edit menu; they write markers.
         textView.allowsEditingTextAttributes = true
+        textView.pasteDelegate = context.coordinator
         textView.onToggleStyle = { [weak coordinator = context.coordinator] in coordinator?.toggle($0) }
         textView.onPasteImages = { [weak coordinator = context.coordinator] in coordinator?.pasteImages($0) }
         textView.onPasteScript = { [weak coordinator = context.coordinator] in coordinator?.pasteScript($0) }
@@ -902,7 +907,8 @@ struct CueTextEditor: UIViewRepresentable {
 
     // MARK: - Coordinator
 
-    class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate, UIEditMenuInteractionDelegate {
+    class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate, UIEditMenuInteractionDelegate,
+                       UITextPasteDelegate {
         var parent: CueTextEditor
         weak var textView: CueTextView?
         var appliedColorScheme: ColorScheme?
@@ -973,6 +979,7 @@ struct CueTextEditor: UIViewRepresentable {
         /// its placeholder text selected so typing replaces it.
         func insertNewCue() {
             guard let textView else { return }
+            settleKeyboard(in: textView)
 
             let location = tagLocation(in: textView)
             let insertion = (textView.text as NSString).newCueInsertion(at: location)
@@ -993,6 +1000,7 @@ struct CueTextEditor: UIViewRepresentable {
         /// Write an anchor in at the caret, with the caret left after it.
         func insertAnchor() {
             guard let textView else { return }
+            settleKeyboard(in: textView)
 
             let location = tagLocation(in: textView)
             let insertion = (textView.text as NSString).spacedInsertion(of: TeleprompterParser.anchorTag, at: location)
@@ -1036,6 +1044,22 @@ struct CueTextEditor: UIViewRepresentable {
             return candidate
         }
 
+        /// Have the keyboard finish before working out where an edit goes: it
+        /// takes back words it was only predicting, and what's being composed
+        /// is kept as it stands. Left to the middle of the edit, the text can
+        /// get shorter and the edit land past its end, which raises an exception.
+        private func settleKeyboard(in textView: UITextView) {
+            textView.inputDelegate?.textWillChange(textView)
+            textView.inputDelegate?.textDidChange(textView)
+            if textView.markedTextRange != nil { textView.unmarkText() }
+        }
+
+        /// The part of `range` that's within a text of this length.
+        private func clamp(_ range: NSRange, toLength length: Int) -> NSRange {
+            let start = min(max(range.location, 0), length)
+            return NSRange(location: start, length: min(max(range.length, 0), length - start))
+        }
+
         /// Edit the text ourselves, then run everything `textViewDidChange` would have.
         private func replace(_ range: NSRange, with replacement: String, caret: Int, in textView: UITextView) {
             replace(range, with: replacement, selecting: NSRange(location: caret, length: 0), in: textView)
@@ -1051,8 +1075,10 @@ struct CueTextEditor: UIViewRepresentable {
             // The keyboard has to be told about an edit it didn't make itself, or it
             // keeps autocorrecting against the text it still thinks is there.
             textView.inputDelegate?.textWillChange(textView)
+            // Being told can change the text too, so both are held to what's there.
+            let range = clamp(range, toLength: textView.textStorage.length)
             textView.textStorage.replaceCharacters(in: range, with: replacement)
-            textView.selectedRange = selection
+            textView.selectedRange = clamp(selection, toLength: textView.textStorage.length)
             parent.applyHighlighting(to: textView)
             textView.inputDelegate?.textDidChange(textView)
 
@@ -1083,6 +1109,7 @@ struct CueTextEditor: UIViewRepresentable {
             if !textView.isFirstResponder {
                 textView.becomeFirstResponder()
             }
+            settleKeyboard(in: textView)
 
             let text = textView.text as NSString
             let selection = textView.selectedRange
@@ -1252,6 +1279,7 @@ struct CueTextEditor: UIViewRepresentable {
         /// the line after them.
         func insertImages(_ names: [String]) {
             guard let textView, !names.isEmpty, textView.markedTextRange == nil else { return }
+            settleKeyboard(in: textView)
 
             let text = textView.text as NSString
             let location = imageLocation(in: textView)
@@ -1328,10 +1356,32 @@ struct CueTextEditor: UIViewRepresentable {
         /// with its images shown as images.
         func pasteScript(_ script: String) {
             guard let textView, textView.markedTextRange == nil else { return }
+            settleKeyboard(in: textView)
             let insertion = ScriptImageAttachment.editorText(for: script, maxHeight: parent.imageMaxHeight)
             let selection = textView.selectedRange
             replace(selection, with: insertion,
                     selecting: NSRange(location: selection.location + insertion.length, length: 0), in: textView)
+        }
+
+        /// Text pasted or dropped in from elsewhere comes in plain, with its
+        /// images. A script keeps none of its styling, and UIKit can crash
+        /// laying it out before the editor gets to take it off.
+        func textPasteConfigurationSupporting(
+            _ textPasteConfigurationSupporting: UITextPasteConfigurationSupporting,
+            combineItemAttributedStrings itemStrings: [NSAttributedString],
+            for textRange: UITextRange
+        ) -> NSAttributedString {
+            let plain = NSMutableAttributedString()
+            for item in itemStrings {
+                let start = plain.length
+                plain.append(NSAttributedString(string: item.string))
+                item.enumerateAttribute(.attachment, in: NSRange(location: 0, length: item.length)) { value, range, _ in
+                    guard let value else { return }
+                    plain.addAttribute(.attachment, value: value,
+                                       range: NSRange(location: start + range.location, length: range.length))
+                }
+            }
+            return plain
         }
 
         /// Images UIKit put in itself — pasted with rich text, or dropped

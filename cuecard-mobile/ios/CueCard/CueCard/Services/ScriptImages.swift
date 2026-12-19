@@ -155,8 +155,8 @@ enum ScriptImages {
 /// The editor holds one of these where the script has its `[image …]` tag,
 /// and the teleprompter and its floating window draw them too.
 final class ScriptImageAttachment: NSTextAttachment {
-    let name: String
-    let maxHeight: CGFloat
+    private(set) var name: String
+    private(set) var maxHeight: CGFloat
     private var rendered: (size: CGSize, image: UIImage)?
 
     init(name: String, maxHeight: CGFloat) {
@@ -167,11 +167,23 @@ final class ScriptImageAttachment: NSTextAttachment {
         allowsTextAttachmentView = false
     }
 
-    // Text views archive their text now and then, as for a drag.
+    // UIKit calls this one itself while reading an archived image back in, and
+    // the app closes if it isn't here.
+    override init(data contentData: Data?, ofType uti: String?) {
+        name = ""
+        maxHeight = 0
+        super.init(data: contentData, ofType: uti)
+    }
+
+    // Text views archive their text now and then, as for a drag. What was
+    // archived is read last: `super` goes through the initializer above.
     required init?(coder: NSCoder) {
+        name = ""
+        maxHeight = 0
+        super.init(coder: coder)
         name = coder.decodeObject(of: NSString.self, forKey: "name") as String? ?? ""
         maxHeight = coder.decodeDouble(forKey: "maxHeight")
-        super.init(coder: coder)
+        allowsTextAttachmentView = false
     }
 
     override func encode(with coder: NSCoder) {

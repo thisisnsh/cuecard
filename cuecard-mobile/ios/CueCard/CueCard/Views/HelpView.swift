@@ -355,6 +355,19 @@ struct HelpView: View {
     }
 }
 
+private extension View {
+    /// Help's search, under its title. Not on a Mac, where clicking into a
+    /// search field in the bar closes the app: the list has its own there.
+    @ViewBuilder
+    func searchableInNavigationBar(text: Binding<String>) -> some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            self
+        } else {
+            searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Help")
+        }
+    }
+}
+
 /// Help's front page where Apple Intelligence can't answer: every section,
 /// with the links to report a bug, ask for a feature and see what's new, and
 /// a search across all the topics.
@@ -378,6 +391,12 @@ private struct HelpTopicsList: View {
 
     var body: some View {
         List {
+            if ProcessInfo.processInfo.isiOSAppOnMac {
+                Section {
+                    TextField("Search Help", text: $query)
+                        .autocorrectionDisabled()
+                }
+            }
             if trimmedQuery.isEmpty {
                 frontPage
             } else {
@@ -397,7 +416,7 @@ private struct HelpTopicsList: View {
                 ContentUnavailableView.search(text: trimmedQuery)
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Help")
+        .searchableInNavigationBar(text: $query)
         .navigationTitle("Help")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -815,8 +815,11 @@ private struct CaptureButtons: UIViewRepresentable {
         // its own sounds instead.
         if #available(iOS 26.0, *) { AVCaptureEventInteraction.defaultCaptureSoundDisabled = true }
         let coordinator = context.coordinator
-        let interaction = AVCaptureEventInteraction { event in
-            guard event.phase == .ended, let started = coordinator.onPress() else { return }
+        // Held weakly: the coordinator keeps the interaction, and through
+        // `onPress` the recorder, so holding it here would keep the camera
+        // around for good once the reader has closed.
+        let interaction = AVCaptureEventInteraction { [weak coordinator] event in
+            guard event.phase == .ended, let started = coordinator?.onPress() else { return }
             if #available(iOS 26.0, *), event.shouldPlaySound {
                 event.play(started ? .beginVideoRecording : .endVideoRecording)
             }
@@ -829,6 +832,12 @@ private struct CaptureButtons: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {
         update(context.coordinator)
+    }
+
+    static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
+        coordinator.onPress = { nil }
+        if let interaction = coordinator.interaction { view.removeInteraction(interaction) }
+        coordinator.interaction = nil
     }
 
     private func update(_ coordinator: Coordinator) {

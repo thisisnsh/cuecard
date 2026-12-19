@@ -746,7 +746,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     /// Whether the camera is set up with depth now.
     private var usesDepth: Bool {
         if #available(iOS 26.0, *), videoInput?.isCinematicVideoCaptureEnabled == true { return true }
-        if #available(iOS 27.0, *), output.isCinematicVideoMetadataCaptureEnabled { return true }
+        if #available(iOS 27.0, *), Self.hasDepthCapture, output.isCinematicVideoMetadataCaptureEnabled { return true }
         return false
     }
 
@@ -863,8 +863,25 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
 
     /// Whether an ordinary video in this format can save depth.
     private static func savesDepth(_ format: AVCaptureDevice.Format) -> Bool {
-        if #available(iOS 27.0, *) { format.isCinematicVideoMetadataCaptureSupported } else { false }
+        if #available(iOS 27.0, *), hasDepthCapture { format.isCinematicVideoMetadataCaptureSupported } else { false }
     }
+
+    /// Whether this iOS has everything that saving depth calls. Its version
+    /// isn't enough to go by: an iPhone on iOS 27.0 was without one of these,
+    /// and calling what isn't there closes the app.
+    private static let hasDepthCapture: Bool = {
+        guard #available(iOS 27.0, *) else { return false }
+        let output = [
+            #selector(getter: AVCaptureMovieFileOutput.isCinematicVideoMetadataCaptureSupported),
+            #selector(getter: AVCaptureMovieFileOutput.isCinematicVideoMetadataCaptureEnabled),
+            #selector(setter: AVCaptureMovieFileOutput.isCinematicVideoMetadataCaptureEnabled),
+            #selector(getter: AVCaptureMovieFileOutput.automaticallyAdjustsCinematicVideoMetadataCaptureEnabled),
+            #selector(setter: AVCaptureMovieFileOutput.automaticallyAdjustsCinematicVideoMetadataCaptureEnabled)
+        ]
+        return output.allSatisfy(AVCaptureMovieFileOutput.instancesRespond(to:))
+            && AVCaptureDevice.Format.instancesRespond(
+                to: #selector(getter: AVCaptureDevice.Format.isCinematicVideoMetadataCaptureSupported))
+    }()
 
     /// Whether this iPhone records ProRes, which the encoder only says once a
     /// camera is on. Every iPhone that records Apple Log does, and so do the
@@ -893,7 +910,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
     /// Saves depth with an ordinary video, or stops. Needs iOS 27 and a
     /// format that has it.
     private func setDepthCapture(_ enabled: Bool) {
-        guard #available(iOS 27.0, *) else { return }
+        guard #available(iOS 27.0, *), Self.hasDepthCapture else { return }
         let captures = enabled && output.isCinematicVideoMetadataCaptureSupported
         guard output.automaticallyAdjustsCinematicVideoMetadataCaptureEnabled
                 || output.isCinematicVideoMetadataCaptureEnabled != captures else { return }
@@ -1042,8 +1059,11 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             guard let self else { return }
             self.queue.async {
                 // A queued notification must not break a later AE/AF lock or
-                // change focus on a camera we've since switched away from.
-                guard self.videoInput?.device == device, device.isSubjectAreaChangeMonitoringEnabled else { return }
+                // change focus on a camera we've since switched away from. Nor
+                // while this one is off: the camera is the same for the whole
+                // app, and another reader may be the one using it now.
+                guard self.session.isRunning, self.videoInput?.device == device,
+                      device.isSubjectAreaChangeMonitoringEnabled else { return }
                 self.resetFocusOnQueue()
             }
         }
@@ -1114,8 +1134,9 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             let device = input.device
             guard (try? device.lockForConfiguration()) != nil else { return }
             defer { device.unlockForConfiguration() }
-            device.setCinematicVideoTrackingFocus(detectedObjectID: face.objectID, focusMode: .strong)
-            followedFaceID = face.objectID
+            if Self.moveCinematicFocus({
+                device.setCinematicVideoTrackingFocus(detectedObjectID: face.objectID, focusMode: .strong)
+            }) { followedFaceID = face.objectID }
             return
         }
         followFace(in: objects.compactMap { $0 as? AVMetadataFaceObject }, on: input.device)
@@ -1475,13 +1496,13 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             // Cinematic mode owns the focus mode; it takes subjects instead.
             device.isSubjectAreaChangeMonitoringEnabled = false
             if locks {
-                device.setCinematicVideoFixedFocus(at: point, focusMode: .strong)
-                return .locked
+                return Self.moveCinematicFocus { device.setCinematicVideoFixedFocus(at: point, focusMode: .strong) }
+                    ? .locked : nil
             }
             // A normal tap selects a subject without disabling automatic
             // focus transitions. A long press explicitly locks the focus plane.
-            device.setCinematicVideoTrackingFocus(at: point, focusMode: .weak)
-            return .point
+            return Self.moveCinematicFocus { device.setCinematicVideoTrackingFocus(at: point, focusMode: .weak) }
+                ? .point : nil
         }
         // Focusing once and then holding is the lock; continuous keeps it sharp
         // as the reader moves a little.
@@ -1493,6 +1514,13 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             return nil
         }
         return locks ? .locked : .point
+    }
+
+    /// Moves Cinematic mode's focus, and says whether it did. iOS raises an
+    /// exception when the camera isn't set up for Cinematic any more, which
+    /// can change between checking that and here.
+    private static func moveCinematicFocus(_ move: () -> Void) -> Bool {
+        (try? ExceptionCatcher.perform(move)) != nil
     }
 
     /// Sets the brightness from that point, and holds it there if locked.
@@ -1549,7 +1577,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             forgetFace()
             _ = Self.expose(device, at: center, locks: false)
             device.isSubjectAreaChangeMonitoringEnabled = false
-            device.setCinematicVideoTrackingFocus(at: center, focusMode: .weak)
+            _ = Self.moveCinematicFocus { device.setCinematicVideoTrackingFocus(at: center, focusMode: .weak) }
         } else if !onFace {
             Self.meter(device, at: center)
         }
