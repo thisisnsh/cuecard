@@ -1,7 +1,7 @@
 {
-  "1.19.3": {
+  "1.19.4": {
     "features": [
-        "Fixed Voice Control not starting in some cases."
+        "Fixed crashes when pasting into a script, using Cinematic mode and adding a cue."
     ]
   }
 }

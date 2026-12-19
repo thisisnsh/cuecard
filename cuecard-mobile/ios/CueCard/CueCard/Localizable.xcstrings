@@ -1507,32 +1507,32 @@
         }
       }
     },
-    "Fixed Voice Control not starting in some cases." : {
-      "comment" : "What's New for 1.19.3, looked up by its English text from WhatsNew.json.",
+    "Fixed crashes when pasting into a script, using Cinematic mode and adding a cue." : {
+      "comment" : "What's New for 1.19.4, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ha corregido que Control por voz no se iniciara en algunos casos."
+            "value" : "Se han corregido cierres inesperados al pegar en un guion, usar el modo Cine y añadir una indicación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Correction du Contrôle vocal qui ne démarrait pas dans certains cas."
+            "value" : "Correction de plantages lors du collage dans un script, de l'utilisation du mode Cinématique et de l'ajout d'un repère."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corrigido o Controle por voz que não iniciava em alguns casos."
+            "value" : "Corrigidas falhas ao colar em um roteiro, usar o modo Cinema e adicionar uma deixa."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исправлена проблема, из-за которой голосовое управление иногда не запускалось."
+            "value" : "Исправлены сбои при вставке в сценарий, использовании киноэффекта и добавлении подсказки."
           }
         }
       }
