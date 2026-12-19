@@ -26,6 +26,8 @@ struct CueCardsView: View {
     @State private var showingCamera = false
     /// The deck's Settings are open, half height over it.
     @State private var showingSettings = false
+    @State private var walkthrough = Walkthrough()
+    @State private var showingHelp = false
     /// The ruler is open, to set the margins.
     @State private var showingRuler = false
     /// The margins while one is being dragged.
@@ -74,9 +76,9 @@ struct CueCardsView: View {
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.cards),
-                            settingsColorScheme: deviceColorScheme,
+                            settingsColorScheme: deviceColorScheme, walkthrough: walkthrough,
                             isAdjustingMargins: showingRuler,
-                            onAdjustMargins: { withAnimation(controlsFade) { showingRuler = true } },
+                            onAdjustMargins: openRuler,
                             isRecording: $cameraRecording) {
             GeometryReader { geometry in
                 ZStack {
@@ -96,6 +98,16 @@ struct CueCardsView: View {
                                 .padding(.trailing, max(room.size.width - card.maxX, 0))
                                 .padding(.top, card.minY)
                                 .padding(.bottom, max(room.size.height - card.maxY, 0))
+                                .overlay(alignment: .topLeading) {
+                                    // The card on top, without the ones waiting
+                                    // beside and behind it.
+                                    Color.clear
+                                        .frame(width: max(card.width, 0), height: max(card.height, 0))
+                                        .walkthroughSpot(.topCard, in: walkthrough)
+                                        .offset(x: card.minX, y: card.minY)
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                }
                                 .overlay {
                                     if showingRuler {
                                         MarginsRuler(area: savedArea(in: room.size), dragged: $draggedArea,
@@ -115,6 +127,7 @@ struct CueCardsView: View {
                             // Part of the deck, so they stay with it, above
                             // the recording time and any note.
                             pageDots
+                                .walkthroughSpot(.dots, in: walkthrough)
                                 .padding(.bottom, RecorderControls.stackSpacing)
 
                             // Any note, then the recording time.
@@ -128,6 +141,7 @@ struct CueCardsView: View {
                             }
 
                             FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
+                                .walkthroughSpot(.voiceControl, in: walkthrough)
                                 .padding(.horizontal, 32)
 
                             // The microphone's controls, at the bottom.
@@ -186,7 +200,9 @@ struct CueCardsView: View {
                 audio.close()
             }
         }
+        .helpSheet(for: .cards, isPresented: $showingHelp)
         .onDisappear {
+            walkthrough.end()
             endOfCardTurn?.cancel()
             voice.stop()
             audio.close()
@@ -204,9 +220,13 @@ struct CueCardsView: View {
             }
         }
         .onChange(of: showingSettings) { _, showing in
-            // Opening Settings stopped it, and there's no Play here to carry
-            // on with.
-            if !showing, !showingRuler, followsVoice, !voice.isListening { listen() }
+            if !showing { listenAgain() }
+        }
+        .onChange(of: walkthrough.isActive) { _, isActive in
+            if !isActive { listenAgain() }
+        }
+        .onChange(of: showingHelp) { _, showing in
+            if !showing { listenAgain() }
         }
         .onChange(of: session.sessionID) {
             // Another deck opened from the watch: listen for its words.
@@ -257,7 +277,8 @@ struct CueCardsView: View {
                 // settings change.
                 if voice.isListening { voice.stop() }
                 showingSettings = true
-            }
+            },
+            help: walkthroughButton
         ) {
             TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
                 timerText(at: context.date)
@@ -270,6 +291,18 @@ struct CueCardsView: View {
                     closeRuler()
                 }
                 .transition(.opacity)
+            }
+        }
+    }
+
+    private var walkthroughButton: WalkthroughButton {
+        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.cards.rawValue, size: readerButtonSize,
+                          steps: { WalkthroughGuide.cards(showsTimer: settings.cards.showsTimer) },
+                          // So no card turns under it.
+                          onStart: { if voice.isListening { voice.stop() } }) { link in
+            switch link {
+            case .settings: showingSettings = true
+            case .help: showingHelp = true
             }
         }
     }
@@ -301,6 +334,12 @@ struct CueCardsView: View {
         case .bottom: settingsService.settings.cards.bottomMargin = Double(area.bottomShare)
         case .left, .right: settingsService.settings.cards.margin = Double(area.rect.minX)
         }
+    }
+
+    private func openRuler() {
+        // Settings opened from the walkthrough doesn't go back to it.
+        walkthrough.end()
+        withAnimation(controlsFade) { showingRuler = true }
     }
 
     private func closeRuler() {
@@ -571,6 +610,14 @@ struct CueCardsView: View {
         voicePlace = nil
         voice.readingCharacter = { readingCharacter }
         voice.onProgress = { character in voiceReached(character) }
+        listen()
+    }
+
+    /// Opening Settings or the walkthrough stopped it, and there's no Play here
+    /// to carry on with. Once nothing is over the cards, it listens again.
+    private func listenAgain() {
+        guard followsVoice, !voice.isListening, !showingSettings, !showingHelp, !showingRuler,
+              !walkthrough.isActive else { return }
         listen()
     }
 

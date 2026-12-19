@@ -100,6 +100,7 @@ struct LibraryView: View {
     private func showCardsOpenedOnWatch() {
         guard scenePhase == .active, !path.contains(.editor), !cardsSession.cards.isEmpty,
               !showingWatchCards else { return }
+        Walkthrough.current?.end()
         showingWatchCards = true
     }
 
@@ -200,6 +201,7 @@ private struct LibraryList: View {
 
     @State private var query = ""
     @FocusState private var isSearching: Bool
+    @State private var walkthrough = Walkthrough()
     @State private var showingHelp = false
     @State private var showingSettings = false
     /// What the file picker is choosing. One picker serves both, as a view
@@ -342,6 +344,7 @@ private struct LibraryList: View {
                         }
                     }
                 )
+                .walkthroughSpot(.storageTip, in: walkthrough)
                 .plainRow(insets: Self.scriptInsets)
             }
 
@@ -386,6 +389,7 @@ private struct LibraryList: View {
             // Out of the list, so they stay in reach and run edge to edge.
             if !collections.isEmpty {
                 collectionChips
+                    .walkthroughSpot(.collections, in: walkthrough)
                     .padding(.top, 2)
                     .padding(.bottom, 6)
                     // No background: the list's fade hides it behind the row.
@@ -396,8 +400,8 @@ private struct LibraryList: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .helpSheet(for: .library, isPresented: $showingHelp)
-        .sheet(isPresented: $showingSettings) {
-            SettingsView(page: .library)
+        .sheet(isPresented: $showingSettings, onDismiss: walkthrough.resume) {
+            SettingsView(page: .library, focus: walkthrough.settingsToShow)
                 .environmentObject(settingsService)
         }
         .sheet(item: $takesTarget, onDismiss: takeCounts.reload) { target in
@@ -423,6 +427,7 @@ private struct LibraryList: View {
                 AnalyticsParameterScreenClass: "LibraryView"
             ])
         }
+        .onDisappear { walkthrough.end() }
     }
 
     // MARK: Pieces
@@ -437,6 +442,7 @@ private struct LibraryList: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             modeMenu
+                .walkthroughSpot(.modeMenu, in: walkthrough)
         }
 
         // One item, so the ••• and gear sit closer than separate items'
@@ -444,6 +450,7 @@ private struct LibraryList: View {
         ToolbarItem(placement: .topBarTrailing) {
             HStack(spacing: 0) {
                 moreMenu
+                    .walkthroughSpot(.options, in: walkthrough)
 
                 Button {
                     AnalyticsEvents.logButtonClick("settings", screen: Self.screen)
@@ -457,10 +464,26 @@ private struct LibraryList: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Settings")
+                .walkthroughSpot(.settings, in: walkthrough)
             }
         }
 
-        HelpToolbarItem(page: .library, isPresented: $showingHelp)
+        WalkthroughToolbarItem(button: WalkthroughButton(
+            walkthrough: walkthrough, page: HelpPage.library.rawValue, steps: { walkthroughSteps },
+            onStart: { isSearching = false }
+        ) { link in
+            switch link {
+            case .settings: showingSettings = true
+            case .help: showingHelp = true
+            }
+        })
+    }
+
+    /// What the ? walks through: only what the library is showing now.
+    private var walkthroughSteps: [WalkthroughStep] {
+        WalkthroughGuide.library(showsStorageTip: trimmedQuery.isEmpty && showsStorageWarning,
+                                 hasCollections: !collections.isEmpty,
+                                 hasScripts: hasDraft || !notes.isEmpty)
     }
 
     /// Teleprompter or cards: whose scripts the library shows. The bar shows
@@ -531,7 +554,9 @@ private struct LibraryList: View {
         HStack(spacing: 10) {
             searchRow
                 .glassedEffect(in: Capsule(), interactive: true)
+                .walkthroughSpot(.search, in: walkthrough)
             newButton
+                .walkthroughSpot(.newScript, in: walkthrough)
         }
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
         .padding(.horizontal, 20)
@@ -793,6 +818,7 @@ private struct LibraryList: View {
                 }
             )
             .onTapGesture { open(note) }
+            .walkthroughSpot(.scripts, in: walkthrough)
             .plainRow(insets: Self.heroInsets)
             .contextMenu { noteMenu(note) }
             .swipeActions(edge: .trailing) { noteTrailingActions(note) }
@@ -819,6 +845,7 @@ private struct LibraryList: View {
                 AnalyticsEvents.logButtonClick("open_draft", screen: Self.screen)
                 openDraft(mode)
             }
+            .walkthroughSpot(.scripts, in: walkthrough)
             .plainRow(insets: Self.heroInsets)
             .contextMenu { draftMenu(mode) }
             .swipeActions(edge: .trailing) { draftTrailingActions(mode) }
@@ -850,6 +877,7 @@ private struct LibraryList: View {
             AnalyticsEvents.logButtonClick("open_draft", screen: Self.screen)
             openDraft(mode)
         }
+        .walkthroughSpot(.scripts, in: walkthrough)
         .plainRow(insets: Self.scriptInsets)
         .contextMenu { draftMenu(mode) }
         .swipeActions(edge: .trailing) { draftTrailingActions(mode) }
@@ -915,6 +943,7 @@ private struct LibraryList: View {
             }
         )
         .onTapGesture { open(note) }
+        .walkthroughSpot(.scripts, in: walkthrough)
         .plainRow(insets: Self.scriptInsets)
         .contextMenu { noteMenu(note) }
         .swipeActions(edge: .trailing) { noteTrailingActions(note) }

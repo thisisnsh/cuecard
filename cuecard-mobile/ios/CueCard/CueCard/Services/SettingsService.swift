@@ -1145,6 +1145,7 @@ Thanks for listening. *Questions?*
     func completeWelcome() {
         hasSeenWelcome = true
         userDefaults.set(true, forKey: hasSeenWelcomeKey)
+        WalkthroughProgress.shared.startFresh(version: WhatsNewService.shared.version)
 
         if notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             addSampleText()

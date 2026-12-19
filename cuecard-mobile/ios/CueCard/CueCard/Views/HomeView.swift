@@ -10,6 +10,7 @@ struct HomeView: View {
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.colorScheme) var colorScheme
     @State private var showingSettings = false
+    @State private var walkthrough = Walkthrough()
     @State private var showingHelp = false
     @State private var showingTeleprompter = false
     @State private var showingCards = false
@@ -71,6 +72,10 @@ struct HomeView: View {
 
     private var isCardsMode: Bool { settingsService.settings.scriptMode == .cards }
 
+    /// The walkthrough is on the buttons above the keyboard: they're shown
+    /// without it, in place of the controls.
+    private var isShowingCueBar: Bool { walkthrough.spot?.isOnCueBar == true }
+
     /// The open note has older versions to go back to.
     private var hasVersionHistory: Bool {
         guard let id = settingsService.currentNoteId else { return false }
@@ -116,6 +121,7 @@ struct HomeView: View {
         guard scenePhase == .active, !cardsSession.cards.isEmpty, !showingCards,
               !showingTeleprompter, !showingSettings, !showingHelp,
               !showingTimer, !showingTakes else { return }
+        walkthrough.end()
         cardsOpenedOnWatch = true
         showingCards = true
     }
@@ -164,6 +170,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(duration > 0 ? "Timer, \(TimerSheet.format(duration))" : "Timer, not set")
+            .walkthroughSpot(.timer, in: walkthrough)
         } else if !hasNotes {
             Button(action: {
                 AnalyticsEvents.logButtonClick("add_sample_text", screen: "home")
@@ -176,6 +183,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .glassedEffect(in: Capsule())
             }
+            .walkthroughSpot(.sampleText, in: walkthrough)
         }
     }
 
@@ -229,6 +237,7 @@ struct HomeView: View {
                     review.start(script: settingsService.notes)
                 }
             }
+            .walkthroughSpot(.suggestions, in: walkthrough)
             .transition(.scale.combined(with: .opacity))
         }
     }
@@ -279,6 +288,7 @@ struct HomeView: View {
                 TakesIcon(count: takes.takes.count, colorScheme: colorScheme, transition: takesTransition)
             }
             .buttonStyle(.plain)
+            .walkthroughSpot(.takes, in: walkthrough)
             .transition(.scale.combined(with: .opacity))
         }
     }
@@ -356,6 +366,7 @@ struct HomeView: View {
         }
         .font(.caption2)
         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+        .walkthroughSpot(.status, in: walkthrough)
         .padding(.horizontal, 24)
         .frame(minHeight: 22)
         .animation(.easeInOut(duration: 0.2), value: details)
@@ -379,6 +390,7 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityHint("Saves your changes")
+                .walkthroughSpot(.save, in: walkthrough)
             }
             if #available(iOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
@@ -477,7 +489,7 @@ struct HomeView: View {
     /// them while it's on.
     @ViewBuilder
     private var bottomControls: some View {
-        if isEditorFocused {
+        if isEditorFocused || isShowingCueBar {
             CueBar(
                 colorScheme: colorScheme,
                 onAddCue: insertCue,
@@ -493,7 +505,8 @@ struct HomeView: View {
                 onDismissKeyboard: {
                     AnalyticsEvents.logButtonClick("hide_keyboard", screen: "home")
                     isEditorFocused = false
-                }
+                },
+                walkthrough: walkthrough
             )
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {
@@ -574,6 +587,7 @@ struct HomeView: View {
         .disabled(isCardsMode ? CueCards.cards(in: settingsService.notes).isEmpty : !hasNotes)
         .opacity(hasNotes ? 1 : 0.4)
         .accessibilityLabel(isCardsMode ? "Open Cards" : "Start Teleprompter")
+        .walkthroughSpot(.play, in: walkthrough)
     }
 
     var body: some View {
@@ -653,7 +667,8 @@ struct HomeView: View {
                         moves: $cardMoves,
                         isSelecting: $isSelectingCards,
                         selection: $selectedCards,
-                        confirmingRemoval: $confirmingCardRemoval
+                        confirmingRemoval: $confirmingCardRemoval,
+                        walkthrough: walkthrough
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -675,6 +690,15 @@ struct HomeView: View {
                     // inset. SwiftUI's avoidance would resize it instead, and the
                     // gap it leaves behind on dismissal cuts the script off.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
+                    // Its first lines, as the whole of it fills the screen.
+                    .overlay(alignment: .top) {
+                        Color.clear
+                            .frame(height: 150)
+                            .walkthroughSpot(.script, in: walkthrough)
+                            .padding(.horizontal, 14)
+                            .padding(.top, 10)
+                            .allowsHitTesting(false)
+                    }
                 }
             }
         }
@@ -684,12 +708,12 @@ struct HomeView: View {
                 bottomControls
                     .frame(maxWidth: 680)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        if !isEditorFocused { bottomControlsHeight = height }
+                        if !isEditorFocused && !isShowingCueBar { bottomControlsHeight = height }
                     }
             }
         }
         .overlay(alignment: .bottom) {
-            if !isEditorFocused && !isSelectingCards {
+            if !isEditorFocused && !isSelectingCards && !isShowingCueBar {
                 statusFooter
                     .frame(height: max(bottomEdgeHeight, 24), alignment: .top)
                     .ignoresSafeArea(.container, edges: .bottom)
@@ -705,6 +729,7 @@ struct HomeView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: settingsService.hasUnsavedChanges)
         .animation(.easeInOut(duration: 0.2), value: isEditorFocused)
+        .animation(.easeInOut(duration: 0.2), value: isShowingCueBar)
         .animation(.easeInOut(duration: 0.2), value: isSelectingCards)
         .onChange(of: isCardsMode) { isSelectingCards = false }
         .navigationBarTitleDisplayMode(.inline)
@@ -712,8 +737,8 @@ struct HomeView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar { toolbar }
         .helpSheet(for: .writing(settingsService.settings.scriptMode), isPresented: $showingHelp)
-        .sheet(isPresented: $showingSettings) {
-            SettingsView(page: .editor(settingsService.settings.scriptMode))
+        .sheet(isPresented: $showingSettings, onDismiss: walkthrough.resume) {
+            SettingsView(page: .editor(settingsService.settings.scriptMode), focus: walkthrough.settingsToShow)
                 // Passed on by hand here and below: opened from a menu, a sheet
                 // can come up without the editor's environment objects.
                 .environmentObject(settingsService)
@@ -772,6 +797,7 @@ struct HomeView: View {
                 AnalyticsParameterScreenClass: "HomeView"
             ])
         }
+        .onDisappear { walkthrough.end() }
     }
 
     /// Save, when there are changes, or Remove, while picking cards, then the
@@ -841,6 +867,7 @@ struct HomeView: View {
                 .simultaneousGesture(TapGesture().onEnded {
                     AnalyticsEvents.logButtonClick("editor_menu", screen: "home")
                 })
+                .walkthroughSpot(.options, in: walkthrough)
 
                 Button(action: {
                     AnalyticsEvents.logButtonClick("settings", screen: "home")
@@ -854,10 +881,37 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Settings")
+                .walkthroughSpot(.settings, in: walkthrough)
             }
         }
 
-        HelpToolbarItem(page: .writing(settingsService.settings.scriptMode), isPresented: $showingHelp)
+        WalkthroughToolbarItem(button: walkthroughButton)
+    }
+
+    private var walkthroughButton: WalkthroughButton {
+        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.writing(settingsService.settings.scriptMode).rawValue,
+                          steps: { walkthroughSteps }, onStart: {
+            isEditorFocused = false
+            isSelectingCards = false
+        }) { link in
+            switch link {
+            case .settings: showingSettings = true
+            case .help: showingHelp = true
+            }
+        }
+    }
+
+    /// What the ? walks through: only what the editor is showing now.
+    private var walkthroughSteps: [WalkthroughStep] {
+        WalkthroughGuide.editor(WalkthroughGuide.Editor(
+            mode: settingsService.settings.scriptMode,
+            hasText: hasNotes,
+            hasCardHandle: CueCards.editableCards(in: settingsService.notes).count > 1 && !review.isActive,
+            showsSuggestions: showsSuggestions,
+            hasTakes: hasNotes && hasTakes,
+            showsTimer: settingsService.settings.activeShowsTimer,
+            isUnsaved: settingsService.hasUnsavedChanges
+        ))
     }
 
     /// The editor's alerts, kept apart from the rest of it, which is already
@@ -1032,6 +1086,8 @@ struct CardsEditorView: View {
     @Binding var selection: Set<UUID>
     /// Set by the Remove button in the top bar, to ask first.
     @Binding var confirmingRemoval: Bool
+    /// The editor's, to light the cards up.
+    var walkthrough: Walkthrough?
 
     private var isReviewing: Bool { suggestionMarks != nil }
 
@@ -1104,6 +1160,7 @@ struct CardsEditorView: View {
                 .buttonStyle(.plain)
                 .disabled(isReviewing || isSelecting)
                 .opacity(isReviewing || isSelecting ? 0.4 : 1)
+                .walkthroughSpot(.newCard, in: walkthrough)
                 .id(Self.newCardButtonID)
                 .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                 .listRowSeparator(.hidden)
@@ -1355,10 +1412,12 @@ struct CardsEditorView: View {
         .overlay(alignment: .topTrailing) {
             if canReorder {
                 CardHandle(cardID: card.id, reorder: reorder, color: secondary)
+                    .walkthroughSpot(.cardHandle, in: walkthrough)
                     .padding(.trailing, 6)
                     .padding(.top, 2)
             }
         }
+        .walkthroughSpot(.card, in: walkthrough)
         // Where the card will go, under the one following the finger.
         .opacity(isDragged ? 0.3 : 1)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

@@ -51,10 +51,7 @@ struct WhatsNewView: View {
             .scrollEdgeFade(length: 28, insetContent: false)
         }
         .frame(maxWidth: 380)
-        // The stars show faintly through the glass rather than filling it.
-        .background { StarfieldGradient().opacity(colorScheme == .dark ? 0.55 : 0.45) }
-        .clipShape(shape)
-        .glassedEffect(in: shape)
+        .floatingCard(cornerRadius: Self.cornerRadius)
         .overlay(alignment: .topTrailing) {
             Button {
                 AnalyticsEvents.logButtonClick("whats_new_close", screen: "whats_new")
@@ -70,24 +67,6 @@ struct WhatsNewView: View {
             .padding(14)
             .accessibilityLabel("Close")
         }
-        // Light catching the top edge of the glass.
-        .overlay(
-            shape.stroke(
-                LinearGradient(
-                    colors: [.white.opacity(colorScheme == .dark ? 0.35 : 0.8), .white.opacity(0.05)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 1
-            )
-        )
-        // A wide, soft shadow well below the card, so it sits high off the page.
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.45 : 0.12), radius: 40, y: 24)
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.25 : 0.06), radius: 8, y: 4)
-    }
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
     }
 
     private var primary: Color { AppColors.textPrimary(for: colorScheme) }
@@ -158,6 +137,47 @@ struct WhatsNewView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             onClose()
         }
+    }
+}
+
+/// The glass What's New and the walkthrough float over the app on, with stars
+/// drifting behind it.
+private struct FloatingCard: ViewModifier {
+    let cornerRadius: CGFloat
+    /// How solid the app's background is behind the stars: over a screen
+    /// that's been darkened, glass alone would be too dark to read from.
+    let backing: Double
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            // The stars show faintly through the glass rather than filling it.
+            .background { StarfieldGradient().opacity(colorScheme == .dark ? 0.55 : 0.45) }
+            .background { AppColors.background(for: colorScheme).opacity(backing) }
+            .clipShape(shape)
+            .glassedEffect(in: shape)
+            // Light catching the top edge of the glass.
+            .overlay(
+                shape.stroke(
+                    LinearGradient(
+                        colors: [.white.opacity(colorScheme == .dark ? 0.35 : 0.8), .white.opacity(0.05)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+                .allowsHitTesting(false)
+            )
+            // A wide, soft shadow well below the card, so it sits high off the page.
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.45 : 0.12), radius: 40, y: 24)
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.25 : 0.06), radius: 8, y: 4)
+    }
+}
+
+extension View {
+    func floatingCard(cornerRadius: CGFloat, backing: Double = 0) -> some View {
+        modifier(FloatingCard(cornerRadius: cornerRadius, backing: backing))
     }
 }
 

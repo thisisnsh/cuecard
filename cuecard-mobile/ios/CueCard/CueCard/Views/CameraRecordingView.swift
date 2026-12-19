@@ -26,6 +26,8 @@ struct CameraRecordingView<Content: View>: View {
     /// The appearance the app is in. The reader turns dark over the camera,
     /// but its Settings stay like every other sheet.
     let settingsColorScheme: ColorScheme
+    /// The reader's, which can open Settings and carries on once it closes.
+    let walkthrough: Walkthrough
     /// Opens the ruler for the reader's margins, in place of its Settings.
     let onAdjustMargins: () -> Void
     /// The ruler is open: the camera's buttons step aside, clear of its handles.
@@ -53,6 +55,7 @@ struct CameraRecordingView<Content: View>: View {
 
     init(isPresented: Binding<Bool>, scriptID: UUID?,
          showingSettings: Binding<Bool>, settingsPage: SettingsPage, settingsColorScheme: ColorScheme,
+         walkthrough: Walkthrough,
          isAdjustingMargins: Bool, onAdjustMargins: @escaping () -> Void,
          link: CameraLink? = nil,
          isRecording: Binding<Bool> = .constant(false),
@@ -64,6 +67,7 @@ struct CameraRecordingView<Content: View>: View {
         _showingSettings = showingSettings
         self.settingsPage = settingsPage
         self.settingsColorScheme = settingsColorScheme
+        self.walkthrough = walkthrough
         self.isAdjustingMargins = isAdjustingMargins
         self.onAdjustMargins = onAdjustMargins
         self.link = link
@@ -113,8 +117,8 @@ struct CameraRecordingView<Content: View>: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isPresented)
             // Half height, over the reader and the live picture, so a change
             // shows as it's made.
-            .sheet(isPresented: $showingSettings) {
-                SettingsView(page: settingsPage, camera: isPresented ? recorder : nil)
+            .sheet(isPresented: $showingSettings, onDismiss: walkthrough.resume) {
+                SettingsView(page: settingsPage, camera: isPresented ? recorder : nil, focus: walkthrough.settingsToShow)
                     .presentationDetents([.medium, .large])
                     .environment(\.marginsAdjuster, marginsAdjuster)
                     // Passed on by hand: a reader's full screen cover may not.

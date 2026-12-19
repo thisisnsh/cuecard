@@ -13,6 +13,9 @@ func readerBottomPadding(safeArea: CGFloat) -> CGFloat {
     safeArea > 0 ? 8 : 16
 }
 
+/// How big the buttons at the top of a reader are.
+let readerButtonSize: CGFloat = 44
+
 /// How a reader's buttons, top and bottom, fade out and back in.
 let controlsFade = Animation.easeInOut(duration: 0.3)
 
@@ -28,9 +31,9 @@ extension View {
 }
 
 /// The row at the top of the teleprompter and of the cards, the same in both:
-/// Close and the timer on the left, the microphone, the camera and Settings on
-/// the right. The buttons fade in place. The timer stays up, and moves to the
-/// middle of the row while they're gone.
+/// Close and the timer on the left, the microphone, the camera, Settings and
+/// the ? on the right. The buttons fade in place. The timer stays up, and
+/// moves to the middle of the row while they're gone.
 struct ReaderHeader<TimerText: View>: View {
     let colorScheme: ColorScheme
     let showingMic: Bool
@@ -47,12 +50,17 @@ struct ReaderHeader<TimerText: View>: View {
     let onMic: () -> Void
     let onCamera: () -> Void
     let onSettings: () -> Void
+    /// Walks through the reader.
+    let help: WalkthroughButton
     @ViewBuilder let timer: TimerText
+
+    /// The narrowest screens have no room for the ? and the timer.
+    @State private var hasRoomForHelp = true
 
     private var timerHasSurface: Bool { showingCamera || isOverScript }
 
     // Computed, as a generic type can't store a static.
-    private static var buttonSize: CGFloat { 44 }
+    private static var buttonSize: CGFloat { readerButtonSize }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -71,16 +79,24 @@ struct ReaderHeader<TimerText: View>: View {
                            tint: isRecordingAudio ? AppColors.red(for: colorScheme) : nil, action: onMic)
                         .disabled(isRecordingAudio)
                         .accessibilityLabel(showingMic ? "Close Audio Recorder" : "Record Audio")
+                        .walkthroughSpot(.microphone, in: help.walkthrough)
 
                     button(showingCamera ? "camera.fill" : "camera", action: onCamera)
                         .disabled(isRecordingAudio)
                         .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
+                        .walkthroughSpot(.camera, in: help.walkthrough)
                 }
                 .readerControlSurface(in: Capsule(), camera: showingCamera)
 
                 button("gearshape", action: onSettings)
                     .readerControlSurface(in: Circle(), camera: showingCamera)
                     .accessibilityLabel("Settings")
+                    .walkthroughSpot(.settings, in: help.walkthrough)
+
+                if hasRoomForHelp || !showsTimer {
+                    help
+                        .readerControlSurface(in: Circle(), camera: showingCamera)
+                }
             }
             .fadedOut(buttonsHidden)
         }
@@ -98,11 +114,13 @@ struct ReaderHeader<TimerText: View>: View {
                     .background {
                         if timerHasSurface { Color.clear.readerControlSurface(in: Capsule(), camera: showingCamera) }
                     }
+                    .walkthroughSpot(.readerTimer, in: help.walkthrough)
                     .padding(.leading, buttonsHidden ? 0 : Self.buttonSize + 8)
                     .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
                     .animation(controlsFade, value: buttonsHidden)
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 320 } action: { hasRoomForHelp = $0 }
         .padding(.horizontal, 20)
         .padding(.vertical, 4)
         // Past the row, under the status bar. Clear over the full-screen

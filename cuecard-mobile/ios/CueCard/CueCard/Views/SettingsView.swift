@@ -37,17 +37,40 @@ private enum SettingsGroup: CaseIterable {
     case cardsReading
     case camera
     case audio
+
+    /// Its rows, in order. The camera's are the ones it can show at all: which
+    /// it does show depends on the camera.
+    var items: [SettingsItem] {
+        switch self {
+        case .storage: [.storageFolder]
+        case .appearance: [.theme, .language]
+        case .teleprompterEditor: [.editorTextSize, .editorCueColor, .editorTimer]
+        case .cardsEditor: [.deckTextSize, .deckCueColor, .deckTimer, .newCards]
+        case .teleprompterReading:
+            [.scrollSpeed, .scriptTextSize, .textVisibility, .textAlignment, .readingGuide, .scriptMargins]
+        case .mirroring: [.flipHorizontally, .flipVertically]
+        case .floatingWindow: [.floatingTextSize, .floatingLayout, .floatingRotation]
+        case .cardsReading: [.cardTextSize, .cardMargins, .lockScreen]
+        case .camera:
+            [.cameraSync, .cameraVisibility, .cinematicMode, .centerStage, .depth, .saveDepth, .resolution,
+             .frameRate, .autoFrameRate, .dynamicRange, .codec, .stabilization, .mirrorFrontCamera]
+        case .audio: [.audioQuality, .microphone]
+        }
+    }
 }
 
 /// Settings, opened from the library, the editor and both readers. Each
 /// shows the settings for its own screen, then Apple Watch and About,
 /// which every one has. Show All Settings adds the groups of every
 /// other screen below, until Settings closes. The camera's, opened from its
-/// own gear, show only the camera's settings.
+/// own gear, show only the camera's settings. Its ? walks through them.
 struct SettingsView: View {
     let page: SettingsPage
     /// The camera under a reader, while it's on. Its group follows it.
     let camera: CameraRecorder?
+    /// The settings it was opened for, from a walkthrough: it scrolls to them
+    /// and marks them for a moment.
+    let focus: [SettingsItem]
 
     @EnvironmentObject var settingsService: SettingsService
     // Not from the environment: a reader's full screen cover may not pass it on.
@@ -56,10 +79,15 @@ struct SettingsView: View {
     /// Every screen's settings are shown. Not kept: Settings opens with only
     /// its own screen's each time.
     @State private var showsAll = false
+    @State private var showingHelp = false
 
-    init(page: SettingsPage = .library, camera: CameraRecorder? = nil) {
+    init(page: SettingsPage = .library, camera: CameraRecorder? = nil, focus: [SettingsItem] = []) {
         self.page = page
         self.camera = camera
+        self.focus = focus
+        // Another screen's settings are only there with all of them shown.
+        let others = SettingsGroup.allCases.filter { !Self.ownGroups(of: page).contains($0) }.flatMap(\.items)
+        _showsAll = State(initialValue: focus.contains { others.contains($0) })
     }
 
     private var isCrashlyticsTestEnabled: Bool {
@@ -90,7 +118,9 @@ struct SettingsView: View {
     }
 
     /// This screen's own groups, in order.
-    private var ownGroups: [SettingsGroup] {
+    private var ownGroups: [SettingsGroup] { Self.ownGroups(of: page) }
+
+    private static func ownGroups(of page: SettingsPage) -> [SettingsGroup] {
         switch page {
         case .library: return [.storage, .appearance]
         case .editor(.teleprompter): return [.teleprompterEditor]
@@ -106,13 +136,39 @@ struct SettingsView: View {
         SettingsGroup.allCases.filter { !ownGroups.contains($0) }
     }
 
+    /// Sync with Teleprompter does nothing for cards.
+    private var showsCameraSync: Bool { page != .reader(.cards) && page != .camera(.cards) }
+
+    /// What the ? walks through: this screen's own settings, as they are now,
+    /// then what every page has.
+    private var walkthroughItems: [SettingsItem] {
+        var items = ownGroups.flatMap { group in
+            guard group == .camera else { return group.items }
+            return CameraRows.items(for: CameraSettings.saved, position: camera?.device?.position, showsSync: showsCameraSync)
+        }
+        switch page {
+        case .camera, .audio: return items
+        default: break
+        }
+        let watch = WatchSessionService.shared
+        if watch.isWatchAppInstalled { items.append(.watchTextSize) } else if watch.isPaired { items.append(.watchInstall) }
+        items.append(.help)
+        if !showsAll { items.append(.showAll) }
+        return items
+    }
+
+    private func settingsScreen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        SettingsScreen(screen: screen, title: title, focus: focus, steps: { WalkthroughGuide.settings(walkthroughItems) },
+                       onHelp: { showingHelp = true }, content: content)
+    }
+
     var body: some View {
         if case .camera = page {
-            SettingsScreen(screen: screen, title: title) {
+            settingsScreen {
                 section(for: .camera, isOwn: true)
             }
         } else if case .audio = page {
-            SettingsScreen(screen: screen, title: title) {
+            settingsScreen {
                 section(for: .audio, isOwn: true)
             }
         } else {
@@ -121,7 +177,7 @@ struct SettingsView: View {
     }
 
     private var pageSettings: some View {
-        SettingsScreen(screen: screen, title: title) {
+        settingsScreen {
             if page == .library {
                 remoteMessageSection
             }
@@ -130,13 +186,14 @@ struct SettingsView: View {
                 section(for: group, isOwn: true)
             }
 
-            WatchAndAboutSection(screen: screen)
+            WatchAndAboutSection(screen: screen) { showingHelp = true }
 
             Section {
                 Button(showsAll ? LocalizedStringKey("Hide All Settings") : LocalizedStringKey("Show All Settings")) {
                     AnalyticsEvents.logButtonClick(showsAll ? "settings_hide_all" : "settings_show_all", screen: screen)
                     withAnimation { showsAll.toggle() }
                 }
+                .settingRow(.showAll)
             }
 
             if showsAll {
@@ -148,6 +205,7 @@ struct SettingsView: View {
             diagnosticsSection
         }
         .environmentObject(notifications)
+        .helpSheet(for: .settings, isPresented: $showingHelp)
     }
 
     /// A group, named for its screen when it's shown away from it.
@@ -171,9 +229,7 @@ struct SettingsView: View {
         case .cardsReading:
             CardsReadingSection(header: isOwn ? "Reading" : "Cards Reading", screen: screen)
         case .camera:
-            // Sync with Teleprompter does nothing for cards.
-            CameraSection(recorder: camera, showsSync: page != .reader(.cards) && page != .camera(.cards),
-                          screen: screen)
+            CameraSection(recorder: camera, showsSync: showsCameraSync, screen: screen)
         case .audio:
             AudioSection(screen: screen)
         }
@@ -209,24 +265,45 @@ struct SettingsView: View {
     }
 }
 
-/// The list Settings is built on, with a Done button and a way
-/// off the number pad, which has no return key.
+/// The list Settings is built on, with a ? that walks through it, a Done
+/// button and a way off the number pad, which has no return key.
 private struct SettingsScreen<Content: View>: View {
     @Environment(\.dismiss) var dismiss
+    @State private var walkthrough = Walkthrough()
+    /// The rows Settings was opened for, marked until they've been noticed.
+    @State private var marked: Set<SettingsItem> = []
+    @State private var hasShownFocus = false
 
     let screen: String
     let title: LocalizedStringKey
+    let focus: [SettingsItem]
+    let steps: () -> [WalkthroughStep]
+    let onHelp: () -> Void
     @ViewBuilder let content: Content
 
     var body: some View {
         NavigationStack {
-            List {
-                content
+            ScrollViewReader { proxy in
+                List {
+                    content
+                }
+                .environment(\.settingsGuide, SettingsGuide(walkthrough: walkthrough, marked: marked))
+                .scrollDismissesKeyboard(.immediately)
+                .onChange(of: walkthrough.spot) { _, spot in
+                    guard case .setting(let item) = spot else { return }
+                    withAnimation { proxy.scrollTo(item, anchor: .center) }
+                }
+                .task { await showFocus(with: proxy) }
             }
-            .scrollDismissesKeyboard(.immediately)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Across from Done, which keeps its place at the edge.
+                ToolbarItem(placement: .topBarLeading) {
+                    WalkthroughButton(walkthrough: walkthrough, page: screen, intro: "settings", steps: steps, onStart: {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }) { _ in onHelp() }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
                         AnalyticsEvents.logButtonClick("settings_done", screen: screen)
@@ -242,6 +319,68 @@ private struct SettingsScreen<Content: View>: View {
                 AnalyticsParameterScreenClass: "SettingsView"
             ])
         }
+        .onDisappear { walkthrough.end() }
+    }
+
+    /// Scroll to the settings it was opened for, and mark them for a moment.
+    private func showFocus(with proxy: ScrollViewProxy) async {
+        // Once: the list also comes back from behind another page.
+        guard let first = focus.first, !hasShownFocus else { return }
+        hasShownFocus = true
+        marked = Set(focus)
+        // Once the sheet is up. Then again, as rows further down are only
+        // measured on the way there.
+        for pause in [350, 450] {
+            try? await Task.sleep(for: .milliseconds(pause))
+            guard !Task.isCancelled else { return }
+            withAnimation { proxy.scrollTo(first, anchor: .center) }
+        }
+        try? await Task.sleep(for: .seconds(2.5))
+        withAnimation(.easeOut(duration: 0.6)) { marked = [] }
+    }
+}
+
+// MARK: - Finding Rows
+
+/// What a row needs to be found by the walkthrough, and marked after it.
+private struct SettingsGuide {
+    var walkthrough: Walkthrough?
+    var marked: Set<SettingsItem> = []
+}
+
+private struct SettingsGuideKey: EnvironmentKey {
+    static let defaultValue = SettingsGuide()
+}
+
+private extension EnvironmentValues {
+    var settingsGuide: SettingsGuide {
+        get { self[SettingsGuideKey.self] }
+        set { self[SettingsGuideKey.self] = newValue }
+    }
+}
+
+private extension View {
+    /// Names a row, for the walkthrough to light up and scroll to.
+    func settingRow(_ item: SettingsItem) -> some View {
+        modifier(SettingRow(item: item)).id(item)
+    }
+}
+
+private struct SettingRow: ViewModifier {
+    let item: SettingsItem
+    @Environment(\.settingsGuide) private var guide
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .walkthroughSpot(.setting(item), in: guide.walkthrough)
+            // None, for the list's own, unless it's marked.
+            .listRowBackground(guide.marked.contains(item) ? background : nil)
+    }
+
+    private var background: some View {
+        Color(.secondarySystemGroupedBackground)
+            .overlay(AppColors.green(for: colorScheme).opacity(0.16))
     }
 }
 
@@ -351,6 +490,7 @@ private struct StorageSection: View {
             } message: {
                 Text(errorMessage ?? "")
             }
+            .settingRow(.storageFolder)
         } header: {
             Text("Storage")
         }
@@ -399,6 +539,7 @@ private struct AppearanceSection: View {
             } label: {
                 SettingLabel("Theme", detail: "Light, dark, or match your iPhone.")
             }
+            .settingRow(.theme)
 
             // iOS keeps each app's language in the Settings app, which opens
             // on CueCard's page; choosing one there relaunches the app in it.
@@ -420,6 +561,7 @@ private struct AppearanceSection: View {
                 }
                 .contentShape(Rectangle())
             }
+            .settingRow(.language)
 
             // English is the original, so there's no translation to get wrong.
             if languageCode != "en" {
@@ -480,15 +622,18 @@ private struct EditorSection: View {
                 value: fontSize.loggingClicks(isCards ? "settings_cards_editor_text_size" : "settings_editor_text_size", screen: screen),
                 presets: TeleprompterSettings.editorFontSizePresets
             )
+            .settingRow(isCards ? .deckTextSize : .editorTextSize)
 
             CueColorPicker(detail: "Color of cues as you write and read.",
                            selection: (isCards ? $settingsService.settings.cards.cueColor : $settingsService.settings.cueColor)
                             .loggingClicks(isCards ? "settings_cards_cue_color" : "settings_cue_color", screen: screen))
+                .settingRow(isCards ? .deckCueColor : .editorCueColor)
 
             Toggle(isOn: (isCards ? $settingsService.settings.cards.showsTimer : $settingsService.settings.showsTimer)
                 .loggingClicks(isCards ? "settings_cards_show_timer" : "settings_show_timer", screen: screen)) {
                 SettingLabel("Show Timer", detail: "Shows the timer as you read, and its button in the editor.", wraps: true)
             }
+            .settingRow(isCards ? .deckTimer : .editorTimer)
 
             if isCards {
                 SettingPicker("Start a New Card", detail: "As you type or paste. Cards you already have don't change.",
@@ -498,6 +643,7 @@ private struct EditorSection: View {
                         Text(split.displayName).tag(split)
                     }
                 }
+                .settingRow(.newCards)
             }
 
             AdvancedButton(isShown: $showsAdvanced,
@@ -537,6 +683,7 @@ private struct TeleprompterReadingSection: View {
                 range: TeleprompterSettings.lpmRange,
                 unit: "lines/min"
             )
+            .settingRow(.scrollSpeed)
 
             SizePresetPicker(
                 title: "Text Size",
@@ -544,6 +691,7 @@ private struct TeleprompterReadingSection: View {
                 value: $settingsService.settings.fontSize.loggingClicks("settings_text_size", screen: screen),
                 presets: TeleprompterSettings.fontSizePresets
             )
+            .settingRow(.scriptTextSize)
 
             PercentSlider(
                 title: "Text Visibility",
@@ -553,6 +701,7 @@ private struct TeleprompterReadingSection: View {
                 logName: "settings_text_visibility",
                 screen: screen
             )
+            .settingRow(.textVisibility)
 
             Picker(selection: $settingsService.settings.textAlignment.loggingClicks("settings_text_alignment", screen: screen)) {
                 ForEach(TeleprompterTextAlignment.allCases, id: \.self) { alignment in
@@ -561,12 +710,15 @@ private struct TeleprompterReadingSection: View {
             } label: {
                 SettingLabel("Text Alignment", detail: "How the lines line up across the screen.")
             }
+            .settingRow(.textAlignment)
 
             Toggle(isOn: $settingsService.settings.showsReadingGuide.loggingClicks("settings_reading_guide", screen: screen)) {
                 SettingLabel("Reading Guide Line", detail: "A line to read at. Drag it to move it.", wraps: true)
             }
+            .settingRow(.readingGuide)
 
             MarginsRow(mode: .teleprompter, screen: screen)
+                .settingRow(.scriptMargins)
 
             AdvancedButton(isShown: $showsAdvanced, logName: "settings_reading_advanced", screen: screen)
             if showsAdvanced {
@@ -630,10 +782,12 @@ private struct MirroringSection: View {
             Toggle(isOn: $settingsService.settings.mirrorsText.loggingClicks("settings_flip_horizontal", screen: screen)) {
                 SettingLabel("Flip Horizontally", detail: "Mirrors the text for a teleprompter's glass.", wraps: true)
             }
+            .settingRow(.flipHorizontally)
 
             Toggle(isOn: $settingsService.settings.flipsTextVertically.loggingClicks("settings_flip_vertical", screen: screen)) {
                 SettingLabel("Flip Vertically", detail: "Turns the text upside down.", wraps: true)
             }
+            .settingRow(.flipVertically)
         } header: {
             Text("Mirroring")
         } footer: {
@@ -657,8 +811,10 @@ private struct FloatingWindowSection: View {
                 value: $settingsService.settings.pipFontSize.loggingClicks("settings_floating_text_size", screen: screen),
                 presets: TeleprompterSettings.pipFontSizePresets
             )
+            .settingRow(.floatingTextSize)
 
             AspectRatioPicker(selection: $settingsService.settings.overlayAspectRatio.loggingClicks("settings_floating_layout", screen: screen))
+                .settingRow(.floatingLayout)
 
             Picker(selection: $settingsService.settings.pipRotation.loggingClicks("settings_floating_rotation", screen: screen)) {
                 ForEach(FloatingWindowRotation.allCases, id: \.self) { rotation in
@@ -667,6 +823,7 @@ private struct FloatingWindowSection: View {
             } label: {
                 SettingLabel("Rotation", detail: "Turns its text for a sideways iPhone.")
             }
+            .settingRow(.floatingRotation)
 
             AdvancedButton(isShown: $showsAdvanced, logName: "settings_floating_advanced", screen: screen)
             if showsAdvanced {
@@ -705,8 +862,10 @@ private struct CardsReadingSection: View {
                 value: $settingsService.settings.cards.fontSize.loggingClicks("settings_cards_text_size", screen: screen),
                 presets: TeleprompterSettings.fontSizePresets
             )
+            .settingRow(.cardTextSize)
 
             MarginsRow(mode: .cards, screen: screen)
+                .settingRow(.cardMargins)
 
             Toggle(isOn: Binding(
                 get: { settingsService.settings.cards.showOnLockScreen },
@@ -732,6 +891,7 @@ private struct CardsReadingSection: View {
             } message: {
                 Text("While you read a deck, its title and the current card are shown on the Lock Screen, where anyone who can see your iPhone can read them, even while it's locked.")
             }
+            .settingRow(.lockScreen)
 
             AdvancedButton(isShown: $showsAdvanced, logName: "settings_cards_reading_advanced", screen: screen)
             if showsAdvanced {
@@ -773,6 +933,7 @@ private struct AudioSection: View {
                     Text(title(of: quality)).tag(quality)
                 }
             }
+            .settingRow(.audioQuality)
 
             SettingPicker("Microphone", detail: "Automatic uses the one connected last.",
                           selection: $settings.microphoneID) {
@@ -786,6 +947,7 @@ private struct AudioSection: View {
                     Text("Not Connected").tag(String?.some(id))
                 }
             }
+            .settingRow(.microphone)
         } header: {
             Text("Audio")
         } footer: {
@@ -882,10 +1044,36 @@ private struct CameraRows: View {
     /// The same for every camera and app session, and in Control Center.
     @State private var centerStage = CameraCapture.isCenterStageOn
 
+    /// The rows shown for what a camera records with now, in order: what it
+    /// can't do is left out.
+    static func items(for preferred: CameraSettings, position: AVCaptureDevice.Position?, showsSync: Bool) -> [SettingsItem] {
+        items(for: CameraCapture.offered(for: preferred, position: position), position: position, showsSync: showsSync)
+    }
+
+    private static func items(for offered: (settings: CameraSettings, options: CameraOptions),
+                              position: AVCaptureDevice.Position?, showsSync: Bool) -> [SettingsItem] {
+        let settings = offered.settings
+        let options = offered.options
+        var items: [SettingsItem] = showsSync ? [.cameraSync, .cameraVisibility] : [.cameraVisibility]
+        if options.cinematic { items.append(.cinematicMode) }
+        // Cinematic Mode can't run with it.
+        if !settings.cinematic, CameraCapture.hasCenterStage(position: position) { items.append(.centerStage) }
+        if settings.cinematic, !options.apertures.isEmpty { items.append(.depth) }
+        if options.savesDepth { items.append(.saveDepth) }
+        items += [.resolution, .frameRate]
+        if options.autoFrameRate { items.append(.autoFrameRate) }
+        if options.dynamicRanges.count > 1 { items.append(.dynamicRange) }
+        if options.codecs.count > 1 { items.append(.codec) }
+        if options.stabilizations.count > 1 { items.append(.stabilization) }
+        if options.isFrontCamera { items.append(.mirrorFrontCamera) }
+        return items
+    }
+
     var body: some View {
         let offered = CameraCapture.offered(for: preferred, position: position)
         let settings = offered.settings
         let options = offered.options
+        let shown = Set(Self.items(for: offered, position: position, showsSync: showsSync))
         Section {
             if let recording {
                 let resolution = recording.resolution == .uhd4K ? "4K" : "\(recording.resolution.rawValue)p"
@@ -897,10 +1085,11 @@ private struct CameraRows: View {
                     .frame(maxWidth: .infinity)
             }
 
-            if showsSync {
+            if shown.contains(.cameraSync) {
                 Toggle(isOn: $settingsService.settings.syncsCamera.loggingClicks("settings_sync_camera", screen: screen)) {
                     SettingLabel("Sync with Teleprompter", detail: "Recording and scrolling start and pause together.", wraps: true)
                 }
+                .settingRow(.cameraSync)
             }
             PercentSlider(
                 title: "Camera Visibility",
@@ -910,20 +1099,22 @@ private struct CameraRows: View {
                 logName: "settings_camera_visibility",
                 screen: screen
             )
+            .settingRow(.cameraVisibility)
 
-            if options.cinematic {
+            if shown.contains(.cinematicMode) {
                 Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {
                     SettingLabel("Cinematic Mode", detail: "Keeps the subject in focus and blurs the background.", wraps: true)
                 }
+                .settingRow(.cinematicMode)
             }
-            // Cinematic Mode can't run with it.
-            if !settings.cinematic, CameraCapture.hasCenterStage(position: position) {
+            if shown.contains(.centerStage) {
                 Toggle(isOn: centerStageSetting(savesDepth: settings.savesDepth && options.savesDepth)
                     .loggingClicks("camera_center_stage", screen: screen)) {
                     SettingLabel("Center Stage", detail: "Pans and zooms to keep you in the picture as you move.", wraps: true)
                 }
+                .settingRow(.centerStage)
             }
-            if settings.cinematic, !options.apertures.isEmpty {
+            if shown.contains(.depth) {
                 SettingPicker("Depth", detail: "How much the background blurs.",
                               selection: setting(\.cinematicAperture, "cinematic_aperture", shown: settings)) {
                     Text("Automatic").tag(Float?.none)
@@ -932,48 +1123,57 @@ private struct CameraRows: View {
                             .tag(Optional(aperture))
                     }
                 }
+                .settingRow(.depth)
             }
-            if options.savesDepth {
+            if shown.contains(.saveDepth) {
                 Toggle(isOn: setting(\.savesDepth, "save_depth", shown: settings)) {
                     SettingLabel("Save Depth", detail: "Lets you blur the background later, when you edit the video.", wraps: true)
                 }
+                .settingRow(.saveDepth)
             }
             SettingPicker("Resolution", detail: "Higher is sharper and takes more space.",
                           selection: setting(\.resolution, "resolution", shown: settings)) {
                 ForEach(options.resolutions, id: \.self) { Text(verbatim: $0.label).tag($0) }
             }
+            .settingRow(.resolution)
             SettingPicker("Frame Rate", detail: "Higher is smoother. 24 fps looks like film.",
                           selection: setting(\.frameRate, "frame_rate", shown: settings)) {
                 ForEach(options.frameRates, id: \.self) { Text("\($0) fps").tag($0) }
             }
-            if options.autoFrameRate {
+            .settingRow(.frameRate)
+            if shown.contains(.autoFrameRate) {
                 Toggle(isOn: setting(\.autoFrameRate, "auto_frame_rate", shown: settings)) {
                     SettingLabel("Auto FPS", detail: "Can lower the frame rate to 24 fps for brighter video in low light.", wraps: true)
                 }
+                .settingRow(.autoFrameRate)
             }
 
-            if options.dynamicRanges.count > 1 {
+            if shown.contains(.dynamicRange) {
                 SettingPicker("Dynamic Range", detail: "HDR preserves bright highlights. Log looks flat until color graded.",
                               selection: setting(\.dynamicRange, "dynamic_range", shown: settings)) {
                     ForEach(options.dynamicRanges, id: \.self) { Text(verbatim: $0.label).tag($0) }
                 }
+                .settingRow(.dynamicRange)
             }
-            if options.codecs.count > 1 {
+            if shown.contains(.codec) {
                 SettingPicker("Codec", detail: "HEVC is smallest. H.264 plays almost anywhere. ProRes is for editing.",
                               selection: setting(\.codec, "codec", shown: settings)) {
                     ForEach(options.codecs, id: \.self) { Text(verbatim: $0.label).tag($0) }
                 }
+                .settingRow(.codec)
             }
-            if options.stabilizations.count > 1 {
+            if shown.contains(.stabilization) {
                 SettingPicker("Stabilization", detail: "Steadies a shaky picture.",
                               selection: setting(\.stabilization, "stabilization", shown: settings)) {
                     ForEach(options.stabilizations, id: \.self) { Text($0.label).tag($0) }
                 }
+                .settingRow(.stabilization)
             }
-            if options.isFrontCamera {
+            if shown.contains(.mirrorFrontCamera) {
                 Toggle(isOn: setting(\.mirrorsFrontCamera, "mirror_front_camera", shown: settings)) {
                     SettingLabel("Mirror Front Camera", detail: "Saves the video flipped, as you see it in the preview.", wraps: true)
                 }
+                .settingRow(.mirrorFrontCamera)
             }
         } header: {
             Text("Camera")
@@ -1020,7 +1220,7 @@ private struct CameraRows: View {
 
 // MARK: - On Every Page
 
-/// Apple Watch first, then share and review, with no header. How big the
+/// Apple Watch first, then help, share and review, with no header. How big the
 /// watch app draws cards, once it's installed, or a way to install it on a
 /// paired watch without it.
 ///
@@ -1034,6 +1234,7 @@ private struct WatchAndAboutSection: View {
     @Environment(\.openURL) private var openURL
 
     let screen: String
+    let onHelp: () -> Void
 
     /// The Watch app on the iPhone, open on its App Store.
     private static let watchAppURL = URL(string: "itms-watchs://")!
@@ -1048,6 +1249,7 @@ private struct WatchAndAboutSection: View {
                 } label: {
                     SettingLabel("Card Text Size", detail: "Size of cards on your Apple Watch.")
                 }
+                .settingRow(.watchTextSize)
             } else if watch.isPaired {
                 Button {
                     AnalyticsEvents.logButtonClick("watch_install", screen: screen)
@@ -1056,7 +1258,17 @@ private struct WatchAndAboutSection: View {
                     row("Install on Apple Watch", systemImage: "applewatch",
                         detail: "Opens the Watch app. Scroll to Available Apps, then tap Install next to CueCard.")
                 }
+                .settingRow(.watchInstall)
             }
+
+            Button {
+                AnalyticsEvents.logButtonClick("open_help", screen: screen)
+                onHelp()
+            } label: {
+                row("Help", systemImage: "book",
+                    detail: "Look up how to do something, report a bug or request a feature.")
+            }
+            .settingRow(.help)
 
             Button {
                 AnalyticsEvents.logButtonClick("share_app", screen: screen)

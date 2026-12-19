@@ -3,8 +3,8 @@ import FirebaseAnalytics
 
 // MARK: - Pages
 
-/// The screens with a help button. Every one shows the same help; the page
-/// only tells analytics where it was opened.
+/// The screens help opens from. Every one shows the same help; the page only
+/// tells analytics where it was opened. They name the screens' walkthroughs too.
 enum HelpPage: String {
     case library
     case writingTeleprompter = "home_teleprompter"
@@ -123,6 +123,8 @@ private enum AllHelp {
     static let settings = HelpSection("settings", title: "Settings & Timer",
                                     summary: "Text size, colors, theme, timer and language",
                                     systemImage: "gearshape", topics: [
+        HelpTopic("See What Everything Does",
+                  detail: "Tap ? on any screen and everything on it lights up. Tap something to see what it does, or tap Walk Through It All. If it has settings, tap Change in Settings to go right to them. The ? hops when there's something new on that screen."),
         HelpTopic("Change Text Size and Colors",
                   detail: "Tap the gear where you want the change. In the editor, set Text Size and Cue Color. While you read, set Text Size, and in the teleprompter, Text Alignment too. The teleprompter and cards each keep their own. To type an exact size, tap Show Advanced in the same group. To change another screen's settings, tap Show All Settings."),
         HelpTopic("Use Dark Mode",
@@ -702,47 +704,9 @@ private struct HelpTopicRow: View {
     }
 }
 
-// MARK: - Help Button
-
-/// The question mark at the top right of a page, in a glass of its own rather
-/// than grouped with the buttons beside it. Put last among the page's trailing
-/// items, so it sits at the edge.
-struct HelpToolbarItem: ToolbarContent {
-    let page: HelpPage
-    @Binding var isPresented: Bool
-
-    var body: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            HelpButton(page: page, isPresented: $isPresented)
-        }
-    }
-}
-
-private struct HelpButton: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    let page: HelpPage
-    @Binding var isPresented: Bool
-
-    var body: some View {
-        Button {
-            AnalyticsEvents.logButtonClick("help_\(page.rawValue)", screen: page.rawValue)
-            isPresented = true
-        } label: {
-            Image(systemName: "questionmark")
-                .headerSymbol()
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        }
-        .accessibilityLabel("Help")
-    }
-}
-
 extension View {
-    /// The help sheet for `page`, opened by its `HelpToolbarItem`. Kept on the
-    /// page rather than the button, so the sheet stays up if the button fades.
+    /// The help sheet for `page`, opened from Settings and from the end of a
+    /// walkthrough.
     func helpSheet(for page: HelpPage, isPresented: Binding<Bool>) -> some View {
         modifier(HelpSheet(page: page, isPresented: isPresented))
     }

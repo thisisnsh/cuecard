@@ -46,6 +46,8 @@ struct TeleprompterView: View {
     @State private var cameraLink = CameraLink()
     /// The teleprompter's Settings are open, half height over the script.
     @State private var showingSettings = false
+    @State private var walkthrough = Walkthrough()
+    @State private var showingHelp = false
     @State private var controlsTimer: Timer?
     /// Where the reading guide is while it's being dragged. The script only
     /// lines up with it once it's let go.
@@ -177,7 +179,7 @@ struct TeleprompterView: View {
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.teleprompter),
-                            settingsColorScheme: deviceColorScheme,
+                            settingsColorScheme: deviceColorScheme, walkthrough: walkthrough,
                             isAdjustingMargins: showingRuler, onAdjustMargins: openRuler,
                             link: cameraLink, isRecording: $cameraRecording, controlsDrop: controlsDrop,
                             onControl: followCamera) {
@@ -240,6 +242,15 @@ struct TeleprompterView: View {
                                         bottom: bottomFade, bottomInset: (Self.bottomFade + area.bottom - bottomFade).rounded())
                         .ignoresSafeArea(.container, edges: .top)
                     }
+
+                    // Around the line being read, as the script fills the screen.
+                    Color.clear
+                        .frame(height: 150)
+                        .walkthroughSpot(.readingArea, in: walkthrough)
+                        .padding(.horizontal, 12)
+                        .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
 
                     if settings.showsReadingGuide {
                         // Still there with the ruler over it, but not to drag.
@@ -351,7 +362,9 @@ struct TeleprompterView: View {
                 audio.close()
             }
         }
+        .helpSheet(for: .teleprompter, isPresented: $showingHelp)
         .onDisappear {
+            walkthrough.end()
             voice.stop()
             audio.close()
             stopControlsTimer()
@@ -380,7 +393,10 @@ struct TeleprompterView: View {
         }
         .onChange(of: isReading) { _, reading in
             // Started from the watch or Control Center.
-            if reading { closeRuler() }
+            if reading {
+                closeRuler()
+                walkthrough.end()
+            }
             // Back up once the read stops, however it was stopped, so Play
             // is there to carry on with.
             if !reading { withAnimation(controlsFade) { showControls = true } }
@@ -431,7 +447,8 @@ struct TeleprompterView: View {
             onSettings: {
                 AnalyticsEvents.logButtonClick("teleprompter_settings", screen: "teleprompter")
                 openSettings()
-            }
+            },
+            help: walkthroughButton
         ) {
             Text(timeDisplay)
                 .foregroundStyle(timerColor)
@@ -444,6 +461,19 @@ struct TeleprompterView: View {
                     closeRuler()
                 }
                 .transition(.opacity)
+            }
+        }
+    }
+
+    private var walkthroughButton: WalkthroughButton {
+        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.teleprompter.rawValue, size: readerButtonSize, steps: {
+            WalkthroughGuide.teleprompter(showsGuide: settings.showsReadingGuide,
+                                          showsFloatingWindow: pipManager.isPiPPossible && !showingCamera,
+                                          hasAnchors: content.hasAnchors, showsTimer: settings.showsTimer)
+        }, onStart: holdStill) { link in
+            switch link {
+            case .settings: openSettings()
+            case .help: showingHelp = true
             }
         }
     }
@@ -502,9 +532,13 @@ struct TeleprompterView: View {
                         .readerControlSurface(in: Circle(), camera: showingCamera)
                 }
                 .accessibilityLabel(pipManager.isPiPActive ? "Close Overlay" : "Start Overlay")
+                .walkthroughSpot(.floatingWindow, in: walkthrough)
                 .hiddenUnless(pipManager.isPiPPossible && !showingCamera)
 
-                if followsVoice { voicePlayButton } else { playButton }
+                Group {
+                    if followsVoice { voicePlayButton } else { playButton }
+                }
+                .walkthroughSpot(.playback, in: walkthrough)
 
                 Button {
                     AnalyticsEvents.logButtonClick("restart", screen: "teleprompter")
@@ -517,6 +551,7 @@ struct TeleprompterView: View {
                         .readerControlSurface(in: Circle(), camera: showingCamera)
                 }
                 .accessibilityLabel("Restart")
+                .walkthroughSpot(.restart, in: walkthrough)
             }
 
             Spacer(minLength: 8)
@@ -594,6 +629,7 @@ struct TeleprompterView: View {
     /// Starts and stops Voice Control, centered over the play button.
     private var followVoiceButton: some View {
         FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "teleprompter")
+            .walkthroughSpot(.voiceControl, in: walkthrough)
             .padding(.horizontal, 24)
     }
 
@@ -652,6 +688,7 @@ struct TeleprompterView: View {
             y: line + lineHeight / 2,
             margin: area(in: size).rect.minX,
             colorScheme: colorScheme,
+            walkthrough: walkthrough,
             onDrag: { translation in
                 let start = readingLineAtDragStart ?? line
                 readingLineAtDragStart = start
@@ -693,6 +730,8 @@ struct TeleprompterView: View {
         .opacity(isEnabled ? 1 : 0.4)
         .disabled(!isEnabled)
         .accessibilityLabel(forward ? "Next Anchor" : "Previous Anchor")
+        // One of the two, for the walkthrough to point at.
+        .walkthroughSpot(.anchors, in: forward ? walkthrough : nil)
     }
 
     // MARK: - Shared Playback Session
@@ -750,16 +789,23 @@ struct TeleprompterView: View {
     /// Pauses the script, and Voice Control's listening, so it stays put while
     /// its settings change. Never mid-take: the buttons are hidden then.
     private func openSettings() {
+        holdStill()
+        showingSettings = true
+    }
+
+    /// Stop the script, with the controls staying up.
+    private func holdStill() {
         if voice.isListening { voice.stop() }
         if isPlaying || isCountingDown {
             withAnimation(controlsFade) { pipManager.pause() }
         }
         stopControlsTimer()
-        showingSettings = true
     }
 
     /// Set the margins over the script, in place of the controls.
     private func openRuler() {
+        // Settings opened from the walkthrough doesn't go back to it.
+        walkthrough.end()
         withAnimation(controlsFade) {
             showControls = true
             showingRuler = true
@@ -831,6 +877,7 @@ private struct ReadingGuide: View {
     /// How far the script sits in from each side.
     let margin: CGFloat
     let colorScheme: ColorScheme
+    let walkthrough: Walkthrough
     /// How far the pointer has been dragged since the drag began.
     let onDrag: (CGFloat) -> Void
     let onDragEnd: () -> Void
@@ -857,6 +904,7 @@ private struct ReadingGuide: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColors.green(for: colorScheme))
                 .frame(width: Self.touchSize, height: Self.touchSize)
+                .walkthroughSpot(.readingGuide, in: walkthrough)
                 .contentShape(Rectangle())
                 .offset(x: margin - 12 - Self.touchSize / 2, y: y - Self.touchSize / 2)
                 .gesture(
