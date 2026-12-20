@@ -69,6 +69,9 @@ struct HelpAssistantView: View {
                     } label: {
                         Image(systemName: "chevron.left")
                             .headerSymbol()
+                            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                            .headerButtonFrame()
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Back")
                 }

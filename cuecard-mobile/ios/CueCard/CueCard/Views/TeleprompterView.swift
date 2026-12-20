@@ -463,7 +463,7 @@ struct TeleprompterView: View {
     }
 
     private var walkthroughButton: WalkthroughButton {
-        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.teleprompter.rawValue, size: readerButtonSize, steps: {
+        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.teleprompter.rawValue, inOwnGlass: true, steps: {
             WalkthroughGuide.teleprompter(showsGuide: settings.showsReadingGuide,
                                           showsFloatingWindow: pipManager.isPiPPossible && !showingCamera,
                                           hasAnchors: content.hasAnchors, showsTimer: settings.showsTimer)

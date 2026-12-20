@@ -296,7 +296,7 @@ struct CueCardsView: View {
     }
 
     private var walkthroughButton: WalkthroughButton {
-        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.cards.rawValue, size: readerButtonSize,
+        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.cards.rawValue, inOwnGlass: true,
                           steps: { WalkthroughGuide.cards(showsTimer: settings.cards.showsTimer) },
                           // So no card turns under it.
                           onStart: { if voice.isActive { voice.stop() } }) { link in

@@ -378,16 +378,10 @@ struct HomeView: View {
         // Picking cards, the button to remove them takes its place.
         if settingsService.hasUnsavedChanges && !isSelectingCards {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
+                // As plain as Done in the sheets, so the bar draws it the same.
+                Button("Save") {
                     isEditorFocused = false
                     save(from: "save_note_top")
-                } label: {
-                    Text("Save")
-                        .font(.theme(.subheadline).weight(.semibold))
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .padding(.horizontal, 6)
-                        .frame(height: 36)
-                        .contentShape(Rectangle())
                 }
                 .accessibilityHint("Saves your changes")
                 .walkthroughSpot(.save, in: walkthrough)
@@ -410,7 +404,7 @@ struct HomeView: View {
                     Image(systemName: "trash")
                         .headerSymbol()
                         .foregroundStyle(AppColors.red(for: colorScheme))
-                        .frame(width: 34, height: 36)
+                        .headerButtonFrame()
                         .contentShape(Rectangle())
                 }
                 .disabled(selectedCards.isEmpty)
@@ -860,7 +854,7 @@ struct HomeView: View {
                     Image(systemName: "ellipsis")
                         .headerSymbol()
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .frame(width: 34, height: 36)
+                        .headerButtonFrame()
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Script Options")
@@ -877,7 +871,7 @@ struct HomeView: View {
                     Image(systemName: "gearshape")
                         .headerSymbol()
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .frame(width: 34, height: 36)
+                        .headerButtonFrame()
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Settings")
