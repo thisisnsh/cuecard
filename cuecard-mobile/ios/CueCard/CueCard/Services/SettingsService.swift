@@ -912,64 +912,66 @@ class SettingsService: ObservableObject {
     /// nowhere else, so a fresh install opens on it again.
     @Published private(set) var hasSeenWelcome: Bool
 
-    /// Sample text for teleprompter mode: a short talk about the teleprompter.
-    static let defaultNoteText = String(localized: """
-Hi everyone.
+    /// The script a new library starts with, and Add Sample Text puts in: it
+    /// teaches the teleprompter by having the reader use it. The camera comes
+    /// after leaving the app, as nothing floats while the camera is open.
+    static let sampleScript = String(localized: """
+Hi. Read this out loud, just like you would on camera.
 
-I'm excited to be here today to talk about CueCard's *teleprompter*.
+[smile]
 
-[smile and pause]
-
-It scrolls your script at _your_ pace, so your eyes stay up and your words stay on track.
+Keep your eyes near the top of the screen. The words come to *you*.
 
 [pause]
 
+Too fast? Tap the screen, then the gear, and set your own _speed_.
+
+Lost your place? Drag the script back.
+
 [anchor]
 
-Leave the app and it keeps going in a floating window, right over your camera or your video call.
+Leave the app, and your script floats over your camera or your video call.
+
+Or tap the *camera* right here. You'll see yourself behind these words, and they won't be in your video.
+
+[look at the lens]
+
+[anchor]
+
+Words in color are cues. They're reminders for you, so *don't read them out*.
 
 [slow down]
 
-Lost your place? Drag the script back. Running long? Skip ahead to the next anchor.
-
-And the timer turns yellow near the end… and red if you get a _little_ too passionate.
-
-[light chuckle]
-
-[anchor]
-
-You can even play or pause from your Apple Watch, or with the Action Button.
-
-And these colored words?
-
-[emphasize]
-
-Those are your cues. Reminders to smile, pause, or *not panic*. They're never meant to be read out.
-
-[pause]
-
-[anchor]
-
-Try it out. I think you'll *love* it.
+That's it. Now write your *own*.
 """, comment: "Sample teleprompter script. Keep each [anchor] tag as it is, the brackets around each cue, and the * and _ around emphasized words; translate the words inside a cue's brackets and between the markers.")
 
-    /// Sample text for cards mode: a short talk about cards, each card short
-    /// enough for the Lock Screen.
-    static let defaultCardsText = String(localized: """
-Hi everyone. Introducing *Cue Cards*. [smile]
+    /// The same for cards: a deck about cards, each short enough for the Lock
+    /// Screen. Its separators are written as the cards editor writes them, so
+    /// opening it changes nothing.
+    static let sampleDeck = String(localized: """
+One thought per card. Swipe left for the next one. [smile]
 [separator]
-One thought per card. Swipe to the next one when _you're_ ready.
+Glance down, look up, and say it *your* way.
 [separator]
-The timer at the top keeps you *honest*. [light chuckle]
+Words in color are cues. You don't read them out. [pause]
 [separator]
-Turn on Show on Lock Screen to read and turn your cards from there.
+Turn on _Voice Control_ and each card turns once you've read it aloud.
 [separator]
-Or turn them from your _Apple Watch_. [pause]
+Presenting? Your cards can show on your _Lock Screen_ and _Apple Watch_ too.
 [separator]
-Colored words are cues, not lines. [emphasize]
-[separator]
-Thanks for listening. *Questions?*
+That's it. Now make your *own*.
 """, comment: "Sample cards. Keep [separator], the brackets around each cue, and the * and _ around emphasized words; translate the words inside a cue's brackets and between the markers. Keep each card under 120 characters.")
+
+    private static func sampleText(for mode: ScriptMode) -> String {
+        mode == .cards ? sampleDeck : sampleScript
+    }
+
+    /// What the sample is called in a new library.
+    private static func sampleTitle(for mode: ScriptMode) -> String {
+        mode == .cards
+            ? String(localized: "Try Cue Cards", comment: "Title of the sample deck a new library starts with. 40 characters at most.")
+            : String(localized: "Try the Teleprompter", comment: "Title of the sample script a new library starts with. 40 characters at most.")
+    }
 
     private init() {
         self.hasSeenWelcome = userDefaults.bool(forKey: hasSeenWelcomeKey)
@@ -1091,7 +1093,6 @@ Thanks for listening. *Questions?*
 
         userDefaults.removeObject(forKey: retiredCuesKey)
 
-        // Notes start empty - users can add sample text via the button
         if needsSave {
             saveSettings()
         }
@@ -1140,16 +1141,24 @@ Thanks for listening. *Questions?*
         }
     }
 
-    /// Leave the welcome screen behind: remember it was seen, and start the
-    /// first script off with the sample so the editor is never opened empty.
+    /// Leave the welcome screen behind: remember it was seen, and give a
+    /// library with nothing in it a script and a deck to try.
     func completeWelcome() {
         hasSeenWelcome = true
         userDefaults.set(true, forKey: hasSeenWelcomeKey)
         WalkthroughProgress.shared.startFresh(version: WhatsNewService.shared.version)
 
-        if notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            addSampleText()
-        }
+        guard savedNotes.isEmpty,
+              ScriptMode.allCases.allSatisfy({ !hasUnsavedChanges(in: $0) }) else { return }
+        ScriptMode.allCases.forEach(addSampleNote)
+    }
+
+    /// Put the sample in the library, open in its mode. It's saved, so a new
+    /// script can be started without being asked about one never written.
+    private func addSampleNote(for mode: ScriptMode) {
+        let note = SavedNote(title: Self.sampleTitle(for: mode), content: Self.sampleText(for: mode), mode: mode)
+        setNotes(note.content, for: mode)
+        if store(note) { setNoteId(note.id, for: mode) }
     }
 
     /// Save current notes as a new note. Returns false if it couldn't be saved.
@@ -1514,7 +1523,19 @@ Thanks for listening. *Questions?*
 
     /// Add sample text to current note, written for the mode the editor is in.
     func addSampleText() {
-        notes = settings.scriptMode == .cards ? Self.defaultCardsText : Self.defaultNoteText
+        notes = Self.sampleText(for: settings.scriptMode)
+    }
+
+    /// The draft in `mode` is the sample just as it was put in, so there's
+    /// nothing of the user's to lose with it.
+    func isDraftUntouchedSample(in mode: ScriptMode) -> Bool {
+        noteId(for: mode) == nil && notes(for: mode) == Self.sampleText(for: mode)
+    }
+
+    /// The user has saved something of their own, beyond the samples the
+    /// library starts with.
+    var hasSavedOwnNotes: Bool {
+        savedNotes.contains { $0.content != Self.sampleText(for: $0.mode) }
     }
 
     /// Put a saved note on the watch, or take it off.

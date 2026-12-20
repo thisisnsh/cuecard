@@ -1015,7 +1015,8 @@ struct NotesEditorView: View {
             if text.isEmpty {
                 // Set on the editor's own font and insets, so the first line sits
                 // exactly where the caret waiting in front of it does.
-                Text("Add your script here...\n\nTap Cue to drop in a delivery reminder, or type [ to write one yourself.\n\nFor example: Welcome everyone [smile and pause]")
+                Text("Type or paste your script here.\n\nPut reminders in brackets, like [smile] or [pause]. They show in color, so you know not to read them out.",
+                     comment: "Shown in an empty script. Keep the brackets around [smile] and [pause]; translate the words inside them.")
                     .font(.system(size: fontSize, weight: .medium))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme).opacity(0.6))
                     .padding(.horizontal, 20)
@@ -1477,7 +1478,7 @@ struct CardsEditorView: View {
     /// thought, since by then it's clear what a card is.
     private func placeholder(forCardNumber number: Int) -> String {
         number == 1
-            ? String(localized: "One thought per card.\n\nType [ or tap Add Cue for reminders like [pause].",
+            ? String(localized: "Your first thought, short enough to read at a glance.\n\nPut reminders in brackets, like [pause].",
                      comment: "Keep the brackets around [pause]; translate the word inside them.")
             : String(localized: "Your next thought…")
     }

@@ -432,10 +432,12 @@ private struct LibraryList: View {
 
     // MARK: Pieces
 
-    /// Shown until there's a storage folder, unless put away, and whenever
-    /// the folder there is can't be reached.
+    /// Shown until there's a storage folder, unless put away or there's only
+    /// the samples to lose, and whenever the folder there is can't be reached.
     private var showsStorageWarning: Bool {
-        settingsService.hasNotesFolder ? settingsService.notesFolderName == nil : !warningDismissed
+        settingsService.hasNotesFolder
+            ? settingsService.notesFolderName == nil
+            : !warningDismissed && settingsService.hasSavedOwnNotes
     }
 
     @ToolbarContentBuilder
@@ -1068,11 +1070,20 @@ private struct LibraryList: View {
     private func openInEditor(_ note: SavedNote) {
         if settingsService.noteId(for: note.mode) == note.id {
             openDraft(note.mode)
-        } else if settingsService.hasUnsavedChanges(in: note.mode) {
+        } else if losesWork(in: note.mode) {
             pendingOpen = .note(note)
         } else {
             proceed(with: .note(note))
         }
+    }
+
+    /// Opening another script in `mode` would lose something: changes that
+    /// aren't saved, or the takes of a draft. A sample nothing was done with
+    /// isn't worth asking about.
+    private func losesWork(in mode: ScriptMode) -> Bool {
+        guard settingsService.hasUnsavedChanges(in: mode) else { return false }
+        let scriptID = mode == .cards ? settingsService.cardsScriptID : settingsService.teleprompterScriptID
+        return !settingsService.isDraftUntouchedSample(in: mode) || takeCounts.count(for: scriptID) > 0
     }
 
     /// Back to what's being written in `mode`, as it was left.
@@ -1083,7 +1094,7 @@ private struct LibraryList: View {
 
     private func startNew(_ mode: ScriptMode) {
         AnalyticsEvents.logButtonClick(mode == .cards ? "new_deck" : "new_script", screen: Self.screen)
-        if settingsService.hasUnsavedChanges(in: mode) {
+        if losesWork(in: mode) {
             pendingOpen = .new(mode)
         } else {
             proceed(with: .new(mode))

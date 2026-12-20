@@ -14,32 +14,12 @@ struct WelcomeView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Spacer()
-
-                // Hero section
-                VStack(spacing: 24) {
-                    // Logo
-                    Image("Icon")
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 80, height: 80)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-
-                    // Title
-                    VStack(spacing: 8) {
-                        Text("CueCard")
-                            .font(.system(size: 36, weight: .bold))
-                            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-
-                        Text("Floating Teleprompter")
-                            .font(.title3)
-                            .fontWeight(.medium)
-                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                    }
+                // Scrolls only where it doesn't fit: a small iPhone, or large text.
+                ViewThatFits(in: .vertical) {
+                    introduction
+                    ScrollView { introduction }
                 }
-                .frame(maxWidth: .infinity)
-
-                Spacer()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 // Get started section
                 VStack(spacing: 16) {
@@ -83,6 +63,7 @@ struct WelcomeView: View {
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 }
                 .padding(.horizontal, 32)
+                .padding(.top, 16)
                 .padding(.bottom, 48)
             }
         }
@@ -92,6 +73,68 @@ struct WelcomeView: View {
                 AnalyticsParameterScreenClass: "WelcomeView"
             ])
         }
+    }
+
+    /// The app's name, and what it's for.
+    private var introduction: some View {
+        VStack(spacing: 44) {
+            // Hero section
+            VStack(spacing: 24) {
+                // Logo
+                Image("Icon")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 80, height: 80)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+
+                // Title
+                VStack(spacing: 8) {
+                    Text("CueCard")
+                        .font(.system(size: 36, weight: .bold))
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+
+                    Text("Floating Teleprompter")
+                        .font(.title3)
+                        .fontWeight(.medium)
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                }
+            }
+
+            // With the symbols the teleprompter uses for each.
+            VStack(alignment: .leading, spacing: 22) {
+                feature("Float Over Any App", "Read while you record or talk on a video call.",
+                        systemImage: "pip.enter")
+                feature("Record as You Read", "See yourself behind your words.",
+                        systemImage: "camera")
+                feature("Let Your Voice Scroll It", "The script keeps your pace.",
+                        systemImage: "waveform")
+            }
+            .frame(maxWidth: 360)
+        }
+        .padding(.horizontal, 32)
+        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func feature(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, systemImage: String) -> some View {
+        HStack(spacing: 16) {
+            Image(systemName: systemImage)
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(AppColors.green(for: colorScheme))
+                .frame(width: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
