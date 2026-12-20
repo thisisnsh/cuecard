@@ -3395,32 +3395,92 @@
         }
       }
     },
-    "Fixed Voice Control not starting in some cases." : {
-      "comment" : "What's New for 1.19.3, looked up by its English text from WhatsNew.json.",
+    "Tap ? on any screen to see what everything on it does." : {
+      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ha corregido que Control por voz no se iniciara en algunos casos."
+            "value" : "Toca ? en cualquier pantalla para ver qué hace todo lo que hay en ella."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Correction du Contrôle vocal qui ne démarrait pas dans certains cas."
+            "value" : "Touchez ? sur n'importe quel écran pour voir à quoi sert tout ce qui s'y trouve."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corrigido o Controle por voz que não iniciava em alguns casos."
+            "value" : "Toque em ? em qualquer tela para ver o que faz tudo o que há nela."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исправлена проблема, из-за которой голосовое управление иногда не запускалось."
+            "value" : "Коснитесь ? на любом экране, чтобы узнать, что делает каждый элемент на нём."
+          }
+        }
+      }
+    },
+    "Pick a theme, or make your own with custom colors and fonts." : {
+      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un tema o crea el tuyo con colores y fuentes personalizados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un thème ou créez le vôtre avec vos propres couleurs et polices."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um tema ou crie o seu com cores e fontes personalizadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите тему или создайте свою с собственными цветами и шрифтами."
+          }
+        }
+      }
+    },
+    "Improved Voice Control. From iOS 26, it can download more languages." : {
+      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control por voz mejorado. Desde iOS 26, puede descargar más idiomas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôle vocal amélioré. À partir d'iOS 26, il peut télécharger plus de langues."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controle por voz aprimorado. A partir do iOS 26, ele pode baixar mais idiomas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Улучшено голосовое управление. Начиная с iOS 26, оно может загружать больше языков."
           }
         }
       }

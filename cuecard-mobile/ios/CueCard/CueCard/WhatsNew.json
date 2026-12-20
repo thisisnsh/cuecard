@@ -1,7 +1,9 @@
 {
-  "1.19.3": {
+  "1.20.0": {
     "features": [
-        "Fixed Voice Control not starting in some cases."
+        "Tap ? on any screen to see what everything on it does.",
+        "Pick a theme, or make your own with custom colors and fonts.",
+        "Improved Voice Control. From iOS 26, it can download more languages."
     ]
   }
 }
