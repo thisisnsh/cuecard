@@ -470,9 +470,7 @@ private struct TakePlayerView: View {
             } label: {
                 Image(systemName: "xmark")
                     .headerSymbol()
-                    .headerButtonFrame()
-                    .headerGlassPadding()
-                    .contentShape(Rectangle())
+                    .frame(width: 44, height: 44)
                     .glassedEffect(in: Circle(), interactive: true)
             }
             .buttonStyle(.plain)
@@ -495,9 +493,8 @@ private struct TakePlayerView: View {
             .padding(.horizontal, 60)
             .allowsHitTesting(false)
         }
-        .padding(.horizontal, headerMargin)
-        // As in a reader.
-        .padding(.vertical, 4)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 
     /// Frequent organization tools sit together, with labels to explain each action.
@@ -650,9 +647,7 @@ private struct TakePlayerView: View {
         } label: {
             Image(systemName: "trash")
                 .headerSymbol()
-                .foregroundStyle(AppColors.red(for: colorScheme))
-                .headerButtonFrame()
-                .headerGlassPadding()
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -404,9 +404,8 @@ struct WalkthroughButton: View {
     let page: String
     /// What's remembered as opened, when that's shared between screens.
     var intro: String?
-    /// In glass the app draws, as in a reader, rather than the bar's: the
-    /// button then fills it.
-    var inOwnGlass = false
+    /// How big its tap target is, where the bar doesn't make one.
+    var size: CGFloat?
     let steps: () -> [WalkthroughStep]
     /// Gets the screen ready, before anything is lit up.
     var onStart: () -> Void = {}
@@ -443,8 +442,7 @@ struct WalkthroughButton: View {
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
-                .headerButtonFrame()
-                .headerGlassPadding(inOwnGlass ? .all : [])
+                .frame(width: size, height: size)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("What's on This Screen")

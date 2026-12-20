@@ -7,37 +7,14 @@ extension Image {
     }
 }
 
-// The sizes at the top of every screen, taken from the library's bar.
-
-/// A button's own size, with its symbol in the middle.
-let headerButtonWidth: CGFloat = 34
-let headerButtonHeight: CGFloat = 36
-/// How tall the glass around the buttons is, as the bar draws it: a circle
-/// round one button, a capsule round a group.
-let headerGlassSize: CGFloat = 44
-/// From the screen's edge to the first button, as in the bar.
-let headerMargin: CGFloat = 16
-
-extension View {
-    /// A button's size at the top of a screen.
-    func headerButtonFrame() -> some View {
-        frame(width: headerButtonWidth, height: headerButtonHeight)
-    }
-
-    /// Room around a button for the glass, where the app draws it rather
-    /// than the bar. Only on the sides given: a button in a group shares the
-    /// glass with the ones beside it.
-    func headerGlassPadding(_ sides: Edge.Set = .all) -> some View {
-        padding(sides.intersection(.horizontal), (headerGlassSize - headerButtonWidth) / 2)
-            .padding(sides.intersection(.vertical), (headerGlassSize - headerButtonHeight) / 2)
-    }
-}
-
 /// The room under a reader's lowest controls, above the home bar. An iPhone
 /// with a Home button has no bar there, and needs more to clear the edge.
 func readerBottomPadding(safeArea: CGFloat) -> CGFloat {
     safeArea > 0 ? 8 : 16
 }
+
+/// How big the buttons at the top of a reader are.
+let readerButtonSize: CGFloat = 44
 
 /// How a reader's buttons, top and bottom, fade out and back in.
 let controlsFade = Animation.easeInOut(duration: 0.3)
@@ -82,6 +59,9 @@ struct ReaderHeader<TimerText: View>: View {
 
     private var timerHasSurface: Bool { showingCamera || isOverScript }
 
+    // Computed, as a generic type can't store a static.
+    private static var buttonSize: CGFloat { readerButtonSize }
+
     var body: some View {
         HStack(spacing: 8) {
             button("xmark", action: onClose)
@@ -95,13 +75,13 @@ struct ReaderHeader<TimerText: View>: View {
                 // The microphone and the camera share one surface; Settings
                 // has its own.
                 HStack(spacing: 0) {
-                    button(showingMic ? "mic.fill" : "mic", glassSides: [.leading, .vertical],
+                    button(showingMic ? "mic.fill" : "mic",
                            tint: isRecordingAudio ? AppColors.red(for: colorScheme) : nil, action: onMic)
                         .disabled(isRecordingAudio)
                         .accessibilityLabel(showingMic ? "Close Audio Recorder" : "Record Audio")
                         .walkthroughSpot(.microphone, in: help.walkthrough)
 
-                    button(showingCamera ? "camera.fill" : "camera", glassSides: [.trailing, .vertical], action: onCamera)
+                    button(showingCamera ? "camera.fill" : "camera", action: onCamera)
                         .disabled(isRecordingAudio)
                         .accessibilityLabel(showingCamera ? "Close Camera" : "Record Video")
                         .walkthroughSpot(.camera, in: help.walkthrough)
@@ -130,18 +110,18 @@ struct ReaderHeader<TimerText: View>: View {
                     .fixedSize()
                     // Match the quiet surface of the buttons beside it.
                     .padding(.horizontal, timerHasSurface ? 6 : 0)
-                    .frame(height: timerHasSurface ? headerGlassSize : nil)
+                    .frame(height: timerHasSurface ? Self.buttonSize : nil)
                     .background {
                         if timerHasSurface { Color.clear.readerControlSurface(in: Capsule(), camera: showingCamera) }
                     }
                     .walkthroughSpot(.readerTimer, in: help.walkthrough)
-                    .padding(.leading, buttonsHidden ? 0 : headerGlassSize + 8)
+                    .padding(.leading, buttonsHidden ? 0 : Self.buttonSize + 8)
                     .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
                     .animation(controlsFade, value: buttonsHidden)
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.width >= 320 } action: { hasRoomForHelp = $0 }
-        .padding(.horizontal, headerMargin)
+        .padding(.horizontal, 20)
         .padding(.vertical, 4)
         // Past the row, under the status bar. Clear over the full-screen
         // camera or the script, which run up under it.
@@ -153,15 +133,12 @@ struct ReaderHeader<TimerText: View>: View {
         }
     }
 
-    /// The glass's room is inside the button, so all of the glass takes taps.
-    private func button(_ systemImage: String, glassSides: Edge.Set = .all, tint: Color? = nil,
-                        action: @escaping () -> Void) -> some View {
+    private func button(_ systemImage: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .headerSymbol()
                 .foregroundStyle(tint ?? AppColors.textPrimary(for: colorScheme))
-                .headerButtonFrame()
-                .headerGlassPadding(glassSides)
+                .frame(width: Self.buttonSize, height: Self.buttonSize)
                 .contentShape(Rectangle())
         }
     }

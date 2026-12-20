@@ -462,7 +462,7 @@ private struct LibraryList: View {
                     Image(systemName: "gearshape")
                         .headerSymbol()
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .headerButtonFrame()
+                        .frame(width: 34, height: 36)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Settings")
@@ -675,7 +675,7 @@ private struct LibraryList: View {
             Image(systemName: "ellipsis")
                 .headerSymbol()
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                .headerButtonFrame()
+                .frame(width: 34, height: 36)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Library Options")
