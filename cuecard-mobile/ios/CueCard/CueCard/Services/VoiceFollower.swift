@@ -10,6 +10,9 @@ import Speech
 final class VoiceFollower: ObservableObject {
     enum Status: Equatable {
         case idle
+        /// The script's language, named here, is on its way to the iPhone.
+        /// Listening starts once it's there.
+        case downloading(String)
         case listening
         /// Listening can't start, and why, for the reader.
         case unavailable(String)
@@ -18,6 +21,12 @@ final class VoiceFollower: ObservableObject {
     @Published private(set) var status: Status = .idle
 
     var isListening: Bool { status == .listening }
+
+    /// Listening, or about to once the script's language is downloaded.
+    var isActive: Bool {
+        if case .downloading = status { return true }
+        return isListening
+    }
 
     /// How the session went, to report alongside the reader's rating.
     private(set) var metrics: VoiceSessionMetrics
@@ -69,9 +78,25 @@ final class VoiceFollower: ObservableObject {
             return
         }
         guard current == generation else { return }
-        guard let recognizer = Self.recognizer(for: text) else {
+        let locales = Self.locales(for: text)
+        var found = Self.recognizer(among: locales)
+        if found == nil, #available(iOS 26.0, *), let locale = await Self.downloadable(among: locales) {
+            guard current == generation else { return }
+            let language = Self.name(of: locale)
+            status = .downloading(language)
+            await Self.download(locale)
+            guard current == generation else { return }
+            found = Self.recognizer(among: locales)
+            guard found != nil else {
+                status = .unavailable(String(localized: "Couldn't download \(language)"))
+                log("download_failed_\(Self.languageCode(of: text))")
+                return
+            }
+        }
+        guard current == generation else { return }
+        guard let recognizer = found else {
             status = .unavailable(String(localized: "This language isn't supported yet"))
-            log("unsupported_language")
+            log("unsupported_language_\(Self.languageCode(of: text))")
             return
         }
         self.recognizer = recognizer
@@ -122,7 +147,7 @@ final class VoiceFollower: ObservableObject {
         pendingRestart = nil
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         configurationObserver = nil
-        if isListening { status = .idle }
+        if isActive { status = .idle }
     }
 
     /// Back to the top of the script: the next words are looked for from there.
@@ -278,14 +303,32 @@ final class VoiceFollower: ObservableObject {
         return await AVAudioApplication.requestRecordPermission()
     }
 
-    /// A recognizer for the script's language that works on the iPhone.
-    /// It has to write the way the script is written, since what it hears
+    /// The code of the language a script is mostly written in, such as "ar",
+    /// to report which ones can't be listened for. Nothing else of the script
+    /// is sent.
+    private static func languageCode(of text: String) -> String {
+        language(of: text)?.rawValue ?? "unknown"
+    }
+
+    /// The language a script is mostly written in. Apple's detection takes
+    /// Persian for Arabic, so Arabic that uses more of Persian's own letters
+    /// than of Arabic's counts as Persian.
+    private static func language(of text: String) -> NLLanguage? {
+        let language = NLLanguageRecognizer.dominantLanguage(for: text)
+        guard language == .arabic else { return language }
+        let persian = text.unicodeScalars.filter { "پچژگکی".unicodeScalars.contains($0) }.count
+        let arabic = text.unicodeScalars.filter { "يكة".unicodeScalars.contains($0) }.count
+        return persian > arabic ? .persian : .arabic
+    }
+
+    /// The languages a script can be listened for in, best first.
+    /// The recognizer has to write the way the script is written, since what it hears
     /// is matched against the script's words: Simplified Chinese can't be
     /// followed by a recognizer that writes Traditional. Among those, the
     /// reader's own way of speaking comes first, from their iPhone's
     /// languages, then its region.
-    private static func recognizer(for text: String) -> SFSpeechRecognizer? {
-        let language = NLLanguageRecognizer.dominantLanguage(for: text).map { Locale.Language(identifier: $0.rawValue) }
+    private static func locales(for text: String) -> [Locale] {
+        let language = language(of: text).map { Locale.Language(identifier: $0.rawValue) }
             ?? Locale.current.language
         let script = writing(of: language)
         let preferred = Locale.preferredLanguages.map { Locale.Language(identifier: $0) }
@@ -302,12 +345,59 @@ final class VoiceFollower: ObservableObject {
             .filter { writing(of: $0.language) == script }
             .map { (locale: $0, rank: rank($0)) }
             .sorted { $0.rank != $1.rank ? $0.rank < $1.rank : $0.locale.identifier < $1.locale.identifier }
-        for (locale, _) in ordered {
+        return ordered.map(\.locale)
+    }
+
+    /// The first of these languages the iPhone can already recognize on its own.
+    private static func recognizer(among locales: [Locale]) -> SFSpeechRecognizer? {
+        for locale in locales {
             if let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition {
                 return recognizer
             }
         }
         return nil
+    }
+
+    /// The first of these languages that can be downloaded to the iPhone.
+    /// Before iOS 26, only iOS itself could download one.
+    @available(iOS 26.0, *)
+    private static func downloadable(among locales: [Locale]) async -> Locale? {
+        for locale in locales {
+            if let match = await DictationTranscriber.supportedLocale(equivalentTo: locale) { return match }
+        }
+        return nil
+    }
+
+    /// Languages on their way, so that starting again while one is waits for
+    /// it rather than asking for it twice.
+    private static var downloads: [String: Task<Void, Never>] = [:]
+
+    /// Downloads what it takes to recognize a language on the iPhone. It's the
+    /// same for dictation as for `SFSpeechRecognizer`, which can use it from
+    /// then on. It carries on if listening is stopped, to be there next time.
+    @available(iOS 26.0, *)
+    private static func download(_ locale: Locale) async {
+        let id = locale.identifier(.bcp47)
+        if let underway = downloads[id] { return await underway.value }
+        let download = Task {
+            // An app can only hold on to so many languages: the first makes room.
+            let held = await AssetInventory.reservedLocales
+            if held.count >= AssetInventory.maximumReservedLocales, let first = held.first,
+               !held.contains(where: { $0.identifier(.bcp47) == id }) {
+                await AssetInventory.release(reservedLocale: first)
+            }
+            let dictation = DictationTranscriber(locale: locale, preset: .progressiveLongDictation)
+            try? await AssetInventory.assetInstallationRequest(supporting: [dictation])?.downloadAndInstall()
+        }
+        downloads[id] = download
+        await download.value
+        downloads[id] = nil
+    }
+
+    /// A language's name for the reader, such as "Arabic".
+    private static func name(of locale: Locale) -> String {
+        let code = locale.language.languageCode?.identifier ?? locale.identifier
+        return Locale.current.localizedString(forLanguageCode: code) ?? code
     }
 
     /// A language and the script it's written in, such as "zh-Hant". Cantonese
@@ -608,8 +698,33 @@ struct VoiceTracker {
     }
 
     private static func normalized(_ word: String) -> String {
-        word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        plainArabic(word.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil))
             .filter { $0.isLetter || $0.isNumber }
+    }
+
+    /// Arabic in its plainest spelling, which a script and the recognizer
+    /// can each write differently: without vowel marks, hamzas on letters or
+    /// stretched lines, with the endings often swapped for each other made
+    /// the same, and with digits as 0 to 9. Other words are left as they are.
+    private static func plainArabic(_ word: String) -> String {
+        guard word.unicodeScalars.contains(where: { (0x0600...0x06FF).contains($0.value) }) else { return word }
+        var plain = String.UnicodeScalarView()
+        for scalar in word.decomposedStringWithCanonicalMapping.unicodeScalars {
+            switch scalar {
+            case "\u{0640}": continue // The line that stretches a word
+            case "\u{0649}": plain.append("\u{064A}") // Alef maksura, as yeh
+            case "\u{0629}": plain.append("\u{0647}") // Teh marbuta, as heh
+            case "\u{0671}": plain.append("\u{0627}") // Alef wasla, as alef
+            default:
+                if scalar.properties.generalCategory == .nonspacingMark { continue }
+                if scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue {
+                    plain.append(contentsOf: String(Int(digit)).unicodeScalars)
+                } else {
+                    plain.append(scalar)
+                }
+            }
+        }
+        return String(plain)
     }
 
     /// Words worth telling the recognizer to expect: the script's longer and

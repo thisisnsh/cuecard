@@ -204,6 +204,35 @@
         }
       }
     },
+    "Couldn't download %@" : {
+      "comment" : "Error message when Voice Control can't download the script's language. The argument is the language's name, such as Arabic.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido descargar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec du téléchargement : %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível baixar: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить: %@"
+          }
+        }
+      }
+    },
     "Cues" : {
       "localizations" : {
         "es" : {
@@ -256,6 +285,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить тему?"
+          }
+        }
+      }
+    },
+    "Downloading %@…" : {
+      "comment" : "Shown while Voice Control downloads the script's language. The argument is the language's name, such as Arabic.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargando %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement : %@…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixando %@…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка: %@…"
           }
         }
       }

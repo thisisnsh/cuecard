@@ -792,7 +792,7 @@ struct TeleprompterView: View {
 
     /// Stop the script, with the controls staying up.
     private func holdStill() {
-        if voice.isListening { voice.stop() }
+        if voice.isActive { voice.stop() }
         if isPlaying || isCountingDown {
             withAnimation(controlsFade) { pipManager.pause() }
         }
@@ -1573,7 +1573,8 @@ struct AttributedTextView: UIViewRepresentable {
 }
 
 /// Starts and stops Voice Control, on a capsule of glass. If it can't listen,
-/// the capsule says why instead, and a tap puts that away.
+/// or the script's language has to be downloaded first, the capsule says so
+/// instead, and a tap puts that away.
 struct FollowVoiceButton: View {
     @ObservedObject var voice: VoiceFollower
     @Binding var isOn: Bool
@@ -1591,6 +1592,12 @@ struct FollowVoiceButton: View {
         return reason
     }
 
+    /// The language it's waiting on, once it has been asked to listen.
+    private var downloading: String? {
+        guard isOn, case .downloading(let language) = voice.status else { return nil }
+        return String(localized: "Downloading \(language)…")
+    }
+
     var body: some View {
         Button {
             AnalyticsEvents.logButtonClick(isOn ? "\(screen)_follow_voice_off" : "\(screen)_follow_voice_on", screen: screen)
@@ -1602,15 +1609,15 @@ struct FollowVoiceButton: View {
             HStack(spacing: 8) {
                 icon
                 Group {
-                    if let problem {
-                        Text(verbatim: problem)
+                    if let note = problem ?? downloading {
+                        Text(verbatim: note)
                     } else {
                         Text(isOn ? "Stop Voice Control" : "Start Voice Control")
                     }
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-                if problem != nil {
+                if problem != nil || downloading != nil {
                     Image(systemName: "xmark")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
@@ -1629,7 +1636,7 @@ struct FollowVoiceButton: View {
         .buttonStyle(.plain)
         .padding(.vertical, -Self.touchMargin)
         .accessibilityLabel(isOn ? "Stop Voice Control" : "Start Voice Control")
-        .accessibilityValue(Text(verbatim: problem ?? ""))
+        .accessibilityValue(Text(verbatim: problem ?? downloading ?? ""))
     }
 
     /// A microphone in turning colors to start, and a waveform that moves
@@ -1641,6 +1648,10 @@ struct FollowVoiceButton: View {
         } else if !isOn {
             Image(systemName: "mic.fill")
                 .aiColors()
+        } else if downloading != nil {
+            Image(systemName: "arrow.down.circle")
+                .foregroundStyle(AppColors.purple(for: colorScheme))
+                .symbolEffect(.pulse)
         } else {
             Image(systemName: voice.isListening ? "waveform" : "mic.slash")
                 .foregroundStyle(AppColors.purple(for: colorScheme))

@@ -231,7 +231,7 @@ struct CueCardsView: View {
         .onChange(of: session.sessionID) {
             // Another deck opened from the watch: listen for its words.
             voicePlace = nil
-            if voice.isListening {
+            if voice.isActive {
                 voice.stop()
                 listen()
             }
@@ -275,7 +275,7 @@ struct CueCardsView: View {
                 AnalyticsEvents.logButtonClick("cards_settings", screen: "cards")
                 // Voice Control stops listening, so no card turns while its
                 // settings change.
-                if voice.isListening { voice.stop() }
+                if voice.isActive { voice.stop() }
                 showingSettings = true
             },
             help: walkthroughButton
@@ -299,7 +299,7 @@ struct CueCardsView: View {
         WalkthroughButton(walkthrough: walkthrough, page: HelpPage.cards.rawValue, size: readerButtonSize,
                           steps: { WalkthroughGuide.cards(showsTimer: settings.cards.showsTimer) },
                           // So no card turns under it.
-                          onStart: { if voice.isListening { voice.stop() } }) { link in
+                          onStart: { if voice.isActive { voice.stop() } }) { link in
             switch link {
             case .settings: showingSettings = true
             case .help: showingHelp = true
