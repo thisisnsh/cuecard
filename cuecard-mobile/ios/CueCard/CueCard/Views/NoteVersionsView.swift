@@ -139,7 +139,7 @@ struct NoteVersionsView: View {
             HStack(spacing: 8) {
                 Text("Version \(version.number)")
                     .font(.headline)
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
 
                 if version.number == versions.last?.number {
                     Text("Current")
@@ -165,12 +165,12 @@ struct NoteVersionsView: View {
 
             Text(dateFormatter.string(from: version.createdAt))
                 .font(.caption)
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
 
             if let restored = version.restoredFrom {
                 Text("Restored from Version \(restored)")
                     .font(.caption)
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme).opacity(0.7))
+                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme).opacity(0.7))
             }
         }
         .padding(.vertical, 4)
@@ -262,7 +262,7 @@ private struct VersionDiffView: View {
                 if lines.allSatisfy({ $0.kind == .same }) {
                     Text("No changes")
                         .font(.subheadline)
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         .frame(maxWidth: .infinity)
                         .padding(.top, 24)
                 } else {
@@ -285,10 +285,10 @@ private struct VersionDiffView: View {
                 VStack(spacing: 1) {
                     Text("Compare Changes")
                         .font(.headline)
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
                     Text("Version \(version.number)")
                         .font(.caption2)
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                 }
             }
         }
@@ -341,8 +341,8 @@ private struct VersionDiffView: View {
                 Text(line.text.isEmpty ? " " : line.text)
                     .strikethrough(line.kind == .removed)
                     .foregroundStyle(line.kind == .same
-                                     ? AppColors.textSecondary(for: colorScheme)
-                                     : AppColors.textPrimary(for: colorScheme))
+                                     ? AppColors.sheetSecondaryText(for: colorScheme)
+                                     : AppColors.sheetText(for: colorScheme))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.callout)
@@ -356,7 +356,7 @@ private struct VersionDiffView: View {
             } label: {
                 Text("⋯ \(count) unchanged lines")
                     .font(.caption)
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             }

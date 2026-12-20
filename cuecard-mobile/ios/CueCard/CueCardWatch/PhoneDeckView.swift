@@ -8,7 +8,7 @@ struct PhoneDeckView: View {
 
     var body: some View {
         if let phone = connector.phone, let deck = phone.cards {
-            CardPager(cards: deck.cards, index: $index, cueColor: phone.cueColor,
+            CardPager(cards: deck.cards, index: $index, palette: phone.palette,
                       timerStart: deck.startedAt, timerDuration: deck.timerDuration ?? 0,
                       timerStyle: deck.timerStyle ?? .default)
                 .navigationTitle(cardProgress(index: index, count: deck.cards.count))

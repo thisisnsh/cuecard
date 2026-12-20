@@ -7,6 +7,1249 @@
     " %@ " : {
       "shouldTranslate" : false
     },
+    "A new theme starts as a copy of the one you're using." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un tema nuevo empieza como copia del que estás usando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nouveau thème commence comme une copie de celui que vous utilisez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um tema novo começa como cópia do que você está usando."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая тема создаётся как копия той, что сейчас используется."
+          }
+        }
+      }
+    },
+    "A theme has colors for when the app is light, and for when it's dark." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un tema tiene colores para cuando la app está en claro y para cuando está en oscuro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un thème a des couleurs pour l'app en clair et d'autres pour l'app en sombre."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um tema tem cores para quando o app está claro e para quando está escuro."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У темы есть цвета для светлого и для тёмного оформления."
+          }
+        }
+      }
+    },
+    "Background" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fondo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrière-plan"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fundo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фон"
+          }
+        }
+      }
+    },
+    "Change Colors and Font" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia los colores y el tipo de letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier les couleurs et la police"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar cores e fonte"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Измените цвета и шрифт"
+          }
+        }
+      }
+    },
+    "Change Text Size" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia el tamaño del texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la taille du texte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar tamanho do texto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Измените размер текста"
+          }
+        }
+      }
+    },
+    "Classic" : {
+      "comment" : "Name of a theme",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clásico"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classique"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clássico"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Классика"
+          }
+        }
+      }
+    },
+    "Colors" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleurs"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цвета"
+          }
+        }
+      }
+    },
+    "Cues" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repères"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подсказки"
+          }
+        }
+      }
+    },
+    "Delete Theme?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar el tema?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le thème ?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar tema?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить тему?"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить"
+          }
+        }
+      }
+    },
+    "Edit Theme" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar tema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le thème"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar tema"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить тему"
+          }
+        }
+      }
+    },
+    "Font" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo de letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Police"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonte"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шрифт"
+          }
+        }
+      }
+    },
+    "For your scripts and cards. Cues keep a narrow font of their own, so they stand out." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para tus guiones y tarjetas. Las indicaciones conservan su propia letra estrecha para que destaquen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour vos scripts et vos fiches. Les repères gardent leur propre police étroite pour se démarquer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para seus roteiros e cartões. As deixas mantêm uma fonte estreita própria para se destacarem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для сценариев и карточек. У подсказок остаётся свой узкий шрифт, чтобы они выделялись."
+          }
+        }
+      }
+    },
+    "Good morning, and thank you for being here." : {
+      "comment" : "Sample line of a script, in the preview of a theme",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buenos días y gracias por estar aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour et merci d'être là."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bom dia e obrigado pela presença."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доброе утро и спасибо, что пришли."
+          }
+        }
+      }
+    },
+    "Graphite" : {
+      "comment" : "Name of a theme, after its grey",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grafito"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graphite"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grafite"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Графит"
+          }
+        }
+      }
+    },
+    "Hard to read" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Difícil de leer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Difficile à lire"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Difícil de ler"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трудно читать"
+          }
+        }
+      }
+    },
+    "High Contrast" : {
+      "comment" : "Name of a theme in pure black and white",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alto contraste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraste élevé"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alto contraste"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Высокий контраст"
+          }
+        }
+      }
+    },
+    "Light or dark, colors and font." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro u oscuro, colores y tipo de letra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clair ou sombre, couleurs et police."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro ou escuro, cores e fonte."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Светлое или тёмное оформление, цвета и шрифт."
+          }
+        }
+      }
+    },
+    "Make Your Own Theme" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea tu propio tema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer votre propre thème"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar seu próprio tema"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создайте свою тему"
+          }
+        }
+      }
+    },
+    "My Cards Colors" : {
+      "comment" : "Name of a theme made from the colors someone had picked for cards before themes",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis colores de tarjetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes couleurs de fiches"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minhas cores dos cartões"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мои цвета карточек"
+          }
+        }
+      }
+    },
+    "My Colors" : {
+      "comment" : "Name of a theme made from the colors someone had picked before themes",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis colores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes couleurs"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minhas cores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мои цвета"
+          }
+        }
+      }
+    },
+    "My Theme" : {
+      "comment" : "What a new theme is called until it's named",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mi tema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon thème"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meu tema"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моя тема"
+          }
+        }
+      }
+    },
+    "My Themes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis temas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes thèmes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meus temas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мои темы"
+          }
+        }
+      }
+    },
+    "New Theme" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau thème"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novo tema"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая тема"
+          }
+        }
+      }
+    },
+    "Ocean" : {
+      "comment" : "Name of a theme, after its blue",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Océano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Océan"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oceano"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Океан"
+          }
+        }
+      }
+    },
+    "Paper" : {
+      "comment" : "Name of a theme, after the color of a book's pages",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papier"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papel"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бумага"
+          }
+        }
+      }
+    },
+    "Rose" : {
+      "comment" : "Name of a theme, after its pink",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rose"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роза"
+          }
+        }
+      }
+    },
+    "Script" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guion"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roteiro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сценарий"
+          }
+        }
+      }
+    },
+    "Secondary Text" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto secundario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texte secondaire"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto secundário"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Второстепенный текст"
+          }
+        }
+      }
+    },
+    "Sets the colors and font of your scripts and cards, with their cues and timer. Pick one, or make your own." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define los colores y el tipo de letra de tus guiones y tarjetas, con sus indicaciones y temporizador. Elige uno o crea el tuyo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définit les couleurs et la police de vos scripts et fiches, avec leurs repères et leur minuteur. Choisissez-en un ou créez le vôtre."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define as cores e a fonte dos seus roteiros e cartões, com as deixas e o timer. Escolha um ou crie o seu."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задаёт цвета и шрифт сценариев и карточек, их подсказок и таймера. Выберите готовую тему или создайте свою."
+          }
+        }
+      }
+    },
+    "smile" : {
+      "comment" : "Sample cue in a script, in the preview of a theme",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sonríe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sourire"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sorria"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "улыбка"
+          }
+        }
+      }
+    },
+    "Tap the gear on any screen, then Theme, and tap a theme to use it. It sets the background, the text, your cues, the timer and the font, the same for the teleprompter and cards." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje en cualquier pantalla, luego Tema, y toca un tema para usarlo. Define el fondo, el texto, las indicaciones, el temporizador y el tipo de letra, igual para el teleprompter y las tarjetas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage sur n'importe quel écran, puis Thème, et touchez un thème pour l'utiliser. Il définit l'arrière-plan, le texte, vos repères, le minuteur et la police, les mêmes pour le prompteur et les fiches."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem em qualquer tela, depois em Tema, e toque em um tema para usá-lo. Ele define o fundo, o texto, as deixas, o timer e a fonte, iguais para o teleprompter e os cartões."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки на любом экране, затем «Тема», и выберите тему. Она задаёт фон, текст, подсказки, таймер и шрифт, одинаковые для телесуфлёра и карточек."
+          }
+        }
+      }
+    },
+    "Tap the gear where you want the change, then set Text Size. The editor, the teleprompter and cards each keep their own, and the teleprompter has Text Alignment too. To type an exact size, tap Show Advanced in the same group. To change another screen's settings, tap Show All Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje donde quieras el cambio y ajusta Tamaño del texto. El editor, el teleprompter y las tarjetas tienen cada uno el suyo, y el teleprompter también tiene Alineación del texto. Para escribir un tamaño exacto, toca Mostrar opciones avanzadas en el mismo grupo. Para cambiar los ajustes de otra pantalla, toca Mostrar todos los ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage là où vous voulez le changement, puis réglez Taille du texte. L'éditeur, le prompteur et les fiches ont chacun la leur, et le prompteur a aussi Alignement du texte. Pour saisir une taille exacte, touchez Afficher les options avancées dans le même groupe. Pour changer les réglages d'un autre écran, touchez Afficher tous les réglages."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem onde quiser a mudança e defina Tamanho do texto. O editor, o teleprompter e os cartões têm cada um o seu, e o teleprompter também tem Alinhamento do texto. Para digitar um tamanho exato, toque em Mostrar opções avançadas no mesmo grupo. Para mudar os ajustes de outra tela, toque em Mostrar todos os ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки там, где хотите что-то изменить, и задайте «Размер текста». У редактора, телесуфлёра и карточек он свой, а у телесуфлёра есть ещё и «Выравнивание текста». Чтобы ввести точный размер, коснитесь «Показать дополнительные» в том же разделе. Чтобы изменить настройки другого экрана, коснитесь «Показать все настройки»."
+          }
+        }
+      }
+    },
+    "Tap the gear, then Theme, and set Appearance to Dark or Light, or to System to match your iPhone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje, luego Tema, y pon Apariencia en Oscuro o Claro, o en Sistema para que coincida con tu iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage, puis Thème, et réglez Apparence sur Sombre ou Clair, ou sur Système pour suivre votre iPhone."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem, depois em Tema, e defina Aparência como Escuro ou Claro, ou como Sistema para seguir o iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки, затем «Тема», и выберите для параметра «Оформление» значение «Тёмное» или «Светлое» либо «Системное», чтобы оно совпадало с iPhone."
+          }
+        }
+      }
+    },
+    "Tap the gear, then Theme. Pick the theme closest to what you want and tap New Theme, then set its font and colors. Light and Dark each have colors of their own. To change it later, tap Edit beside it. To delete it, swipe it left." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el engranaje y luego Tema. Elige el tema más parecido a lo que buscas, toca Tema nuevo y ajusta su tipo de letra y sus colores. Claro y Oscuro tienen cada uno sus propios colores. Para cambiarlo después, toca Editar a su lado. Para eliminarlo, desliza hacia la izquierda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'engrenage, puis Thème. Choisissez le thème le plus proche de ce que vous voulez et touchez Nouveau thème, puis réglez sa police et ses couleurs. Clair et Sombre ont chacun leurs couleurs. Pour le changer plus tard, touchez Modifier à côté. Pour le supprimer, balayez-le vers la gauche."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na engrenagem e depois em Tema. Escolha o tema mais próximo do que você quer, toque em Novo tema e defina a fonte e as cores. Claro e Escuro têm cada um suas próprias cores. Para mudá-lo depois, toque em Editar ao lado dele. Para apagá-lo, deslize para a esquerda."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь шестерёнки, затем «Тема». Выберите тему, которая ближе всего к нужной, коснитесь «Новая тема» и задайте шрифт и цвета. У светлого и тёмного оформления цвета свои. Чтобы изменить тему позже, коснитесь «Изменить» рядом с ней. Чтобы удалить, смахните её влево."
+          }
+        }
+      }
+    },
+    "Tap the timer at the bottom of the editor to set how long you have and when it warns you. If it isn't there, tap the gear in the editor and turn on Show Timer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el temporizador en la parte inferior del editor para indicar cuánto tiempo tienes y cuándo avisarte. Si no aparece, toca el engranaje en el editor y activa Mostrar temporizador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le minuteur en bas de l'éditeur pour définir votre durée et le moment de l'alerte. S'il n'apparaît pas, touchez l'engrenage dans l'éditeur et activez Afficher le minuteur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no timer na parte de baixo do editor para definir quanto tempo você tem e quando ele avisa. Se ele não aparecer, toque na engrenagem no editor e ative Mostrar timer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь таймера внизу редактора, чтобы задать длительность и время предупреждения. Если его нет, коснитесь шестерёнки в редакторе и включите «Показывать таймер»."
+          }
+        }
+      }
+    },
+    "Text" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст"
+          }
+        }
+      }
+    },
+    "Text size, themes, timer and language" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de texto, temas, temporizador e idioma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille du texte, thèmes, minuteur et langue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do texto, temas, timer e idioma"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер текста, темы, таймер и язык"
+          }
+        }
+      }
+    },
+    "The timer changes color when you're near the end and again once you're over time. The colors are part of your theme, in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El temporizador cambia de color cuando te acercas al final y otra vez cuando te pasas de tiempo. Los colores forman parte de tu tema, en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le minuteur change de couleur à l'approche de la fin, puis lorsque vous dépassez le temps. Les couleurs font partie de votre thème, dans Réglages."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O timer muda de cor quando você está perto do fim e de novo quando passa do tempo. As cores fazem parte do seu tema, em Ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Таймер меняет цвет ближе к концу и ещё раз, когда время вышло. Цвета входят в тему, которую можно выбрать в настройках."
+          }
+        }
+      }
+    },
+    "The timer's colors are part of your theme." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los colores del temporizador forman parte de tu tema."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les couleurs du minuteur font partie de votre thème."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As cores do timer fazem parte do seu tema."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цвета таймера входят в вашу тему."
+          }
+        }
+      }
+    },
+    "Theme Name" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del tema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du thème"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome do tema"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Название темы"
+          }
+        }
+      }
+    },
+    "Themes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thèmes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темы"
+          }
+        }
+      }
+    },
+    "Too dark for Light" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado oscuro para Claro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop sombre pour Clair"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuro demais para Claro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком тёмный для светлого оформления"
+          }
+        }
+      }
+    },
+    "Too light for Dark" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiado claro para Oscuro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop clair pour Sombre"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claro demais para Escuro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком светлый для тёмного оформления"
+          }
+        }
+      }
+    },
     "“%@” couldn't be deleted from the notes folder. Its note stays deleted." : {
       "localizations" : {
         "es" : {
@@ -212,34 +1455,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$lld"
-          }
-        }
-      }
-    },
-    "%@: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ : %2$@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: %2$@"
           }
         }
       }
@@ -745,6 +1960,35 @@
     },
     "+%lld" : {
       "shouldTranslate" : false
+    },
+    "“%@” will be deleted." : {
+      "comment" : "Asked before deleting a theme the user made",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” se eliminará."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » sera supprimé."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” será apagado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема «%@» будет удалена."
+          }
+        }
+      }
     },
     "−%lld" : {
       "shouldTranslate" : false
@@ -1809,34 +3053,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коллекции"
-          }
-        }
-      }
-    },
-    "Cues like [pause] show in this color, here and while you read." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las indicaciones como [pausa] se muestran en este color, aquí y mientras lees."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les repères comme [pause] s'affichent dans cette couleur, ici et pendant la lecture."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deixas como [pausa] aparecem nesta cor, aqui e durante a leitura."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подсказки вроде [пауза] выделяются этим цветом и здесь, и во время чтения."
           }
         }
       }
@@ -3096,34 +4312,6 @@
         }
       }
     },
-    "Blue" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Azul"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bleu"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Azul"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Синий"
-          }
-        }
-      }
-    },
     "Blur the Background" : {
       "localizations" : {
         "es" : {
@@ -3980,34 +5168,6 @@
         }
       }
     },
-    "Change Text Size and Colors" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambia el tamaño del texto y los colores"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier la taille du texte et les couleurs"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alterar tamanho do texto e cores"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Измените размер текста и цвета"
-          }
-        }
-      }
-    },
     "Change the Language" : {
       "localizations" : {
         "es" : {
@@ -4437,34 +5597,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коллекции, сохранение, импорт, версии и отправка"
-          }
-        }
-      }
-    },
-    "Color of cues as you write and read." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Color de las indicaciones al escribir y leer."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couleur des repères à l'écriture et à la lecture."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cor das deixas ao escrever e ler."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цвет подсказок при написании и чтении."
           }
         }
       }
@@ -4921,34 +6053,6 @@
         }
       }
     },
-    "Cue Color" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Color de las indicaciones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couleur des repères"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cor das deixas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цвет подсказок"
-          }
-        }
-      }
-    },
     "CueCard" : {
       "shouldTranslate" : false
     },
@@ -5231,7 +6335,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тёмная"
+            "value" : "Тёмное"
           }
         }
       }
@@ -6988,34 +8092,6 @@
         }
       }
     },
-    "Green" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verde"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vert"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verde"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зелёный"
-          }
-        }
-      }
-    },
     "HDR keeps more detail in bright places. Log looks flat until you color grade it." : {
       "localizations" : {
         "es" : {
@@ -8169,34 +9245,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сделайте выделенный текст жирным или курсивным либо добавьте фото."
-          }
-        }
-      }
-    },
-    "Makes CueCard light or dark, or lets it change along with your iPhone." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pone CueCard en claro u oscuro, o deja que cambie con tu iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rend CueCard clair ou sombre, ou le laisse changer avec votre iPhone."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deixa o CueCard claro ou escuro, ou permite que ele mude junto com o iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Делает CueCard светлым или тёмным либо меняет его вместе с iPhone."
           }
         }
       }
@@ -10674,7 +11722,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Светлая"
+            "value" : "Светлое"
           }
         }
       }
@@ -10702,7 +11750,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Светлая, тёмная или как на iPhone."
+            "value" : "Светлое, тёмное или как на iPhone."
           }
         }
       }
@@ -12771,34 +13819,6 @@
         }
       }
     },
-    "Pink" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rosa"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rose"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rosa"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Розовый"
-          }
-        }
-      }
-    },
     "Pitch" : {
       "comment" : "A collection the library starts with, for pitches",
       "localizations" : {
@@ -13163,34 +14183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Политика конфиденциальности"
-          }
-        }
-      }
-    },
-    "Purple" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Morado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Violet"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Roxo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Фиолетовый"
           }
         }
       }
@@ -13904,34 +14896,6 @@
         }
       }
     },
-    "Red" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rojo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rouge"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vermelho"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Красный"
-          }
-        }
-      }
-    },
     "Reel" : {
       "comment" : "A collection the library starts with, for Instagram-style reels",
       "localizations" : {
@@ -14476,34 +15440,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Предложить функцию"
-          }
-        }
-      }
-    },
-    "Reset Timer Colors" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restablecer colores del temporizador"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialiser les couleurs du minuteur"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redefinir cores do timer"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сбросить цвета таймера"
           }
         }
       }
@@ -17340,7 +18276,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Системная"
+            "value" : "Системное"
           }
         }
       }
@@ -17992,62 +18928,6 @@
         }
       }
     },
-    "Tap the gear in your library, then set Theme to Dark or Light, or to System to match your iPhone." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje en tu biblioteca y pon Tema en Oscuro o Claro, o en Sistema para que coincida con tu iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage dans votre bibliothèque, puis réglez Thème sur Sombre ou Clair, ou sur Système pour suivre votre iPhone."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem na biblioteca e defina Tema como Escuro ou Claro, ou como Sistema para seguir o iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки в библиотеке и выберите для параметра «Тема» значение «Тёмная» или «Светлая» либо «Системная», чтобы она совпадала с iPhone."
-          }
-        }
-      }
-    },
-    "Tap the gear where you want the change. In the editor, set Text Size and Cue Color. While you read, set Text Size, and in the teleprompter, Text Alignment too. The teleprompter and cards each keep their own. To type an exact size, tap Show Advanced in the same group. To change another screen's settings, tap Show All Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el engranaje donde quieras el cambio. En el editor, ajusta Tamaño del texto y Color de las indicaciones. Mientras lees, ajusta Tamaño del texto y, en el teleprompter, también Alineación del texto. El teleprompter y las tarjetas tienen cada uno los suyos. Para escribir un tamaño exacto, toca Mostrar opciones avanzadas en el mismo grupo. Para cambiar los ajustes de otra pantalla, toca Mostrar todos los ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'engrenage là où vous voulez le changement. Dans l'éditeur, réglez Taille du texte et Couleur des repères. Pendant la lecture, réglez Taille du texte et, dans le prompteur, Alignement du texte aussi. Le prompteur et les fiches ont chacun les leurs. Pour saisir une taille exacte, touchez Afficher les options avancées dans le même groupe. Pour changer les réglages d'un autre écran, touchez Afficher tous les réglages."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na engrenagem onde quiser a mudança. No editor, defina Tamanho do texto e Cor das deixas. Durante a leitura, defina Tamanho do texto e, no teleprompter, também Alinhamento do texto. O teleprompter e os cartões têm cada um os seus. Para digitar um tamanho exato, toque em Mostrar opções avançadas no mesmo grupo. Para mudar os ajustes de outra tela, toque em Mostrar todos os ajustes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь шестерёнки там, где хотите что-то изменить. В редакторе задайте «Размер текста» и «Цвет подсказок». Во время чтения задайте «Размер текста», а в телесуфлёре ещё и «Выравнивание текста». У телесуфлёра и карточек они свои. Чтобы ввести точный размер, коснитесь «Показать дополнительные» в том же разделе. Чтобы изменить настройки другого экрана, коснитесь «Показать все настройки»."
-          }
-        }
-      }
-    },
     "Tap the heart on a take. It's a favorite in Photos too." : {
       "localizations" : {
         "es" : {
@@ -18214,34 +19094,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коснитесь предложения, чтобы принять/отклонить"
-          }
-        }
-      }
-    },
-    "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns. If it isn't there, tap the gear in the editor and turn on Show Timer." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el temporizador en la parte inferior del editor para indicar cuánto tiempo tienes, cuándo avisarte y de qué colores se pone. Si no aparece, toca el engranaje en el editor y activa Mostrar temporizador."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez le minuteur en bas de l'éditeur pour définir votre durée, le moment de l'alerte et les couleurs qu'il prend. S'il n'apparaît pas, touchez l'engrenage dans l'éditeur et activez Afficher le minuteur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no timer na parte de baixo do editor para definir quanto tempo você tem, quando ele avisa e as cores que ele assume. Se ele não aparecer, toque na engrenagem no editor e ative Mostrar timer."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь таймера внизу редактора, чтобы задать длительность, время предупреждения и цвета таймера. Если его нет, коснитесь шестерёнки в редакторе и включите «Показывать таймер»."
           }
         }
       }
@@ -18466,34 +19318,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Размер текста"
-          }
-        }
-      }
-    },
-    "Text size, colors, theme, timer and language" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño de texto, colores, tema, temporizador e idioma"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille du texte, couleurs, thème, minuteur et langue"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho do texto, cores, tema, timer e idioma"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Размер текста, цвета, тема, таймер и язык"
           }
         }
       }
@@ -19356,34 +20180,6 @@
         }
       }
     },
-    "The timer changes color when you're near the end and again once you're over time. Pick the colors in the timer." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El temporizador cambia de color cuando te acercas al final y otra vez cuando te pasas de tiempo. Elige los colores en el temporizador."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le minuteur change de couleur à l'approche de la fin, puis lorsque vous dépassez le temps. Choisissez les couleurs dans le minuteur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O timer muda de cor quando você está perto do fim e de novo quando passa do tempo. Escolha as cores no timer."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Таймер меняет цвет ближе к концу и ещё раз, когда время вышло. Цвета выбираются в таймере."
-          }
-        }
-      }
-    },
     "The videos you record with a script" : {
       "localizations" : {
         "es" : {
@@ -19808,34 +20604,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Таймер"
-          }
-        }
-      }
-    },
-    "Timer Colors" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colores del temporizador"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couleurs du minuteur"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cores do timer"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цвета таймера"
           }
         }
       }
@@ -21472,34 +22240,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текст"
-          }
-        }
-      }
-    },
-    "Yellow" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amarillo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jaune"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amarelo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Жёлтый"
           }
         }
       }

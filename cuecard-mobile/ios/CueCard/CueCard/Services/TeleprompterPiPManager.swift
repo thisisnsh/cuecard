@@ -36,6 +36,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     private var settings: TeleprompterSettings = .default
     private var text = ""
     private var isDarkMode = false
+    private var palette: ThemePalette { settings.theme.palette(for: isDarkMode ? .dark : .light) }
     private var referenceLineStarts: [Int] = []
     /// How far the reader's margin is set in past its narrowest, as a share of
     /// the reader's width. The floating window sets its own in as far.
@@ -143,7 +144,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         playback = TeleprompterPlaybackState()
         referenceLineStarts = []
         renderer = TeleprompterOverlayRenderer(text: text, settings: settings, marginShare: marginShare,
-                                            timerDuration: timerDuration, isDarkMode: isDarkMode)
+                                            timerDuration: timerDuration, palette: palette)
         setupPiP()
         syncWatch()
     }
@@ -157,7 +158,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         let line = playback.scriptTime * linesPerSecond
         let needsRedraw = newSettings.pipFontSize != settings.pipFontSize
             || newSettings.overlayAspectRatio != settings.overlayAspectRatio
-            || newSettings.cueColor != settings.cueColor
+            || newSettings.theme != settings.theme
             || newSettings.timerDurationSeconds != settings.timerDurationSeconds
             || newSettings.timerStyle != settings.timerStyle
             || newSettings.showsTimer != settings.showsTimer
@@ -200,7 +201,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
 
     private func rebuildRenderer() {
         let redrawn = TeleprompterOverlayRenderer(text: text, settings: settings, marginShare: marginShare,
-                                                timerDuration: settings.timerDurationSeconds, isDarkMode: isDarkMode)
+                                                timerDuration: settings.timerDurationSeconds, palette: palette)
         renderer = redrawn
         displayedOverlayLine = nil
         sourceView?.backgroundColor = redrawn.backgroundColor
@@ -412,7 +413,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
                                    style: TimerStyle) -> TeleprompterTimerState {
         let now = Date()
         if playback.isCountingDown {
-            return TeleprompterTimerState(phase: .countingDown, tint: .init(style.countdownColor),
+            return TeleprompterTimerState(phase: .countingDown, stage: .countdown,
                                           zeroDate: now.addingTimeInterval(countdownRemaining ?? Double(playback.countdownValue)),
                                           pausedSeconds: 0, isOvertime: false)
         }
@@ -420,14 +421,14 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         let elapsed = playback.elapsedTime
         let remaining = timerDuration - Int(elapsed)
         let isOvertime = timerDuration > 0 && remaining < 0
-        let tint = style.tint(remaining: remaining, duration: timerDuration)
+        let stage = style.stage(remaining: remaining, duration: timerDuration)
 
         if playback.isPlaying {
-            return TeleprompterTimerState(phase: .playing, tint: tint,
+            return TeleprompterTimerState(phase: .playing, stage: stage,
                                           zeroDate: now.addingTimeInterval(Double(timerDuration) - elapsed),
                                           pausedSeconds: 0, isOvertime: isOvertime)
         }
-        return TeleprompterTimerState(phase: .paused, tint: tint,
+        return TeleprompterTimerState(phase: .paused, stage: stage,
                                       zeroDate: Date(timeIntervalSince1970: 0),
                                       pausedSeconds: timerDuration > 0 ? remaining : Int(elapsed),
                                       isOvertime: isOvertime)
@@ -1100,19 +1101,18 @@ enum TeleprompterTextLayout {
 
     /// The script set for reading, its lines set as `alignment` says. Images
     /// are centered on lines of their own, no taller than `maxImageHeight`.
-    static func attributedString(text: String, fontSize: CGFloat, cueColor: CueColor, isDarkMode: Bool,
+    static func attributedString(text: String, fontSize: CGFloat, font: ThemeFont, palette: ThemePalette,
                                  alignment: TeleprompterTextAlignment,
                                  maxImageHeight: CGFloat) -> NSAttributedString {
         let result = NSMutableAttributedString()
         var imageRanges: [NSRange] = []
-        let textColor = isDarkMode ? AppColors.UIColors.Dark.textPrimary : AppColors.UIColors.Light.textPrimary
         let textAttributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.script(ofSize: fontSize),
-            .foregroundColor: textColor
+            .font: font.script(ofSize: fontSize),
+            .foregroundColor: palette.text.uiColor
         ]
         let cueAttributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.cue(ofSize: fontSize * 0.72),
-            .foregroundColor: cueColor.uiColor(isDarkMode: isDarkMode)
+            .foregroundColor: palette.cue.uiColor
         ]
         // An anchor takes no room. It marks whatever is written after it.
         var anchors: [Int] = []
@@ -1143,7 +1143,7 @@ enum TeleprompterTextLayout {
                     case .text(let text):
                         for run in RichText.styled(text).runs {
                             var attributes = textAttributes
-                            attributes[.font] = UIFont.script(ofSize: fontSize, style: run.style)
+                            attributes[.font] = font.script(ofSize: fontSize, style: run.style)
                             result.append(NSAttributedString(string: run.text, attributes: attributes))
                         }
                     case .cue(let cue):
@@ -1267,7 +1267,7 @@ private final class TeleprompterOverlayRenderer {
     /// The timer is drawn above the script. Turned off, the script has the
     /// whole window, and only a countdown is drawn, over its top fade.
     private let showsTimer: Bool
-    private let isDarkMode: Bool
+    private let palette: ThemePalette
     /// The in-app timer is 16 pt over 28 pt text by default. The overlay keeps
     /// that proportion to its own text size, so the timer never outgrows it.
     private static let timerToTextRatio: CGFloat = 16.0 / 28.0
@@ -1276,7 +1276,7 @@ private final class TeleprompterOverlayRenderer {
     ///   narrowest, as a share of the reader's width. The script here is set in
     ///   as far again past this window's narrowest, and like the reader's, keeps
     ///   at least 40% of the width.
-    init(text: String, settings: TeleprompterSettings, marginShare: CGFloat, timerDuration: Int, isDarkMode: Bool) {
+    init(text: String, settings: TeleprompterSettings, marginShare: CGFloat, timerDuration: Int, palette: ThemePalette) {
         self.timerDuration = timerDuration
         timerStyle = settings.timerStyle
         showsTimer = settings.showsTimer
@@ -1284,8 +1284,8 @@ private final class TeleprompterOverlayRenderer {
         timerFont = UIFont.monospacedSystemFont(
             ofSize: CGFloat(settings.pipFontSize) * Self.timerToTextRatio, weight: .bold
         )
-        self.isDarkMode = isDarkMode
-        backgroundColor = isDarkMode ? AppColors.UIColors.Dark.background : AppColors.UIColors.Light.background
+        self.palette = palette
+        backgroundColor = palette.background.uiColor
         logicalSize = CGSize(width: 320, height: 320 / settings.overlayAspectRatio.ratio)
         margin = min(Self.minimumMargin + max(marginShare, 0) * logicalSize.width, logicalSize.width * 0.3)
         let textWidth = logicalSize.width - 2 * margin
@@ -1304,7 +1304,7 @@ private final class TeleprompterOverlayRenderer {
         // An image fits the space under the timer, as `draw` lays it out.
         let viewportHeight = logicalSize.height - Self.viewportTop(timerFont: timerFont, showsTimer: showsTimer) - 8
         let script = TeleprompterTextLayout.attributedString(
-            text: text, fontSize: CGFloat(settings.pipFontSize), cueColor: settings.cueColor, isDarkMode: isDarkMode,
+            text: text, fontSize: CGFloat(settings.pipFontSize), font: settings.theme.font, palette: palette,
             alignment: settings.textAlignment, maxImageHeight: floor(viewportHeight * 0.8)
         )
         textStorage = NSTextStorage(attributedString: script)
@@ -1350,15 +1350,13 @@ private final class TeleprompterOverlayRenderer {
         context.fill(CGRect(origin: .zero, size: logicalSize))
         let remaining = timerDuration > 0 ? timerDuration - Int(state.elapsedTime) : Int(state.elapsedTime)
         let time = TeleprompterParser.formatTime(state.isCountingDown ? state.countdownValue : remaining)
-        let color = state.isCountingDown
-            ? timerStyle.countdownColor.uiColor(isDarkMode: isDarkMode)
-            : timerStyle.tint(remaining: remaining, duration: timerDuration).uiColor(isDarkMode: isDarkMode)
+        let stage = state.isCountingDown ? .countdown : timerStyle.stage(remaining: remaining, duration: timerDuration)
         let style = NSMutableParagraphStyle()
         style.alignment = .center
         let timerRect = CGRect(x: 12, y: 6, width: 296, height: ceil(timerFont.lineHeight))
         let timerAttributes: [NSAttributedString.Key: Any] = [
             .font: timerFont,
-            .foregroundColor: color,
+            .foregroundColor: palette.color(of: stage).uiColor,
             .paragraphStyle: style
         ]
         if showsTimer {

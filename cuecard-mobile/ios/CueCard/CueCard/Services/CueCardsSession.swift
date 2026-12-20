@@ -24,7 +24,7 @@ final class CueCardsSession: ObservableObject {
     /// The cards timer as it was set when the deck was opened, in seconds.
     /// Zero counts up instead.
     private(set) var timerDuration = 0
-    /// The cards timer's colors as they were set when the deck was opened.
+    /// When the cards timer warns, as it was set when the deck was opened.
     private(set) var timerStyle = TimerStyle.default
 
     var isFinished: Bool { index >= cards.count }
@@ -48,12 +48,12 @@ final class CueCardsSession: ObservableObject {
         var timerStyle: TimerStyle?
     }
 
-    private var cueColorSubscription: AnyCancellable?
+    private var themeSubscription: AnyCancellable?
 
     private init() {
-        // Redraw the Live Activity in a newly picked cue color.
-        cueColorSubscription = SettingsService.shared.$settings
-            .map(\.cards.cueColor)
+        // Redraw the Live Activity in a newly picked theme's colors.
+        themeSubscription = SettingsService.shared.$settings
+            .map(\.theme)
             .removeDuplicates()
             .dropFirst()
             .sink { [weak self] _ in
@@ -187,7 +187,7 @@ final class CueCardsSession: ObservableObject {
         updateLockScreen()
     }
 
-    /// The deck's timer at `now`, colored by its timer style, counting up
+    /// The deck's timer at `now`, at the stage its timer style says, counting up
     /// once it's over. Nil while no deck is open.
     func timerState(at now: Date = Date()) -> TeleprompterTimerState? {
         guard !cards.isEmpty else { return nil }
@@ -272,10 +272,13 @@ final class CueCardsSession: ObservableObject {
             budget -= text.utf8.count
             runs.append(CueCardRun(text: text, isCue: run.isCue, style: run.style))
         }
+        let theme = SettingsService.shared.settings.theme
+        let timer = timerState()
         var state = CueCardsWidgetState(sessionID: sessionID, title: bounded(title, bytes: 160), runs: runs,
-                                        cueColor: SettingsService.shared.settings.cards.cueColor,
-                                        index: index, count: cards.count,
-                                        timer: timerState())
+                                        cueColors: ThemeColorPair(light: theme.light.cue, dark: theme.dark.cue),
+                                        index: index, count: cards.count, timer: timer,
+                                        timerColors: timer.map { ThemeColorPair(light: theme.light.color(of: $0.stage),
+                                                                               dark: theme.dark.color(of: $0.stage)) })
         // JSON escaping can expand control characters beyond their UTF-8 size.
         while !state.runs.isEmpty, let data = try? JSONEncoder().encode(state), data.count > 3000 {
             let last = state.runs.count - 1

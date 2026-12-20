@@ -27,7 +27,8 @@ enum NewFeatures {
         .setting(.scriptMargins): "1.19.1",
         .setting(.cardMargins): "1.19.1",
 
-        .setting(.help): "1.20.0"
+        .setting(.help): "1.20.0",
+        .setting(.theme): "1.20.0"
     ]
 }
 
@@ -143,7 +144,7 @@ enum WalkthroughGuide {
         if isCards {
             steps.append(WalkthroughStep(.card, "Write Your Cards",
                                          "Each box is one card. Keep one thought on each, so it's easy to read at a glance.",
-                                         settings: [.deckTextSize, .deckCueColor]))
+                                         settings: [.deckTextSize, .theme]))
             if editor.hasCardHandle {
                 steps.append(WalkthroughStep(.cardHandle, "Reorder Cards",
                                              "Drag this handle to move a card. To put it back, tap ••• and then Undo Move."))
@@ -154,12 +155,12 @@ enum WalkthroughGuide {
         } else {
             steps.append(WalkthroughStep(.script, "Write Your Script",
                                          "Tap to write, or paste your words in. Anything in brackets, like [pause], is a cue: a reminder in color that you don't read out.",
-                                         settings: [.editorTextSize, .editorCueColor]))
+                                         settings: [.editorTextSize, .theme]))
         }
 
         steps.append(WalkthroughStep(.cueButton, "Add Cues",
                                      "These buttons sit above the keyboard while you write. Cue adds a reminder, ready for you to type.",
-                                     settings: [isCards ? .deckCueColor : .editorCueColor]))
+                                     settings: [.theme]))
         if isCards {
             steps.append(WalkthroughStep(.cardButton, "Split a Card",
                                          "Starts a new card where you're writing. What's after the cursor moves to it.",
@@ -216,8 +217,8 @@ enum WalkthroughGuide {
                                   "Save your script, or save it as a new one. Older versions are here too, once there are some."),
             WalkthroughStep(.settings, "Settings",
                             "Set how this editor looks. Show All Settings has the ones from every other screen too.",
-                            settings: isCards ? [.deckTextSize, .deckCueColor, .deckTimer]
-                                : [.editorTextSize, .editorCueColor, .editorTimer]),
+                            settings: isCards ? [.deckTextSize, .theme, .deckTimer]
+                                : [.editorTextSize, .theme, .editorTimer]),
             walkthrough
         ]
         return steps
@@ -228,7 +229,7 @@ enum WalkthroughGuide {
         var steps = [
             WalkthroughStep(.readingArea, "Your Script",
                             "Drag it to go back or skip ahead. Tap it to hide the buttons, or to bring them back.",
-                            settings: [.scriptTextSize, .textVisibility, .textAlignment, .scriptMargins])
+                            settings: [.scriptTextSize, .theme, .textVisibility, .textAlignment, .scriptMargins])
         ]
         if showsGuide {
             steps.append(WalkthroughStep(.readingGuide, "Reading Guide",
@@ -264,7 +265,7 @@ enum WalkthroughGuide {
         steps += [
             WalkthroughStep(.settings, "Settings",
                             "Set how your script scrolls and looks. You see each change right away.",
-                            settings: [.scrollSpeed, .scriptTextSize, .flipHorizontally]),
+                            settings: [.scrollSpeed, .scriptTextSize, .theme, .flipHorizontally]),
             walkthrough
         ]
         return steps
@@ -273,7 +274,7 @@ enum WalkthroughGuide {
     static func cards(showsTimer: Bool) -> [WalkthroughStep] {
         var steps = [
             WalkthroughStep(.topCard, "Turn Cards", "Swipe left for the next card, and right to go back.",
-                            settings: [.cardTextSize, .cardMargins, .lockScreen]),
+                            settings: [.cardTextSize, .theme, .cardMargins, .lockScreen]),
             WalkthroughStep(.dots, "Where You Are", "Each dot is a card. The long one is the card you're on."),
             WalkthroughStep(.voiceControl, "Voice Control",
                             "Each card turns once you've read it aloud. Your voice never leaves this iPhone."),
@@ -290,7 +291,7 @@ enum WalkthroughGuide {
         steps += [
             WalkthroughStep(.settings, "Settings",
                             "Set how your cards look. You see each change right away.",
-                            settings: [.cardTextSize, .cardMargins, .lockScreen]),
+                            settings: [.cardTextSize, .theme, .cardMargins, .lockScreen]),
             walkthrough
         ]
         return steps
@@ -320,8 +321,8 @@ enum WalkthroughGuide {
 enum SettingsItem: String, CaseIterable {
     case storageFolder, theme, language
     // The teleprompter's editor, then the cards' one
-    case editorTextSize, editorCueColor, editorTimer
-    case deckTextSize, deckCueColor, deckTimer, newCards
+    case editorTextSize, editorTimer
+    case deckTextSize, deckTimer, newCards
     // The teleprompter
     case scrollSpeed, scriptTextSize, textVisibility, textAlignment, readingGuide, scriptMargins
     case flipHorizontally, flipVertically
@@ -341,7 +342,6 @@ enum SettingsItem: String, CaseIterable {
         case .theme: "Theme"
         case .language: "Language"
         case .editorTextSize, .deckTextSize, .scriptTextSize, .floatingTextSize, .cardTextSize: "Text Size"
-        case .editorCueColor, .deckCueColor: "Cue Color"
         case .editorTimer, .deckTimer: "Show Timer"
         case .newCards: "Start a New Card"
         case .scrollSpeed: "Scroll Speed"
@@ -380,11 +380,10 @@ enum SettingsItem: String, CaseIterable {
     var detail: LocalizedStringResource {
         switch self {
         case .storageFolder: "Pick a folder and each script is kept there as a text file too, so your scripts are safe even if CueCard is removed."
-        case .theme: "Makes CueCard light or dark, or lets it change along with your iPhone."
+        case .theme: "Sets the colors and font of your scripts and cards, with their cues and timer. Pick one, or make your own."
         case .language: "Opens the Settings app, where you can pick CueCard's language. It's offered once your iPhone has a second language."
         case .editorTextSize: "Makes the words bigger or smaller while you write. The teleprompter has a text size of its own."
         case .deckTextSize: "Makes the words bigger or smaller while you write. Cards have a text size of their own for reading."
-        case .editorCueColor, .deckCueColor: "Cues like [pause] show in this color, here and while you read."
         case .editorTimer, .deckTimer: "Turn it off to hide the timer while you read, and its button in the editor."
         case .newCards: "Let a new line or a blank line start a new card as you type or paste. It's a quick way to turn a script into cards."
         case .scrollSpeed: "How many lines go by each minute. Start slow, then raise it until it matches how you speak."

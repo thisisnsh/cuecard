@@ -44,8 +44,8 @@ private enum SettingsGroup: CaseIterable {
         switch self {
         case .storage: [.storageFolder]
         case .appearance: [.theme, .language]
-        case .teleprompterEditor: [.editorTextSize, .editorCueColor, .editorTimer]
-        case .cardsEditor: [.deckTextSize, .deckCueColor, .deckTimer, .newCards]
+        case .teleprompterEditor: [.editorTextSize, .editorTimer]
+        case .cardsEditor: [.deckTextSize, .deckTimer, .newCards]
         case .teleprompterReading:
             [.scrollSpeed, .scriptTextSize, .textVisibility, .textAlignment, .readingGuide, .scriptMargins]
         case .mirroring: [.flipHorizontally, .flipVertically]
@@ -60,10 +60,11 @@ private enum SettingsGroup: CaseIterable {
 }
 
 /// Settings, opened from the library, the editor and both readers. Each
-/// shows the settings for its own screen, then Apple Watch and About,
-/// which every one has. Show All Settings adds the groups of every
-/// other screen below, until Settings closes. The camera's, opened from its
-/// own gear, show only the camera's settings. Its ? walks through them.
+/// shows the settings for its own screen, with the app's theme among them,
+/// then Apple Watch and About, which every one has. Show All Settings adds the
+/// groups of every other screen below, until Settings closes. The camera's,
+/// opened from its own gear, show only the camera's settings. Its ? walks
+/// through them.
 struct SettingsView: View {
     let page: SettingsPage
     /// The camera under a reader, while it's on. Its group follows it.
@@ -85,8 +86,10 @@ struct SettingsView: View {
         self.page = page
         self.camera = camera
         self.focus = focus
-        // Another screen's settings are only there with all of them shown.
+        // Another screen's settings are only there with all of them shown. The
+        // theme is on every page.
         let others = SettingsGroup.allCases.filter { !Self.ownGroups(of: page).contains($0) }.flatMap(\.items)
+            .filter { $0 != .theme }
         _showsAll = State(initialValue: focus.contains { others.contains($0) })
     }
 
@@ -148,7 +151,9 @@ struct SettingsView: View {
         }
         switch page {
         case .camera, .audio: return items
-        default: break
+        case .library: break
+        // After its first group, as it's shown.
+        case .editor, .reader: items.insert(.theme, at: ownGroups.first?.items.count ?? 0)
         }
         let watch = WatchSessionService.shared
         if watch.isWatchAppInstalled { items.append(.watchTextSize) } else if watch.isPaired { items.append(.watchInstall) }
@@ -184,6 +189,13 @@ struct SettingsView: View {
 
             ForEach(ownGroups, id: \.self) { group in
                 section(for: group, isOwn: true)
+                // In the library it's under Appearance.
+                if page != .library, group == ownGroups.first {
+                    Section {
+                        ThemeRow(screen: screen)
+                            .settingRow(.theme)
+                    }
+                }
             }
 
             WatchAndAboutSection(screen: screen) { showingHelp = true }
@@ -215,7 +227,7 @@ struct SettingsView: View {
         case .storage:
             StorageSection(screen: screen)
         case .appearance:
-            AppearanceSection(screen: screen)
+            AppearanceSection(screen: screen, showsTheme: isOwn)
         case .teleprompterEditor:
             EditorSection(mode: .teleprompter, header: isOwn ? "Editor" : "Teleprompter Editor", screen: screen)
         case .cardsEditor:
@@ -499,28 +511,29 @@ private struct StorageSection: View {
     private var row: some View {
         HStack(spacing: 12) {
             SettingLabel("Storage Folder", detail: "Keeps your scripts as files in a folder you pick.", wraps: true)
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetText(for: colorScheme))
                 // A menu's label centers its lines otherwise.
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(value)
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                 .lineLimit(1)
             Image(systemName: "chevron.up.chevron.down")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
         }
         .contentShape(Rectangle())
     }
 }
 
-/// The theme, and the app's language, which lives in the Settings app, with
-/// a way to report a mistake in its translation.
+/// The theme, where the page doesn't have it already, and the app's language,
+/// which lives in the Settings app, with a way to report a mistake in its
+/// translation.
 private struct AppearanceSection: View {
-    @EnvironmentObject var settingsService: SettingsService
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.openURL) private var openURL
     let screen: String
+    let showsTheme: Bool
 
     /// The language the app is showing, as its code.
     private var languageCode: String { Bundle.main.preferredLocalizations.first ?? "en" }
@@ -532,14 +545,10 @@ private struct AppearanceSection: View {
 
     var body: some View {
         Section {
-            Picker(selection: $settingsService.settings.themePreference.loggingClicks("settings_theme", screen: screen)) {
-                ForEach(ThemePreference.allCases, id: \.self) { theme in
-                    Text(theme.displayName).tag(theme)
-                }
-            } label: {
-                SettingLabel("Theme", detail: "Light, dark, or match your iPhone.")
+            if showsTheme {
+                ThemeRow(screen: screen)
+                    .settingRow(.theme)
             }
-            .settingRow(.theme)
 
             // iOS keeps each app's language in the Settings app, which opens
             // on CueCard's page; choosing one there relaunches the app in it.
@@ -551,13 +560,13 @@ private struct AppearanceSection: View {
             } label: {
                 HStack {
                     SettingLabel("Language", detail: "Chosen in the Settings app, once iOS has a second language.", wraps: true)
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
                     Spacer()
                     Text(languageName)
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                 }
                 .contentShape(Rectangle())
             }
@@ -571,11 +580,11 @@ private struct AppearanceSection: View {
                 } label: {
                     HStack {
                         Text("Report a Translation Mistake")
-                            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                            .foregroundStyle(AppColors.sheetText(for: colorScheme))
                         Spacer()
                         Image(systemName: "envelope")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                            .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                     }
                     .contentShape(Rectangle())
                 }
@@ -588,8 +597,8 @@ private struct AppearanceSection: View {
 
 // MARK: - Editor
 
-/// A mode's editor: its text size, the color of its cues, and whether its
-/// timer shows. Then the exact size, when asked for.
+/// A mode's editor: its text size, and whether its timer shows. Then the
+/// exact size, when asked for.
 private struct EditorSection: View {
     @EnvironmentObject var settingsService: SettingsService
 
@@ -623,11 +632,6 @@ private struct EditorSection: View {
                 presets: TeleprompterSettings.editorFontSizePresets
             )
             .settingRow(isCards ? .deckTextSize : .editorTextSize)
-
-            CueColorPicker(detail: "Color of cues as you write and read.",
-                           selection: (isCards ? $settingsService.settings.cards.cueColor : $settingsService.settings.cueColor)
-                            .loggingClicks(isCards ? "settings_cards_cue_color" : "settings_cue_color", screen: screen))
-                .settingRow(isCards ? .deckCueColor : .editorCueColor)
 
             Toggle(isOn: (isCards ? $settingsService.settings.cards.showsTimer : $settingsService.settings.showsTimer)
                 .loggingClicks(isCards ? "settings_cards_show_timer" : "settings_show_timer", screen: screen)) {
@@ -1291,19 +1295,19 @@ private struct WatchAndAboutSection: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
                 if let detail {
                     Text(detail)
                         .font(.footnote)
                         // Not the button's tint, like the other rows' descriptions.
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
         }
         .contentShape(Rectangle())
     }
@@ -1374,7 +1378,7 @@ private extension CameraSettings.Stabilization {
 
 /// A setting's name, with one short line below it on what it does, or as
 /// many lines as it takes when it wraps.
-private struct SettingLabel: View {
+struct SettingLabel: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     var wraps = false
@@ -1466,90 +1470,9 @@ private struct SettingPicker<Value: Hashable, Options: View>: View {
     }
 }
 
-/// The cue color, from a menu of the app's colors, each with a dot of it:
-/// a row as tall as the others.
-private struct CueColorPicker: View {
-    @Environment(\.colorScheme) private var colorScheme
-    let detail: LocalizedStringKey
-    @Binding var selection: CueColor
-
-    var body: some View {
-        Picker(selection: $selection) {
-            ForEach(CueColor.allCases) { option in
-                Label {
-                    Text(option.displayName)
-                } icon: {
-                    Image(uiImage: Self.dot(option.uiColor(isDarkMode: colorScheme == .dark)))
-                }
-                .tag(option)
-            }
-        } label: {
-            SettingLabel("Cue Color", detail: detail)
-        }
-    }
-
-    /// Drawn as an image in its own color: menus draw symbols in the text
-    /// color. The dot sits in the middle of a wider image, so the chosen
-    /// color, which the row shows with no space of its own, stands clear of
-    /// its name.
-    private static func dot(_ color: UIColor) -> UIImage {
-        let diameter: CGFloat = 14
-        let gap: CGFloat = 6
-        let size = CGSize(width: diameter + 2 * gap, height: diameter)
-        return UIGraphicsImageRenderer(size: size).image { _ in
-            color.setFill()
-            UIBezierPath(ovalIn: CGRect(x: gap, y: 0, width: diameter, height: diameter)).fill()
-        }
-        .withRenderingMode(.alwaysOriginal)
-    }
-}
-
-/// A row of the app's colors to pick one from.
-struct ColorSwatchRow: View {
-    @Environment(\.colorScheme) var colorScheme
-
-    let title: LocalizedStringKey
-    @Binding var selection: CueColor
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-
-            HStack(spacing: 14) {
-                ForEach(CueColor.allCases) { option in
-                    Button {
-                        selection = option
-                    } label: {
-                        Circle()
-                            .fill(option.color(for: colorScheme))
-                            .frame(width: 28, height: 28)
-                            .overlay {
-                                if option == selection {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(AppColors.background(for: colorScheme))
-                                }
-                            }
-                            .overlay(
-                                Circle()
-                                    .stroke(AppColors.textPrimary(for: colorScheme),
-                                            lineWidth: option == selection ? 2 : 0)
-                                    .padding(-4)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("\(Text(title)): \(option.displayName)"))
-                    .accessibilityAddTraits(option == selection ? .isSelected : [])
-                }
-            }
-            .padding(.vertical, 4)
-        }
-    }
-}
-
 // MARK: - Number Controls
 
-/// A text size picked from a menu of presets, the same kind of row as Theme.
+/// A text size picked from a menu of presets.
 /// A size typed as an exact size that matches no preset shows as its own entry, so
 /// the row never reads blank.
 struct SizePresetPicker: View {
@@ -1577,7 +1500,7 @@ struct SizePresetPicker: View {
     }
 }
 
-/// The floating window's layout, picked from a menu like Theme.
+/// The floating window's layout, picked from a menu.
 struct AspectRatioPicker: View {
     @Binding var selection: OverlayAspectRatio
 
@@ -1673,7 +1596,7 @@ struct SettingNumberField: View {
         .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(AppColors.textSecondary(for: colorScheme).opacity(0.12))
+                .fill(AppColors.sheetSecondaryText(for: colorScheme).opacity(0.12))
         )
         // The unit is part of the target: tapping anywhere in the box
         // starts editing, not only the digits themselves.

@@ -405,7 +405,8 @@ struct CueTextEditor: UIViewRepresentable {
     @Binding var text: String
     @Binding var isFocused: Bool
     let controller: CueEditorController
-    let cueColor: CueColor
+    /// The theme's font and colors, the side of it for `colorScheme`.
+    let theme: AppTheme
     let colorScheme: ColorScheme
     /// The text size the script is set in, from Settings.
     let fontSize: CGFloat
@@ -513,7 +514,7 @@ struct CueTextEditor: UIViewRepresentable {
         if !isReviewing, wasReviewing { context.coordinator.suggestionMenu?.dismissMenu() }
 
         let styleChanged = context.coordinator.appliedColorScheme != colorScheme
-            || context.coordinator.appliedCueColor != cueColor
+            || context.coordinator.appliedTheme != theme
             || context.coordinator.appliedFontSize != fontSize
             || context.coordinator.appliedCardLimit != cardLimit
             || context.coordinator.appliedSuggestions != suggestionMarks?.suggestions
@@ -539,7 +540,7 @@ struct CueTextEditor: UIViewRepresentable {
             textView.setContentOffsetY(scrollY)
         }
         context.coordinator.appliedColorScheme = colorScheme
-        context.coordinator.appliedCueColor = cueColor
+        context.coordinator.appliedTheme = theme
         context.coordinator.appliedFontSize = fontSize
         context.coordinator.appliedCardLimit = cardLimit
         context.coordinator.appliedSuggestions = suggestionMarks?.suggestions
@@ -600,10 +601,10 @@ struct CueTextEditor: UIViewRepresentable {
         // Recoloring mid-composition would drop the in-progress marked text.
         guard textView.markedTextRange == nil else { return }
         Self.removeSuggestionPreviews(from: textView.textStorage)
-        Self.applyHighlighting(to: textView, cueColor: cueColor, colorScheme: colorScheme,
+        Self.applyHighlighting(to: textView, theme: theme, colorScheme: colorScheme,
                                fontSize: fontSize, cardLimit: cardLimit)
         if let suggestionMarks {
-            Self.showSuggestions(suggestionMarks, in: textView, cueColor: cueColor,
+            Self.showSuggestions(suggestionMarks, in: textView, theme: theme,
                                  colorScheme: colorScheme, fontSize: fontSize)
         }
     }
@@ -646,16 +647,17 @@ struct CueTextEditor: UIViewRepresentable {
 
     /// Styles the script as it reads: cues apart from the words, and emphasis
     /// applied with its markers left showing, quieter, so they can be edited.
-    static func applyHighlighting(to textView: UITextView, cueColor: CueColor, colorScheme: ColorScheme,
+    static func applyHighlighting(to textView: UITextView, theme: AppTheme, colorScheme: ColorScheme,
                                   fontSize: CGFloat, cardLimit: Int?) {
         // Recoloring mid-composition would drop the in-progress marked text.
         guard textView.markedTextRange == nil else { return }
 
         let isDarkMode = colorScheme == .dark
-        let baseAttributes = baseAttributes(isDarkMode: isDarkMode, fontSize: fontSize,
+        let palette = theme.palette(for: colorScheme)
+        let baseAttributes = baseAttributes(theme: theme, colorScheme: colorScheme, fontSize: fontSize,
                                             isWide: textView.text.hasWideScript)
-        let secondary = isDarkMode ? AppColors.UIColors.Dark.textSecondary : AppColors.UIColors.Light.textSecondary
-        let tagColor = cueColor.uiColor(isDarkMode: isDarkMode)
+        let secondary = palette.secondaryText.uiColor
+        let tagColor = palette.cue.uiColor
         let storage = textView.textStorage
         let fullRange = NSRange(location: 0, length: storage.length)
         let cues = TeleprompterParser.cueMatches(in: textView.text)
@@ -711,7 +713,7 @@ struct CueTextEditor: UIViewRepresentable {
                 let style = styles[start]
                 if !style.isEmpty {
                     let range = NSRange(location: start, length: end - start)
-                    storage.addAttribute(.font, value: UIFont.script(ofSize: fontSize, style: style), range: range)
+                    storage.addAttribute(.font, value: theme.font.script(ofSize: fontSize, style: style), range: range)
                 }
                 start = end
             }
@@ -771,17 +773,19 @@ struct CueTextEditor: UIViewRepresentable {
     /// way. What's shown that isn't in the script is marked as a preview, so
     /// it's never read back as part of it. The one tapped is tinted deeper
     /// and underlined.
-    static func showSuggestions(_ marks: SuggestionMarks, in textView: UITextView, cueColor: CueColor,
+    static func showSuggestions(_ marks: SuggestionMarks, in textView: UITextView, theme: AppTheme,
                                 colorScheme: ColorScheme, fontSize: CGFloat) {
         let storage = textView.textStorage
         let script = ScriptImageAttachment.script(from: storage)
         let isDarkMode = colorScheme == .dark
-        let base = baseAttributes(isDarkMode: isDarkMode, fontSize: fontSize, isWide: textView.text.hasWideScript)
+        let palette = theme.palette(for: colorScheme)
+        let base = baseAttributes(theme: theme, colorScheme: colorScheme, fontSize: fontSize,
+                                  isWide: textView.text.hasWideScript)
         let tint = isDarkMode ? AppColors.UIColors.Dark.purple : AppColors.UIColors.Light.purple
         let green = isDarkMode ? AppColors.UIColors.Dark.green : AppColors.UIColors.Light.green
         let red = isDarkMode ? AppColors.UIColors.Dark.red : AppColors.UIColors.Light.red
-        let secondary = isDarkMode ? AppColors.UIColors.Dark.textSecondary : AppColors.UIColors.Light.textSecondary
-        let tagColor = cueColor.uiColor(isDarkMode: isDarkMode)
+        let secondary = palette.secondaryText.uiColor
+        let tagColor = palette.cue.uiColor
         let cueFont = UIFont.cue(ofSize: fontSize * 0.85)
 
         // Back to front, so putting a preview in leaves the ones still to
@@ -824,11 +828,11 @@ struct CueTextEditor: UIViewRepresentable {
                 ], range: range)
                 previewLocation = NSMaxRange(range)
                 addPreview((range.length > 0 ? "\u{2009}" : "") + suggestion.replacement,
-                           [.font: UIFont.systemFont(ofSize: fontSize, weight: .semibold), .foregroundColor: green])
+                           [.font: theme.font.uiFont(ofSize: fontSize, weight: .semibold), .foregroundColor: green])
 
             case .bold, .italic:
                 storage.addAttributes([
-                    .font: UIFont.script(ofSize: fontSize, style: suggestion.kind == .bold ? .bold : .italic),
+                    .font: theme.font.script(ofSize: fontSize, style: suggestion.kind == .bold ? .bold : .italic),
                     .foregroundColor: green
                 ], range: range)
 
@@ -896,12 +900,12 @@ struct CueTextEditor: UIViewRepresentable {
 
     /// Typing takes these too, so text still being composed is set like the
     /// rest before it's styled.
-    private static func baseAttributes(isDarkMode: Bool, fontSize: CGFloat,
+    private static func baseAttributes(theme: AppTheme, colorScheme: ColorScheme, fontSize: CGFloat,
                                        isWide: Bool) -> [NSAttributedString.Key: Any] {
         [
-            .font: UIFont.script(ofSize: fontSize),
+            .font: theme.font.script(ofSize: fontSize),
             .paragraphStyle: NSParagraphStyle.script(ofSize: fontSize, isWide: isWide),
-            .foregroundColor: isDarkMode ? AppColors.UIColors.Dark.textPrimary : AppColors.UIColors.Light.textPrimary
+            .foregroundColor: theme.palette(for: colorScheme).text.uiColor
         ]
     }
 
@@ -912,7 +916,7 @@ struct CueTextEditor: UIViewRepresentable {
         var parent: CueTextEditor
         weak var textView: CueTextView?
         var appliedColorScheme: ColorScheme?
-        var appliedCueColor: CueColor?
+        var appliedTheme: AppTheme?
         var appliedFontSize: CGFloat?
         var appliedCardLimit: Int?
         var appliedSuggestions: [ScriptSuggestion]?
@@ -1326,7 +1330,7 @@ struct CueTextEditor: UIViewRepresentable {
             let caret = textView.caretRect(for: position)
             let text = textView.text as NSString
             let startsLine = location == 0 || isNewline(text.character(at: location - 1))
-            let lineHeight = UIFont.script(ofSize: parent.fontSize).lineHeight
+            let lineHeight = parent.theme.font.script(ofSize: parent.fontSize).lineHeight
 
             let spinner = UIActivityIndicatorView(style: .medium)
             spinner.color = parent.colorScheme == .dark ? .white : .black
@@ -1482,16 +1486,8 @@ extension NSAttributedString {
 // MARK: - Script fonts
 
 extension UIFont {
-    /// The script's face, heavier for bold and slanted for italic.
-    static func script(ofSize size: CGFloat, style: EmphasisStyle = []) -> UIFont {
-        let font = UIFont.systemFont(ofSize: size, weight: style.contains(.bold) ? .heavy : .medium)
-        guard style.contains(.italic),
-              let italic = font.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits.union(.traitItalic))
-        else { return font }
-        return UIFont(descriptor: italic, size: size)
-    }
-
-    /// A cue's face: condensed, so it never reads as part of the script.
+    /// A cue's face in every theme: condensed, so it never reads as part of
+    /// the script.
     static func cue(ofSize size: CGFloat, weight: UIFont.Weight = .semibold) -> UIFont {
         UIFont.systemFont(ofSize: size, weight: weight, width: .condensed)
     }

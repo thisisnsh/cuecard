@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// Theme preference for the app
+/// Which side of the theme the app shows: light, dark, or whichever the iPhone is.
 enum ThemePreference: String, Codable, CaseIterable {
     case system = "System"
     case light = "Light"
@@ -169,11 +169,9 @@ struct CardsSettings: Codable, Equatable {
     var editorFontSize: Int
     /// Text size on a card being read, in points.
     var fontSize: Int
-    /// The color every cue on a card is drawn in.
-    var cueColor: CueColor
     var timerMinutes: Int
     var timerSeconds: Int
-    /// When and how the cards timer changes color.
+    /// When the cards timer changes color.
     var timerStyle: TimerStyle
     /// The timer shows while a deck is read, and its button in the editor.
     var showsTimer: Bool
@@ -203,13 +201,12 @@ struct CardsSettings: Codable, Equatable {
         CueCards.characterLimit(onLockScreen: showOnLockScreen)
     }
 
-    init(editorFontSize: Int, fontSize: Int, cueColor: CueColor,
+    init(editorFontSize: Int, fontSize: Int,
          timerMinutes: Int, timerSeconds: Int, timerStyle: TimerStyle = .default,
          showsTimer: Bool = true, showOnLockScreen: Bool = false, split: CardSplit = .manual,
          margin: Double = CardsSettings.marginRange.lowerBound, topMargin: Double = 0, bottomMargin: Double = 0) {
         self.editorFontSize = editorFontSize
         self.fontSize = fontSize
-        self.cueColor = cueColor
         self.timerMinutes = timerMinutes
         self.timerSeconds = timerSeconds
         self.timerStyle = timerStyle
@@ -222,7 +219,7 @@ struct CardsSettings: Codable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case editorFontSize, fontSize, cueColor, timerMinutes, timerSeconds, timerStyle, showsTimer, showOnLockScreen
+        case editorFontSize, fontSize, timerMinutes, timerSeconds, timerStyle, showsTimer, showOnLockScreen
         case split, margin, topMargin, bottomMargin
         /// What `split` was while blank lines were the only choice.
         case splitsParagraphs
@@ -232,7 +229,6 @@ struct CardsSettings: Codable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         editorFontSize = try container.decode(Int.self, forKey: .editorFontSize)
         fontSize = try container.decode(Int.self, forKey: .fontSize)
-        cueColor = try container.decode(CueColor.self, forKey: .cueColor)
         timerMinutes = try container.decode(Int.self, forKey: .timerMinutes)
         timerSeconds = try container.decode(Int.self, forKey: .timerSeconds)
         timerStyle = try container.decodeIfPresent(TimerStyle.self, forKey: .timerStyle) ?? .default
@@ -253,7 +249,6 @@ struct CardsSettings: Codable, Equatable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(editorFontSize, forKey: .editorFontSize)
         try container.encode(fontSize, forKey: .fontSize)
-        try container.encode(cueColor, forKey: .cueColor)
         try container.encode(timerMinutes, forKey: .timerMinutes)
         try container.encode(timerSeconds, forKey: .timerSeconds)
         try container.encode(timerStyle, forKey: .timerStyle)
@@ -282,21 +277,24 @@ struct TeleprompterSettings: Codable, Equatable {
     var linesPerMinute: Int
     var timerMinutes: Int
     var timerSeconds: Int
-    /// When and how the teleprompter's timer changes color.
+    /// When the teleprompter's timer changes color.
     var timerStyle: TimerStyle
     /// The timer shows in the teleprompter and floating window, and its
     /// button in the editor.
     var showsTimer: Bool
+    /// Whether the theme's light or dark colors show.
     var themePreference: ThemePreference
+    /// The theme in use, by ID. One that's gone is Classic.
+    var themeID: String
+    /// The themes the user made, in the order they were made.
+    var customThemes: [AppTheme]
     var countdownSeconds: Int
-    /// The color every cue in every script is drawn in.
-    var cueColor: CueColor
     /// What the editor writes and the Play button opens. Chosen on the home
     /// screen, like the timer.
     var scriptMode: ScriptMode
     /// How the watch app shows cards.
     var watch: WatchSettings
-    /// Cards mode's own text sizes, cue color and timer.
+    /// Cards mode's own text sizes and timer.
     var cards: CardsSettings
     /// Play and pause on the teleprompter start and pause the camera's
     /// recording, and the camera's buttons play and pause the teleprompter.
@@ -343,14 +341,14 @@ struct TeleprompterSettings: Codable, Equatable {
         timerStyle: .default,
         showsTimer: true,
         themePreference: .system,
+        themeID: AppTheme.classic.id,
+        customThemes: [],
         countdownSeconds: 5,
-        cueColor: .default,
         scriptMode: .teleprompter,
         watch: .default,
         cards: CardsSettings(
             editorFontSize: ScreenTextScale.scaled(16, by: ScreenTextScale.editor),
             fontSize: ScreenTextScale.scaled(28, by: ScreenTextScale.teleprompter),
-            cueColor: .default,
             timerMinutes: 1,
             timerSeconds: 0
         ),
@@ -433,18 +431,34 @@ struct TeleprompterSettings: Codable, Equatable {
         timerMinutes * 60 + timerSeconds
     }
 
+    // MARK: Themes
+
+    /// The theme in use.
+    var theme: AppTheme {
+        (customThemes + AppTheme.builtIns).first { $0.id == themeID } ?? .classic
+    }
+
+    /// Keep a theme the user made, or the changes to it, and use it.
+    mutating func keep(_ theme: AppTheme) {
+        if let index = customThemes.firstIndex(where: { $0.id == theme.id }) {
+            customThemes[index] = theme
+        } else {
+            customThemes.append(theme)
+        }
+        themeID = theme.id
+    }
+
+    mutating func removeTheme(id: AppTheme.ID) {
+        customThemes.removeAll { $0.id == id }
+        if themeID == id { themeID = AppTheme.classic.id }
+    }
+
     // MARK: Mode's own values
 
     /// The editor text size for the mode being written in.
     var activeEditorFontSize: Int {
         get { scriptMode == .cards ? cards.editorFontSize : editorFontSize }
         set { if scriptMode == .cards { cards.editorFontSize = newValue } else { editorFontSize = newValue } }
-    }
-
-    /// The cue color for the mode being written in.
-    var activeCueColor: CueColor {
-        get { scriptMode == .cards ? cards.cueColor : cueColor }
-        set { if scriptMode == .cards { cards.cueColor = newValue } else { cueColor = newValue } }
     }
 
     /// The timer minutes for the mode being written in.
@@ -464,7 +478,7 @@ struct TeleprompterSettings: Codable, Equatable {
         scriptMode == .cards ? cards.showsTimer : showsTimer
     }
 
-    /// The timer colors for the mode being written in.
+    /// When the timer warns, for the mode being written in.
     var activeTimerStyle: TimerStyle {
         get { scriptMode == .cards ? cards.timerStyle : timerStyle }
         set { if scriptMode == .cards { cards.timerStyle = newValue } else { timerStyle = newValue } }
@@ -488,8 +502,9 @@ struct TeleprompterSettings: Codable, Equatable {
         case timerStyle
         case showsTimer
         case themePreference
+        case themeID
+        case customThemes
         case countdownSeconds
-        case cueColor
         case scriptMode
         /// Only read, to carry the old Lock Screen / In App choice over to
         /// `cards.showOnLockScreen`. See `init(from:)`.
@@ -522,8 +537,9 @@ struct TeleprompterSettings: Codable, Equatable {
         timerStyle: TimerStyle,
         showsTimer: Bool,
         themePreference: ThemePreference,
+        themeID: String,
+        customThemes: [AppTheme],
         countdownSeconds: Int,
-        cueColor: CueColor,
         scriptMode: ScriptMode,
         watch: WatchSettings,
         cards: CardsSettings,
@@ -551,8 +567,9 @@ struct TeleprompterSettings: Codable, Equatable {
         self.timerStyle = timerStyle
         self.showsTimer = showsTimer
         self.themePreference = themePreference
+        self.themeID = themeID
+        self.customThemes = customThemes
         self.countdownSeconds = countdownSeconds
-        self.cueColor = cueColor
         self.scriptMode = scriptMode
         self.watch = watch
         self.cards = cards
@@ -608,15 +625,25 @@ struct TeleprompterSettings: Codable, Equatable {
         showsTimer = try container.decodeIfPresent(Bool.self, forKey: .showsTimer)
             ?? TeleprompterSettings.default.showsTimer
         themePreference = try container.decode(ThemePreference.self, forKey: .themePreference)
+        if let id = try container.decodeIfPresent(String.self, forKey: .themeID) {
+            themeID = id
+            // Themes that can't be read aren't worth every other setting.
+            customThemes = (try? container.decode([AppTheme].self, forKey: .customThemes)) ?? []
+        } else {
+            // Each mode used to pick its own cue and timer colors. Whatever
+            // was picked becomes a theme, so nothing looks different.
+            customThemes = AppTheme.themes(keeping: try? LegacyThemeColors(from: decoder),
+                                           cards: try? container.decode(LegacyThemeColors.self, forKey: .cards))
+            themeID = customThemes.first?.id ?? AppTheme.classic.id
+        }
         countdownSeconds = try container.decodeIfPresent(Int.self, forKey: .countdownSeconds) ?? 5
-        cueColor = try container.decodeIfPresent(CueColor.self, forKey: .cueColor) ?? .default
         scriptMode = try container.decodeIfPresent(ScriptMode.self, forKey: .scriptMode)
             ?? TeleprompterSettings.default.scriptMode
         watch = try container.decodeIfPresent(WatchSettings.self, forKey: .watch)
             ?? TeleprompterSettings.default.watch
         // From before cards kept their own: start them on what both used.
         cards = try container.decodeIfPresent(CardsSettings.self, forKey: .cards)
-            ?? CardsSettings(editorFontSize: editorFontSize, fontSize: fontSize, cueColor: cueColor,
+            ?? CardsSettings(editorFontSize: editorFontSize, fontSize: fontSize,
                              timerMinutes: timerMinutes, timerSeconds: timerSeconds)
         // Cards used to be read either on the Lock Screen or in the app. Now
         // they're read in the app, and In App was the choice to keep them off
@@ -668,8 +695,9 @@ struct TeleprompterSettings: Codable, Equatable {
         try container.encode(timerStyle, forKey: .timerStyle)
         try container.encode(showsTimer, forKey: .showsTimer)
         try container.encode(themePreference, forKey: .themePreference)
+        try container.encode(themeID, forKey: .themeID)
+        try container.encode(customThemes, forKey: .customThemes)
         try container.encode(countdownSeconds, forKey: .countdownSeconds)
-        try container.encode(cueColor, forKey: .cueColor)
         try container.encode(scriptMode, forKey: .scriptMode)
         try container.encode(watch, forKey: .watch)
         try container.encode(cards, forKey: .cards)
@@ -785,6 +813,7 @@ class SettingsService: ObservableObject {
     @Published var settings: TeleprompterSettings {
         didSet {
             saveSettings()
+            CurrentTheme.shared.use(settings.theme)
         }
     }
 
@@ -987,6 +1016,7 @@ That's it. Now make your *own*.
             needsSave = true
         }
         self.settings = loadedSettings
+        CurrentTheme.shared.use(loadedSettings.theme)
 
         // Load notes from UserDefaults
         let legacyNotes = userDefaults.string(forKey: notesKey) ?? ""

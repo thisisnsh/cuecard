@@ -76,16 +76,17 @@ extension Array where Element == CueCardRun {
 
     /// The card as one text, cues in their color and set narrower than the
     /// script so they never read as part of it. `cueFont`, if given, sets them
-    /// smaller as well.
-    func text(primary: Color, cue: Color, cueFont: Font? = nil) -> Text {
+    /// smaller as well, and `scriptFont` sets the words in a face of their own
+    /// for each style rather than the surrounding one.
+    func text(primary: Color, cue: Color, cueFont: Font? = nil, scriptFont: ((EmphasisStyle) -> Font)? = nil) -> Text {
         reduce(Text("")) { result, run in
-            result + run.styledText(primary: primary, cue: cue, cueFont: cueFont)
+            result + run.styledText(primary: primary, cue: cue, cueFont: cueFont, scriptFont: scriptFont)
         }
     }
 }
 
 private extension CueCardRun {
-    func styledText(primary: Color, cue: Color, cueFont: Font?) -> Text {
+    func styledText(primary: Color, cue: Color, cueFont: Font?, scriptFont: ((EmphasisStyle) -> Font)?) -> Text {
         if isImage {
             return Text(Image(systemName: "photo")).foregroundColor(primary.opacity(0.6))
         }
@@ -94,6 +95,7 @@ private extension CueCardRun {
             if let cueFont { text = text.font(cueFont) }
             return text.fontWidth(.condensed).foregroundColor(cue)
         }
+        if let scriptFont { return text.font(scriptFont(style)).foregroundColor(primary) }
         // Italic first: set after the weight, SwiftUI drops it.
         if style.contains(.italic) { text = text.italic() }
         if style.contains(.bold) { text = text.fontWeight(.heavy) }

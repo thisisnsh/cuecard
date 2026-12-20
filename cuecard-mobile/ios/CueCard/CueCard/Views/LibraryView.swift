@@ -1706,7 +1706,7 @@ private struct CollectionPicker: View {
                         } label: {
                             HStack {
                                 Label(name, systemImage: "rectangle.stack")
-                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
                                 Spacer()
                                 if current == name {
                                     Image(systemName: "checkmark")
@@ -1721,7 +1721,7 @@ private struct CollectionPicker: View {
 
                     HStack(spacing: 12) {
                         Image(systemName: "plus")
-                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                            .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         TextField("New Collection", text: $newName)
                             .submitLabel(.done)
                             .onSubmit(create)

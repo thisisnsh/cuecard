@@ -95,7 +95,7 @@ struct WatchCardsState: Codable, Equatable {
     var startedAt: Date?
     /// The timer set when it was opened, in seconds. Zero counts up.
     var timerDuration: Int?
-    /// The timer's colors when it was opened.
+    /// When the timer warned as it was opened.
     var timerStyle: TimerStyle?
 }
 
@@ -105,15 +105,23 @@ struct WatchPhoneState: Codable, Equatable {
     var teleprompter: TeleprompterTimerState?
     /// Nil while no deck is open.
     var cards: WatchCardsState?
-    var cueColor: CueColor
+    /// The dark side of the iPhone's theme, as the watch is always dark. Nil
+    /// from an iPhone app that had no themes.
+    var theme: ThemePalette?
+    /// A watch app from before themes can't read a state without one. It
+    /// draws cues in this color.
+    var cueColor = "pink"
     var settings: WatchSettings
     /// The cards timer, in seconds, for a deck read on the watch alone.
     var cardsTimerDuration: Int?
-    /// The cards timer's colors, for a deck read on the watch alone.
+    /// When the cards timer warns, for a deck read on the watch alone.
     var cardsTimerStyle: TimerStyle?
     /// When the iPhone sent it. A push and an application context can arrive
     /// out of turn, and the older of the two is dropped.
     var sentAt: Date
+
+    /// What the watch draws cues and timers with.
+    var palette: ThemePalette { theme ?? .classicDark }
 }
 
 /// A saved note sent to the watch, to be read there on its own.

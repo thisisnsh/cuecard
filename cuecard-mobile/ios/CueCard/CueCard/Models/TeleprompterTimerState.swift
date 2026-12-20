@@ -6,24 +6,25 @@ struct TeleprompterTimerState: Codable, Hashable {
         case countingDown, playing, paused
     }
 
-    /// Which color the time is drawn in, matching the in-app timer.
-    enum Tint: String, Codable {
-        case primary, pink, green, yellow, red, blue, purple
+    /// How far along the timer is, which sets its color in the theme.
+    ///
+    /// Sent as the color it had before there were themes, which is what a
+    /// watch app from then draws it in.
+    enum Stage: String, Codable {
+        /// The start delay, before the script scrolls.
+        case countdown = "pink"
+        case normal = "green"
+        case warning = "yellow"
+        case overtime = "red"
 
-        init(_ color: CueColor) {
-            switch color {
-            case .pink: self = .pink
-            case .yellow: self = .yellow
-            case .green: self = .green
-            case .blue: self = .blue
-            case .purple: self = .purple
-            case .red: self = .red
-            }
+        init(from decoder: Decoder) throws {
+            // An iPhone app from before themes may send any color.
+            self = Stage(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .normal
         }
     }
 
     var phase: Phase
-    var tint: Tint
+    var stage: Stage
     /// Running, the moment the display reads zero: the end of the start
     /// delay, the end of the timer, or when an untimed session began. The
     /// system ticks the time from it, counting up again once it has passed.
@@ -33,10 +34,15 @@ struct TeleprompterTimerState: Codable, Hashable {
     /// Past the end of a set timer, shown with a minus like the app.
     var isOvertime: Bool
 
+    private enum CodingKeys: String, CodingKey {
+        case phase, zeroDate, pausedSeconds, isOvertime
+        case stage = "tint"
+    }
+
     /// Close enough to skip an update. A running zero date is recomputed
     /// from the clock each tick and drifts by fractions of a millisecond.
     func matches(_ other: TeleprompterTimerState) -> Bool {
-        phase == other.phase && tint == other.tint
+        phase == other.phase && stage == other.stage
             && pausedSeconds == other.pausedSeconds && isOvertime == other.isOvertime
             && abs(zeroDate.timeIntervalSince(other.zeroDate)) < 0.5
     }
@@ -45,11 +51,11 @@ struct TeleprompterTimerState: Codable, Hashable {
 extension TeleprompterTimerState {
     /// A timer that has been running since `start` without a pause, as a deck
     /// of cards has: counting down from `duration`, or up when it is zero.
-    /// Colored by `style`, like the teleprompter's.
+    /// `style` says when it warns, like the teleprompter's.
     static func running(since start: Date, duration: Int, style: TimerStyle,
                         at now: Date = Date()) -> TeleprompterTimerState {
         let remaining = duration - Int(now.timeIntervalSince(start))
-        return TeleprompterTimerState(phase: .playing, tint: style.tint(remaining: remaining, duration: duration),
+        return TeleprompterTimerState(phase: .playing, stage: style.stage(remaining: remaining, duration: duration),
                                       zeroDate: start.addingTimeInterval(Double(duration)),
                                       pausedSeconds: 0, isOvertime: duration > 0 && remaining < 0)
     }
@@ -64,29 +70,21 @@ extension TeleprompterTimerState {
     }
 }
 
-/// How a set timer is colored: one color while there's time, another from
-/// `warningSeconds` left, and a third from zero on into overtime. With no
-/// timer set it counts up in the normal color, and the teleprompter's start
-/// delay counts down in another.
+/// When a set timer changes color: one while there's time, another from
+/// `warningSeconds` left, and a third from zero on into overtime. The colors
+/// are the theme's. With no timer set it counts up in the normal one.
 struct TimerStyle: Codable, Hashable {
     /// Time left when the warning color starts. Zero skips the warning.
     var warningSeconds: Int
-    var normalColor: CueColor
-    var warningColor: CueColor
-    var overtimeColor: CueColor
-    var countdownColor: CueColor
 
-    static let `default` = TimerStyle(warningSeconds: 10, normalColor: .green,
-                                      warningColor: .yellow, overtimeColor: .red,
-                                      countdownColor: .pink)
+    static let `default` = TimerStyle(warningSeconds: 10)
 
-    /// The color for `remaining` seconds left of `duration`. With no timer
-    /// set, the time counts up in the normal color.
-    func tint(remaining: Int, duration: Int) -> TeleprompterTimerState.Tint {
-        guard duration > 0 else { return .init(normalColor) }
-        if remaining <= 0 { return .init(overtimeColor) }
-        if remaining <= warningSeconds { return .init(warningColor) }
-        return .init(normalColor)
+    /// The stage with `remaining` seconds left of `duration`.
+    func stage(remaining: Int, duration: Int) -> TeleprompterTimerState.Stage {
+        guard duration > 0 else { return .normal }
+        if remaining <= 0 { return .overtime }
+        if remaining <= warningSeconds { return .warning }
+        return .normal
     }
 
     /// Seconds into a `duration` timer at which its color changes.
@@ -95,36 +93,26 @@ struct TimerStyle: Codable, Hashable {
         let warning = duration - warningSeconds
         return (warningSeconds > 0 && warning > 0 ? [warning] : []) + [duration]
     }
-}
 
-#if os(iOS)
-import SwiftUI
-import UIKit
+    // MARK: Coding
 
-extension TeleprompterTimerState.Tint {
-    /// The app's color for this tint.
-    func color(for colorScheme: ColorScheme) -> Color {
-        switch self {
-        case .primary: return AppColors.textPrimary(for: colorScheme)
-        case .pink: return AppColors.pink(for: colorScheme)
-        case .green: return AppColors.green(for: colorScheme)
-        case .yellow: return AppColors.yellow(for: colorScheme)
-        case .red: return AppColors.red(for: colorScheme)
-        case .blue: return AppColors.blue(for: colorScheme)
-        case .purple: return AppColors.purple(for: colorScheme)
-        }
+    private enum CodingKeys: String, CodingKey {
+        case warningSeconds
     }
 
-    func uiColor(isDarkMode: Bool) -> UIColor {
-        switch self {
-        case .primary: return isDarkMode ? AppColors.UIColors.Dark.textPrimary : AppColors.UIColors.Light.textPrimary
-        case .pink: return CueColor.pink.uiColor(isDarkMode: isDarkMode)
-        case .green: return CueColor.green.uiColor(isDarkMode: isDarkMode)
-        case .yellow: return CueColor.yellow.uiColor(isDarkMode: isDarkMode)
-        case .red: return CueColor.red.uiColor(isDarkMode: isDarkMode)
-        case .blue: return CueColor.blue.uiColor(isDarkMode: isDarkMode)
-        case .purple: return CueColor.purple.uiColor(isDarkMode: isDarkMode)
-        }
+    private enum ColorKeys: String, CodingKey {
+        case normalColor, warningColor, overtimeColor, countdownColor
+    }
+
+    // The colors used to be part of it, and a watch app from then can't read
+    // one without them.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(warningSeconds, forKey: .warningSeconds)
+        var colors = encoder.container(keyedBy: ColorKeys.self)
+        try colors.encode(TeleprompterTimerState.Stage.normal, forKey: .normalColor)
+        try colors.encode(TeleprompterTimerState.Stage.warning, forKey: .warningColor)
+        try colors.encode(TeleprompterTimerState.Stage.overtime, forKey: .overtimeColor)
+        try colors.encode(TeleprompterTimerState.Stage.countdown, forKey: .countdownColor)
     }
 }
-#endif

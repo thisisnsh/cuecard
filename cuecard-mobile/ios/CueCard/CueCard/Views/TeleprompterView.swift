@@ -73,12 +73,9 @@ struct TeleprompterView: View {
     }
 
     private var timerColor: Color {
-        if isCountingDown {
-            return settings.timerStyle.countdownColor.color(for: colorScheme)
-        }
-        return settings.timerStyle
-            .tint(remaining: timerDuration - Int(elapsedTime), duration: timerDuration)
-            .color(for: colorScheme)
+        let stage = isCountingDown ? .countdown
+            : settings.timerStyle.stage(remaining: timerDuration - Int(elapsedTime), duration: timerDuration)
+        return settings.theme.palette(for: colorScheme).color(of: stage).color
     }
 
     private var timeDisplay: String {
@@ -104,7 +101,7 @@ struct TeleprompterView: View {
 
     /// How tall one line of the script is, so the guide can point at the middle
     /// of the line on the reading line rather than its top.
-    private var lineHeight: CGFloat { UIFont.script(ofSize: CGFloat(settings.fontSize)).lineHeight }
+    private var lineHeight: CGFloat { settings.theme.font.script(ofSize: CGFloat(settings.fontSize)).lineHeight }
 
     /// How far down the view the top of the line being read sits: wherever the
     /// reader has dragged the reading guide, or the default spot without it,
@@ -202,7 +199,7 @@ struct TeleprompterView: View {
                     WithFullScreenCamera { camera in
                         AttributedTextView(
                             content: content,
-                            cueColor: settings.cueColor,
+                            theme: settings.theme,
                             fontSize: CGFloat(settings.fontSize),
                             alignment: settings.textAlignment,
                             visibility: settings.textVisibility,
@@ -588,7 +585,7 @@ struct TeleprompterView: View {
             .background(
                 Circle()
                     .fill(showsCountdownNumber
-                          ? settings.timerStyle.countdownColor.color(for: colorScheme)
+                          ? settings.theme.palette(for: colorScheme).countdown.color
                           : (showingCamera ? .white : AppColors.green(for: colorScheme)))
             )
             .readerControlSurface(in: Circle(), camera: showingCamera, filled: true)
@@ -1063,7 +1060,7 @@ final class TeleprompterReaderHostView: UIView {
 /// screen is what says where the reader is, so nothing is highlighted.
 struct AttributedTextView: UIViewRepresentable {
     let content: TeleprompterContent
-    let cueColor: CueColor
+    let theme: AppTheme
     let fontSize: CGFloat
     let alignment: TeleprompterTextAlignment
     /// How strongly the script shows, from 0 to 1.
@@ -1122,7 +1119,7 @@ struct AttributedTextView: UIViewRepresentable {
         var lastFontSize: CGFloat = 0
         var lastAlignment: TeleprompterTextAlignment?
         var lastImageHeight: CGFloat = 0
-        var lastCueColor: CueColor?
+        var lastTheme: AppTheme?
         var lastColorScheme: ColorScheme = .dark
         /// The scroll offset that puts each rendered line on the reading line.
         var lineOffsets: [CGFloat] = []
@@ -1305,7 +1302,7 @@ struct AttributedTextView: UIViewRepresentable {
     }
 
     private var backgroundColor: UIColor {
-        colorScheme == .dark ? AppColors.UIColors.Dark.background : AppColors.UIColors.Light.background
+        theme.palette(for: colorScheme).background.uiColor
     }
 
     func makeUIView(context: Context) -> TeleprompterReaderHostView {
@@ -1415,13 +1412,14 @@ struct AttributedTextView: UIViewRepresentable {
         let needsFullRebuild = coordinator.lastContentId != contentId
             || coordinator.lastFontSize != fontSize
             || coordinator.lastAlignment != alignment
-            || coordinator.lastCueColor != cueColor
+            || coordinator.lastTheme != theme
             || coordinator.lastColorScheme != colorScheme
             || coordinator.lastImageHeight != imageHeight
 
         if needsFullRebuild {
             textView.attributedText = TeleprompterTextLayout.attributedString(
-                text: content.fullText, fontSize: fontSize, cueColor: cueColor, isDarkMode: colorScheme == .dark,
+                text: content.fullText, fontSize: fontSize, font: theme.font,
+                palette: theme.palette(for: colorScheme),
                 alignment: alignment, maxImageHeight: imageHeight
             )
             textView.layoutIfNeeded()
@@ -1430,7 +1428,7 @@ struct AttributedTextView: UIViewRepresentable {
             coordinator.lastFontSize = fontSize
             coordinator.lastAlignment = alignment
             coordinator.lastImageHeight = imageHeight
-            coordinator.lastCueColor = cueColor
+            coordinator.lastTheme = theme
             coordinator.lastColorScheme = colorScheme
             coordinator.lineOffsets = []
             coordinator.lastLayoutSize = .zero

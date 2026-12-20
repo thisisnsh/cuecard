@@ -21,7 +21,7 @@ struct SavedDeckView: View {
     var body: some View {
         if let deck = store.deck(id: deckID) {
             let cards = linked?.cards ?? deck.cards
-            CardPager(cards: cards, index: $index, cueColor: connector.phone?.cueColor ?? .default,
+            CardPager(cards: cards, index: $index, palette: connector.phone?.palette ?? .classicDark,
                       timerStart: linked?.startedAt ?? openedAt,
                       timerDuration: linked?.timerDuration ?? connector.phone?.cardsTimerDuration ?? 0,
                       timerStyle: linked?.timerStyle ?? connector.phone?.cardsTimerStyle ?? .default)

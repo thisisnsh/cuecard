@@ -315,7 +315,7 @@ struct CueCardsView: View {
         let range = CardsSettings.marginRange
         let lowest = CGFloat(range.lowerBound)
         let highest = max(lowest, min(CGFloat(range.upperBound), room.width * 0.3))
-        let lineHeight = UIFont.systemFont(ofSize: CGFloat(settings.cards.fontSize), weight: .medium).lineHeight
+        let lineHeight = settings.theme.font.script(ofSize: CGFloat(settings.cards.fontSize)).lineHeight
         return ReaderArea(
             bounds: CGRect(x: lowest, y: 12, width: max(room.width - 2 * lowest, 0),
                            // The cards behind it peek out below.
@@ -359,7 +359,7 @@ struct CueCardsView: View {
             let elapsed = Int(date.timeIntervalSince(session.startedAt))
             let seconds = session.timerDuration > 0 ? session.timerDuration - elapsed : elapsed
             Text(" \(TeleprompterParser.formatTime(seconds)) ")
-                .foregroundStyle(state.tint.color(for: colorScheme))
+                .foregroundStyle(settings.theme.palette(for: colorScheme).color(of: state.stage).color)
         }
     }
 
@@ -429,7 +429,7 @@ struct CueCardsView: View {
                     let placement = placement(of: offset, width: width)
                     place(CueCardFace(
                         card: session.cards[cardIndex],
-                        cueColor: settings.cards.cueColor,
+                        theme: settings.theme,
                         fontSize: CGFloat(settings.cards.fontSize),
                         colorScheme: colorScheme
                     ), at: placement)
@@ -586,7 +586,7 @@ struct CueCardsView: View {
                 Label("Start Over", systemImage: "arrow.counterclockwise")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                    .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
+                    .foregroundStyle(AppColors.background(for: colorScheme))
                     .padding(.horizontal, 20)
                     .frame(minHeight: 48)
                     .background(Capsule().fill(AppColors.textPrimary(for: colorScheme)))
@@ -733,14 +733,10 @@ private struct CueCardBack: View {
     let colorScheme: ColorScheme
     var camera = false
 
-    static func color(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Color(white: 0.11) : Color.white
-    }
-
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: CueCardFace.cornerRadius, style: .continuous)
         shape
-            .fill(Self.color(for: colorScheme))
+            .fill(AppColors.card(for: colorScheme))
             .overlay(shape.stroke(AppColors.textPrimary(for: colorScheme).opacity(camera ? 0.18 : 0.08), lineWidth: 0.5))
             .shadow(color: .black.opacity(camera ? 0 : (colorScheme == .dark ? 0.16 : 0.04)), radius: 12, y: 4)
     }
@@ -750,7 +746,7 @@ private struct CueCardBack: View {
 /// images, drawn over its `CueCardBack`.
 private struct CueCardFace: View {
     let card: String
-    let cueColor: CueColor
+    let theme: AppTheme
     let fontSize: CGFloat
     let colorScheme: ColorScheme
 
@@ -783,9 +779,10 @@ private struct CueCardFace: View {
     }
 
     private func text(_ runs: [CueCardRun]) -> some View {
-        runs.text(primary: AppColors.textPrimary(for: colorScheme), cue: cueColor.color(for: colorScheme),
-                  cueFont: .system(size: fontSize * 0.82, weight: .semibold))
-            .font(.system(size: fontSize, weight: .medium))
+        runs.text(primary: AppColors.textPrimary(for: colorScheme), cue: theme.palette(for: colorScheme).cue.color,
+                  cueFont: .system(size: fontSize * 0.82, weight: .semibold),
+                  scriptFont: { Font(theme.font.script(ofSize: fontSize, style: $0)) })
+            .font(theme.font.font(ofSize: fontSize))
             .lineSpacing(runs.hasWideScript ? WideScript.lineSpacing(ofSize: fontSize) : 6)
             .fixedSize(horizontal: false, vertical: true)
     }

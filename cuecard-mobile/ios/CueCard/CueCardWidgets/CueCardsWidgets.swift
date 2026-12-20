@@ -13,7 +13,7 @@ private struct CueCardsSurface: View {
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 if let timer = state.timer, !state.isFinished {
-                    CueCardsTimer(timer: timer)
+                    CueCardsTimer(timer: timer, color: state.timerColors)
                     Text("·")
                 }
                 Text(state.progress)
@@ -77,13 +77,14 @@ private struct CueCardsButtons: View {
 private struct CueCardsTimer: View {
     @Environment(\.colorScheme) private var colorScheme
     let timer: TeleprompterTimerState
+    let color: ThemeColorPair?
 
     var body: some View {
         (Text(timer.isOvertime ? "-" : "") + Text(timer.zeroDate, style: .timer))
             .monospacedDigit()
             .multilineTextAlignment(.trailing)
             .frame(maxWidth: 60, alignment: .trailing)
-            .foregroundStyle(timer.tint.color(for: colorScheme))
+            .foregroundStyle((color ?? .classic(timer.stage)).color(for: colorScheme))
     }
 }
 
@@ -99,8 +100,8 @@ private struct CueCardsText: View {
         state.runs
             .map { CueCardRun(text: $0.text.replacingOccurrences(of: "\n", with: "\u{2028}"), isCue: $0.isCue,
                               style: $0.style, isImage: $0.isImage) }
-            .text(primary: AppColors.textPrimary(for: colorScheme),
-                  cue: state.cueColor.color(for: colorScheme))
+            .text(primary: AppColors.sheetText(for: colorScheme),
+                  cue: (state.cueColors ?? .classicCue).color(for: colorScheme))
             .truncationMode(.tail)
             .contentTransition(.identity)
     }
@@ -119,7 +120,7 @@ struct CueCardsLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
                         if let timer = context.state.timer, !context.state.isFinished {
-                            CueCardsTimer(timer: timer)
+                            CueCardsTimer(timer: timer, color: context.state.timerColors)
                         }
                         Text(context.state.progress)
                             .contentTransition(.identity)

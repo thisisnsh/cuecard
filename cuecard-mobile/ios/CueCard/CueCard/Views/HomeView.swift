@@ -156,7 +156,7 @@ struct HomeView: View {
                     Image(systemName: "timer")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(duration > 0
-                            ? settings.activeTimerStyle.normalColor.color(for: colorScheme)
+                            ? settings.theme.palette(for: colorScheme).normal.color
                             : AppColors.textSecondary(for: colorScheme))
                     Text(duration > 0 ? TimerSheet.format(duration) : String(localized: "No Timer"))
                         .font(.subheadline.weight(.semibold).monospacedDigit())
@@ -655,7 +655,7 @@ struct HomeView: View {
                         text: $settingsService.notes,
                         isFocused: $isEditorFocused,
                         controller: editorController,
-                        cueColor: settingsService.settings.cards.cueColor,
+                        theme: settingsService.settings.theme,
                         colorScheme: colorScheme,
                         fontSize: CGFloat(settingsService.settings.cards.editorFontSize),
                         cardLimit: settingsService.settings.cards.characterLimit,
@@ -677,7 +677,7 @@ struct HomeView: View {
                         text: $settingsService.notes,
                         isFocused: $isEditorFocused,
                         controller: editorController,
-                        cueColor: settingsService.settings.cueColor,
+                        theme: settingsService.settings.theme,
                         colorScheme: colorScheme,
                         fontSize: CGFloat(settingsService.settings.editorFontSize),
                         keyboardOverlayHeight: CueBar.height,
@@ -995,7 +995,7 @@ struct NotesEditorView: View {
     @Binding var text: String
     @Binding var isFocused: Bool
     let controller: CueEditorController
-    let cueColor: CueColor
+    let theme: AppTheme
     let colorScheme: ColorScheme
     let fontSize: CGFloat
     /// Room the cue bar takes at the bottom while the keyboard is up.
@@ -1017,7 +1017,7 @@ struct NotesEditorView: View {
                 // exactly where the caret waiting in front of it does.
                 Text("Type or paste your script here.\n\nPut reminders in brackets, like [smile] or [pause]. They show in color, so you know not to read them out.",
                      comment: "Shown in an empty script. Keep the brackets around [smile] and [pause]; translate the words inside them.")
-                    .font(.system(size: fontSize, weight: .medium))
+                    .font(theme.font.font(ofSize: fontSize))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme).opacity(0.6))
                     .padding(.horizontal, 20)
                     .padding(.top, topFade)
@@ -1028,7 +1028,7 @@ struct NotesEditorView: View {
                 text: $text,
                 isFocused: $isFocused,
                 controller: controller,
-                cueColor: cueColor,
+                theme: theme,
                 colorScheme: colorScheme,
                 fontSize: fontSize,
                 keyboardOverlayHeight: keyboardOverlayHeight,
@@ -1065,7 +1065,7 @@ struct CardsEditorView: View {
     @Binding var text: String
     @Binding var isFocused: Bool
     let controller: CueEditorController
-    let cueColor: CueColor
+    let theme: AppTheme
     let colorScheme: ColorScheme
     let fontSize: CGFloat
     /// The characters a card holds before the rest is marked.
@@ -1386,7 +1386,7 @@ struct CardsEditorView: View {
         .padding(18)
         .background(
             RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-                .fill(colorScheme == .dark ? Color(white: 0.11) : Color.white)
+                .fill(AppColors.card(for: colorScheme))
         )
         .overlay(
             RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
@@ -1446,7 +1446,7 @@ struct CardsEditorView: View {
         ZStack(alignment: .topLeading) {
             if card.text.isEmpty {
                 Text(placeholder(forCardNumber: number))
-                    .font(.system(size: fontSize, weight: .medium))
+                    .font(theme.font.font(ofSize: fontSize))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme).opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
                     .allowsHitTesting(false)
@@ -1456,7 +1456,7 @@ struct CardsEditorView: View {
                 text: binding(for: card.id),
                 isFocused: focusBinding(for: card.id),
                 controller: controller,
-                cueColor: cueColor,
+                theme: theme,
                 colorScheme: colorScheme,
                 fontSize: fontSize,
                 cardLimit: cardLimit,
@@ -1606,9 +1606,9 @@ struct CardsEditorView: View {
     /// The first lines of a card, as it looks while it's being moved.
     private func summary(of card: EditableCard) -> some View {
         CueCards.runs(for: card.text.trimmingCharacters(in: .whitespacesAndNewlines))
-            .text(primary: AppColors.textPrimary(for: colorScheme), cue: cueColor.color(for: colorScheme),
-                  cueFont: .system(size: fontSize, weight: .semibold).width(.condensed))
-            .font(.system(size: fontSize, weight: .medium))
+            .text(primary: AppColors.textPrimary(for: colorScheme), cue: theme.palette(for: colorScheme).cue.color,
+                  cueFont: .system(size: fontSize, weight: .semibold).width(.condensed),
+                  scriptFont: { Font(theme.font.script(ofSize: fontSize, style: $0)) })
             .lineLimit(2)
             .frame(maxWidth: .infinity, minHeight: fontSize * 2.6, alignment: .topLeading)
     }
@@ -1624,7 +1624,9 @@ struct CardsEditorView: View {
             summary(of: card)
         }
         .padding(18)
-        .background(shape.fill(colorScheme == .dark ? Color(white: 0.16) : Color.white))
+        .background(shape.fill(AppColors.card(for: colorScheme))
+            // Lifted off the cards it passes over.
+            .overlay(shape.fill(.white.opacity(colorScheme == .dark ? 0.06 : 0))))
         .overlay(shape.stroke(secondary.opacity(0.35), lineWidth: 0.7))
         .overlay(alignment: .topTrailing) {
             Image(systemName: "line.3.horizontal")

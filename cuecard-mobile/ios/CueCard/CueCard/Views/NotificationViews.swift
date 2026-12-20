@@ -101,13 +101,13 @@ struct NotificationRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(notification.title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let body = notification.body {
                     Text(body)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 

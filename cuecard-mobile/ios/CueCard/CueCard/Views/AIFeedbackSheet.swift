@@ -149,7 +149,7 @@ struct AIFeedbackSheet: View {
                 } label: {
                     Text("Not Now")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -170,7 +170,7 @@ struct AIFeedbackSheet: View {
                             .font(.system(size: 26, weight: .medium))
                             .foregroundStyle(star <= stars
                                              ? AppColors.yellow(for: colorScheme)
-                                             : AppColors.textSecondary(for: colorScheme))
+                                             : AppColors.sheetSecondaryText(for: colorScheme))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -222,7 +222,7 @@ struct AIFeedbackSheet: View {
         Button(action: reportIssue) {
             Text("Report an Issue")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetText(for: colorScheme))
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)

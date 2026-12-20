@@ -99,18 +99,18 @@ struct HelpAssistantView: View {
                     .foregroundStyle(AppColors.purple(for: colorScheme))
                 Text("Help AI")
                     .font(.headline)
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
             }
             .accessibilityElement(children: .combine)
 
             if case .unavailable(let reason) = assistant.availability {
                 Text(reason)
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
             } else {
                 Text("Answers come from Apple Intelligence on this iPhone, using CueCard's help. They can be wrong.")
                     .font(.subheadline)
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
             }
         }
     }
@@ -123,7 +123,7 @@ struct HelpAssistantView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(AppColors.textPrimary(for: colorScheme)))
+                    .fill(AppColors.sheetText(for: colorScheme)))
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -137,8 +137,8 @@ struct HelpAssistantView: View {
                     Text(Self.formatted(exchange.answer))
                         .font(.body)
                         .foregroundStyle(exchange.failed
-                                         ? AppColors.textSecondary(for: colorScheme)
-                                         : AppColors.textPrimary(for: colorScheme))
+                                         ? AppColors.sheetSecondaryText(for: colorScheme)
+                                         : AppColors.sheetText(for: colorScheme))
                         .textSelection(.enabled)
                 }
             }
@@ -180,7 +180,7 @@ struct HelpAssistantView: View {
             }
         }
         .font(.footnote.weight(.semibold))
-        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
         .buttonStyle(.plain)
     }
 

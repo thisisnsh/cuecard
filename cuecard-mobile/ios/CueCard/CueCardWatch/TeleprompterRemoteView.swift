@@ -10,8 +10,8 @@ struct TeleprompterRemoteView: View {
 
     var body: some View {
         Group {
-            if let timer = connector.phone?.teleprompter {
-                controls(timer)
+            if let phone = connector.phone, let timer = phone.teleprompter {
+                controls(timer, tint: phone.palette.color(of: timer.stage).color)
             } else {
                 ContentUnavailableView("Script Closed", systemImage: "play.slash",
                                        description: Text("Open a script in CueCard on your iPhone."))
@@ -20,10 +20,8 @@ struct TeleprompterRemoteView: View {
         .navigationTitle("Teleprompter")
     }
 
-    private func controls(_ timer: TeleprompterTimerState) -> some View {
-        let tint = timer.tint.color
-
-        return VStack(spacing: 10) {
+    private func controls(_ timer: TeleprompterTimerState, tint: Color) -> some View {
+        VStack(spacing: 10) {
             Label(timer.statusTitle, systemImage: timer.symbolName)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -99,21 +97,6 @@ extension TeleprompterTimerState {
         case .countingDown: return String(localized: "Starting")
         case .playing: return isOvertime ? String(localized: "Overtime") : String(localized: "Reading")
         case .paused: return String(localized: "Paused")
-        }
-    }
-}
-
-extension TeleprompterTimerState.Tint {
-    /// The watch is always dark.
-    var color: Color {
-        switch self {
-        case .primary: return AppColors.Dark.textPrimary
-        case .pink: return AppColors.Dark.pink
-        case .green: return AppColors.Dark.green
-        case .yellow: return AppColors.Dark.yellow
-        case .red: return AppColors.Dark.red
-        case .blue: return AppColors.Dark.blue
-        case .purple: return AppColors.Dark.purple
         }
     }
 }

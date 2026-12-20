@@ -22,13 +22,13 @@ struct WatchHomeView: View {
             List {
                 if isTeleprompterOpen || phoneDeckSession != nil || store.decks.isEmpty {
                     Section("iPhone") {
-                        if let timer = connector.phone?.teleprompter {
+                        if let phone = connector.phone, let timer = phone.teleprompter {
                             NavigationLink(value: Route.teleprompter) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Label("Teleprompter", systemImage: timer.symbolName)
                                     TimerText(state: timer)
                                         .font(.footnote.monospacedDigit())
-                                        .foregroundStyle(timer.tint.color)
+                                        .foregroundStyle(phone.palette.color(of: timer.stage).color)
                                 }
                             }
                         }

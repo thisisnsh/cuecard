@@ -121,16 +121,20 @@ private enum AllHelp {
     ])
 
     static let settings = HelpSection("settings", title: "Settings & Timer",
-                                    summary: "Text size, colors, theme, timer and language",
+                                    summary: "Text size, themes, timer and language",
                                     systemImage: "gearshape", topics: [
         HelpTopic("See What Everything Does",
                   detail: "Tap ? on any screen and everything on it lights up. Tap something to see what it does, or tap Walk Through It All. If it has settings, tap Change in Settings to go right to them. The ? hops when there's something new on that screen."),
-        HelpTopic("Change Text Size and Colors",
-                  detail: "Tap the gear where you want the change. In the editor, set Text Size and Cue Color. While you read, set Text Size, and in the teleprompter, Text Alignment too. The teleprompter and cards each keep their own. To type an exact size, tap Show Advanced in the same group. To change another screen's settings, tap Show All Settings."),
+        HelpTopic("Change Text Size",
+                  detail: "Tap the gear where you want the change, then set Text Size. The editor, the teleprompter and cards each keep their own, and the teleprompter has Text Alignment too. To type an exact size, tap Show Advanced in the same group. To change another screen's settings, tap Show All Settings."),
+        HelpTopic("Change Colors and Font",
+                  detail: "Tap the gear on any screen, then Theme, and tap a theme to use it. It sets the background, the text, your cues, the timer and the font, the same for the teleprompter and cards."),
+        HelpTopic("Make Your Own Theme",
+                  detail: "Tap the gear, then Theme. Pick the theme closest to what you want and tap New Theme, then set its font and colors. Light and Dark each have colors of their own. To change it later, tap Edit beside it. To delete it, swipe it left."),
         HelpTopic("Use Dark Mode",
-                  detail: "Tap the gear in your library, then set Theme to Dark or Light, or to System to match your iPhone."),
+                  detail: "Tap the gear, then Theme, and set Appearance to Dark or Light, or to System to match your iPhone."),
         HelpTopic("Set a Timer",
-                  detail: "Tap the timer at the bottom of the editor to set how long you have, when it warns you, and the colors it turns. If it isn't there, tap the gear in the editor and turn on Show Timer."),
+                  detail: "Tap the timer at the bottom of the editor to set how long you have and when it warns you. If it isn't there, tap the gear in the editor and turn on Show Timer."),
         HelpTopic("Hide the Timer",
                   detail: "Tap the gear in the editor and turn off Show Timer. The timer is hidden while you read, and so is its button in the editor."),
         HelpTopic("Count Down Before Scrolling",
@@ -176,7 +180,7 @@ private enum AllHelp {
                       detail: "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set its Text Size, Layout and Rotation in the teleprompter's settings, under Floating Window."),
             controlTopic,
             HelpTopic("Know When Time Is Running Out",
-                      detail: "The timer changes color when you're near the end and again once you're over time. Pick the colors in the timer."),
+                      detail: "The timer changes color when you're near the end and again once you're over time. The colors are part of your theme, in Settings."),
             followVoiceTopic
         ].compactMap { $0 })
     }
@@ -447,10 +451,10 @@ private struct HelpTopicsList: View {
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Help AI")
-                                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                                .foregroundStyle(AppColors.sheetText(for: colorScheme))
                             Text("Answered on this iPhone with Apple Intelligence")
                                 .font(.footnote)
-                                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         }
                     }
                     .padding(.vertical, 2)
@@ -500,11 +504,11 @@ private struct HelpTopicsList: View {
     private func linkRow(_ title: LocalizedStringKey, systemImage: String) -> some View {
         HStack {
             Text(title)
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetText(for: colorScheme))
             Spacer()
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
         }
         .contentShape(Rectangle())
     }
@@ -519,14 +523,14 @@ private struct HelpSectionLabel: View {
         HStack(spacing: 14) {
             Image(systemName: section.systemImage)
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetText(for: colorScheme))
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(section.title)
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
                 Text(section.summary)
                     .font(.footnote)
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
             }
         }
         .padding(.vertical, 2)
@@ -551,7 +555,7 @@ private struct HelpBrowseCards: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Browse Help")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                 .padding(.top, 12)
 
             card {
@@ -600,7 +604,7 @@ private struct HelpBrowseCards: View {
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -616,10 +620,10 @@ private struct HelpBrowseCards: View {
             HStack(spacing: 14) {
                 Image(systemName: systemImage)
                     .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
                     .frame(width: 28)
                 Text(title)
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
                 Spacer(minLength: 8)
             }
             .padding(.horizontal, 16)
@@ -678,22 +682,22 @@ private struct HelpTopicRow: View {
                 if let section {
                     Text(section)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                 }
                 HStack(alignment: .firstTextBaseline) {
                     Text(topic.title)
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                         .accessibilityHidden(true)
                 }
                 if isExpanded {
                     Text(topic.detail)
                         .font(.footnote)
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .transition(.opacity)
                 }

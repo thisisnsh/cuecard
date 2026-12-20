@@ -4,11 +4,21 @@ Pure logic, run on the Mac from `cuecard-mobile/ios/CueCard`. Splitting uses UIK
 
 ```sh
 SDK=$(xcrun --show-sdk-path --sdk macosx)
-xcrun swiftc -target arm64-apple-ios17.0-macabi -sdk $SDK -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -I $SDK/System/iOSSupport/usr/lib/swift -L $SDK/System/iOSSupport/usr/lib/swift CueCard/Models/{CardSplitting,CueCards,CueCardRun,CueColor,RichText,TeleprompterParser,AppColors}.swift ../Tests/CardSplittingTests.swift -o /tmp/cuecard-splitting-tests && /tmp/cuecard-splitting-tests
+xcrun swiftc -target arm64-apple-ios17.0-macabi -sdk $SDK -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -I $SDK/System/iOSSupport/usr/lib/swift -L $SDK/System/iOSSupport/usr/lib/swift CueCard/Models/{CardSplitting,CueCards,CueCardRun,RichText,TeleprompterParser,AppColors}.swift ../Tests/CardSplittingTests.swift -o /tmp/cuecard-splitting-tests && /tmp/cuecard-splitting-tests
 xcrun swiftc CueCard/Models/ReaderArea.swift ../Tests/ReaderAreaTests.swift -o /tmp/cuecard-area-tests && /tmp/cuecard-area-tests
 ```
 
 They cover cutting text at new lines and blank lines, only splitting what was just typed or pasted, the cut at the cursor, the margins' limits, and the reading line staying between them. Dragging, focus and the keyboard need a device.
+
+# Themes
+
+Also pure logic, built for Mac Catalyst the same way, with the `SDK` from above:
+
+```sh
+xcrun swiftc -target arm64-apple-ios17.0-macabi -sdk $SDK -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -I $SDK/System/iOSSupport/usr/lib/swift -L $SDK/System/iOSSupport/usr/lib/swift CueCard/Models/{AppTheme,ThemePalette,AppColors,TeleprompterTimerState,RichText,TeleprompterParser,CueCards,CueCardRun}.swift ../Tests/ThemeTests.swift -o /tmp/cuecard-theme-tests && /tmp/cuecard-theme-tests
+```
+
+They cover the contrast of every theme that comes with the app, keeping the cue and timer colors picked before there were themes, what's sent to a watch app from before them, and saving a custom theme. How a theme looks needs a device.
 
 # Camera quality validation
 

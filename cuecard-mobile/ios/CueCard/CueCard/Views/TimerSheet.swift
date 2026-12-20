@@ -1,8 +1,8 @@
 import SwiftUI
 import FirebaseAnalytics
 
-/// The timer for the mode being written in: how long it runs, when it warns,
-/// the countdown before it, and the colors it turns.
+/// The timer for the mode being written in: how long it runs, when it warns
+/// and the countdown before it. The colors it turns are the theme's.
 struct TimerSheet: View {
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.colorScheme) var colorScheme
@@ -46,8 +46,11 @@ struct TimerSheet: View {
                     }
                 }
 
-                TimerColorsSection(screen: Self.screen, style: style, showsCountdown: isTeleprompter && settings.countdownSeconds > 0,
-                                   isTimed: duration > 0)
+                Section {
+                    ThemeRow(screen: Self.screen)
+                } footer: {
+                    Text("The timer's colors are part of your theme.")
+                }
             }
             .scrollEdgeFade()
             .background(Color(.systemGroupedBackground))
@@ -77,28 +80,28 @@ struct TimerSheet: View {
     private var preview: some View {
         HStack(spacing: 0) {
             if duration == 0 {
-                stage("Counts Up", seconds: 0, tint: style.wrappedValue.tint(remaining: 0, duration: 0))
+                stage("Counts Up", seconds: 0, at: .normal)
             } else {
                 let style = style.wrappedValue
-                stage("Start", seconds: duration, tint: .init(style.normalColor))
+                stage("Start", seconds: duration, at: .normal)
                 if style.warningSeconds > 0 {
-                    stage("Warning", seconds: style.warningSeconds, tint: .init(style.warningColor))
+                    stage("Warning", seconds: style.warningSeconds, at: .warning)
                 }
-                stage("Overtime", seconds: 0, tint: .init(style.overtimeColor))
+                stage("Overtime", seconds: 0, at: .overtime)
             }
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func stage(_ title: LocalizedStringKey, seconds: Int, tint: TeleprompterTimerState.Tint) -> some View {
+    private func stage(_ title: LocalizedStringKey, seconds: Int, at stage: TeleprompterTimerState.Stage) -> some View {
         VStack(spacing: 4) {
             Text(Self.format(seconds))
                 .font(.system(size: 28, weight: .bold, design: .monospaced))
-                .foregroundStyle(tint.color(for: colorScheme))
+                .foregroundStyle(settings.theme.palette(for: colorScheme).color(of: stage).color)
                 .contentTransition(.numericText())
             Text(title)
                 .font(.caption)
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -169,7 +172,7 @@ struct TimerSheet: View {
     private func unit(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.subheadline)
-            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+            .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
             .frame(width: 28, alignment: .leading)
     }
 
@@ -189,48 +192,5 @@ struct TimerSheet: View {
     /// Time the way the timer button shows it: 1:00, 0:10.
     static func format(_ seconds: Int) -> String {
         String(format: "%d:%02d", seconds / 60, seconds % 60)
-    }
-}
-
-/// The colors the mode's timer turns, from the countdown before it to
-/// running over. Only the ones it will use are shown: untimed, there's no
-/// Warning or Overtime, and each of Countdown and Warning goes when it's off.
-private struct TimerColorsSection: View {
-    let screen: String
-    @Binding var style: TimerStyle
-    /// Only the teleprompter counts down before it starts, and only when
-    /// its countdown is set.
-    let showsCountdown: Bool
-    let isTimed: Bool
-
-    /// The colors as they come, keeping the warning time.
-    private var defaultColors: TimerStyle {
-        var colors = TimerStyle.default
-        colors.warningSeconds = style.warningSeconds
-        return colors
-    }
-
-    var body: some View {
-        Section {
-            if showsCountdown {
-                ColorSwatchRow(title: "Countdown", selection: $style.countdownColor.loggingClicks("timer_color_countdown", screen: screen))
-            }
-            ColorSwatchRow(title: "Normal", selection: $style.normalColor.loggingClicks("timer_color_normal", screen: screen))
-            if isTimed {
-                if style.warningSeconds > 0 {
-                    ColorSwatchRow(title: "Warning", selection: $style.warningColor.loggingClicks("timer_color_warning", screen: screen))
-                }
-                ColorSwatchRow(title: "Overtime", selection: $style.overtimeColor.loggingClicks("timer_color_overtime", screen: screen))
-            }
-
-            if style != defaultColors {
-                Button("Reset Timer Colors") {
-                    AnalyticsEvents.logButtonClick("reset_timer_colors", screen: screen)
-                    style = defaultColors
-                }
-            }
-        } header: {
-            Text("Timer Colors")
-        }
     }
 }

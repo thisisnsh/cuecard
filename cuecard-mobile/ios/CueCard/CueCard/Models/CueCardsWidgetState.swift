@@ -9,11 +9,14 @@ struct CueCardsWidgetState: Codable, Hashable {
     var title: String
     /// The card on top, cues kept apart so they draw in the cue color.
     var runs: [CueCardRun]
-    var cueColor: CueColor
+    /// Nil on a Live Activity started before there were themes.
+    var cueColors: ThemeColorPair?
     var index: Int
     var count: Int
     /// The deck's timer, ticked by the system between updates.
     var timer: TeleprompterTimerState?
+    /// The color of the stage the timer is at.
+    var timerColors: ThemeColorPair?
 
     var isFinished: Bool { index >= count }
     var progress: String {

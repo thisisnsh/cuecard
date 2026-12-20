@@ -9,12 +9,13 @@ struct CardPager: View {
     /// The card showing. Equal to the number of cards on the page after the
     /// last, once every one has been gone through.
     @Binding var index: Int
-    let cueColor: CueColor
+    /// The theme's colors, for cues and the timer.
+    let palette: ThemePalette
     /// When the deck's timer started, if it has one showing.
     var timerStart: Date?
     /// The timer's length in seconds. Zero counts up.
     var timerDuration = 0
-    /// When and how the timer changes color.
+    /// When the timer changes color.
     var timerStyle = TimerStyle.default
 
     @EnvironmentObject var connector: WatchConnector
@@ -38,7 +39,7 @@ struct CardPager: View {
 
             TabView(selection: $index) {
                 ForEach(cards.indices, id: \.self) { cardIndex in
-                    CardPage(runs: CueCards.runs(for: cards[cardIndex]), cueColor: cueColor,
+                    CardPage(runs: CueCards.runs(for: cards[cardIndex]), cueColor: palette.cue.color,
                              textSize: settings.cardTextSize.pointSize)
                         .tag(cardIndex)
                 }
@@ -51,7 +52,7 @@ struct CardPager: View {
         .toolbar {
             if let timerStart, !isFinished {
                 ToolbarItem(placement: .topBarTrailing) {
-                    CardsTimerText(start: timerStart, duration: timerDuration, style: timerStyle)
+                    CardsTimerText(start: timerStart, duration: timerDuration, style: timerStyle, palette: palette)
                 }
             }
             ToolbarItemGroup(placement: .bottomBar) {
@@ -89,13 +90,14 @@ struct CardsTimerText: View {
     let start: Date
     let duration: Int
     let style: TimerStyle
+    let palette: ThemePalette
 
     var body: some View {
         TimelineView(.periodic(from: start, by: 1)) { context in
             let state = TeleprompterTimerState.running(since: start, duration: duration, style: style, at: context.date)
             TimerText(state: state)
                 .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(state.tint.color)
+                .foregroundStyle(palette.color(of: state.stage).color)
         }
     }
 }
@@ -109,14 +111,14 @@ func cardProgress(index: Int, count: Int) -> String {
 /// One card, cues in their color.
 private struct CardPage: View {
     let runs: [CueCardRun]
-    let cueColor: CueColor
+    let cueColor: Color
     let textSize: Double
 
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         ScrollView {
-            runs.text(primary: AppColors.Dark.textPrimary, cue: cueColor.color(for: .dark),
+            runs.text(primary: AppColors.Dark.textPrimary, cue: cueColor,
                       cueFont: .system(size: textSize * 0.82, weight: .semibold))
                 .opacity(isLuminanceReduced ? 0.6 : 1)
                 .font(.system(size: textSize, weight: .semibold))

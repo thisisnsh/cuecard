@@ -127,7 +127,7 @@ struct TakesView: View {
                     Text("Takes")
                         .font(.headline)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -194,10 +194,10 @@ struct TakesView: View {
                     if library.status == .limited { limitedAccessNote }
                     if !library.canRead { photosAccessNote }
                     Text("Tap a take to play it and add tags, notes and albums. Your videos stay in Photos, and nothing leaves this device.")
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                     if library.hasAudioTakes {
                         Text("Audio takes are in the Files app, in On My iPhone › CueCard.")
-                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                            .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                     }
                 }
                 .font(.caption)
@@ -251,10 +251,10 @@ struct TakesView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Take \(take.number)")
                         .font(.headline)
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
                     Text(dateFormatter.string(from: take.recordedAt))
                         .font(.caption)
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                 }
 
                 if !details.tags.isEmpty {
@@ -268,7 +268,7 @@ struct TakesView: View {
                 if !details.note.isEmpty {
                     Text(details.note)
                         .font(.caption)
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                         .lineLimit(2)
                 }
             }
@@ -315,7 +315,7 @@ struct TakesView: View {
     private var photosAccessNote: some View {
         VStack(spacing: 8) {
             Text("Allow access to Photos to see your video takes here too.")
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
             if library.status == .notDetermined {
                 Button("Allow Access to Photos") {
                     AnalyticsEvents.logButtonClick("allow_photos_audio", screen: "takes")
@@ -332,7 +332,7 @@ struct TakesView: View {
     private var limitedAccessNote: some View {
         VStack(spacing: 8) {
             Text("CueCard can only see the videos you've chosen, so some takes may be missing.")
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
             settingsButton("Change in Settings", event: "photos_settings_limited")
                 .font(.caption.weight(.semibold))
         }
@@ -352,15 +352,15 @@ struct TakesView: View {
         VStack(spacing: 16) {
             Image(systemName: "film.stack")
                 .font(.system(size: 48))
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
 
             Text(title)
                 .font(.headline)
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetText(for: colorScheme))
 
             Text(detail)
                 .font(.subheadline)
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
                 .multilineTextAlignment(.center)
 
             actions()
@@ -703,7 +703,7 @@ private struct FavoriteButton: View {
                 .font(size > 40 ? .title3 : .body)
                 .foregroundStyle(take.isFavorite
                                  ? AppColors.red(for: colorScheme)
-                                 : unfilledColor ?? AppColors.textSecondary(for: colorScheme))
+                                 : unfilledColor ?? AppColors.sheetSecondaryText(for: colorScheme))
                 .frame(width: size, height: size)
                 .contentShape(Rectangle())
         }
@@ -789,7 +789,7 @@ private struct AlbumPicker: View {
         } label: {
             HStack {
                 Text(album.localizedTitle ?? "")
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
                 Spacer()
                 if isIn {
                     Image(systemName: "checkmark")
@@ -833,7 +833,7 @@ private struct TagButton: View {
     let action: () -> Void
 
     var body: some View {
-        let color = isSuggestion ? AppColors.textSecondary(for: colorScheme) : AppColors.blue(for: colorScheme)
+        let color = isSuggestion ? AppColors.sheetSecondaryText(for: colorScheme) : AppColors.blue(for: colorScheme)
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(tag)

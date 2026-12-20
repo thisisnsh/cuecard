@@ -39,9 +39,9 @@ final class WatchSessionService: NSObject, ObservableObject {
             .debounce(for: .seconds(1), scheduler: RunLoop.main)
             .sink { [weak self] in self?.sendDecks() }
 
-        // The cue color or a watch setting changed.
+        // The theme or a watch setting changed.
         settingsSubscription = settings.$settings
-            .map { WatchSettingsKey(cueColor: $0.cards.cueColor, watch: $0.watch,
+            .map { WatchSettingsKey(theme: $0.theme.dark, watch: $0.watch,
                                     cardsTimerDuration: $0.cards.timerDurationSeconds,
                                     cardsTimerStyle: $0.cards.timerStyle) }
             .removeDuplicates()
@@ -67,8 +67,7 @@ final class WatchSessionService: NSObject, ObservableObject {
                 timerDuration: deck.timerDuration,
                 timerStyle: deck.timerStyle
             ),
-            // The watch shows cards, so it draws cues in the cards' color.
-            cueColor: SettingsService.shared.settings.cards.cueColor,
+            theme: SettingsService.shared.settings.theme.dark.onBlack,
             settings: SettingsService.shared.settings.watch,
             cardsTimerDuration: SettingsService.shared.settings.cards.timerDurationSeconds,
             cardsTimerStyle: SettingsService.shared.settings.cards.timerStyle,
@@ -160,7 +159,7 @@ final class WatchSessionService: NSObject, ObservableObject {
 
 /// The settings the watch shows, to tell when one of them changed.
 private struct WatchSettingsKey: Equatable {
-    var cueColor: CueColor
+    var theme: ThemePalette
     var watch: WatchSettings
     var cardsTimerDuration: Int
     var cardsTimerStyle: TimerStyle

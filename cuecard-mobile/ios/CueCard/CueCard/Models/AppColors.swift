@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// App colors matching cuecard-desktop design system
+/// App colors matching cuecard-desktop design system. The ones that mean
+/// something, such as red for delete, are the same in every theme. The
+/// background, the text on it, and cue and timer colors are the theme's.
 struct AppColors {
     // MARK: - Dark Mode Colors
     struct Dark {
-        static let background = Color(hex: "#000000")
         static let textPrimary = Color.white
         static let textSecondary = Color(hex: "#a8a6a6")
         static let yellow = Color(hex: "#febc2e")
@@ -17,10 +18,9 @@ struct AppColors {
 
     // MARK: - Light Mode Colors
     struct Light {
-        static let background = Color(hex: "#f7f4ef")
         static let textPrimary = Color(hex: "#141312")
         static let textSecondary = Color(hex: "#5f5b55")
-        static let yellow = Color(hex: "#b36a00")
+        static let yellow = Color(hex: "#a05e00")
         static let green = Color(hex: "#0c7a29")
         static let pink = Color(hex: "#b82a82")
         static let red = Color(hex: "#c23a36")
@@ -31,26 +31,14 @@ struct AppColors {
     // MARK: - UIColor versions for UIKit
     struct UIColors {
         struct Dark {
-            static let background = UIColor(hex: "#000000")
-            static let textPrimary = UIColor.white
-            static let textSecondary = UIColor(hex: "#a8a6a6")
-            static let yellow = UIColor(hex: "#febc2e")
             static let green = UIColor(hex: "#19c332")
-            static let pink = UIColor(hex: "#ff6adf")
             static let red = UIColor(hex: "#ff605c")
-            static let blue = UIColor(hex: "#4da6ff")
             static let purple = UIColor(hex: "#b07cff")
         }
 
         struct Light {
-            static let background = UIColor(hex: "#f7f4ef")
-            static let textPrimary = UIColor(hex: "#141312")
-            static let textSecondary = UIColor(hex: "#5f5b55")
-            static let yellow = UIColor(hex: "#b36a00")
             static let green = UIColor(hex: "#0c7a29")
-            static let pink = UIColor(hex: "#b82a82")
             static let red = UIColor(hex: "#c23a36")
-            static let blue = UIColor(hex: "#1462c4")
             static let purple = UIColor(hex: "#6b3fbe")
         }
     }
@@ -58,18 +46,14 @@ struct AppColors {
 
 // MARK: - Environment-aware colors
 extension AppColors {
-    /// Get background color based on color scheme
-    static func background(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Dark.background : Light.background
-    }
-
-    /// Get primary text color based on color scheme
-    static func textPrimary(for colorScheme: ColorScheme) -> Color {
+    /// Text on the system's own surfaces: sheets, lists and the Lock Screen.
+    /// The theme has no say there.
+    static func sheetText(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? Dark.textPrimary : Light.textPrimary
     }
 
-    /// Get secondary text color based on color scheme
-    static func textSecondary(for colorScheme: ColorScheme) -> Color {
+    /// Quieter text on the system's own surfaces.
+    static func sheetSecondaryText(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? Dark.textSecondary : Light.textSecondary
     }
 
