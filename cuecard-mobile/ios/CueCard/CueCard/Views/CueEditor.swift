@@ -653,7 +653,7 @@ struct CueTextEditor: UIViewRepresentable {
         guard textView.markedTextRange == nil else { return }
 
         let isDarkMode = colorScheme == .dark
-        let palette = theme.palette(for: colorScheme)
+        let palette = theme.shown(in: colorScheme)
         let baseAttributes = baseAttributes(theme: theme, colorScheme: colorScheme, fontSize: fontSize,
                                             isWide: textView.text.hasWideScript)
         let secondary = palette.secondaryText.uiColor
@@ -778,7 +778,7 @@ struct CueTextEditor: UIViewRepresentable {
         let storage = textView.textStorage
         let script = ScriptImageAttachment.script(from: storage)
         let isDarkMode = colorScheme == .dark
-        let palette = theme.palette(for: colorScheme)
+        let palette = theme.shown(in: colorScheme)
         let base = baseAttributes(theme: theme, colorScheme: colorScheme, fontSize: fontSize,
                                   isWide: textView.text.hasWideScript)
         let tint = isDarkMode ? AppColors.UIColors.Dark.purple : AppColors.UIColors.Light.purple
@@ -905,7 +905,7 @@ struct CueTextEditor: UIViewRepresentable {
         [
             .font: theme.font.script(ofSize: fontSize),
             .paragraphStyle: NSParagraphStyle.script(ofSize: fontSize, isWide: isWide),
-            .foregroundColor: theme.palette(for: colorScheme).text.uiColor
+            .foregroundColor: theme.shown(in: colorScheme).text.uiColor
         ]
     }
 
@@ -1666,10 +1666,10 @@ struct CueBar: View {
                 if showsLabel {
                     HStack(spacing: 3) {
                         Image(systemName: "plus")
-                            .font(.caption.weight(.bold))
+                            .font(.theme(.caption).weight(.bold))
                         Text(title)
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.theme(.subheadline).weight(.semibold))
                     .padding(.horizontal, 10)
                     .fixedSize()
                 } else {

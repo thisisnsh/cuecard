@@ -68,6 +68,28 @@ struct ThemeTests {
         precondition(ThemeColor(0x0033CC).readable(on: .black).contrast(with: .black) >= ThemeColor.readableContrast)
         precondition(ThemeColor(0xFFE600).readable(on: .white).contrast(with: .white) >= ThemeColor.readableContrast)
 
+        // As the app shows a theme: a built-in one is just as it is.
+        for theme in AppTheme.builtIns {
+            precondition(theme.shown(in: .light) == theme.light && theme.shown(in: .dark) == theme.dark, theme.id)
+        }
+        // Text that's hard to read is moved until it isn't, and cue and timer
+        // colors stay as they were picked.
+        var faint = AppTheme.classic.copy(named: "Faint")
+        faint.light.text = ThemeColor(0xE0DDD8)
+        faint.light.secondaryText = ThemeColor(0xEAE7E2)
+        faint.light.cue = ThemeColor(0xF0E0F0)
+        let shownFaint = faint.shown(in: .light)
+        for color in [shownFaint.text, shownFaint.secondaryText] {
+            precondition(color.contrast(with: shownFaint.background) >= ThemeColor.readableContrast)
+            precondition(color.contrast(with: shownFaint.card) >= ThemeColor.readableContrast)
+        }
+        precondition(shownFaint.background == faint.light.background && shownFaint.cue == faint.light.cue)
+        // A background on the wrong side gives way to Classic's.
+        var backwards = AppTheme.classic.copy(named: "Backwards")
+        backwards.light.background = ThemeColor(0x101010)
+        backwards.dark.background = ThemeColor(0xF0F0F0)
+        precondition(backwards.shown(in: .light) == .classicLight && backwards.shown(in: .dark) == .classicDark)
+
         // Every font is there, and italic leans without changing its weight.
         func trait(_ key: CFString, of font: UIFont) -> Double {
             ((CTFontCopyTraits(font as CTFont) as NSDictionary)[key] as? NSNumber)?.doubleValue ?? 0

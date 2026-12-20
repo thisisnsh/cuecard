@@ -54,6 +54,7 @@ struct HelpAssistantView: View {
             }
         }
         .safeAreaInset(edge: .bottom) { askBar }
+        .themedPage()
         .navigationTitle(browse == nil ? "Help AI" : "Help")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -98,19 +99,19 @@ struct HelpAssistantView: View {
                 Image(systemName: "sparkles")
                     .foregroundStyle(AppColors.purple(for: colorScheme))
                 Text("Help AI")
-                    .font(.headline)
-                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                    .font(.theme(.headline))
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
             }
             .accessibilityElement(children: .combine)
 
             if case .unavailable(let reason) = assistant.availability {
                 Text(reason)
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                    .font(.theme(.subheadline))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             } else {
                 Text("Answers come from Apple Intelligence on this iPhone, using CueCard's help. They can be wrong.")
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                    .font(.theme(.subheadline))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             }
         }
     }
@@ -118,27 +119,27 @@ struct HelpAssistantView: View {
     private func exchangeView(_ exchange: HelpAssistant.Exchange) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(exchange.question)
-                .font(.body)
-                .foregroundStyle(colorScheme == .dark ? .black : .white)
+                .font(.theme(.body))
+                .foregroundStyle(AppColors.background(for: colorScheme))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(AppColors.sheetText(for: colorScheme)))
+                    .fill(AppColors.textPrimary(for: colorScheme)))
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "sparkles")
-                    .font(.footnote.weight(.semibold))
+                    .font(.theme(.footnote).weight(.semibold))
                     .foregroundStyle(AppColors.purple(for: colorScheme))
                 if exchange.answer.isEmpty && exchange.isAnswering {
                     ProgressView()
                         .controlSize(.small)
                 } else {
                     Text(Self.formatted(exchange.answer))
-                        .font(.body)
+                        .font(.theme(.body))
                         .foregroundStyle(exchange.failed
-                                         ? AppColors.sheetSecondaryText(for: colorScheme)
-                                         : AppColors.sheetText(for: colorScheme))
+                                         ? AppColors.textSecondary(for: colorScheme)
+                                         : AppColors.textPrimary(for: colorScheme))
                         .textSelection(.enabled)
                 }
             }
@@ -179,8 +180,8 @@ struct HelpAssistantView: View {
                     .contentShape(Rectangle())
             }
         }
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+        .font(.theme(.footnote).weight(.semibold))
+        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
         .buttonStyle(.plain)
     }
 

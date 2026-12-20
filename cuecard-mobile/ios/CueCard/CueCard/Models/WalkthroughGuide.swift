@@ -6,7 +6,7 @@ import Foundation
 // 2. Mark its view with `walkthroughSpot(_:in:)`, or its row with `settingRow(_:)`.
 // 3. Say what it does below, in its screen's steps or in `SettingsItem.detail`.
 // 4. List it in `NewFeatures` with the version it ships in. The ? on its
-//    screen then hops until it's opened, and shows it first, tagged New.
+//    screen then has a yellow dot until it's opened, and shows it first, tagged New.
 
 // MARK: - New Features
 
@@ -310,7 +310,7 @@ enum WalkthroughGuide {
     /// The last step on every screen: where to find all this again.
     private static var walkthrough: WalkthroughStep {
         WalkthroughStep(.walkthrough, "Every Screen Has This",
-                        "Tap ? on any screen to see what's on it. It hops when there's something new. All of Help is in Settings.",
+                        "Tap ? on any screen to see what's on it. It has a yellow dot when there's something new. All of Help is in Settings.",
                         opensHelp: true)
     }
 }
@@ -380,7 +380,7 @@ enum SettingsItem: String, CaseIterable {
     var detail: LocalizedStringResource {
         switch self {
         case .storageFolder: "Pick a folder and each script is kept there as a text file too, so your scripts are safe even if CueCard is removed."
-        case .theme: "Sets the colors and font of your scripts and cards, with their cues and timer. Pick one, or make your own."
+        case .theme: "Sets the colors and font of the whole app, with your cues and timer. Pick one, or make your own."
         case .language: "Opens the Settings app, where you can pick CueCard's language. It's offered once your iPhone has a second language."
         case .editorTextSize: "Makes the words bigger or smaller while you write. The teleprompter has a text size of its own."
         case .deckTextSize: "Makes the words bigger or smaller while you write. Cards have a text size of their own for reading."

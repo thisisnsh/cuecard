@@ -274,7 +274,7 @@ private struct CameraStatusStack: View {
                 }
                 if let focus = shown.focus {
                     Text(focus == .locked ? "Focus Locked" : "Automatic Focus")
-                        .font(.caption.weight(.semibold))
+                        .font(.theme(.caption).weight(.semibold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -933,7 +933,7 @@ private struct CameraButtons {
 
     static func message(_ message: String, lineLimit: Int) -> some View {
         Text(message)
-            .font(.caption2)
+            .font(.theme(.caption2))
             .multilineTextAlignment(.center)
             .lineLimit(lineLimit)
             .minimumScaleFactor(0.8)
@@ -1024,7 +1024,7 @@ private struct CameraButtons {
             recorder.setZoom(next, smoothly: true)
         } label: {
             Text(verbatim: shown.formatted(.number.precision(.fractionLength(0...1))) + "×")
-                .font(.caption.monospacedDigit().weight(.bold))
+                .font(.theme(.caption).monospacedDigit().weight(.bold))
                 // Grayed when there's nothing to zoom to; the capsule's own
                 // color would otherwise hide that it can't be tapped.
                 .foregroundStyle(canZoom ? .primary : .tertiary)

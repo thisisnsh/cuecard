@@ -25,7 +25,7 @@ struct WelcomeView: View {
                 VStack(spacing: 16) {
                     // Privacy note
                     Text("No account needed. Scripts stay on this device.")
-                        .font(.caption)
+                        .font(.theme(.caption))
                         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
 
                     Button(action: {
@@ -59,7 +59,7 @@ struct WelcomeView: View {
                             })
                         }
                     }
-                    .font(.caption)
+                    .font(.theme(.caption))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 }
                 .padding(.horizontal, 32)
@@ -90,11 +90,11 @@ struct WelcomeView: View {
                 // Title
                 VStack(spacing: 8) {
                     Text("CueCard")
-                        .font(.system(size: 36, weight: .bold))
+                        .font(.theme(size: 36, weight: .bold))
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
 
                     Text("Floating Teleprompter")
-                        .font(.title3)
+                        .font(.theme(.title3))
                         .fontWeight(.medium)
                         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 }
@@ -125,10 +125,10 @@ struct WelcomeView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(.theme(.headline))
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 Text(detail)
-                    .font(.subheadline)
+                    .font(.theme(.subheadline))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             }
             .fixedSize(horizontal: false, vertical: true)

@@ -4,9 +4,9 @@ import UIKit
 
 // MARK: - Fonts
 
-/// The fonts a theme can set scripts and cards in. All come with iOS. Cues
-/// keep their own condensed one in every theme, so they never read as part of
-/// the script.
+/// The fonts a theme can set the app in. All come with iOS. Cues keep their
+/// own condensed one in every theme, so they never read as part of the script,
+/// and timers their even-width digits.
 ///
 /// The raw value is saved with the theme, so it has to stay the same.
 enum ThemeFont: String, Codable, CaseIterable, Identifiable {
@@ -267,10 +267,32 @@ extension AppTheme {
     }
 }
 
+// MARK: - Shown
+
+extension AppTheme {
+    /// A side of it as the app draws it: its own colors, with its text made
+    /// easy to read on its background and on cards. A background on the wrong
+    /// side, too light for dark or too dark for light, would leave the
+    /// system's titles, bars and keyboard hard to see on it, so Classic's side
+    /// stands in for it there. Cue and timer colors are left as they were
+    /// picked.
+    func shown(in colorScheme: ColorScheme) -> ThemePalette {
+        var palette = palette(for: colorScheme)
+        guard palette.background.isDark == (colorScheme == .dark) else {
+            return colorScheme == .dark ? .classicDark : .classicLight
+        }
+        for color in [\ThemePalette.text, \.secondaryText] {
+            palette[keyPath: color] = palette[keyPath: color].readable(on: palette.card).readable(on: palette.background)
+        }
+        return palette
+    }
+}
+
 // MARK: - The theme in use
 
 /// The theme the app is drawn in. Observed, so any view that takes a color
-/// from `AppColors` is drawn again when the theme changes.
+/// from `AppColors` or a font from `Font.theme` is drawn again when the theme
+/// changes.
 ///
 /// `SettingsService` keeps it up to date; nothing else sets it.
 @Observable
@@ -278,36 +300,111 @@ final class CurrentTheme {
     static let shared = CurrentTheme()
 
     private(set) var theme = AppTheme.classic
+    /// Each side as it's shown, worked out once for every color drawn with it.
+    private(set) var light = AppTheme.classic.shown(in: .light)
+    private(set) var dark = AppTheme.classic.shown(in: .dark)
 
-    private init() {}
+    private init() {
+        styleBars()
+    }
 
     func use(_ theme: AppTheme) {
-        if theme != self.theme { self.theme = theme }
+        guard theme != self.theme else { return }
+        let fontChanged = theme.font != self.theme.font
+        self.theme = theme
+        light = theme.shown(in: .light)
+        dark = theme.shown(in: .dark)
+        if fontChanged { styleBars() }
+    }
+
+    func palette(for colorScheme: ColorScheme) -> ThemePalette {
+        colorScheme == .dark ? dark : light
+    }
+
+    /// Titles in the bars at the top of each page, in the theme's font. A bar
+    /// already on screen keeps its old one until it's shown again.
+    private func styleBars() {
+        let font = theme.font
+        let title = UIFontMetrics(forTextStyle: .headline).scaledFont(for: font.uiFont(ofSize: 17, weight: .semibold))
+        let largeTitle = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font.uiFont(ofSize: 34, weight: .bold))
+        let bar = UINavigationBar.appearance()
+        bar.titleTextAttributes = [.font: title]
+        bar.largeTitleTextAttributes = [.font: largeTitle]
     }
 }
 
-/// The theme's colors, for the app's own screens: the library, the editor and
-/// both readers. Sheets are drawn on the system's colors instead, with
-/// `sheetText`, so no theme can make Settings hard to read.
+/// The theme's colors, for everything the app draws itself. Colors that mean
+/// something, such as red for delete, stay the same in every theme.
 extension AppColors {
-    private static func palette(for colorScheme: ColorScheme) -> ThemePalette {
-        CurrentTheme.shared.theme.palette(for: colorScheme)
-    }
-
     static func background(for colorScheme: ColorScheme) -> Color {
-        palette(for: colorScheme).background.color
+        CurrentTheme.shared.palette(for: colorScheme).background.color
     }
 
-    /// A card lying on the background.
+    /// A card lying on the background, and the rows of a list.
     static func card(for colorScheme: ColorScheme) -> Color {
-        palette(for: colorScheme).card.color
+        CurrentTheme.shared.palette(for: colorScheme).card.color
     }
 
     static func textPrimary(for colorScheme: ColorScheme) -> Color {
-        palette(for: colorScheme).text.color
+        CurrentTheme.shared.palette(for: colorScheme).text.color
     }
 
     static func textSecondary(for colorScheme: ColorScheme) -> Color {
-        palette(for: colorScheme).secondaryText.color
+        CurrentTheme.shared.palette(for: colorScheme).secondaryText.color
+    }
+}
+
+// MARK: - Fonts for everything
+
+extension ThemeFont {
+    /// The face at a text style's size, growing and shrinking with the
+    /// iPhone's text size as the system's own does.
+    func font(_ style: Font.TextStyle) -> Font {
+        let font: Font
+        switch self {
+        case .system: font = .system(style)
+        case .rounded: font = .system(style, design: .rounded)
+        case .newYork: font = .system(style, design: .serif)
+        case .mono: font = .system(style, design: .monospaced)
+        case .georgia, .avenirNext, .charter, .typewriter:
+            // Named at the style's usual size, and scaled from there.
+            let name = uiFont(ofSize: style.defaultSize, weight: .regular).fontName
+            font = .custom(name, size: style.defaultSize, relativeTo: style)
+        }
+        // The system's headline is semibold; the others are regular.
+        return style == .headline ? font.weight(.semibold) : font
+    }
+}
+
+private extension Font.TextStyle {
+    /// Its size at the iPhone's standard text size.
+    var defaultSize: CGFloat {
+        switch self {
+        case .largeTitle: 34
+        case .title: 28
+        case .title2: 22
+        case .title3: 20
+        case .headline, .body: 17
+        case .callout: 16
+        case .subheadline: 15
+        case .footnote: 13
+        case .caption: 12
+        case .caption2: 11
+        @unknown default: 17
+        }
+    }
+}
+
+extension Font {
+    /// The theme's font at a text style: what all the app's own text is in.
+    /// Cues and SF Symbols keep their own.
+    static func theme(_ style: Font.TextStyle) -> Font {
+        CurrentTheme.shared.theme.font.font(style)
+    }
+
+    /// The theme's font at a set size, for text that doesn't grow with the
+    /// iPhone's text size.
+    static func theme(size: CGFloat, weight: UIFont.Weight = .regular) -> Font {
+        CurrentTheme.shared.theme.font.font(ofSize: size, weight: weight)
     }
 }

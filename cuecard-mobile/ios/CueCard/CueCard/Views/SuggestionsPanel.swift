@@ -121,7 +121,7 @@ struct SuggestionsStatus: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
-        .font(.footnote.weight(.semibold))
+        .font(.theme(.footnote).weight(.semibold))
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

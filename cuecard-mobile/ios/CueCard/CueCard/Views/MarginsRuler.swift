@@ -115,7 +115,7 @@ struct MarginsDoneButton: View {
     var body: some View {
         Button(action: action) {
             Text("Done")
-                .font(.subheadline.weight(.semibold))
+                .font(.theme(.subheadline).weight(.semibold))
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 .padding(.horizontal, 16)
                 .frame(height: 44)

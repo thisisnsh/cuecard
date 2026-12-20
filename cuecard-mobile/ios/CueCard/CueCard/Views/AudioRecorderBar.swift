@@ -117,7 +117,7 @@ struct AudioRecorderStatus: View {
         VStack(spacing: 0) {
             if let message = recorder.message {
                 Text(message)
-                    .font(.caption2)
+                    .font(.theme(.caption2))
                     .multilineTextAlignment(.center)
                     .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)

@@ -125,9 +125,9 @@ struct TakesView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("Takes")
-                        .font(.headline)
+                        .font(.theme(.headline))
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -146,7 +146,7 @@ struct TakesView: View {
 
     private var list: some View {
         let takes = Array(library.takes.reversed())
-        return List {
+        return ThemedList(fadesEdges: true) {
             Section {
                 ForEach(Array(takes.enumerated()), id: \.element.id) { index, take in
                     row(for: take)
@@ -194,20 +194,18 @@ struct TakesView: View {
                     if library.status == .limited { limitedAccessNote }
                     if !library.canRead { photosAccessNote }
                     Text("Tap a take to play it and add tags, notes and albums. Your videos stay in Photos, and nothing leaves this device.")
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                     if library.hasAudioTakes {
                         Text("Audio takes are in the Files app, in On My iPhone › CueCard.")
-                            .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                     }
                 }
-                .font(.caption)
+                .font(.theme(.caption))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 16)
             }
         }
-        .scrollEdgeFade()
-        .background(Color(.systemGroupedBackground))
     }
 
     private func play(_ take: Take, from button: String = "play_take") {
@@ -239,7 +237,7 @@ struct TakesView: View {
             TakeArtwork(take: take, size: CGSize(width: 54, height: 72))
                 .overlay(alignment: .bottomTrailing) {
                     Text(TeleprompterParser.formatTime(Int(take.duration.rounded())))
-                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .font(.theme(.caption2).weight(.semibold).monospacedDigit())
                         .foregroundStyle(.white)
                         .padding(.horizontal, 4)
                         .padding(.vertical, 1)
@@ -250,11 +248,11 @@ struct TakesView: View {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Take \(take.number)")
-                        .font(.headline)
-                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                        .font(.theme(.headline))
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     Text(dateFormatter.string(from: take.recordedAt))
-                        .font(.caption)
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .font(.theme(.caption))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 }
 
                 if !details.tags.isEmpty {
@@ -267,8 +265,8 @@ struct TakesView: View {
 
                 if !details.note.isEmpty {
                     Text(details.note)
-                        .font(.caption)
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .font(.theme(.caption))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         .lineLimit(2)
                 }
             }
@@ -295,7 +293,7 @@ struct TakesView: View {
                     Task { await library.requestAccess() }
                 } label: {
                     Text("Allow Access to Photos")
-                        .font(.headline)
+                        .font(.theme(.headline))
                         .padding(.vertical, 6)
                         .padding(.horizontal, 8)
                 }
@@ -315,16 +313,17 @@ struct TakesView: View {
     private var photosAccessNote: some View {
         VStack(spacing: 8) {
             Text("Allow access to Photos to see your video takes here too.")
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             if library.status == .notDetermined {
                 Button("Allow Access to Photos") {
                     AnalyticsEvents.logButtonClick("allow_photos_audio", screen: "takes")
                     Task { await library.requestAccess() }
                 }
-                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tint)
+                .font(.theme(.caption).weight(.semibold))
             } else {
                 settingsButton("Open Settings", event: "photos_settings_audio")
-                    .font(.caption.weight(.semibold))
+                    .font(.theme(.caption).weight(.semibold))
             }
         }
     }
@@ -332,9 +331,9 @@ struct TakesView: View {
     private var limitedAccessNote: some View {
         VStack(spacing: 8) {
             Text("CueCard can only see the videos you've chosen, so some takes may be missing.")
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             settingsButton("Change in Settings", event: "photos_settings_limited")
-                .font(.caption.weight(.semibold))
+                .font(.theme(.caption).weight(.semibold))
         }
     }
 
@@ -345,6 +344,7 @@ struct TakesView: View {
                 UIApplication.shared.open(url)
             }
         }
+        .foregroundStyle(.tint)
     }
 
     private func message<Actions: View>(title: LocalizedStringKey, detail: LocalizedStringKey,
@@ -352,24 +352,24 @@ struct TakesView: View {
         VStack(spacing: 16) {
             Image(systemName: "film.stack")
                 .font(.system(size: 48))
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
 
             Text(title)
-                .font(.headline)
-                .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                .font(.theme(.headline))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
 
             Text(detail)
-                .font(.subheadline)
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .font(.theme(.subheadline))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 .multilineTextAlignment(.center)
 
             actions()
-                .font(.subheadline)
+                .font(.theme(.subheadline))
                 .multilineTextAlignment(.center)
         }
         .padding(.horizontal, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .themedPage()
     }
 }
 
@@ -483,9 +483,9 @@ private struct TakePlayerView: View {
         .overlay {
             VStack(spacing: 1) {
                 Text("Take \(take.number)")
-                    .font(.headline)
+                    .font(.theme(.headline))
                 Text(dateFormatter.string(from: take.recordedAt))
-                    .font(.caption)
+                    .font(.theme(.caption))
                     .foregroundStyle(.white.opacity(0.6))
             }
             .lineLimit(1)
@@ -511,8 +511,8 @@ private struct TakePlayerView: View {
                 if let url = take.audioURL {
                     ShareLink(item: url) {
                         VStack(spacing: 4) {
-                            Image(systemName: "square.and.arrow.up").font(.body)
-                            Text("Share").font(.caption.weight(.semibold))
+                            Image(systemName: "square.and.arrow.up").font(.theme(.body))
+                            Text("Share").font(.theme(.caption).weight(.semibold))
                         }
                         .padding(.horizontal, 8)
                         .padding(.vertical, 8)
@@ -541,8 +541,8 @@ private struct TakePlayerView: View {
             self.panel = panel
         } label: {
             VStack(spacing: 4) {
-                Image(systemName: systemImage).font(.body)
-                Text(title).font(.caption.weight(.semibold))
+                Image(systemName: systemImage).font(.theme(.body))
+                Text(title).font(.theme(.caption).weight(.semibold))
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
@@ -558,13 +558,11 @@ private struct TakePlayerView: View {
     /// sheet as the albums.
     private var detailsSheet: some View {
         NavigationStack {
-            List {
+            ThemedList(fadesEdges: true) {
                 tagsSection
                 notesSection
             }
             .scrollDismissesKeyboard(.interactively)
-            .scrollEdgeFade()
-            .background(Color(.systemGroupedBackground))
             .navigationTitle("Take \(take.number)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -703,7 +701,7 @@ private struct FavoriteButton: View {
                 .font(size > 40 ? .title3 : .body)
                 .foregroundStyle(take.isFavorite
                                  ? AppColors.red(for: colorScheme)
-                                 : unfilledColor ?? AppColors.sheetSecondaryText(for: colorScheme))
+                                 : unfilledColor ?? AppColors.textSecondary(for: colorScheme))
                 .frame(width: size, height: size)
                 .contentShape(Rectangle())
         }
@@ -727,7 +725,7 @@ private struct AlbumPicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList(fadesEdges: true) {
                 Section {
                     Button {
                         AnalyticsEvents.logButtonClick("new_album_button", screen: "albums")
@@ -736,6 +734,7 @@ private struct AlbumPicker: View {
                     } label: {
                         Label("New Album", systemImage: "plus")
                     }
+                    .foregroundStyle(.tint)
                 }
 
                 if !albums.isEmpty {
@@ -746,8 +745,6 @@ private struct AlbumPicker: View {
                     }
                 }
             }
-            .scrollEdgeFade()
-            .background(Color(.systemGroupedBackground))
             .navigationTitle("Add to Album")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -789,11 +786,11 @@ private struct AlbumPicker: View {
         } label: {
             HStack {
                 Text(album.localizedTitle ?? "")
-                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 Spacer()
                 if isIn {
                     Image(systemName: "checkmark")
-                        .font(.body.weight(.semibold))
+                        .font(.theme(.body).weight(.semibold))
                         .foregroundStyle(AppColors.blue(for: colorScheme))
                 }
             }
@@ -815,7 +812,7 @@ private struct TagLabel: View {
 
     var body: some View {
         Text(tag)
-            .font(.caption2.weight(.semibold))
+            .font(.theme(.caption2).weight(.semibold))
             .lineLimit(1)
             .foregroundStyle(AppColors.blue(for: colorScheme))
             .padding(.horizontal, 8)
@@ -833,15 +830,15 @@ private struct TagButton: View {
     let action: () -> Void
 
     var body: some View {
-        let color = isSuggestion ? AppColors.sheetSecondaryText(for: colorScheme) : AppColors.blue(for: colorScheme)
+        let color = isSuggestion ? AppColors.textSecondary(for: colorScheme) : AppColors.blue(for: colorScheme)
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(tag)
                     .lineLimit(1)
                 Image(systemName: systemImage)
-                    .font(.caption2.weight(.bold))
+                    .font(.theme(.caption2).weight(.bold))
             }
-            .font(.subheadline.weight(.medium))
+            .font(.theme(.subheadline).weight(.medium))
             .foregroundStyle(color)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)

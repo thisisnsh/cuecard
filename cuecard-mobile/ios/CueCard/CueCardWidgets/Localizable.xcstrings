@@ -4,6 +4,12 @@
     "" : {
       "shouldTranslate" : false
     },
+    "-" : {
+      "shouldTranslate" : false
+    },
+    "·" : {
+      "shouldTranslate" : false
+    },
     "%lld of %lld" : {
       "comment" : "Card number out of the deck's total",
       "localizations" : {
@@ -36,7 +42,7 @@
     "%lld/%lld" : {
       "shouldTranslate" : false
     },
-    "-" : {
+    "✓" : {
       "shouldTranslate" : false
     },
     "Back" : {
@@ -68,6 +74,7 @@
       }
     },
     "Blue" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -236,6 +243,7 @@
       }
     },
     "Green" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -319,34 +327,6 @@
         }
       }
     },
-    "Open CueCard to turn the card" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre CueCard para pasar la tarjeta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez CueCard pour tourner la fiche"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abra o CueCard para virar o cartão"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откройте CueCard, чтобы перелистнуть карточку"
-          }
-        }
-      }
-    },
     "Open a script in CueCard's teleprompter first." : {
       "localizations" : {
         "es" : {
@@ -375,7 +355,36 @@
         }
       }
     },
+    "Open CueCard to turn the card" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre CueCard para pasar la tarjeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez CueCard pour tourner la fiche"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o CueCard para virar o cartão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте CueCard, чтобы перелистнуть карточку"
+          }
+        }
+      }
+    },
     "Pink" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -488,6 +497,7 @@
       }
     },
     "Purple" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -516,6 +526,7 @@
       }
     },
     "Red" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -628,6 +639,7 @@
       }
     },
     "Yellow" : {
+      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -654,12 +666,6 @@
           }
         }
       }
-    },
-    "·" : {
-      "shouldTranslate" : false
-    },
-    "✓" : {
-      "shouldTranslate" : false
     }
   },
   "version" : "1.0"

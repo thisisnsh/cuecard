@@ -75,7 +75,7 @@ struct WhatsNewView: View {
     private var content: some View {
         VStack(spacing: 24) {
             Text(release.title ?? String(localized: "What's New"))
-                .font(.system(size: 30, weight: .bold))
+                .font(.theme(size: 30, weight: .bold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(primary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -93,10 +93,10 @@ struct WhatsNewView: View {
 
             VStack(spacing: 4) {
                 Text("CueCard")
-                    .font(.headline)
+                    .font(.theme(.headline))
                     .foregroundStyle(primary)
                 Text("Version \(version)")
-                    .font(.subheadline)
+                    .font(.theme(.subheadline))
                     .foregroundStyle(secondary)
             }
 
@@ -107,7 +107,7 @@ struct WhatsNewView: View {
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(secondary)
                         Text(feature)
-                            .font(.subheadline)
+                            .font(.theme(.subheadline))
                             .foregroundStyle(primary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -285,6 +285,7 @@ enum WhatsNewPresenter {
         let card = WhatsNewView(release: release, version: version, onClose: hide)
             // A window of its own doesn't inherit the theme set on the app's.
             .preferredColorScheme(SettingsService.shared.settings.themePreference.colorScheme)
+            .themedFont()
         let host = UIHostingController(rootView: card)
         host.view.backgroundColor = .clear
 

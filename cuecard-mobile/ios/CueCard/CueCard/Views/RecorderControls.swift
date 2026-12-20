@@ -61,7 +61,7 @@ struct RecordingTime: View {
             HStack(spacing: 7) {
                 Circle().fill(isPaused ? .yellow : .red).frame(width: 6, height: 6)
                 Text(TeleprompterParser.formatTime(Int(duration(context.date))))
-                    .font(Font.caption.monospacedDigit().weight(.semibold))
+                    .font(.theme(.caption).monospacedDigit().weight(.semibold))
             }
             .foregroundStyle(AppColors.textPrimary(for: colorScheme))
             .padding(.horizontal, 10)

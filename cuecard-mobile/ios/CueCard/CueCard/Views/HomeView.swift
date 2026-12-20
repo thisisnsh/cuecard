@@ -156,10 +156,10 @@ struct HomeView: View {
                     Image(systemName: "timer")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(duration > 0
-                            ? settings.theme.palette(for: colorScheme).normal.color
+                            ? settings.theme.shown(in: colorScheme).normal.color
                             : AppColors.textSecondary(for: colorScheme))
                     Text(duration > 0 ? TimerSheet.format(duration) : String(localized: "No Timer"))
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .font(.theme(.subheadline).weight(.semibold).monospacedDigit())
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 }
                 .padding(.horizontal, 16)
@@ -177,7 +177,7 @@ struct HomeView: View {
                 settingsService.addSampleText()
             }) {
                 Text("Add Sample Text")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.theme(.subheadline).weight(.semibold))
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     .padding(.horizontal, 16)
                     .frame(maxWidth: .infinity, minHeight: 52)
@@ -364,7 +364,7 @@ struct HomeView: View {
                 .accessibilityHint(version == nil ? "" : String(localized: "Opens Version History"))
             }
         }
-        .font(.caption2)
+        .font(.theme(.caption2))
         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
         .walkthroughSpot(.status, in: walkthrough)
         .padding(.horizontal, 24)
@@ -383,7 +383,7 @@ struct HomeView: View {
                     save(from: "save_note_top")
                 } label: {
                     Text("Save")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.theme(.subheadline).weight(.semibold))
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                         .padding(.horizontal, 6)
                         .frame(height: 36)
@@ -1147,7 +1147,7 @@ struct CardsEditorView: View {
                     addCard(scrollingWith: proxy)
                 } label: {
                     Label("Create New Card", systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.theme(.subheadline).weight(.semibold))
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
@@ -1281,7 +1281,7 @@ struct CardsEditorView: View {
 
     private func selectionBarLabel(_ text: Text, color: Color) -> some View {
         text
-            .font(.subheadline.weight(.semibold))
+            .font(.theme(.subheadline).weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 16)
             .frame(height: 52)
@@ -1373,7 +1373,7 @@ struct CardsEditorView: View {
                         .padding(.trailing, canReorder ? 26 : 0)
                 }
             }
-            .font(.caption.weight(.semibold).monospacedDigit())
+            .font(.theme(.caption).weight(.semibold).monospacedDigit())
             .accessibilityElement(children: .combine)
 
             // Short while it's moved, however long it is.
@@ -1606,7 +1606,7 @@ struct CardsEditorView: View {
     /// The first lines of a card, as it looks while it's being moved.
     private func summary(of card: EditableCard) -> some View {
         CueCards.runs(for: card.text.trimmingCharacters(in: .whitespacesAndNewlines))
-            .text(primary: AppColors.textPrimary(for: colorScheme), cue: theme.palette(for: colorScheme).cue.color,
+            .text(primary: AppColors.textPrimary(for: colorScheme), cue: theme.shown(in: colorScheme).cue.color,
                   cueFont: .system(size: fontSize, weight: .semibold).width(.condensed),
                   scriptFont: { Font(theme.font.script(ofSize: fontSize, style: $0)) })
             .lineLimit(2)
@@ -1619,7 +1619,7 @@ struct CardsEditorView: View {
         let secondary = AppColors.textSecondary(for: colorScheme)
         return VStack(alignment: .leading, spacing: 10) {
             Text("Card \(number)")
-                .font(.caption.weight(.semibold).monospacedDigit())
+                .font(.theme(.caption).weight(.semibold).monospacedDigit())
                 .foregroundStyle(secondary)
             summary(of: card)
         }

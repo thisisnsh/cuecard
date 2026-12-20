@@ -16,6 +16,7 @@ struct CueCardApp: App {
                 .environmentObject(settingsService)
                 .environmentObject(notifications)
                 .preferredColorScheme(settingsService.settings.themePreference.colorScheme)
+                .themedFont()
                 .task {
                     await notifications.refresh()
                 }

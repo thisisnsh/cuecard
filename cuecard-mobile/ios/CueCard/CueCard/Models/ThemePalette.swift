@@ -118,7 +118,9 @@ struct ThemePalette: Codable, Hashable {
         if background.isDark { return background.mixed(with: .white, by: 0.11) }
         // Nothing is lighter than white, so a card on it is a shade darker.
         if background.luminance > 0.93 { return background.mixed(with: .black, by: 0.05) }
-        return background.mixed(with: .white, by: 0.7)
+        // Enough white to lift it off the background, not so much that it
+        // loses the background's tint.
+        return background.mixed(with: .white, by: 0.35)
     }
 
     /// Its cue and timer colors made readable on black, which is all the watch has.

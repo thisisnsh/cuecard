@@ -15,13 +15,13 @@ struct NotificationBanner: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(notification.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.theme(.subheadline).weight(.semibold))
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let body = notification.body {
                     Text(body)
-                        .font(.footnote)
+                        .font(.theme(.footnote))
                         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -100,14 +100,14 @@ struct NotificationRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(notification.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                    .font(.theme(.subheadline).weight(.semibold))
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let body = notification.body {
                     Text(body)
-                        .font(.footnote)
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .font(.theme(.footnote))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -214,7 +214,7 @@ private struct NotificationActionStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.footnote.weight(.semibold))
+            .font(.theme(.footnote).weight(.semibold))
             .foregroundStyle(isPrimary ? tint : AppColors.textSecondary(for: colorScheme))
             .padding(.horizontal, isPrimary ? 12 : 4)
             .padding(.vertical, 6)

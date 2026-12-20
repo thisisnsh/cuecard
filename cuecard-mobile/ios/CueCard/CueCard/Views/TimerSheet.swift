@@ -26,7 +26,7 @@ struct TimerSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList(fadesEdges: true) {
                 Section {
                     preview
                         .listRowInsets(EdgeInsets(top: 16, leading: 12, bottom: 16, trailing: 12))
@@ -52,8 +52,6 @@ struct TimerSheet: View {
                     Text("The timer's colors are part of your theme.")
                 }
             }
-            .scrollEdgeFade()
-            .background(Color(.systemGroupedBackground))
             .navigationTitle(isTeleprompter ? "Teleprompter Timer" : "Cards Timer")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -97,11 +95,11 @@ struct TimerSheet: View {
         VStack(spacing: 4) {
             Text(Self.format(seconds))
                 .font(.system(size: 28, weight: .bold, design: .monospaced))
-                .foregroundStyle(settings.theme.palette(for: colorScheme).color(of: stage).color)
+                .foregroundStyle(settings.theme.shown(in: colorScheme).color(of: stage).color)
                 .contentTransition(.numericText())
             Text(title)
-                .font(.caption)
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .font(.theme(.caption))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -171,8 +169,8 @@ struct TimerSheet: View {
     /// What a wheel beside it counts, lined up across the rows.
     private func unit(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.subheadline)
-            .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+            .font(.theme(.subheadline))
+            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             .frame(width: 28, alignment: .leading)
     }
 

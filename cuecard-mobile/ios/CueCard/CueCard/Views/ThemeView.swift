@@ -45,7 +45,7 @@ struct ThemeView: View {
     private var theme: AppTheme { settings.theme }
 
     var body: some View {
-        List {
+        ThemedList {
             Section {
                 ThemePreview(theme: theme, colorScheme: colorScheme)
                     .listRowInsets(EdgeInsets())
@@ -70,7 +70,7 @@ struct ThemeView: View {
                                 ThemeSwatch(theme: theme, isSelected: theme.id == self.theme.id)
                                     .frame(height: 56)
                                 Text(verbatim: theme.name)
-                                    .font(.footnote)
+                                    .font(.theme(.footnote))
                                     .multilineTextAlignment(.center)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -97,6 +97,7 @@ struct ThemeView: View {
                 } label: {
                     Label("New Theme", systemImage: "plus")
                 }
+                .foregroundStyle(.tint)
             } header: {
                 Text("My Themes")
             } footer: {
@@ -153,6 +154,7 @@ struct ThemeView: View {
                 editing = theme
             }
             .buttonStyle(.borderless)
+            .foregroundStyle(.tint)
         }
         .swipeActions {
             Button {
@@ -212,7 +214,7 @@ private struct ThemeEditor: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList {
                 Section("Name") {
                     TextField("Theme Name", text: $theme.name)
                         .submitLabel(.done)
@@ -220,16 +222,19 @@ private struct ThemeEditor: View {
 
                 Section {
                     // A page of its own, where each font shows as itself.
-                    Picker("Font", selection: $theme.font) {
-                        ForEach(ThemeFont.allCases) { font in
-                            Text(verbatim: font.displayName)
-                                .font(font.font(ofSize: 17))
-                                .tag(font)
+                    NavigationLink {
+                        ThemeFontList(selection: $theme.font)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text("Font")
+                            Spacer(minLength: 0)
+                            Text(verbatim: theme.font.displayName)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
-                    .pickerStyle(.navigationLink)
                 } footer: {
-                    Text("For your scripts and cards. Cues keep a narrow font of their own, so they stand out.")
+                    Text("For the whole app. Cues keep a narrow font of their own, so they stand out.")
                 }
 
                 Section {
@@ -267,7 +272,7 @@ private struct ThemeEditor: View {
                     .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(.separator, lineWidth: 0.5))
                     .padding(.horizontal, 20)
                     .padding(.vertical, 8)
-                    .background(Color(.systemGroupedBackground))
+                    .background(AppColors.background(for: colorScheme))
             }
             .navigationTitle(isNew ? "New Theme" : "Edit Theme")
             .navigationBarTitleDisplayMode(.inline)
@@ -309,7 +314,7 @@ private struct ThemeEditor: View {
                 Text(title)
                 if let warning = warning(for: color) {
                     Text(warning)
-                        .font(.footnote)
+                        .font(.theme(.footnote))
                         .foregroundStyle(AppColors.red(for: colorScheme))
                 }
             }
@@ -328,6 +333,41 @@ private struct ThemeEditor: View {
         let contrast = min(palette[keyPath: color].contrast(with: palette.background),
                            palette[keyPath: color].contrast(with: palette.card))
         return contrast < ThemeColor.readableContrast ? "Hard to read" : nil
+    }
+}
+
+/// Every font a theme can have, each shown as itself. A tap picks it and goes
+/// back to the theme.
+private struct ThemeFontList: View {
+    @Binding var selection: ThemeFont
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ThemedList {
+            ForEach(ThemeFont.allCases) { font in
+                Button {
+                    selection = font
+                    dismiss()
+                } label: {
+                    HStack {
+                        Text(verbatim: font.displayName)
+                            .font(font.font(ofSize: 17))
+                            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        Spacer(minLength: 8)
+                        if font == selection {
+                            Image(systemName: "checkmark")
+                                .font(.theme(.body).weight(.semibold))
+                                .foregroundStyle(.tint)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityAddTraits(font == selection ? .isSelected : [])
+            }
+        }
+        .navigationTitle("Font")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -75,7 +75,7 @@ struct TeleprompterView: View {
     private var timerColor: Color {
         let stage = isCountingDown ? .countdown
             : settings.timerStyle.stage(remaining: timerDuration - Int(elapsedTime), duration: timerDuration)
-        return settings.theme.palette(for: colorScheme).color(of: stage).color
+        return settings.theme.shown(in: colorScheme).color(of: stage).color
     }
 
     private var timeDisplay: String {
@@ -571,7 +571,7 @@ struct TeleprompterView: View {
             ZStack {
                 if showsCountdownNumber {
                     Text("\(countdownValue)")
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.theme(size: 30, weight: .bold))
                         .monospacedDigit()
                         .transition(.opacity)
                 } else {
@@ -585,7 +585,7 @@ struct TeleprompterView: View {
             .background(
                 Circle()
                     .fill(showsCountdownNumber
-                          ? settings.theme.palette(for: colorScheme).countdown.color
+                          ? settings.theme.shown(in: colorScheme).countdown.color
                           : (showingCamera ? .white : AppColors.green(for: colorScheme)))
             )
             .readerControlSurface(in: Circle(), camera: showingCamera, filled: true)
@@ -1302,7 +1302,7 @@ struct AttributedTextView: UIViewRepresentable {
     }
 
     private var backgroundColor: UIColor {
-        theme.palette(for: colorScheme).background.uiColor
+        theme.shown(in: colorScheme).background.uiColor
     }
 
     func makeUIView(context: Context) -> TeleprompterReaderHostView {
@@ -1419,7 +1419,7 @@ struct AttributedTextView: UIViewRepresentable {
         if needsFullRebuild {
             textView.attributedText = TeleprompterTextLayout.attributedString(
                 text: content.fullText, fontSize: fontSize, font: theme.font,
-                palette: theme.palette(for: colorScheme),
+                palette: theme.shown(in: colorScheme),
                 alignment: alignment, maxImageHeight: imageHeight
             )
             textView.layoutIfNeeded()
@@ -1619,11 +1619,11 @@ struct FollowVoiceButton: View {
                 .minimumScaleFactor(0.85)
                 if problem != nil || downloading != nil {
                     Image(systemName: "xmark")
-                        .font(.caption2.weight(.bold))
+                        .font(.theme(.caption2).weight(.bold))
                         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 }
             }
-            .font(.footnote.weight(.semibold))
+            .font(.theme(.footnote).weight(.semibold))
             .foregroundStyle(AppColors.textPrimary(for: colorScheme))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)

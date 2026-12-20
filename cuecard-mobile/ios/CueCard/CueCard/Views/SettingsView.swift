@@ -76,6 +76,7 @@ struct SettingsView: View {
     @EnvironmentObject var settingsService: SettingsService
     // Not from the environment: a reader's full screen cover may not pass it on.
     @ObservedObject private var notifications = RemoteNotificationService.shared
+    @Environment(\.colorScheme) private var colorScheme
 
     /// Every screen's settings are shown. Not kept: Settings opens with only
     /// its own screen's each time.
@@ -205,6 +206,7 @@ struct SettingsView: View {
                     AnalyticsEvents.logButtonClick(showsAll ? "settings_hide_all" : "settings_show_all", screen: screen)
                     withAnimation { showsAll.toggle() }
                 }
+                .foregroundStyle(.tint)
                 .settingRow(.showAll)
             }
 
@@ -269,16 +271,18 @@ struct SettingsView: View {
                 } label: {
                     Text("Trigger Test Crash")
                 }
+                .foregroundStyle(AppColors.red(for: colorScheme))
             } footer: {
                 Text("This intentionally crashes the app to verify Crashlytics reporting.")
-                    .font(.caption)
+                    .font(.theme(.caption))
             }
         }
     }
 }
 
-/// The list Settings is built on, with a ? that walks through it, a Done
-/// button and a way off the number pad, which has no return key.
+/// The list Settings is built on, drawn in the theme, with a ? that walks
+/// through it, a Done button and a way off the number pad, which has no
+/// return key.
 private struct SettingsScreen<Content: View>: View {
     @Environment(\.dismiss) var dismiss
     @State private var walkthrough = Walkthrough()
@@ -296,7 +300,7 @@ private struct SettingsScreen<Content: View>: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                List {
+                ThemedList {
                     content
                 }
                 .environment(\.settingsGuide, SettingsGuide(walkthrough: walkthrough, marked: marked))
@@ -386,13 +390,13 @@ private struct SettingRow: ViewModifier {
     func body(content: Content) -> some View {
         content
             .walkthroughSpot(.setting(item), in: guide.walkthrough)
-            // None, for the list's own, unless it's marked.
-            .listRowBackground(guide.marked.contains(item) ? background : nil)
+            // The list's own, with green over it while it's marked.
+            .listRowBackground(background)
     }
 
     private var background: some View {
-        Color(.secondarySystemGroupedBackground)
-            .overlay(AppColors.green(for: colorScheme).opacity(0.16))
+        AppColors.card(for: colorScheme)
+            .overlay(AppColors.green(for: colorScheme).opacity(guide.marked.contains(item) ? 0.16 : 0))
     }
 }
 
@@ -511,16 +515,16 @@ private struct StorageSection: View {
     private var row: some View {
         HStack(spacing: 12) {
             SettingLabel("Storage Folder", detail: "Keeps your scripts as files in a folder you pick.", wraps: true)
-                .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 // A menu's label centers its lines otherwise.
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(value)
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 .lineLimit(1)
             Image(systemName: "chevron.up.chevron.down")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
         }
         .contentShape(Rectangle())
     }
@@ -560,13 +564,13 @@ private struct AppearanceSection: View {
             } label: {
                 HStack {
                     SettingLabel("Language", detail: "Chosen in the Settings app, once iOS has a second language.", wraps: true)
-                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     Spacer()
                     Text(languageName)
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 }
                 .contentShape(Rectangle())
             }
@@ -580,11 +584,11 @@ private struct AppearanceSection: View {
                 } label: {
                     HStack {
                         Text("Report a Translation Mistake")
-                            .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                         Spacer()
                         Image(systemName: "envelope")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                     }
                     .contentShape(Rectangle())
                 }
@@ -757,7 +761,7 @@ private struct MarginsRow: View {
                     SettingLabel("Margins", detail: detail, wraps: true)
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.theme(.footnote).weight(.semibold))
                         .foregroundStyle(.tertiary)
                 }
                 .contentShape(Rectangle())
@@ -1085,7 +1089,7 @@ private struct CameraRows: View {
                 let frameRate = String(localized: "\(recording.frameRate) fps")
                 let cinematic = recording.cinematic ? " · " + String(localized: "Cinematic Mode") : ""
                 Text(verbatim: "\(resolution) · \(frameRate) · \(range)" + cinematic)
-                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .font(.theme(.subheadline).monospacedDigit().weight(.semibold))
                     .frame(maxWidth: .infinity)
             }
 
@@ -1295,19 +1299,19 @@ private struct WatchAndAboutSection: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 if let detail {
                     Text(detail)
-                        .font(.footnote)
+                        .font(.theme(.footnote))
                         // Not the button's tint, like the other rows' descriptions.
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
         }
         .contentShape(Rectangle())
     }
@@ -1393,7 +1397,7 @@ struct SettingLabel: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
             Text(detail)
-                .font(.footnote)
+                .font(.theme(.footnote))
                 .foregroundStyle(.secondary)
                 .lineLimit(wraps ? nil : 1)
                 .fixedSize(horizontal: false, vertical: wraps)
@@ -1527,6 +1531,7 @@ private struct AdvancedButton: View {
             AnalyticsEvents.logButtonClick(isShown ? "\(logName)_hide" : "\(logName)_show", screen: screen)
             withAnimation { isShown.toggle() }
         }
+        .foregroundStyle(.tint)
     }
 }
 
@@ -1596,7 +1601,7 @@ struct SettingNumberField: View {
         .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(AppColors.sheetSecondaryText(for: colorScheme).opacity(0.12))
+                .fill(AppColors.textSecondary(for: colorScheme).opacity(0.12))
         )
         // The unit is part of the target: tapping anywhere in the box
         // starts editing, not only the digits themselves.

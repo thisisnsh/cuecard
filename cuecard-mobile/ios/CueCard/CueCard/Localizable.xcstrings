@@ -402,30 +402,30 @@
         }
       }
     },
-    "For your scripts and cards. Cues keep a narrow font of their own, so they stand out." : {
+    "For the whole app. Cues keep a narrow font of their own, so they stand out." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para tus guiones y tarjetas. Las indicaciones conservan su propia letra estrecha para que destaquen."
+            "value" : "Para toda la app. Las indicaciones conservan su propia letra estrecha para que destaquen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour vos scripts et vos fiches. Les repères gardent leur propre police étroite pour se démarquer."
+            "value" : "Pour toute l'app. Les repères gardent leur propre police étroite pour se démarquer."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para seus roteiros e cartões. As deixas mantêm uma fonte estreita própria para se destacarem."
+            "value" : "Para todo o app. As deixas mantêm uma fonte estreita própria para se destacarem."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для сценариев и карточек. У подсказок остаётся свой узкий шрифт, чтобы они выделялись."
+            "value" : "Для всего приложения. У подсказок остаётся свой узкий шрифт, чтобы они выделялись."
           }
         }
       }
@@ -887,30 +887,30 @@
         }
       }
     },
-    "Sets the colors and font of your scripts and cards, with their cues and timer. Pick one, or make your own." : {
+    "Sets the colors and font of the whole app, with your cues and timer. Pick one, or make your own." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Define los colores y el tipo de letra de tus guiones y tarjetas, con sus indicaciones y temporizador. Elige uno o crea el tuyo."
+            "value" : "Define los colores y el tipo de letra de toda la app, con tus indicaciones y temporizador. Elige uno o crea el tuyo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Définit les couleurs et la police de vos scripts et fiches, avec leurs repères et leur minuteur. Choisissez-en un ou créez le vôtre."
+            "value" : "Définit les couleurs et la police de toute l'app, avec vos repères et votre minuteur. Choisissez-en un ou créez le vôtre."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Define as cores e a fonte dos seus roteiros e cartões, com as deixas e o timer. Escolha um ou crie o seu."
+            "value" : "Define as cores e a fonte de todo o app, com as deixas e o timer. Escolha um ou crie o seu."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Задаёт цвета и шрифт сценариев и карточек, их подсказок и таймера. Выберите готовую тему или создайте свою."
+            "value" : "Задаёт цвета и шрифт всего приложения, подсказок и таймера. Выберите готовую тему или создайте свою."
           }
         }
       }
@@ -944,30 +944,30 @@
         }
       }
     },
-    "Tap the gear on any screen, then Theme, and tap a theme to use it. It sets the background, the text, your cues, the timer and the font, the same for the teleprompter and cards." : {
+    "Tap the gear on any screen, then Theme, and tap a theme to use it. It sets the colors and font of the whole app, with your cues and the timer." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el engranaje en cualquier pantalla, luego Tema, y toca un tema para usarlo. Define el fondo, el texto, las indicaciones, el temporizador y el tipo de letra, igual para el teleprompter y las tarjetas."
+            "value" : "Toca el engranaje en cualquier pantalla, luego Tema, y toca un tema para usarlo. Define los colores y el tipo de letra de toda la app, con tus indicaciones y el temporizador."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez l'engrenage sur n'importe quel écran, puis Thème, et touchez un thème pour l'utiliser. Il définit l'arrière-plan, le texte, vos repères, le minuteur et la police, les mêmes pour le prompteur et les fiches."
+            "value" : "Touchez l'engrenage sur n'importe quel écran, puis Thème, et touchez un thème pour l'utiliser. Il définit les couleurs et la police de toute l'app, avec vos repères et le minuteur."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque na engrenagem em qualquer tela, depois em Tema, e toque em um tema para usá-lo. Ele define o fundo, o texto, as deixas, o timer e a fonte, iguais para o teleprompter e os cartões."
+            "value" : "Toque na engrenagem em qualquer tela, depois em Tema, e toque em um tema para usá-lo. Ele define as cores e a fonte de todo o app, com as deixas e o timer."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь шестерёнки на любом экране, затем «Тема», и выберите тему. Она задаёт фон, текст, подсказки, таймер и шрифт, одинаковые для телесуфлёра и карточек."
+            "value" : "Коснитесь шестерёнки на любом экране, затем «Тема», и выберите тему. Она задаёт цвета и шрифт всего приложения, вместе с подсказками и таймером."
           }
         }
       }
@@ -10655,58 +10655,58 @@
         }
       }
     },
-    "Tap ? on any screen and everything on it lights up. Tap something to see what it does, or tap Walk Through It All. If it has settings, tap Change in Settings to go right to them. The ? hops when there's something new on that screen." : {
+    "Tap ? on any screen and everything on it lights up. Tap something to see what it does, or tap Walk Through It All. If it has settings, tap Change in Settings to go right to them. The ? has a yellow dot when there's something new on that screen." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca ? en cualquier pantalla y se iluminará todo lo que hay en ella. Toca algo para ver qué hace, o toca Recorrer todo. Si tiene ajustes, toca Cambiar en Ajustes para ir directamente a ellos. El ? salta cuando hay algo nuevo en esa pantalla."
+            "value" : "Toca ? en cualquier pantalla y se iluminará todo lo que hay en ella. Toca algo para ver qué hace, o toca Recorrer todo. Si tiene ajustes, toca Cambiar en Ajustes para ir directamente a ellos. El ? tiene un punto amarillo cuando hay algo nuevo en esa pantalla."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez ? sur n'importe quel écran et tout ce qui s'y trouve s'éclaire. Touchez un élément pour voir à quoi il sert, ou touchez Tout parcourir. S'il a des réglages, touchez Modifier dans Réglages pour y aller directement. Le ? sautille quand il y a du nouveau sur cet écran."
+            "value" : "Touchez ? sur n'importe quel écran et tout ce qui s'y trouve s'éclaire. Touchez un élément pour voir à quoi il sert, ou touchez Tout parcourir. S'il a des réglages, touchez Modifier dans Réglages pour y aller directement. Le ? a un point jaune quand il y a du nouveau sur cet écran."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque em ? em qualquer tela e tudo o que há nela se ilumina. Toque em algo para ver o que faz, ou toque em Percorrer tudo. Se tiver ajustes, toque em Alterar em Ajustes para ir direto a eles. O ? pula quando há algo novo naquela tela."
+            "value" : "Toque em ? em qualquer tela e tudo o que há nela se ilumina. Toque em algo para ver o que faz, ou toque em Percorrer tudo. Se tiver ajustes, toque em Alterar em Ajustes para ir direto a eles. O ? tem um ponto amarelo quando há algo novo naquela tela."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь ? на любом экране, и всё на нём подсветится. Коснитесь чего-нибудь, чтобы узнать, что это делает, или выберите «Пройти всё по порядку». Если для этого есть настройки, коснитесь «Изменить в Настройках», чтобы сразу перейти к ним. Значок ? подпрыгивает, когда на экране есть что-то новое."
+            "value" : "Коснитесь ? на любом экране, и всё на нём подсветится. Коснитесь чего-нибудь, чтобы узнать, что это делает, или выберите «Пройти всё по порядку». Если для этого есть настройки, коснитесь «Изменить в Настройках», чтобы сразу перейти к ним. Значок ? отмечен жёлтой точкой, когда на экране есть что-то новое."
           }
         }
       }
     },
-    "Tap ? on any screen to see what's on it. It hops when there's something new. All of Help is in Settings." : {
+    "Tap ? on any screen to see what's on it. It has a yellow dot when there's something new. All of Help is in Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca ? en cualquier pantalla para ver qué hay en ella. Salta cuando hay algo nuevo. Toda la Ayuda está en Ajustes."
+            "value" : "Toca ? en cualquier pantalla para ver qué hay en ella. Tiene un punto amarillo cuando hay algo nuevo. Toda la Ayuda está en Ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez ? sur n'importe quel écran pour voir ce qui s'y trouve. Il sautille quand il y a du nouveau. Toute l'Aide est dans Réglages."
+            "value" : "Touchez ? sur n'importe quel écran pour voir ce qui s'y trouve. Il a un point jaune quand il y a du nouveau. Toute l'Aide est dans Réglages."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque em ? em qualquer tela para ver o que há nela. Ele pula quando há algo novo. Toda a Ajuda está em Ajustes."
+            "value" : "Toque em ? em qualquer tela para ver o que há nela. Ele tem um ponto amarelo quando há algo novo. Toda a Ajuda está em Ajustes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь ? на любом экране, чтобы узнать, что на нём есть. Значок подпрыгивает, когда появляется что-то новое. Вся Справка — в Настройках."
+            "value" : "Коснитесь ? на любом экране, чтобы узнать, что на нём есть. Значок отмечен жёлтой точкой, когда появляется что-то новое. Вся Справка — в Настройках."
           }
         }
       }

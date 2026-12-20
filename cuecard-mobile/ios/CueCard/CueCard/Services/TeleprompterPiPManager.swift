@@ -36,7 +36,7 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
     private var settings: TeleprompterSettings = .default
     private var text = ""
     private var isDarkMode = false
-    private var palette: ThemePalette { settings.theme.palette(for: isDarkMode ? .dark : .light) }
+    private var palette: ThemePalette { settings.theme.shown(in: isDarkMode ? .dark : .light) }
     private var referenceLineStarts: [Int] = []
     /// How far the reader's margin is set in past its narrowest, as a share of
     /// the reader's width. The floating window sets its own in as far.

@@ -505,7 +505,7 @@ private struct LibraryList: View {
         } label: {
             HStack(spacing: 6) {
                 Text(mode.displayName)
-                    .font(.headline)
+                    .font(.theme(.headline))
                 Image(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
@@ -525,19 +525,19 @@ private struct LibraryList: View {
         VStack(spacing: 6) {
             if !trimmedQuery.isEmpty {
                 Text("No Results")
-                    .font(.headline)
+                    .font(.theme(.headline))
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 Text("Nothing in your \(kindName.lowercased()) matches “\(trimmedQuery)”.")
-                    .font(.subheadline)
+                    .font(.theme(.subheadline))
                     .foregroundStyle(secondary)
             } else {
                 Text(mode == .cards ? "No Decks Yet" : "No Scripts Yet")
-                    .font(.headline)
+                    .font(.theme(.headline))
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 Text(mode == .cards
                      ? "Tap + below to start a deck of cards."
                      : "Tap + below to write a script for the teleprompter.")
-                    .font(.subheadline)
+                    .font(.theme(.subheadline))
                     .foregroundStyle(secondary)
             }
         }
@@ -773,10 +773,10 @@ private struct LibraryList: View {
         return Button(action: action) {
             HStack(spacing: 6) {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.theme(.subheadline).weight(.semibold))
                     .lineLimit(1)
                 Text("\(count)")
-                    .font(.subheadline.monospacedDigit())
+                    .font(.theme(.subheadline).monospacedDigit())
                     .opacity(0.6)
             }
             .foregroundStyle(isSelected ? background : primary)
@@ -915,7 +915,7 @@ private struct LibraryList: View {
     /// A date section's name, above its notes.
     private func groupHeader(_ title: String) -> some View {
         Text(title)
-            .font(.footnote.weight(.semibold))
+            .font(.theme(.footnote).weight(.semibold))
             .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 22)
@@ -1432,14 +1432,14 @@ private struct LibraryScriptRow: View {
                         .frame(width: 7, height: 7)
                 }
                 Text(title)
-                    .font(.headline)
+                    .font(.theme(.headline))
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     .lineLimit(1)
             }
 
             if !preview.isEmpty {
                 Text(preview)
-                    .font(.subheadline)
+                    .font(.theme(.subheadline))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                     .lineLimit(2)
             }
@@ -1502,17 +1502,17 @@ private struct LibraryHero: View {
                 LibraryMetaLine(detail: detail, isOnWatch: isOnWatch, collection: collection,
                                 colorScheme: colorScheme)
             }
-            .font(.caption)
+            .font(.theme(.caption))
             .foregroundStyle(secondary)
 
             Text(title)
-                .font(.title2.bold())
+                .font(.theme(.title2).bold())
                 .foregroundStyle(primary)
                 .lineLimit(2)
 
             if !preview.isEmpty {
                 Text(preview)
-                    .font(.subheadline)
+                    .font(.theme(.subheadline))
                     .foregroundStyle(secondary)
                     .lineLimit(3)
             }
@@ -1564,7 +1564,7 @@ private struct LibraryMetaLine: View {
                 }
             }
         }
-        .font(.caption)
+        .font(.theme(.caption))
         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
     }
 }
@@ -1596,7 +1596,7 @@ private struct LibraryTakeStrip: View {
                     }
                 }
             }
-            .font(.caption.weight(.semibold))
+            .font(.theme(.caption).weight(.semibold))
             .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             .contentShape(Rectangle())
         }
@@ -1697,7 +1697,7 @@ private struct CollectionPicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList {
                 Section {
                     ForEach(collections, id: \.self) { name in
                         Button {
@@ -1706,11 +1706,11 @@ private struct CollectionPicker: View {
                         } label: {
                             HStack {
                                 Label(name, systemImage: "rectangle.stack")
-                                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                                 Spacer()
                                 if current == name {
                                     Image(systemName: "checkmark")
-                                        .font(.body.weight(.semibold))
+                                        .font(.theme(.body).weight(.semibold))
                                         .foregroundStyle(AppColors.green(for: colorScheme))
                                 }
                             }
@@ -1721,7 +1721,7 @@ private struct CollectionPicker: View {
 
                     HStack(spacing: 12) {
                         Image(systemName: "plus")
-                            .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         TextField("New Collection", text: $newName)
                             .submitLabel(.done)
                             .onSubmit(create)
@@ -1736,6 +1736,7 @@ private struct CollectionPicker: View {
                         } label: {
                             Text("Remove from “\(current)”")
                         }
+                        .foregroundStyle(AppColors.red(for: colorScheme))
                     }
                 }
             }
@@ -1806,7 +1807,7 @@ private struct LibraryStorageBanner: View {
                     .frame(width: 7, height: 7)
                     .accessibilityHidden(true)
                 Text(isUnreachable ? "Storage Folder Can't Be Reached" : "Your Scripts Aren't Backed Up")
-                    .font(.headline)
+                    .font(.theme(.headline))
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
             }
             .accessibilityElement(children: .combine)
@@ -1815,7 +1816,7 @@ private struct LibraryStorageBanner: View {
             Text(isUnreachable
                  ? "Your scripts are only kept in CueCard until it's back. Choose it again if it moved."
                  : "If CueCard is deleted, your scripts go with it. Choose a folder on this iPhone or in iCloud Drive to keep each one as a file.")
-                .font(.subheadline)
+                .font(.theme(.subheadline))
                 .foregroundStyle(secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -1831,7 +1832,7 @@ private struct LibraryStorageBanner: View {
                     }
                 }
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.theme(.subheadline).weight(.semibold))
             .buttonStyle(.borderless)
             .padding(.top, 4)
         }
@@ -1860,7 +1861,7 @@ private struct LibraryFooter: View {
             line(storageText, systemImage: "lock.fill")
                 .foregroundStyle(AppColors.textSecondary(for: colorScheme))
         }
-        .font(.caption)
+        .font(.theme(.caption))
         .multilineTextAlignment(.center)
     }
 

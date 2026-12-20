@@ -148,8 +148,8 @@ struct AIFeedbackSheet: View {
                     dismiss()
                 } label: {
                     Text("Not Now")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .font(.theme(.subheadline).weight(.medium))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -157,7 +157,7 @@ struct AIFeedbackSheet: View {
             }
 
             Text(experience.question)
-                .font(.headline)
+                .font(.theme(.headline))
                 .multilineTextAlignment(.center)
 
             HStack(spacing: 4) {
@@ -170,7 +170,7 @@ struct AIFeedbackSheet: View {
                             .font(.system(size: 26, weight: .medium))
                             .foregroundStyle(star <= stars
                                              ? AppColors.yellow(for: colorScheme)
-                                             : AppColors.sheetSecondaryText(for: colorScheme))
+                                             : AppColors.textSecondary(for: colorScheme))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -196,6 +196,7 @@ struct AIFeedbackSheet: View {
         .padding(.bottom, 12)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        .themedPage()
         .presentationDetents([.height(contentHeight)])
         .onDisappear {
             guard !didRespond else { return }
@@ -206,7 +207,7 @@ struct AIFeedbackSheet: View {
     private var sendButton: some View {
         Button(action: send) {
             Text("Send Rating")
-                .font(.subheadline.weight(.semibold))
+                .font(.theme(.subheadline).weight(.semibold))
                 .foregroundStyle(colorScheme == .dark ? .black : .white)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
@@ -221,8 +222,8 @@ struct AIFeedbackSheet: View {
     private var reportButton: some View {
         Button(action: reportIssue) {
             Text("Report an Issue")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                .font(.theme(.subheadline).weight(.semibold))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)

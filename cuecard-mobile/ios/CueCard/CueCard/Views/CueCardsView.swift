@@ -359,7 +359,7 @@ struct CueCardsView: View {
             let elapsed = Int(date.timeIntervalSince(session.startedAt))
             let seconds = session.timerDuration > 0 ? session.timerDuration - elapsed : elapsed
             Text(" \(TeleprompterParser.formatTime(seconds)) ")
-                .foregroundStyle(settings.theme.palette(for: colorScheme).color(of: state.stage).color)
+                .foregroundStyle(settings.theme.shown(in: colorScheme).color(of: state.stage).color)
         }
     }
 
@@ -571,11 +571,11 @@ struct CueCardsView: View {
                     .foregroundStyle(AppColors.green(for: colorScheme))
             }
             Text("All cards done")
-                .font(.title3.weight(.semibold))
+                .font(.theme(.title3).weight(.semibold))
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
             if !isShort {
                 Text("Swipe right to bring the last card back, or start over.")
-                    .font(.subheadline)
+                    .font(.theme(.subheadline))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                     .multilineTextAlignment(.center)
             }
@@ -584,7 +584,7 @@ struct CueCardsView: View {
                 withAnimation(animation) { session.restart() }
             } label: {
                 Label("Start Over", systemImage: "arrow.counterclockwise")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.theme(.subheadline).weight(.semibold))
                     .lineLimit(1)
                     .foregroundStyle(AppColors.background(for: colorScheme))
                     .padding(.horizontal, 20)
@@ -779,7 +779,7 @@ private struct CueCardFace: View {
     }
 
     private func text(_ runs: [CueCardRun]) -> some View {
-        runs.text(primary: AppColors.textPrimary(for: colorScheme), cue: theme.palette(for: colorScheme).cue.color,
+        runs.text(primary: AppColors.textPrimary(for: colorScheme), cue: theme.shown(in: colorScheme).cue.color,
                   cueFont: .system(size: fontSize * 0.82, weight: .semibold),
                   scriptFont: { Font(theme.font.script(ofSize: fontSize, style: $0)) })
             .font(theme.font.font(ofSize: fontSize))

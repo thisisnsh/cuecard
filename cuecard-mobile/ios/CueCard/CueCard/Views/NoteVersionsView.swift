@@ -86,13 +86,13 @@ struct NoteVersionsView: View {
 
     var body: some View {
         NavigationStack {
-            List(versions.reversed()) { version in
-                NavigationLink(value: version.number) {
-                    row(for: version)
+            ThemedList(fadesEdges: true) {
+                ForEach(versions.reversed()) { version in
+                    NavigationLink(value: version.number) {
+                        row(for: version)
+                    }
                 }
             }
-            .scrollEdgeFade()
-            .background(Color(.systemGroupedBackground))
             .navigationTitle("Version History")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Int.self) { number in
@@ -138,12 +138,12 @@ struct NoteVersionsView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Text("Version \(version.number)")
-                    .font(.headline)
-                    .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                    .font(.theme(.headline))
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
 
                 if version.number == versions.last?.number {
                     Text("Current")
-                        .font(.caption2.weight(.semibold))
+                        .font(.theme(.caption2).weight(.semibold))
                         .foregroundStyle(AppColors.green(for: colorScheme))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -159,18 +159,18 @@ struct NoteVersionsView: View {
                         Text("−\(change.removed)")
                             .foregroundStyle(AppColors.red(for: colorScheme))
                     }
-                    .font(.caption.monospacedDigit())
+                    .font(.theme(.caption).monospacedDigit())
                 }
             }
 
             Text(dateFormatter.string(from: version.createdAt))
-                .font(.caption)
-                .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                .font(.theme(.caption))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
 
             if let restored = version.restoredFrom {
                 Text("Restored from Version \(restored)")
-                    .font(.caption)
-                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme).opacity(0.7))
+                    .font(.theme(.caption))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme).opacity(0.7))
             }
         }
         .padding(.vertical, 4)
@@ -261,8 +261,8 @@ private struct VersionDiffView: View {
 
                 if lines.allSatisfy({ $0.kind == .same }) {
                     Text("No changes")
-                        .font(.subheadline)
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .font(.theme(.subheadline))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         .frame(maxWidth: .infinity)
                         .padding(.top, 24)
                 } else {
@@ -276,19 +276,19 @@ private struct VersionDiffView: View {
             .padding(.vertical, 12)
         }
         .scrollEdgeFade()
-        // The sheet's own color, as in the list of versions it's pushed from.
-        .background(Color(.systemGroupedBackground))
+        // As in the list of versions it's pushed from.
+        .themedPage()
         .navigationTitle("Compare Changes")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 1) {
                     Text("Compare Changes")
-                        .font(.headline)
-                        .foregroundStyle(AppColors.sheetText(for: colorScheme))
+                        .font(.theme(.headline))
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                     Text("Version \(version.number)")
-                        .font(.caption2)
-                        .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                        .font(.theme(.caption2))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                 }
             }
         }
@@ -306,7 +306,7 @@ private struct VersionDiffView: View {
                     }
                 } label: {
                     Text("Restore This Version")
-                        .font(.headline)
+                        .font(.theme(.headline))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
@@ -341,11 +341,11 @@ private struct VersionDiffView: View {
                 Text(line.text.isEmpty ? " " : line.text)
                     .strikethrough(line.kind == .removed)
                     .foregroundStyle(line.kind == .same
-                                     ? AppColors.sheetSecondaryText(for: colorScheme)
-                                     : AppColors.sheetText(for: colorScheme))
+                                     ? AppColors.textSecondary(for: colorScheme)
+                                     : AppColors.textPrimary(for: colorScheme))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .font(.callout)
+            .font(.theme(.callout))
             .padding(.horizontal, 16)
             .padding(.vertical, 3)
             .background(line.kind == .same ? Color.clear : color(for: line.kind).opacity(0.15))
@@ -355,8 +355,8 @@ private struct VersionDiffView: View {
                 expanded.insert(start)
             } label: {
                 Text("⋯ \(count) unchanged lines")
-                    .font(.caption)
-                    .foregroundStyle(AppColors.sheetSecondaryText(for: colorScheme))
+                    .font(.theme(.caption))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             }

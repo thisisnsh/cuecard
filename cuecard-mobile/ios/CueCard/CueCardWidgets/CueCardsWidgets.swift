@@ -100,7 +100,7 @@ private struct CueCardsText: View {
         state.runs
             .map { CueCardRun(text: $0.text.replacingOccurrences(of: "\n", with: "\u{2028}"), isCue: $0.isCue,
                               style: $0.style, isImage: $0.isImage) }
-            .text(primary: AppColors.sheetText(for: colorScheme),
+            .text(primary: AppColors.lockScreenText(for: colorScheme),
                   cue: (state.cueColors ?? .classicCue).color(for: colorScheme))
             .truncationMode(.tail)
             .contentTransition(.identity)

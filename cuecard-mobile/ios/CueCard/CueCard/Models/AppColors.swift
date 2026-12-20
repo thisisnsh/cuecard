@@ -46,15 +46,10 @@ struct AppColors {
 
 // MARK: - Environment-aware colors
 extension AppColors {
-    /// Text on the system's own surfaces: sheets, lists and the Lock Screen.
-    /// The theme has no say there.
-    static func sheetText(for colorScheme: ColorScheme) -> Color {
+    /// Text on the Lock Screen, which has a background of its own whatever
+    /// the theme is.
+    static func lockScreenText(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? Dark.textPrimary : Light.textPrimary
-    }
-
-    /// Quieter text on the system's own surfaces.
-    static func sheetSecondaryText(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Dark.textSecondary : Light.textSecondary
     }
 
     /// Get yellow accent color based on color scheme

@@ -132,7 +132,8 @@ final class Walkthrough {
         isVisible = true
         let host = UIHostingController(rootView: WalkthroughView(walkthrough: self)
             // A window of its own doesn't inherit the theme set on the app's.
-            .preferredColorScheme(SettingsService.shared.settings.themePreference.colorScheme))
+            .preferredColorScheme(SettingsService.shared.settings.themePreference.colorScheme)
+            .themedFont())
         host.view.backgroundColor = .clear
 
         let window = UIWindow(windowScene: scene)
@@ -394,8 +395,9 @@ private final class SpotMarkerView: UIView {
 
 // MARK: - Help Button
 
-/// The ? at the top of a screen, which opens its walkthrough. It hops until
-/// it's been opened once, and again whenever the screen has something new.
+/// The ? at the top of a screen, which opens its walkthrough. It has a
+/// yellow dot until it's been opened once, and again whenever the screen has
+/// something new.
 struct WalkthroughButton: View {
     let walkthrough: Walkthrough
     /// Names the screen, for what's been seen on it and in analytics.
@@ -431,11 +433,10 @@ struct WalkthroughButton: View {
             Image(systemName: "questionmark")
                 .headerSymbol()
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                .modifier(Hop(isOn: callsAttention))
                 .overlay(alignment: .topTrailing) {
                     if callsAttention {
                         Circle()
-                            .fill(AppColors.green(for: colorScheme))
+                            .fill(AppColors.yellow(for: colorScheme))
                             .frame(width: 7, height: 7)
                             .offset(x: 7, y: -3)
                             .transition(.scale.combined(with: .opacity))
@@ -469,67 +470,13 @@ struct WalkthroughToolbarItem: ToolbarContent {
     }
 }
 
-/// A hop and a shake of the head every few seconds, then a rest. Still where
-/// motion is reduced: the dot beside it says enough.
-private struct Hop: ViewModifier {
-    let isOn: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private enum Phase: CaseIterable {
-        case rest, crouch, up, land, left, right
-
-        var scale: CGSize {
-            switch self {
-            case .crouch: CGSize(width: 1.12, height: 0.82)
-            case .up: CGSize(width: 0.94, height: 1.1)
-            case .land: CGSize(width: 1.1, height: 0.86)
-            default: CGSize(width: 1, height: 1)
-            }
-        }
-
-        var lift: CGFloat { self == .up ? -7 : 0 }
-
-        var angle: Angle {
-            switch self {
-            case .left: .degrees(-15)
-            case .right: .degrees(15)
-            default: .zero
-            }
-        }
-
-        var animation: Animation {
-            switch self {
-            case .rest: .spring(response: 0.35, dampingFraction: 0.45)
-            case .crouch: .easeOut(duration: 0.14).delay(2.2)
-            case .up: .easeOut(duration: 0.2)
-            case .land: .easeIn(duration: 0.16)
-            case .left: .easeOut(duration: 0.1)
-            case .right: .easeInOut(duration: 0.14)
-            }
-        }
-    }
-
-    func body(content: Content) -> some View {
-        if isOn && !reduceMotion {
-            content.phaseAnimator(Phase.allCases) { view, phase in
-                view
-                    .scaleEffect(phase.scale, anchor: .bottom)
-                    .rotationEffect(phase.angle, anchor: .bottom)
-                    .offset(y: phase.lift)
-            } animation: { $0.animation }
-        } else {
-            content
-        }
-    }
-}
-
 /// Says something is new, in the app's green.
 struct NewTag: View {
     let colorScheme: ColorScheme
 
     var body: some View {
         Text("New")
-            .font(.caption2.weight(.bold))
+            .font(.theme(.caption2).weight(.bold))
             .foregroundStyle(colorScheme == .dark ? .black : .white)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
@@ -812,14 +759,14 @@ private struct WalkthroughView: View {
     private func heading(_ title: Text, _ detail: Text) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             title
-                .font(.title3.bold())
+                .font(.theme(.title3).bold())
                 .foregroundStyle(primary)
                 // Clear of Close.
                 .padding(.trailing, 28)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($isTitleFocused)
             detail
-                .font(.subheadline)
+                .font(.theme(.subheadline))
                 .foregroundStyle(secondary)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -846,7 +793,7 @@ private struct WalkthroughView: View {
 
     private func wideLabel(_ label: Label<Text, Image>, isFilled: Bool) -> some View {
         label
-            .font(.subheadline.weight(.semibold))
+            .font(.theme(.subheadline).weight(.semibold))
             .foregroundStyle(isFilled ? AppColors.background(for: colorScheme) : primary)
             .frame(maxWidth: .infinity, minHeight: 46)
             .background(isFilled ? primary : primary.opacity(0.08), in: Capsule())
@@ -862,7 +809,7 @@ private struct WalkthroughView: View {
                     if walkthrough.newFeatures.contains(step.spot) { NewTag(colorScheme: colorScheme) }
                     if count > 1 {
                         Text("\(index + 1) of \(count)")
-                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .font(.theme(.caption).weight(.semibold).monospacedDigit())
                             .foregroundStyle(secondary)
                     }
                 }
@@ -876,7 +823,7 @@ private struct WalkthroughView: View {
             HStack(spacing: 10) {
                 Button { walkthrough.showOverview() } label: {
                     Text("Show All")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.theme(.subheadline).weight(.semibold))
                         .foregroundStyle(secondary)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -895,7 +842,7 @@ private struct WalkthroughView: View {
                 }
                 Button { walkthrough.next() } label: {
                     Text(index + 1 < count ? "Next" : "Done")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.theme(.subheadline).weight(.semibold))
                         .foregroundStyle(AppColors.background(for: colorScheme))
                         .padding(.horizontal, 22)
                         .frame(minHeight: 44)
@@ -921,13 +868,13 @@ private struct WalkthroughView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(step.opensHelp ? "Open Help" : "Change in Settings")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.theme(.subheadline).weight(.semibold))
                             .foregroundStyle(primary)
                         if hasNew { NewTag(colorScheme: colorScheme) }
                     }
                     if !step.settings.isEmpty {
                         settingNames(step.settings)
-                            .font(.footnote)
+                            .font(.theme(.footnote))
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
