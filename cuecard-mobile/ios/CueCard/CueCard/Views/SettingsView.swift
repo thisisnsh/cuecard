@@ -124,7 +124,7 @@ struct SettingsView: View {
     private var showsCameraSync: Bool { page != .reader(.cards) && page != .camera(.cards) }
 
     private func settingsScreen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        SettingsScreen(screen: screen, title: title, content: content)
+        SettingsScreen(screen: screen, title: title, leading: { tipsAndHelp }, content: content)
     }
 
     var body: some View {
@@ -132,12 +132,10 @@ struct SettingsView: View {
         Group {
             if case .camera = page {
                 settingsScreen {
-                    tipsAndHelp
                     section(for: .camera, isOwn: true)
                 }
             } else if case .audio = page {
                 settingsScreen {
-                    tipsAndHelp
                     section(for: .audio, isOwn: true)
                 }
             } else {
@@ -154,8 +152,6 @@ struct SettingsView: View {
             if page == .library {
                 remoteMessageSection
             }
-
-            tipsAndHelp
 
             ForEach(ownGroups, id: \.self) { group in
                 section(for: group, isOwn: true)
@@ -188,39 +184,36 @@ struct SettingsView: View {
         .environmentObject(notifications)
     }
 
-    /// Tips and Help, side by side in one row at the top. Tips replays the
-    /// tips of the screen whose gear opened this sheet, and only that
+    /// Tips and Help, round buttons at the left of the header. Tips replays
+    /// the tips of the screen whose gear opened this sheet, and only that
     /// screen's: each screen keeps its own walkthrough.
+    @ViewBuilder
     private var tipsAndHelp: some View {
-        Section {
-            HStack(spacing: 0) {
-                if let walkthrough {
-                    halfRowButton("Tips", systemImage: "lightbulb") {
-                        AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
-                        walkthrough.requestReplay()
-                        dismiss()
-                    }
-                    Divider()
-                }
-                halfRowButton("Help", systemImage: "book") {
-                    AnalyticsEvents.logButtonClick("open_help", screen: screen)
-                    showingHelp = true
-                }
+        if let walkthrough {
+            headerCircleButton("Tips", systemImage: "lightbulb") {
+                AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
+                walkthrough.requestReplay()
+                dismiss()
             }
-            .listRowInsets(EdgeInsets())
+        }
+        headerCircleButton("Help", systemImage: "book") {
+            AnalyticsEvents.logButtonClick("open_help", screen: screen)
+            showingHelp = true
         }
     }
 
-    private func halfRowButton(_ title: LocalizedStringKey, systemImage: String,
-                               action: @escaping () -> Void) -> some View {
+    private func headerCircleButton(_ title: LocalizedStringKey, systemImage: String,
+                                    action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Image(systemName: systemImage)
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+                .frame(width: 36, height: 36)
+                .glassedEffect(in: Circle(), interactive: true)
+                .contentShape(Circle())
         }
-        // Borderless, so a tap on one half doesn't press the whole row.
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     /// A group, named for its screen when it's shown away from it.
@@ -282,11 +275,13 @@ struct SettingsView: View {
 }
 
 /// The list Settings is built on, with a themed surface and a way off the number pad.
-private struct SettingsScreen<Content: View>: View {
+private struct SettingsScreen<Leading: View, Content: View>: View {
     @Environment(\.dismiss) var dismiss
 
     let screen: String
     let title: LocalizedStringKey
+    /// Round buttons at the left of the header, each in its own circle.
+    @ViewBuilder let leading: Leading
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -297,6 +292,12 @@ private struct SettingsScreen<Content: View>: View {
             .scrollDismissesKeyboard(.immediately)
             .themedNavigationTitle(title)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    HStack(spacing: 8) {
+                        leading
+                    }
+                }
+                .sharedBackgroundHidden()
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
                         AnalyticsEvents.logButtonClick("settings_done", screen: screen)
