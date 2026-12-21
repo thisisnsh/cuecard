@@ -3395,92 +3395,92 @@
         }
       }
     },
-    "Tap ? on any screen to see what everything on it does." : {
+    "Tips replace the help button and explain what’s on each screen." : {
       "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca ? en cualquier pantalla para ver qué hace todo lo que hay en ella."
+            "value" : "Los consejos sustituyen al botón de ayuda y explican qué hay en cada pantalla."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez ? sur n'importe quel écran pour voir à quoi sert tout ce qui s'y trouve."
+            "value" : "Les astuces remplacent le bouton d’aide et expliquent les éléments de chaque écran."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque em ? em qualquer tela para ver o que faz tudo o que há nela."
+            "value" : "As dicas substituem o botão de ajuda e explicam o que há em cada tela."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коснитесь ? на любом экране, чтобы узнать, что делает каждый элемент на нём."
+            "value" : "Подсказки заменили кнопку справки и объясняют, что есть на каждом экране."
           }
         }
       }
     },
-    "Pick a theme, or make your own with custom colors and fonts." : {
+    "Color options and new fonts are now grouped into themes. Choose a built-in theme or make your own." : {
       "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige un tema o crea el tuyo con colores y fuentes personalizados."
+            "value" : "Las opciones de color y las nuevas fuentes ahora se agrupan en temas. Elige uno de los temas incluidos o crea el tuyo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez un thème ou créez le vôtre avec vos propres couleurs et polices."
+            "value" : "Les options de couleur et les nouvelles polices sont désormais regroupées dans les thèmes. Choisissez un thème intégré ou créez le vôtre."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha um tema ou crie o seu com cores e fontes personalizadas."
+            "value" : "As opções de cor e as novas fontes agora estão reunidas em temas. Escolha um dos temas incluídos ou crie o seu."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите тему или создайте свою с собственными цветами и шрифтами."
+            "value" : "Настройки цветов и новые шрифты теперь объединены в темы. Выберите готовую тему или создайте свою."
           }
         }
       }
     },
-    "Improved Voice Control. From iOS 26, it can download more languages." : {
+    "Improved Voice Control. It can now download more languages on iOS 26 and later." : {
       "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Control por voz mejorado. Desde iOS 26, puede descargar más idiomas."
+            "value" : "Control por voz mejorado. Ahora puede descargar más idiomas en iOS 26 y versiones posteriores."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contrôle vocal amélioré. À partir d'iOS 26, il peut télécharger plus de langues."
+            "value" : "Contrôle vocal amélioré. Il peut désormais télécharger plus de langues à partir d’iOS 26."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controle por voz aprimorado. A partir do iOS 26, ele pode baixar mais idiomas."
+            "value" : "Controle por voz aprimorado. Agora é possível baixar mais idiomas no iOS 26 e em versões posteriores."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Улучшено голосовое управление. Начиная с iOS 26, оно может загружать больше языков."
+            "value" : "Улучшено голосовое управление. В iOS 26 и новее теперь можно загружать больше языков."
           }
         }
       }
