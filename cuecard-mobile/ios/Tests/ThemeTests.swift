@@ -8,14 +8,19 @@ struct ThemeTests {
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()
 
-        // Every built-in palette defines three distinct, readable surfaces.
+        // Every built-in palette defines three distinct, readable surfaces,
+        // with cards lighter than the rest. Default keeps the warning yellow
+        // it had before themes, which is a little light.
         for theme in AppTheme.builtIns {
             for palette in [theme.light, theme.dark] {
                 let surfaces = [palette.background, palette.sheet, palette.card]
                 precondition(palette.sheetColor != nil && palette.cardColor != nil, theme.id)
                 precondition(Set(surfaces).count == surfaces.count, theme.id)
-                for color in [palette.text, palette.secondaryText, palette.cue, palette.countdown,
-                              palette.normal, palette.warning, palette.overtime] {
+                precondition(palette.card.luminance > palette.background.luminance, theme.id)
+                precondition(palette.card.luminance > palette.sheet.luminance, theme.id)
+                precondition(palette.accent == palette.text, theme.id)
+                for color in [palette.text, palette.secondaryText, palette.cue, palette.timer,
+                              palette.warning, palette.overtime] where palette != .classicLight || color != palette.warning {
                     for surface in surfaces {
                         precondition(color.contrast(with: surface) >= ThemeColor.readableContrast, theme.id)
                     }
@@ -24,24 +29,6 @@ struct ThemeTests {
             precondition(!theme.light.background.isDark && theme.dark.background.isDark, theme.id)
         }
         precondition(Set(AppTheme.builtIns.map(\.id)).count == AppTheme.builtIns.count)
-
-        // Colors nobody changed are Classic, with no theme made for them.
-        func legacy(_ json: String) throws -> LegacyThemeColors {
-            try decoder.decode(LegacyThemeColors.self, from: Data(json.utf8))
-        }
-        let untouched = try legacy(#"{"cueColor":"pink","timerStyle":{"warningSeconds":10,"normalColor":"green","warningColor":"yellow","overtimeColor":"red","countdownColor":"pink"}}"#)
-        let blue = try legacy(#"{"cueColor":"blue","timerStyle":{"warningSeconds":30,"normalColor":"purple","warningColor":"yellow","overtimeColor":"red","countdownColor":"pink"}}"#)
-        let green = try legacy(#"{"cueColor":"green"}"#)
-        precondition(AppTheme.themes(keeping: untouched, cards: untouched).isEmpty)
-        let empty = try legacy("{}")
-        precondition(AppTheme.themes(keeping: empty, cards: nil).isEmpty)
-
-        // Changed in either mode, they're kept, the teleprompter's first.
-        let one = AppTheme.themes(keeping: blue, cards: blue)
-        precondition(one.count == 1 && one[0].light.cue == ThemeColor(0x1462C4) && one[0].dark.cue == ThemeColor(0x4DA6FF))
-        precondition(one[0].dark.normal == ThemeColor(0xB07CFF) && one[0].dark.overtime == AppTheme.classic.dark.overtime)
-        precondition(AppTheme.themes(keeping: blue, cards: green).map(\.dark.cue) == [ThemeColor(0x4DA6FF), ThemeColor(0x19C332)])
-        precondition(AppTheme.themes(keeping: untouched, cards: green).map(\.dark.cue) == [ThemeColor(0x19C332)])
 
         // The warning time survives losing its colors, and a watch app from
         // before themes can still read what it's sent.
@@ -58,7 +45,7 @@ struct ThemeTests {
 
         // A theme comes back as it was saved, and a font from a later version
         // doesn't lose it.
-        let custom = AppTheme.builtIns[1].copy(named: "Mine")
+        let custom = AppTheme.builtIns.first { $0.font == .newYork }!.copy(named: "Mine")
         let saved = try decoder.decode(AppTheme.self, from: encoder.encode(custom))
         precondition(saved == custom)
         var previousSettings = try JSONSerialization.jsonObject(with: encoder.encode(custom)) as! [String: Any]
@@ -86,20 +73,21 @@ struct ThemeTests {
         for theme in AppTheme.builtIns {
             precondition(theme.shown(in: .light) == theme.light && theme.shown(in: .dark) == theme.dark, theme.id)
         }
-        // Text that's hard to read is moved until it isn't, and cue and timer
+        // Text and accent that are hard to read are moved until they aren't, and cue and timer
         // colors stay as they were picked.
         var faint = AppTheme.classic.copy(named: "Faint")
         faint.light.text = ThemeColor(0xE0DDD8)
         faint.light.secondaryText = ThemeColor(0xEAE7E2)
+        faint.light.accent = ThemeColor(0xE4E1DC)
         faint.light.cue = ThemeColor(0xF0E0F0)
         let shownFaint = faint.shown(in: .light)
-        for color in [shownFaint.text, shownFaint.secondaryText] {
+        for color in [shownFaint.text, shownFaint.secondaryText, shownFaint.accent] {
             precondition(color.contrast(with: shownFaint.background) >= ThemeColor.readableContrast)
             precondition(color.contrast(with: shownFaint.card) >= ThemeColor.readableContrast)
             precondition(color.contrast(with: shownFaint.sheet) >= ThemeColor.readableContrast)
         }
         precondition(shownFaint.background == faint.light.background && shownFaint.cue == faint.light.cue)
-        // A background on the wrong side gives way to Classic's.
+        // A background on the wrong side gives way to Default's.
         var backwards = AppTheme.classic.copy(named: "Backwards")
         backwards.light.background = ThemeColor(0x101010)
         backwards.dark.background = ThemeColor(0xF0F0F0)

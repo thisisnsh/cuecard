@@ -150,7 +150,7 @@ struct HomeView: View {
                     Image(systemName: "timer")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(duration > 0
-                            ? settings.theme.shown(in: colorScheme).normal.color
+                            ? settings.theme.shown(in: colorScheme).timer.color
                             : AppColors.textSecondary(for: colorScheme))
                     Text(duration > 0 ? TimerSheet.format(duration) : String(localized: "No Timer"))
                         .font(.theme(.subheadline).weight(.semibold).monospacedDigit())

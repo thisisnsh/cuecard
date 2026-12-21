@@ -582,7 +582,7 @@ struct TeleprompterView: View {
             .background(
                 Circle()
                     .fill(showsCountdownNumber
-                          ? settings.theme.shown(in: colorScheme).countdown.color
+                          ? settings.theme.shown(in: colorScheme).timer.color
                           : (showingCamera ? .white : AppColors.green(for: colorScheme)))
             )
             .readerControlSurface(in: Circle(), camera: showingCamera, filled: true)

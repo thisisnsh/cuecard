@@ -625,17 +625,11 @@ struct TeleprompterSettings: Codable, Equatable {
         showsTimer = try container.decodeIfPresent(Bool.self, forKey: .showsTimer)
             ?? TeleprompterSettings.default.showsTimer
         themePreference = try container.decode(ThemePreference.self, forKey: .themePreference)
-        if let id = try container.decodeIfPresent(String.self, forKey: .themeID) {
-            themeID = id
-            // Themes that can't be read aren't worth every other setting.
-            customThemes = (try? container.decode([AppTheme].self, forKey: .customThemes)) ?? []
-        } else {
-            // Each mode used to pick its own cue and timer colors. Whatever
-            // was picked becomes a theme, so nothing looks different.
-            customThemes = AppTheme.themes(keeping: try? LegacyThemeColors(from: decoder),
-                                           cards: try? container.decode(LegacyThemeColors.self, forKey: .cards))
-            themeID = customThemes.first?.id ?? AppTheme.classic.id
-        }
+        // Settings from before themes start on Default, whatever cue and
+        // timer colors were picked then.
+        themeID = try container.decodeIfPresent(String.self, forKey: .themeID) ?? AppTheme.classic.id
+        // Themes that can't be read aren't worth every other setting.
+        customThemes = (try? container.decode([AppTheme].self, forKey: .customThemes)) ?? []
         countdownSeconds = try container.decodeIfPresent(Int.self, forKey: .countdownSeconds) ?? 5
         scriptMode = try container.decodeIfPresent(ScriptMode.self, forKey: .scriptMode)
             ?? TeleprompterSettings.default.scriptMode

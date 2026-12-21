@@ -115,176 +115,97 @@ struct AppTheme: Codable, Hashable, Identifiable {
 
     // MARK: Built in
 
-    static let builtIns: [AppTheme] = [classic, paper, graphite, ocean, rose, highContrast]
+    static let builtIns: [AppTheme] = [classic, rose, ocean, forest, sun, graphite]
 
-    static let classic = AppTheme(id: "classic", name: String(localized: "Classic", comment: "Name of a theme"),
+    /// The colors the app had before themes. Its ID is from when it was
+    /// called Classic, and stays, as it's saved as the one chosen.
+    static let classic = AppTheme(id: "classic", name: String(localized: "Default", comment: "Name of the theme the app comes in"),
                                   font: .system, light: .classicLight, dark: .classicDark)
 
-    private static let paper = AppTheme(
-        id: "paper", name: String(localized: "Paper", comment: "Name of a theme, after the color of a book's pages"),
-        font: .newYork,
+    private static let rose = AppTheme(
+        id: "rose", name: String(localized: "Rose", comment: "Name of a theme, after its pink"),
+        font: .rounded,
         light: ThemePalette(
-            background: ThemeColor(0xF3E7D0), text: ThemeColor(0x33271A), secondaryText: ThemeColor(0x6B5942),
-            cue: ThemeColor(0xA03A1C), countdown: ThemeColor(0xA03A1C), normal: ThemeColor(0x3C641D),
-            warning: ThemeColor(0x845000), overtime: ThemeColor(0xAC241C),
-            sheetColor: ThemeColor(0xFFF5E4), cardColor: ThemeColor(0xE7D3AF)),
+            background: ThemeColor(0xFAEBEF), text: ThemeColor(0x33141D), secondaryText: ThemeColor(0x754D59),
+            accent: ThemeColor(0x33141D), cue: ThemeColor(0xB4236A), timer: ThemeColor(0x1A6643),
+            warning: ThemeColor(0x855000), overtime: ThemeColor(0xB3201F),
+            sheetColor: ThemeColor(0xF4E0E6), cardColor: ThemeColor(0xFFF9FA)),
         dark: ThemePalette(
-            background: ThemeColor(0x1E1812), text: ThemeColor(0xECDFC8), secondaryText: ThemeColor(0xB9A88B),
-            cue: ThemeColor(0xF09A6A), countdown: ThemeColor(0xF09A6A), normal: ThemeColor(0x9CCC65),
-            warning: ThemeColor(0xF2B84B), overtime: ThemeColor(0xFF7A66),
-            sheetColor: ThemeColor(0x302419), cardColor: ThemeColor(0x483525))
-    )
-
-    private static let graphite = AppTheme(
-        id: "graphite", name: String(localized: "Graphite", comment: "Name of a theme, after its grey"),
-        font: .system,
-        light: ThemePalette(
-            background: ThemeColor(0xE6E8EB), text: ThemeColor(0x23272D), secondaryText: ThemeColor(0x545B65),
-            cue: ThemeColor(0x2A57B8), countdown: ThemeColor(0x2A57B8), normal: ThemeColor(0x1B6636),
-            warning: ThemeColor(0x7C4E00), overtime: ThemeColor(0xAD2B2B),
-            sheetColor: ThemeColor(0xD3D8E0), cardColor: ThemeColor(0xF3F5F8)),
-        dark: ThemePalette(
-            background: ThemeColor(0x1D2025), text: ThemeColor(0xD3D7DD), secondaryText: ThemeColor(0xAEB6C1),
-            cue: ThemeColor(0x8AB4FF), countdown: ThemeColor(0x8AB4FF), normal: ThemeColor(0x7FCF95),
-            warning: ThemeColor(0xE8BD62), overtime: ThemeColor(0xFF9A92),
-            sheetColor: ThemeColor(0x2D323A), cardColor: ThemeColor(0x3E454F))
+            background: ThemeColor(0x1A0E12), text: ThemeColor(0xF7E3E8), secondaryText: ThemeColor(0xB8949E),
+            accent: ThemeColor(0xF7E3E8), cue: ThemeColor(0xFF8FB8), timer: ThemeColor(0x7FD6A4),
+            warning: ThemeColor(0xF5C060), overtime: ThemeColor(0xFF8070),
+            sheetColor: ThemeColor(0x29171F), cardColor: ThemeColor(0x3A222C))
     )
 
     private static let ocean = AppTheme(
         id: "ocean", name: String(localized: "Ocean", comment: "Name of a theme, after its blue"),
         font: .system,
         light: ThemePalette(
-            background: ThemeColor(0xE4F0F9), text: ThemeColor(0x0F2537), secondaryText: ThemeColor(0x486074),
-            cue: ThemeColor(0x005F8A), countdown: ThemeColor(0x005F8A), normal: ThemeColor(0x086354),
+            background: ThemeColor(0xE6F0F8), text: ThemeColor(0x0F2537), secondaryText: ThemeColor(0x486074),
+            accent: ThemeColor(0x0F2537), cue: ThemeColor(0x0B5CAD), timer: ThemeColor(0x086354),
             warning: ThemeColor(0x7F5200), overtime: ThemeColor(0xB52934),
-            sheetColor: ThemeColor(0xCDDFEF), cardColor: ThemeColor(0xF2F8FD)),
+            sheetColor: ThemeColor(0xDAE7F2), cardColor: ThemeColor(0xF7FBFE)),
         dark: ThemePalette(
-            background: ThemeColor(0x0A1724), text: ThemeColor(0xE2EDF7), secondaryText: ThemeColor(0x97AEC1),
-            cue: ThemeColor(0x5CC8FF), countdown: ThemeColor(0x5CC8FF), normal: ThemeColor(0x4FD8B0),
+            background: ThemeColor(0x081521), text: ThemeColor(0xE2EDF7), secondaryText: ThemeColor(0x97AEC1),
+            accent: ThemeColor(0xE2EDF7), cue: ThemeColor(0x5CC8FF), timer: ThemeColor(0x4FD8B0),
             warning: ThemeColor(0xFFC45C), overtime: ThemeColor(0xFF7A7A),
-            sheetColor: ThemeColor(0x11283B), cardColor: ThemeColor(0x1C3D54))
+            sheetColor: ThemeColor(0x0F2233), cardColor: ThemeColor(0x183147))
     )
 
-    private static let rose = AppTheme(
-        id: "rose", name: String(localized: "Rose", comment: "Name of a theme, after its pink"),
-        font: .rounded,
+    private static let forest = AppTheme(
+        id: "forest", name: String(localized: "Forest", comment: "Name of a theme, after its green"),
+        font: .newYork,
         light: ThemePalette(
-            background: ThemeColor(0xFBE9EE), text: ThemeColor(0x33141D), secondaryText: ThemeColor(0x754D59),
-            cue: ThemeColor(0xB01E5A), countdown: ThemeColor(0xB01E5A), normal: ThemeColor(0x1A6643),
-            warning: ThemeColor(0x855000), overtime: ThemeColor(0xB3201F),
-            sheetColor: ThemeColor(0xF2D4DF), cardColor: ThemeColor(0xFFF4F7)),
+            background: ThemeColor(0xECF1E8), text: ThemeColor(0x18261A), secondaryText: ThemeColor(0x52624F),
+            accent: ThemeColor(0x18261A), cue: ThemeColor(0x4F6512), timer: ThemeColor(0x1E6B2E),
+            warning: ThemeColor(0x7D5200), overtime: ThemeColor(0xB0302A),
+            sheetColor: ThemeColor(0xE0E8DA), cardColor: ThemeColor(0xF9FBF6)),
         dark: ThemePalette(
-            background: ThemeColor(0x211217), text: ThemeColor(0xF7E3E8), secondaryText: ThemeColor(0xB8949E),
-            cue: ThemeColor(0xFF8FB8), countdown: ThemeColor(0xFF8FB8), normal: ThemeColor(0x7FD6A4),
-            warning: ThemeColor(0xF5C060), overtime: ThemeColor(0xFF8070),
-            sheetColor: ThemeColor(0x35202A), cardColor: ThemeColor(0x4D2B38))
+            background: ThemeColor(0x0F1612), text: ThemeColor(0xE3ECDF), secondaryText: ThemeColor(0xA3B39F),
+            accent: ThemeColor(0xE3ECDF), cue: ThemeColor(0xB5D46A), timer: ThemeColor(0x7FD08A),
+            warning: ThemeColor(0xE9C063), overtime: ThemeColor(0xFF8A78),
+            sheetColor: ThemeColor(0x18221B), cardColor: ThemeColor(0x233026))
     )
 
-    private static let highContrast = AppTheme(
-        id: "highContrast", name: String(localized: "High Contrast", comment: "Name of a theme in pure black and white"),
+    private static let sun = AppTheme(
+        id: "sun", name: String(localized: "Sun", comment: "Name of a theme, after its yellow"),
+        font: .avenirNext,
+        light: ThemePalette(
+            background: ThemeColor(0xFFF6DC), text: ThemeColor(0x2E2205), secondaryText: ThemeColor(0x6E5A2A),
+            accent: ThemeColor(0x2E2205), cue: ThemeColor(0x7A5A00), timer: ThemeColor(0x2D6A1E),
+            warning: ThemeColor(0xA83E12), overtime: ThemeColor(0xB42318),
+            sheetColor: ThemeColor(0xFBEBC2), cardColor: ThemeColor(0xFFFCF1)),
+        dark: ThemePalette(
+            background: ThemeColor(0x1A1408), text: ThemeColor(0xFAEED0), secondaryText: ThemeColor(0xC2B08A),
+            accent: ThemeColor(0xFAEED0), cue: ThemeColor(0xFFD54A), timer: ThemeColor(0x8BD67A),
+            warning: ThemeColor(0xFF9F4A), overtime: ThemeColor(0xFF7B6B),
+            sheetColor: ThemeColor(0x2A2110), cardColor: ThemeColor(0x3A2E17))
+    )
+
+    private static let graphite = AppTheme(
+        id: "graphite", name: String(localized: "Graphite", comment: "Name of a theme, after its grey"),
         font: .system,
         light: ThemePalette(
-            background: .white, text: .black, secondaryText: ThemeColor(0x3A3A3A),
-            cue: ThemeColor(0x0033CC), countdown: ThemeColor(0x0033CC), normal: ThemeColor(0x005C1A),
-            warning: ThemeColor(0x7A4300), overtime: ThemeColor(0xB00000),
-            sheetColor: ThemeColor(0xD9D9D9), cardColor: ThemeColor(0xF2F2F2)),
+            background: ThemeColor(0xE9EBEE), text: ThemeColor(0x23272D), secondaryText: ThemeColor(0x545B65),
+            accent: ThemeColor(0x23272D), cue: ThemeColor(0x4B5563), timer: ThemeColor(0x1B6636),
+            warning: ThemeColor(0x7C4E00), overtime: ThemeColor(0xAD2B2B),
+            sheetColor: ThemeColor(0xDDE1E6), cardColor: ThemeColor(0xF7F8FA)),
         dark: ThemePalette(
-            background: .black, text: .white, secondaryText: ThemeColor(0xD0D0D0),
-            cue: ThemeColor(0xFFE600), countdown: ThemeColor(0xFFE600), normal: ThemeColor(0x3DFF6E),
-            warning: ThemeColor(0xFFB300), overtime: ThemeColor(0xFF7070),
-            sheetColor: ThemeColor(0x1C1C1C), cardColor: ThemeColor(0x333333))
+            background: ThemeColor(0x16181C), text: ThemeColor(0xE1E4E8), secondaryText: ThemeColor(0xA9B0BA),
+            accent: ThemeColor(0xE1E4E8), cue: ThemeColor(0xB8C0CC), timer: ThemeColor(0x7FCF95),
+            warning: ThemeColor(0xE8BD62), overtime: ThemeColor(0xFF9A92),
+            sheetColor: ThemeColor(0x22252B), cardColor: ThemeColor(0x30343B))
     )
-}
-
-// MARK: - Before themes
-
-/// The cue and timer colors as they were saved before themes, when each mode
-/// picked its own from six.
-struct LegacyThemeColors: Decodable, Equatable {
-    private enum Choice: String, Decodable {
-        case pink, yellow, green, blue, purple, red
-
-        var light: ThemeColor {
-            switch self {
-            case .pink: ThemeColor(0xB82A82)
-            case .yellow: ThemeColor(0xA05E00)
-            case .green: ThemeColor(0x0C7A29)
-            case .blue: ThemeColor(0x1462C4)
-            case .purple: ThemeColor(0x6B3FBE)
-            case .red: ThemeColor(0xC23A36)
-            }
-        }
-
-        var dark: ThemeColor {
-            switch self {
-            case .pink: ThemeColor(0xFF6ADF)
-            case .yellow: ThemeColor(0xFEBC2E)
-            case .green: ThemeColor(0x19C332)
-            case .blue: ThemeColor(0x4DA6FF)
-            case .purple: ThemeColor(0xB07CFF)
-            case .red: ThemeColor(0xFF605C)
-            }
-        }
-    }
-
-    private struct Timer: Decodable, Equatable {
-        var normalColor: Choice?
-        var warningColor: Choice?
-        var overtimeColor: Choice?
-        var countdownColor: Choice?
-    }
-
-    private var cueColor: Choice?
-    private var timerStyle: Timer?
-
-    /// The Classic theme in these colors.
-    func theme(named name: String) -> AppTheme {
-        var theme = AppTheme.classic.copy(named: name)
-        func set(_ color: WritableKeyPath<ThemePalette, ThemeColor>, to choice: Choice?, default defaultChoice: Choice) {
-            guard let choice, choice != defaultChoice else { return }
-            theme.light[keyPath: color] = choice.light
-            theme.dark[keyPath: color] = choice.dark
-        }
-        set(\.cue, to: cueColor, default: .pink)
-        set(\.normal, to: timerStyle?.normalColor, default: .green)
-        set(\.warning, to: timerStyle?.warningColor, default: .yellow)
-        set(\.overtime, to: timerStyle?.overtimeColor, default: .red)
-        set(\.countdown, to: timerStyle?.countdownColor, default: .pink)
-        return theme
-    }
-}
-
-extension AppTheme {
-    /// Themes that keep the colors picked before there were any, with the one
-    /// to use first: the teleprompter's if they were changed, and if not, the
-    /// cards'. None if nobody changed them.
-    static func themes(keeping teleprompter: LegacyThemeColors?, cards: LegacyThemeColors?) -> [AppTheme] {
-        func changed(_ colors: LegacyThemeColors?, named name: String) -> AppTheme? {
-            guard let theme = colors?.theme(named: name), !theme.hasSameLook(as: .classic) else { return nil }
-            return theme
-        }
-        let name = String(localized: "My Colors", comment: "Name of a theme made from the colors someone had picked before themes")
-        guard let first = changed(teleprompter, named: name) else {
-            return [changed(cards, named: name)].compactMap { $0 }
-        }
-        let cardsName = String(localized: "My Cards Colors", comment: "Name of a theme made from the colors someone had picked for cards before themes")
-        guard let second = changed(cards, named: cardsName), !second.hasSameLook(as: first) else { return [first] }
-        return [first, second]
-    }
-
-    func hasSameLook(as other: AppTheme) -> Bool {
-        font == other.font && light == other.light && dark == other.dark
-    }
 }
 
 // MARK: - Shown
 
 extension AppTheme {
-    /// A side of it as the app draws it: its own colors, with its text made
-    /// easy to read on its background, sheets and cards. A background on the wrong
-    /// side, too light for dark or too dark for light, would leave the
-    /// system's titles, bars and keyboard hard to see on it, so Classic's side
-    /// stands in for it there. Cue and timer colors are left as they were
+    /// A side of it as the app draws it: its own colors, with its text and
+    /// accent made easy to read on its background, sheets and cards. A
+    /// background on the wrong side, too light for dark or too dark for light,
+    /// would leave the system's titles, bars and keyboard hard to see on it,
+    /// so Default's side stands in for it there. Cue and timer colors are left as they were
     /// picked.
     func shown(in colorScheme: ColorScheme) -> ThemePalette {
         var palette = palette(for: colorScheme)
@@ -293,7 +214,7 @@ extension AppTheme {
         }
         if palette.sheet.isDark != palette.background.isDark { palette.sheetColor = nil }
         if palette.card.isDark != palette.background.isDark { palette.cardColor = nil }
-        for color in [\ThemePalette.text, \.secondaryText] {
+        for color in [\ThemePalette.text, \.secondaryText, \.accent] {
             palette[keyPath: color] = palette[keyPath: color].readable(on: palette.background, also: palette.sheet, palette.card)
         }
         return palette

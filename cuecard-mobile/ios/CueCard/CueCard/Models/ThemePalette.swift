@@ -96,11 +96,14 @@ struct ThemePalette: Codable, Hashable {
     var text: ThemeColor
     /// Quieter text: dates, descriptions, the markers around styled words.
     var secondaryText: ThemeColor
+    /// Buttons, links and what's selected: near black or near white, so
+    /// the theme's color is left to cues.
+    var accent: ThemeColor
     /// Every cue in every script and deck.
     var cue: ThemeColor
-    // The timer, at each stage of it.
-    var countdown: ThemeColor
-    var normal: ThemeColor
+    /// The timer while there's time, and during the start delay.
+    var timer: ThemeColor
+    // The timer near the end, and past it.
     var warning: ThemeColor
     var overtime: ThemeColor
     // Older saved palettes derive their surfaces from the selected background.
@@ -117,10 +120,6 @@ struct ThemePalette: Codable, Hashable {
         set { cardColor = newValue }
     }
 
-    var accent: ThemeColor {
-        cue.readable(on: background, also: sheet, card)
-    }
-
     private var surfaceTint: ThemeColor {
         let tint: ThemeColor = background.isDark ? .white : .black
         if background.mixed(with: tint, by: 0.18).isDark == background.isDark { return tint }
@@ -129,8 +128,7 @@ struct ThemePalette: Codable, Hashable {
 
     func color(of stage: TeleprompterTimerState.Stage) -> ThemeColor {
         switch stage {
-        case .countdown: return countdown
-        case .normal: return normal
+        case .countdown, .normal: return timer
         case .warning: return warning
         case .overtime: return overtime
         }
@@ -139,27 +137,29 @@ struct ThemePalette: Codable, Hashable {
     /// Its cue and timer colors made readable on black, which is all the watch has.
     var onBlack: ThemePalette {
         var palette = self
-        for color in [\ThemePalette.cue, \.countdown, \.normal, \.warning, \.overtime] {
+        for color in [\ThemePalette.cue, \.timer, \.warning, \.overtime] {
             palette[keyPath: color] = palette[keyPath: color].readable(on: .black)
         }
         return palette
     }
 
-    // MARK: Classic
+    // MARK: Default
 
-    /// The app's own colors, and what's drawn wherever no theme is known yet.
+    /// The app's own colors, as they were before themes, and what's drawn
+    /// wherever no theme is known yet. Sheets and cards are the system's
+    /// grouped backgrounds the app used then.
     static let classicLight = ThemePalette(
         background: ThemeColor(0xF7F4EF), text: ThemeColor(0x141312), secondaryText: ThemeColor(0x5F5B55),
-        cue: ThemeColor(0xAF2679), countdown: ThemeColor(0xAF2679), normal: ThemeColor(0x0B7226),
-        warning: ThemeColor(0x8E5300), overtime: ThemeColor(0xB3332F),
-        sheetColor: ThemeColor(0xE8DFD2), cardColor: ThemeColor(0xFFFAF1)
+        accent: ThemeColor(0x141312), cue: ThemeColor(0xB82A82), timer: ThemeColor(0x0C7A29),
+        warning: ThemeColor(0xB36A00), overtime: ThemeColor(0xC23A36),
+        sheetColor: ThemeColor(0xF2F2F7), cardColor: ThemeColor(0xFFFFFF)
     )
 
     static let classicDark = ThemePalette(
         background: ThemeColor(0x000000), text: ThemeColor(0xFFFFFF), secondaryText: ThemeColor(0xA8A6A6),
-        cue: ThemeColor(0xFF6ADF), countdown: ThemeColor(0xFF6ADF), normal: ThemeColor(0x19C332),
+        accent: ThemeColor(0xFFFFFF), cue: ThemeColor(0xFF6ADF), timer: ThemeColor(0x19C332),
         warning: ThemeColor(0xFEBC2E), overtime: ThemeColor(0xFF605C),
-        sheetColor: ThemeColor(0x151311), cardColor: ThemeColor(0x292521)
+        sheetColor: ThemeColor(0x1C1C1E), cardColor: ThemeColor(0x2C2C2E)
     )
 }
 

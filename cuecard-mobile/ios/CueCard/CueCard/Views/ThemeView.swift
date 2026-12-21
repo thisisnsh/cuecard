@@ -273,12 +273,12 @@ private struct ThemeEditor: View {
                 Section("Script") {
                     colorRow("Text", \.text)
                     colorRow("Secondary Text", \.secondaryText)
+                    colorRow("Accent", \.accent)
                     colorRow("Cues", \.cue)
                 }
 
                 Section("Timer") {
-                    colorRow("Countdown", \.countdown)
-                    colorRow("Normal", \.normal)
+                    colorRow("Timer", \.timer)
                     colorRow("Warning", \.warning)
                     colorRow("Overtime", \.overtime)
                 }
@@ -420,8 +420,6 @@ private struct ThemePreview: View {
                 .background(palette.card.color, in: RoundedRectangle(cornerRadius: 12))
 
             HStack {
-                time("0:03", .countdown, palette: palette)
-                Spacer(minLength: 4)
                 time("2:45", .normal, palette: palette)
                 Spacer(minLength: 4)
                 time("0:10", .warning, palette: palette)
