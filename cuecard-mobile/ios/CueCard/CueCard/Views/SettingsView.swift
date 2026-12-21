@@ -89,18 +89,6 @@ struct SettingsView: View {
         }
     }
 
-    private var title: LocalizedStringKey {
-        switch page {
-        case .library: "Settings"
-        case .editor(.teleprompter): "Teleprompter Editor"
-        case .editor(.cards): "Cards Editor"
-        case .reader(.teleprompter): "Teleprompter"
-        case .reader(.cards): "Cards"
-        case .camera: "Camera"
-        case .audio: "Audio"
-        }
-    }
-
     /// This screen's own groups, in order.
     private var ownGroups: [SettingsGroup] { Self.ownGroups(of: page) }
 
@@ -124,7 +112,7 @@ struct SettingsView: View {
     private var showsCameraSync: Bool { page != .reader(.cards) && page != .camera(.cards) }
 
     private func settingsScreen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        SettingsScreen(screen: screen, title: title, trailing: { tipsAndHelp }, content: content)
+        SettingsScreen(screen: screen, trailing: { tipsAndHelp }, content: content)
     }
 
     var body: some View {
@@ -280,10 +268,7 @@ struct SettingsView: View {
 
 /// The list Settings is built on, with a themed surface and a way off the number pad.
 private struct SettingsScreen<Trailing: View, Content: View>: View {
-    @Environment(\.colorScheme) private var colorScheme
-
     let screen: String
-    let title: LocalizedStringKey
     /// Buttons at the right of the header, each in its own glass.
     @ViewBuilder let trailing: Trailing
     @ViewBuilder let content: Content
@@ -294,22 +279,9 @@ private struct SettingsScreen<Trailing: View, Content: View>: View {
                 content
             }
             .scrollDismissesKeyboard(.immediately)
-            // Named for VoiceOver and the app switcher, but drawn at the
-            // left rather than in the middle. Swiping the sheet down closes it.
-            .navigationTitle(Text(title))
-            .navigationBarTitleDisplayMode(.inline)
+            // Settings from every screen. Swiping the sheet down closes it.
+            .themedNavigationTitle("Settings")
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    EmptyView()
-                }
-                ToolbarItem(placement: .topBarLeading) {
-                    Text(title)
-                        .font(.theme(.title3).weight(.semibold))
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .lineLimit(1)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .sharedBackgroundHidden()
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 8) {
                         trailing
