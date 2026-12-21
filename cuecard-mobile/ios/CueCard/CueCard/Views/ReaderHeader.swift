@@ -59,9 +59,9 @@ let readerButtonSize: CGFloat = 44
 /// Close, so the ⋯ and the gear sit about as close as in the Library's bar.
 private let readerPillButtonWidth: CGFloat = 40
 
-/// Room between the pill's edge and its buttons, so it is as tall as Close
-/// and its ends are as round.
-private let readerPillInset: CGFloat = (readerButtonSize - readerPillButtonWidth) / 2
+/// Room between the pill's ends and its buttons, so the ⋯ and the gear
+/// don't crowd its edges.
+private let readerPillInset: CGFloat = 8
 
 /// How wide the shared pill is, buttons and room around them.
 private let readerPillWidth: CGFloat = 2 * readerPillButtonWidth + 2 * readerPillInset

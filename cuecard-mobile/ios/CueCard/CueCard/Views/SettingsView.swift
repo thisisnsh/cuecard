@@ -124,7 +124,7 @@ struct SettingsView: View {
     private var showsCameraSync: Bool { page != .reader(.cards) && page != .camera(.cards) }
 
     private func settingsScreen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        SettingsScreen(screen: screen, title: title, leading: { tipsAndHelp }, content: content)
+        SettingsScreen(screen: screen, title: title, trailing: { tipsAndHelp }, content: content)
     }
 
     var body: some View {
@@ -184,28 +184,32 @@ struct SettingsView: View {
         .environmentObject(notifications)
     }
 
-    /// Tips and Help, round buttons at the left of the header. Tips replays
+    /// Tips and Help, at the right of the header. Tips replays
     /// the tips of the screen whose gear opened this sheet, and only that
     /// screen's: each screen keeps its own walkthrough.
     @ViewBuilder
     private var tipsAndHelp: some View {
         if let walkthrough {
-            headerCircleButton("Tips", systemImage: "lightbulb") {
+            Button {
                 AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
                 walkthrough.requestReplay()
                 dismiss()
+            } label: {
+                Text("Tips")
+                    .font(.theme(.body).weight(.semibold))
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .padding(.horizontal, 14)
+                    .frame(height: 36)
+                    .glassedEffect(in: Capsule(), interactive: true)
+                    .contentShape(Capsule())
             }
+            .buttonStyle(.plain)
         }
-        headerCircleButton("Help", systemImage: "book") {
+        Button {
             AnalyticsEvents.logButtonClick("open_help", screen: screen)
             showingHelp = true
-        }
-    }
-
-    private func headerCircleButton(_ title: LocalizedStringKey, systemImage: String,
-                                    action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
+        } label: {
+            Image(systemName: "questionmark")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 .frame(width: 36, height: 36)
@@ -213,7 +217,7 @@ struct SettingsView: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .accessibilityLabel("Help")
     }
 
     /// A group, named for its screen when it's shown away from it.
@@ -275,13 +279,13 @@ struct SettingsView: View {
 }
 
 /// The list Settings is built on, with a themed surface and a way off the number pad.
-private struct SettingsScreen<Leading: View, Content: View>: View {
-    @Environment(\.dismiss) var dismiss
+private struct SettingsScreen<Trailing: View, Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
 
     let screen: String
     let title: LocalizedStringKey
-    /// Round buttons at the left of the header, each in its own circle.
-    @ViewBuilder let leading: Leading
+    /// Buttons at the right of the header, each in its own glass.
+    @ViewBuilder let trailing: Trailing
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -290,20 +294,28 @@ private struct SettingsScreen<Leading: View, Content: View>: View {
                 content
             }
             .scrollDismissesKeyboard(.immediately)
-            .themedNavigationTitle(title)
+            // Named for VoiceOver and the app switcher, but drawn at the
+            // left rather than in the middle. Swiping the sheet down closes it.
+            .navigationTitle(Text(title))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    EmptyView()
+                }
                 ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: 8) {
-                        leading
-                    }
+                    Text(title)
+                        .font(.theme(.title3).weight(.semibold))
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 .sharedBackgroundHidden()
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") {
-                        AnalyticsEvents.logButtonClick("settings_done", screen: screen)
-                        dismiss()
+                    HStack(spacing: 8) {
+                        trailing
                     }
                 }
+                .sharedBackgroundHidden()
             }
             .numberPadDoneButton()
         }
@@ -701,8 +713,6 @@ private struct MirroringSection: View {
             }
         } header: {
             Text("Mirroring")
-        } footer: {
-            Text("The floating window flips too.")
         }
     }
 }
