@@ -144,7 +144,7 @@ struct CueCardsView: View {
                             // The microphone's controls, at the bottom.
                             if showingMic {
                                 AudioRecorderBar(recorder: audio, scriptID: scriptID, mode: .cards,
-                                                 settingsColorScheme: deviceColorScheme)
+                                                 settingsColorScheme: deviceColorScheme, walkthrough: walkthrough)
                                     .padding(.top, RecorderControls.stackSpacing)
                                     .transition(.opacity)
                             }

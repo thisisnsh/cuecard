@@ -12846,30 +12846,30 @@
         }
       }
     },
-    "Replay tips or turn them off in Settings." : {
+    "Replay tips in Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vuelve a ver los consejos o desactívalos en Ajustes."
+            "value" : "Vuelve a ver los consejos en Ajustes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Relancez les astuces ou désactivez-les dans Réglages."
+            "value" : "Revoyez les astuces dans Réglages."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reveja ou desative as dicas em Ajustes."
+            "value" : "Veja as dicas de novo em Ajustes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Повторите или отключите подсказки в настройках."
+            "value" : "Подсказки можно снова посмотреть в настройках."
           }
         }
       }
@@ -14714,34 +14714,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показывать таймер"
-          }
-        }
-      }
-    },
-    "Show Tips Automatically" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar consejos automáticamente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les astuces automatiquement"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar dicas automaticamente"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показывать подсказки автоматически"
           }
         }
       }

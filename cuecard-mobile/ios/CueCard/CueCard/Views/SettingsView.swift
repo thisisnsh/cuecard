@@ -60,7 +60,6 @@ struct SettingsView: View {
     @ObservedObject private var notifications = RemoteNotificationService.shared
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(WalkthroughProgress.automaticTipsKey) private var automaticTips = true
 
     /// Every screen's settings are shown. Not kept: Settings opens with only
     /// its own screen's each time.
@@ -134,10 +133,12 @@ struct SettingsView: View {
             if case .camera = page {
                 settingsScreen {
                     section(for: .camera, isOwn: true)
+                    tipsSection
                 }
             } else if case .audio = page {
                 settingsScreen {
                     section(for: .audio, isOwn: true)
+                    tipsSection
                 }
             } else {
                 pageSettings
@@ -153,18 +154,7 @@ struct SettingsView: View {
                 remoteMessageSection
             }
 
-            if let walkthrough {
-                Section {
-                    Button {
-                        AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
-                        walkthrough.requestReplay()
-                        dismiss()
-                    } label: {
-                        Label("Tips", systemImage: "lightbulb")
-                    }
-                    Toggle("Show Tips Automatically", isOn: $automaticTips)
-                }
-            }
+            tipsSection
 
             ForEach(ownGroups, id: \.self) { group in
                 section(for: group, isOwn: true)
@@ -196,6 +186,23 @@ struct SettingsView: View {
         }
         .environmentObject(notifications)
         .helpSheet(for: .settings, isPresented: $showingHelp)
+    }
+
+    /// Replays the tips of the screen whose gear opened this sheet, and only
+    /// that screen's: each screen keeps its own walkthrough.
+    @ViewBuilder
+    private var tipsSection: some View {
+        if let walkthrough {
+            Section {
+                Button {
+                    AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
+                    walkthrough.requestReplay()
+                    dismiss()
+                } label: {
+                    Label("Tips", systemImage: "lightbulb")
+                }
+            }
+        }
     }
 
     /// A group, named for its screen when it's shown away from it.

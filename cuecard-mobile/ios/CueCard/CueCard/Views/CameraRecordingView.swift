@@ -107,6 +107,7 @@ struct CameraRecordingView<Content: View>: View {
                                                  showingSettings: showingSettings,
                                                  settingsPage: cameraSettingsPage,
                                                  settingsColorScheme: settingsColorScheme,
+                                                 walkthrough: walkthrough,
                                                  onControl: onControl)
                     }
                     .fadedOut(isAdjustingMargins)
@@ -664,6 +665,8 @@ private struct FullScreenCameraControls: View {
     /// The camera's own Settings, opened from its gear.
     let settingsPage: SettingsPage
     let settingsColorScheme: ColorScheme
+    /// The reader's, so Tips in the camera's Settings replays the reader's.
+    let walkthrough: Walkthrough
     let onControl: (CameraLink.Control) -> Void
     @State private var showingCameraSettings = false
 
@@ -737,7 +740,8 @@ private struct FullScreenCameraControls: View {
         // Over the live picture, so a change shows as it's made, in the
         // app's theme rather than the reader's dark over the camera.
         .sheet(isPresented: $showingCameraSettings) {
-            SettingsView(page: settingsPage, camera: recorder, appColorScheme: settingsColorScheme)
+            SettingsView(page: settingsPage, camera: recorder, walkthrough: walkthrough,
+                         appColorScheme: settingsColorScheme)
                 .presentationDetents([.medium, .large])
                 .environmentObject(SettingsService.shared)
         }

@@ -5,7 +5,6 @@ import Foundation
 @MainActor
 final class WalkthroughProgress {
     static let shared = WalkthroughProgress()
-    static let automaticTipsKey = "walkthrough_automatic_tips"
 
     private static let seenKey = "walkthrough_seen_tips"
     private let userDefaults: UserDefaults

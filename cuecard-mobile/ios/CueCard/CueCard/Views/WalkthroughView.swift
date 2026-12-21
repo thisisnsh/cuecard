@@ -157,7 +157,6 @@ private struct AutomaticTips: ViewModifier {
     let isWriting: Bool
     let allowsAutomatic: Bool
 
-    @AppStorage(WalkthroughProgress.automaticTipsKey) private var enabled = true
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var whatsNew = WhatsNewService.shared
     @State private var shownVisits: Set<Visit> = []
@@ -183,7 +182,7 @@ private struct AutomaticTips: ViewModifier {
     private var presentation: Presentation? {
         guard let visit else { return nil }
         if walkthrough.replayRequested { return Presentation(visit: visit, catalog: catalog, replay: true) }
-        guard enabled, allowsAutomatic, !shownVisits.contains(visit) else { return nil }
+        guard allowsAutomatic, !shownVisits.contains(visit) else { return nil }
         return Presentation(visit: visit, catalog: catalog, replay: false)
     }
 
@@ -392,7 +391,7 @@ private struct TipOverlay: View {
         VStack(alignment: .leading, spacing: 8) {
             TipExplanation(step: step)
             if showsSettingsHint {
-                Text("Replay tips or turn them off in Settings.")
+                Text("Replay tips in Settings.")
                     .font(.theme(.caption))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             }

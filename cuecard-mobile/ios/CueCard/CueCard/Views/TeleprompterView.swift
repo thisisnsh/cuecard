@@ -287,7 +287,8 @@ struct TeleprompterView: View {
                         // open, so Stop is always in reach.
                         if showingMic {
                             AudioRecorderBar(recorder: audio, scriptID: settingsService.teleprompterScriptID,
-                                             mode: .teleprompter, settingsColorScheme: deviceColorScheme)
+                                             mode: .teleprompter, settingsColorScheme: deviceColorScheme,
+                                             walkthrough: walkthrough)
                                 .padding(.horizontal, 20)
                                 .padding(.top, RecorderControls.stackSpacing)
                                 .offset(y: controlsDrop)
