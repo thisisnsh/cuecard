@@ -160,12 +160,18 @@ private struct AutomaticTips: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var whatsNew = WhatsNewService.shared
     @State private var shownVisits: Set<Visit> = []
-    @State private var queue: [WalkthroughStep] = []
-    @State private var index = 0
+    /// Kept while a sheet, the keyboard or another app covers the screen,
+    /// so its tips go on where they stopped once it's back.
+    @State private var queues: [Visit: Queue] = [:]
 
     private struct Visit: Hashable {
         let page: HelpPage
         let isWriting: Bool
+    }
+
+    private struct Queue {
+        var steps: [WalkthroughStep]
+        var index = 0
     }
 
     private struct Presentation: Equatable {
@@ -189,8 +195,8 @@ private struct AutomaticTips: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                if visit != nil, queue.indices.contains(index) {
-                    let step = queue[index]
+                if let visit, let queue = queues[visit], queue.steps.indices.contains(queue.index) {
+                    let step = queue.steps[queue.index]
                     GeometryReader { geometry in
                         ZStack(alignment: .topLeading) {
                             TipCanvas(walkthrough: walkthrough)
@@ -198,8 +204,10 @@ private struct AutomaticTips: ViewModifier {
                                 .allowsHitTesting(false)
                                 .accessibilityHidden(true)
                             TipOverlay(step: step, walkthrough: walkthrough, viewport: geometry.frame(in: .global),
-                                       showsSettingsHint: index == 0,
-                                       next: index + 1 < queue.count ? showNext : nil, close: close)
+                                       number: queue.index + 1, count: queue.steps.count,
+                                       showsSettingsHint: queue.index == 0,
+                                       next: queue.index + 1 < queue.steps.count ? { showNext(in: visit) } : nil,
+                                       close: { close(visit) })
                                 .id(step.id)
                                 .onAppear { didShow(step) }
                         }
@@ -214,15 +222,13 @@ private struct AutomaticTips: ViewModifier {
                 let steps = presentation.replay ? catalog.steps : catalog.steps.filter { step in
                     step.spot.isOnCueBar == isWriting && !WalkthroughProgress.shared.hasSeen(step, in: catalog)
                 }
-                index = 0
-                queue = steps
+                queues[presentation.visit] = Queue(steps: steps)
                 shownVisits.insert(presentation.visit)
                 if presentation.replay { walkthrough.consumeReplay() }
             }
-            .onChange(of: visit) { _, _ in queue = [] }
             .onDisappear {
                 shownVisits.removeAll()
-                queue = []
+                queues.removeAll()
             }
     }
 
@@ -235,14 +241,14 @@ private struct AutomaticTips: ViewModifier {
         }
     }
 
-    private func showNext() {
+    private func showNext(in visit: Visit) {
         AnalyticsEvents.logButtonClick("walkthrough_next", screen: catalog.page.rawValue)
-        index += 1
+        queues[visit]?.index += 1
     }
 
-    private func close() {
+    private func close(_ visit: Visit) {
         AnalyticsEvents.logButtonClick("walkthrough_close", screen: catalog.page.rawValue)
-        queue = []
+        queues[visit] = nil
     }
 }
 
@@ -310,6 +316,9 @@ private struct TipOverlay: View {
     let step: WalkthroughStep
     let walkthrough: Walkthrough
     let viewport: CGRect
+    /// Which tip this is, of how many on this screen.
+    let number: Int
+    let count: Int
     let showsSettingsHint: Bool
     let next: (() -> Void)?
     let close: () -> Void
@@ -356,16 +365,25 @@ private struct TipOverlay: View {
                 ScrollView { explanation }
             }
             .padding(.top, 6)
-            if let next {
-                Button(action: next) {
-                    Text("Next Tip")
-                        .font(.theme(.subheadline).weight(.semibold))
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+            if count > 1 {
+                // The count on the left, then Next Tip on the right.
+                HStack {
+                    Text(verbatim: "\(number)/\(count)")
+                        .font(.theme(.caption).monospacedDigit())
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                        .accessibilityLabel(Text("Tip \(number) of \(count)"))
+                    Spacer(minLength: 8)
+                    if let next {
+                        Button(action: next) {
+                            Text("Next Tip")
+                                .font(.theme(.subheadline).weight(.semibold))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(AppColors.green(for: colorScheme))
+                    }
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(AppColors.green(for: colorScheme))
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(minHeight: 44)
                 .padding(.horizontal, 16)
             } else {
                 Spacer().frame(height: 14)

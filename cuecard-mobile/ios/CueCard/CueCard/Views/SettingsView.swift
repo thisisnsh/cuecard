@@ -132,18 +132,19 @@ struct SettingsView: View {
         Group {
             if case .camera = page {
                 settingsScreen {
+                    tipsAndHelp
                     section(for: .camera, isOwn: true)
-                    tipsSection
                 }
             } else if case .audio = page {
                 settingsScreen {
+                    tipsAndHelp
                     section(for: .audio, isOwn: true)
-                    tipsSection
                 }
             } else {
                 pageSettings
             }
         }
+        .helpSheet(for: .settings, isPresented: $showingHelp)
         .environment(\.colorScheme, preferred ?? colorScheme)
         .preferredColorScheme(preferred)
     }
@@ -154,7 +155,7 @@ struct SettingsView: View {
                 remoteMessageSection
             }
 
-            tipsSection
+            tipsAndHelp
 
             ForEach(ownGroups, id: \.self) { group in
                 section(for: group, isOwn: true)
@@ -166,7 +167,7 @@ struct SettingsView: View {
                 }
             }
 
-            WatchAndAboutSection(screen: screen) { showingHelp = true }
+            WatchAndAboutSection(screen: screen)
 
             Section {
                 Button(showsAll ? LocalizedStringKey("Hide All Settings") : LocalizedStringKey("Show All Settings")) {
@@ -185,24 +186,41 @@ struct SettingsView: View {
             diagnosticsSection
         }
         .environmentObject(notifications)
-        .helpSheet(for: .settings, isPresented: $showingHelp)
     }
 
-    /// Replays the tips of the screen whose gear opened this sheet, and only
-    /// that screen's: each screen keeps its own walkthrough.
-    @ViewBuilder
-    private var tipsSection: some View {
-        if let walkthrough {
-            Section {
-                Button {
-                    AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
-                    walkthrough.requestReplay()
-                    dismiss()
-                } label: {
-                    Label("Tips", systemImage: "lightbulb")
+    /// Tips and Help, side by side in one row at the top. Tips replays the
+    /// tips of the screen whose gear opened this sheet, and only that
+    /// screen's: each screen keeps its own walkthrough.
+    private var tipsAndHelp: some View {
+        Section {
+            HStack(spacing: 0) {
+                if let walkthrough {
+                    halfRowButton("Tips", systemImage: "lightbulb") {
+                        AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
+                        walkthrough.requestReplay()
+                        dismiss()
+                    }
+                    Divider()
+                }
+                halfRowButton("Help", systemImage: "book") {
+                    AnalyticsEvents.logButtonClick("open_help", screen: screen)
+                    showingHelp = true
                 }
             }
+            .listRowInsets(EdgeInsets())
         }
+    }
+
+    private func halfRowButton(_ title: LocalizedStringKey, systemImage: String,
+                               action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        // Borderless, so a tap on one half doesn't press the whole row.
+        .buttonStyle(.borderless)
     }
 
     /// A group, named for its screen when it's shown away from it.
@@ -1079,7 +1097,6 @@ private struct WatchAndAboutSection: View {
     @Environment(\.openURL) private var openURL
 
     let screen: String
-    let onHelp: () -> Void
 
     /// The Watch app on the iPhone, open on its App Store.
     private static let watchAppURL = URL(string: "itms-watchs://")!
@@ -1102,14 +1119,6 @@ private struct WatchAndAboutSection: View {
                     row("Install on Apple Watch", systemImage: "applewatch",
                         detail: "Opens the Watch app. Scroll to Available Apps, then tap Install next to CueCard.")
                 }
-            }
-
-            Button {
-                AnalyticsEvents.logButtonClick("open_help", screen: screen)
-                onHelp()
-            } label: {
-                row("Help", systemImage: "book",
-                    detail: "Look up how to do something, report a bug or request a feature.")
             }
 
             Button {

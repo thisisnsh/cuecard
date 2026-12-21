@@ -1,9 +1,9 @@
 {
   "1.20.0": {
     "features": [
-        "Tips replace the help button and explain what’s on each screen.",
-        "Color options and new fonts are now grouped into themes. Choose a built-in theme or make your own.",
-        "Improved Voice Control. It can now download more languages on iOS 26 and later."
+        "Added tips to help you find your way around each screen.",
+        "Choose a built-in theme or create your own with custom colors and new font options.",
+        "Voice Control can now download support for more languages on iOS 26 and later."
     ]
   }
 }

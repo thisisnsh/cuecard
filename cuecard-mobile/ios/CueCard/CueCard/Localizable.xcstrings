@@ -1534,6 +1534,36 @@
         }
       }
     },
+    "Added tips to help you find your way around each screen." : {
+      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se añadieron consejos para ayudarte a orientarte en cada pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajout d’astuces pour vous aider à vous repérer sur chaque écran."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionamos dicas para ajudar você a se orientar em cada tela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлены подсказки, которые помогут сориентироваться на каждом экране."
+          }
+        }
+      }
+    },
     "Adds a card after the last one. A new line can start one as you type, too." : {
       "localizations" : {
         "es" : {
@@ -3536,6 +3566,36 @@
         }
       }
     },
+    "Choose a built-in theme or create your own with custom colors and new font options." : {
+      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un tema incluido o crea el tuyo con colores personalizados y nuevas opciones de fuente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un thème intégré ou créez le vôtre avec des couleurs personnalisées et de nouvelles options de police."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um tema incluído ou crie o seu com cores personalizadas e novas opções de fonte."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите готовую тему или создайте свою с собственными цветами и новыми шрифтами."
+          }
+        }
+      }
+    },
     "Choose a theme, and a folder that keeps your scripts as files. Tips and your Apple Watch are here too. Show All Settings has the rest." : {
       "localizations" : {
         "es" : {
@@ -3992,36 +4052,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коллекции, сохранение, импорт, версии и отправка"
-          }
-        }
-      }
-    },
-    "Color options and new fonts are now grouped into themes. Choose a built-in theme or make your own." : {
-      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las opciones de color y las nuevas fuentes ahora se agrupan en temas. Elige uno de los temas incluidos o crea el tuyo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les options de couleur et les nouvelles polices sont désormais regroupées dans les thèmes. Choisissez un thème intégré ou créez le vôtre."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As opções de cor e as novas fontes agora estão reunidas em temas. Escolha um dos temas incluídos ou crie o seu."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройки цветов и новые шрифты теперь объединены в темы. Выберите готовую тему или создайте свою."
           }
         }
       }
@@ -7736,36 +7766,6 @@
         }
       }
     },
-    "Improved Voice Control. It can now download more languages on iOS 26 and later." : {
-      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Control por voz mejorado. Ahora puede descargar más idiomas en iOS 26 y versiones posteriores."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contrôle vocal amélioré. Il peut désormais télécharger plus de langues à partir d’iOS 26."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controle por voz aprimorado. Agora é possível baixar mais idiomas no iOS 26 e em versões posteriores."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Улучшено голосовое управление. В iOS 26 и новее теперь можно загружать больше языков."
-          }
-        }
-      }
-    },
     "In Settings, look for %@." : {
       "localizations" : {
         "es" : {
@@ -8952,34 +8952,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "строк/мин"
-          }
-        }
-      }
-    },
-    "Look up how to do something, report a bug or request a feature." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consulta cómo hacer algo, informa de un error o pide una función."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cherchez comment faire quelque chose, signalez un bug ou demandez une fonctionnalité."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Veja como fazer algo, relate um erro ou peça um recurso."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Узнайте, как что-то сделать, сообщите об ошибке или предложите функцию."
           }
         }
       }
@@ -19087,6 +19059,34 @@
         }
       }
     },
+    "Tip %lld of %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consejo %1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astuce %1$lld sur %2$lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dica %1$lld de %2$lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подсказка %1$lld из %2$lld"
+          }
+        }
+      }
+    },
     "Tips" : {
       "localizations" : {
         "es" : {
@@ -19139,36 +19139,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подсказки появляются автоматически при открытии экранов. Чтобы повторно посмотреть подсказки текущего экрана, нажмите на шестерёнку, затем выберите «Подсказки». Там же можно отключить автоматический показ."
-          }
-        }
-      }
-    },
-    "Tips replace the help button and explain what’s on each screen." : {
-      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los consejos sustituyen al botón de ayuda y explican qué hay en cada pantalla."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les astuces remplacent le bouton d’aide et expliquent les éléments de chaque écran."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As dicas substituem o botão de ajuda e explicam o que há em cada tela."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подсказки заменили кнопку справки и объясняют, что есть на каждом экране."
           }
         }
       }
@@ -20159,6 +20129,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голосовое управление"
+          }
+        }
+      }
+    },
+    "Voice Control can now download support for more languages on iOS 26 and later." : {
+      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El control por voz ahora puede descargar compatibilidad con más idiomas en iOS 26 y versiones posteriores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le contrôle vocal peut désormais télécharger la prise en charge de plus de langues à partir d’iOS 26."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O controle por voz agora pode baixar suporte para mais idiomas no iOS 26 e em versões posteriores."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голосовое управление теперь может загружать поддержку большего числа языков в iOS 26 и новее."
           }
         }
       }
