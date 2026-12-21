@@ -213,9 +213,9 @@ private enum AllHelp {
                     summary: "Recording, video quality, focus and zoom",
                     systemImage: "video", topics: [
             HelpTopic("Record a Video",
-                      detail: "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the bottom to record, and tap it again to stop and save the video to Photos. The button to its left switches between the front and back cameras, and while recording, pauses and resumes."),
+                      detail: "Open the three-dot menu at the top of the teleprompter or your cards and choose Record Video. Tap the screen first if the buttons are hidden. Tap the red button at the bottom to record, and tap it again to stop and save the video to Photos. The button to its left switches between the front and back cameras, and while recording, pauses and resumes."),
             HelpTopic("Record Audio Only",
-                      detail: "Tap the microphone at the top of the teleprompter or your cards, then the red button to record sound without video, and the square to stop. Each take is saved in the Files app, in On My iPhone › CueCard, and shows with the script's takes. Tap the gear beside the red button to choose the quality and the microphone."),
+                      detail: "Open the three-dot menu at the top of the teleprompter or your cards and choose Record Audio. Tap the red button to record, then the square to stop. Each take is saved in the Files app, in On My iPhone › CueCard, and shows with the script's takes. Tap the gear beside the red button to choose the quality and the microphone."),
             recordButtonsTopic,
             HelpTopic("Record in Step with the Script",
                       detail: "With the camera open, Play and Pause also record and pause, and the camera's buttons play and pause the script. Turn off Sync with Teleprompter in the camera's settings to use them separately."),

@@ -32,8 +32,7 @@ struct CueCardsView: View {
     @State private var showingRuler = false
     /// The margins while one is being dragged.
     @State private var draggedArea: ReaderArea?
-    /// The camera is recording, paused or not: Close and the camera button
-    /// step aside, leaving the timer, until it stops.
+    /// The header controls step aside while the camera is recording or paused.
     @State private var cameraRecording = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Listens for Voice Control, which turns the cards as the reader says
@@ -42,7 +41,7 @@ struct CueCardsView: View {
     /// Voice Control is on for this deck. Off every time a deck opens: it's
     /// turned on with its capsule below the cards.
     @State private var followsVoice = false
-    /// Records sound alone, from the microphone button at the top.
+    /// Records sound alone, from the recording options at the top.
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false

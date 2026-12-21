@@ -447,26 +447,16 @@ private struct LibraryList: View {
                 .walkthroughSpot(.modeMenu, in: walkthrough)
         }
 
-        // One item, so the ••• and gear sit closer than separate items'
-        // buttons do, as in the editor.
         ToolbarItem(placement: .topBarTrailing) {
-            HStack(spacing: 0) {
-                moreMenu
-                    .walkthroughSpot(.options, in: walkthrough)
-
-                Button {
-                    AnalyticsEvents.logButtonClick("settings", screen: Self.screen)
-                    isSearching = false
-                    showingSettings = true
-                } label: {
-                    Image(systemName: "gearshape")
-                        .headerSymbol()
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .frame(width: 34, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Settings")
-                .walkthroughSpot(.settings, in: walkthrough)
+            HeaderActions(colorScheme: colorScheme, menuLabel: "Library Options", walkthrough: walkthrough,
+                          onMenuTap: {
+                AnalyticsEvents.logButtonClick("library_menu", screen: Self.screen)
+            }, onSettings: {
+                AnalyticsEvents.logButtonClick("settings", screen: Self.screen)
+                isSearching = false
+                showingSettings = true
+            }) {
+                libraryMenuItems
             }
         }
 
@@ -625,63 +615,52 @@ private struct LibraryList: View {
             ?? String(localized: "Search")
     }
 
-    private var moreMenu: some View {
+    @ViewBuilder
+    private var libraryMenuItems: some View {
         Menu {
-            Menu {
-                Picker("Sort By", selection: $sort.loggingClicks("library_sort", screen: Self.screen)) {
-                    ForEach(LibrarySort.allCases) { Text($0.displayName).tag($0) }
-                }
-            } label: {
-                Label("Sort By", systemImage: "arrow.up.arrow.down")
+            Picker("Sort By", selection: $sort.loggingClicks("library_sort", screen: Self.screen)) {
+                ForEach(LibrarySort.allCases) { Text($0.displayName).tag($0) }
             }
-            Button {
-                AnalyticsEvents.logButtonClick("import_file", screen: Self.screen)
-                pick(.script)
-            } label: {
-                Label("Import File", systemImage: "arrow.down.doc")
-            }
-            Button {
-                AnalyticsEvents.logButtonClick("new_collection", screen: Self.screen)
-                beginNewCollection()
-            } label: {
-                Label("New Collection", systemImage: "rectangle.stack.badge.plus")
-            }
-            if let collection {
-                Button {
-                    AnalyticsEvents.logButtonClick("rename_collection", screen: Self.screen)
-                    collectionTitle = collection
-                    collectionToRename = collection
-                } label: {
-                    Label("Rename “\(collection)”", systemImage: "pencil")
-                }
-                Button(role: .destructive) {
-                    AnalyticsEvents.logButtonClick("delete_collection", screen: Self.screen)
-                    collectionToDelete = collection
-                } label: {
-                    Label("Delete “\(collection)”", systemImage: "trash")
-                }
-            }
-
-            Divider()
-
-            Button(role: .destructive) {
-                AnalyticsEvents.logButtonClick("delete_all_notes", screen: Self.screen)
-                showingDeleteAll = true
-            } label: {
-                Label("Delete All Scripts", systemImage: "trash")
-            }
-            .disabled(settingsService.savedNotes.isEmpty)
         } label: {
-            Image(systemName: "ellipsis")
-                .headerSymbol()
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                .frame(width: 34, height: 36)
-                .contentShape(Rectangle())
+            Label("Sort By", systemImage: "arrow.up.arrow.down")
         }
-        .accessibilityLabel("Library Options")
-        .simultaneousGesture(TapGesture().onEnded {
-            AnalyticsEvents.logButtonClick("library_menu", screen: Self.screen)
-        })
+        Button {
+            AnalyticsEvents.logButtonClick("import_file", screen: Self.screen)
+            pick(.script)
+        } label: {
+            Label("Import File", systemImage: "arrow.down.doc")
+        }
+        Button {
+            AnalyticsEvents.logButtonClick("new_collection", screen: Self.screen)
+            beginNewCollection()
+        } label: {
+            Label("New Collection", systemImage: "rectangle.stack.badge.plus")
+        }
+        if let collection {
+            Button {
+                AnalyticsEvents.logButtonClick("rename_collection", screen: Self.screen)
+                collectionTitle = collection
+                collectionToRename = collection
+            } label: {
+                Label("Rename “\(collection)”", systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                AnalyticsEvents.logButtonClick("delete_collection", screen: Self.screen)
+                collectionToDelete = collection
+            } label: {
+                Label("Delete “\(collection)”", systemImage: "trash")
+            }
+        }
+
+        Divider()
+
+        Button(role: .destructive) {
+            AnalyticsEvents.logButtonClick("delete_all_notes", screen: Self.screen)
+            showingDeleteAll = true
+        } label: {
+            Label("Delete All Scripts", systemImage: "trash")
+        }
+        .disabled(settingsService.savedNotes.isEmpty)
     }
 
     private func pick(_ kind: FilePick) {

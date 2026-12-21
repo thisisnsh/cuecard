@@ -3031,6 +3031,34 @@
         }
       }
     },
+    "Choose Record Video to open the camera behind your words, or Record Audio to record your voice while you read. Tap the red button at the bottom to start." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige «Grabar vídeo» para abrir la cámara detrás del texto o «Grabar audio» para grabar tu voz mientras lees. Toca el botón rojo de la parte inferior para empezar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez « Filmer une vidéo » pour ouvrir la caméra derrière votre texte, ou « Enregistrer du son » pour enregistrer votre voix pendant la lecture. Touchez le bouton rouge en bas pour commencer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha “Gravar vídeo” para abrir a câmera atrás do texto ou “Gravar áudio” para gravar sua voz enquanto lê. Toque no botão vermelho na parte de baixo para começar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите «Записать видео», чтобы открыть камеру за текстом, или «Записать звук», чтобы записать голос во время чтения. Чтобы начать, коснитесь красной кнопки внизу."
+          }
+        }
+      }
+    },
     "Choose which microphone records you. Automatic uses the one you connected last." : {
       "localizations" : {
         "es" : {
@@ -8378,6 +8406,35 @@
         }
       }
     },
+    "Hi. Read this out loud, just like you would on camera.\n\n[smile]\n\nKeep your eyes near the top of the screen. The words come to *you*.\n\n[pause]\n\nToo fast? Tap the screen, then the gear, and set your own _speed_.\n\nLost your place? Drag the script back.\n\n[anchor]\n\nLeave the app, and your script floats over your camera or your video call.\n\nOr open the three-dot menu and choose *Record Video*. You'll see yourself behind these words, and they won't be in your video.\n\n[look at the lens]\n\n[anchor]\n\nWords in color are cues. They're reminders for you, so *don't read them out*.\n\n[slow down]\n\nThat's it. Now write your *own*." : {
+      "comment" : "Sample teleprompter script. Keep each [anchor] tag as it is, the brackets around each cue, and the * and _ around emphasized words; translate the words inside a cue's brackets and between the markers.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola. Lee esto en voz alta, como lo harías ante la cámara.\n\n[sonríe]\n\nMantén la mirada cerca de la parte superior de la pantalla. Las palabras vienen a *ti*.\n\n[pausa]\n\n¿Va muy rápido? Toca la pantalla, luego el engranaje, y elige tu propia _velocidad_.\n\n¿Te has perdido? Arrastra el guion hacia atrás.\n\n[anchor]\n\nSal de la app y tu guion flotará sobre tu cámara o tu videollamada.\n\nO abre el menú de tres puntos y elige *Grabar vídeo*. Te verás detrás de estas palabras, y no saldrán en tu vídeo.\n\n[mira al objetivo]\n\n[anchor]\n\nLas palabras en color son indicaciones. Son recordatorios para ti, así que *no las leas en voz alta*.\n\n[más despacio]\n\nEso es todo. Ahora escribe el *tuyo*."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour. Lisez ceci à voix haute, comme vous le feriez face à la caméra.\n\n[sourire]\n\nGardez les yeux près du haut de l'écran. Les mots viennent à *vous*.\n\n[pause]\n\nTrop rapide ? Touchez l'écran, puis l'engrenage, et réglez votre propre _vitesse_.\n\nPerdu ? Faites glisser le script en arrière.\n\n[anchor]\n\nQuittez l'app, et votre script flotte par-dessus votre caméra ou votre appel vidéo.\n\nOu ouvrez le menu à trois points et choisissez *Filmer une vidéo*. Vous vous verrez derrière ces mots, et ils ne seront pas dans votre vidéo.\n\n[regarder l'objectif]\n\n[anchor]\n\nLes mots en couleur sont des repères. Ce sont des rappels pour vous, alors *ne les lisez pas à voix haute*.\n\n[ralentir]\n\nC'est tout. À vous d'écrire le *vôtre*."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oi. Leia isto em voz alta, como faria diante da câmera.\n\n[sorria]\n\nMantenha os olhos perto do topo da tela. As palavras vêm até *você*.\n\n[pausa]\n\nRápido demais? Toque na tela, depois na engrenagem, e escolha a sua _velocidade_.\n\nSe perdeu? Arraste o roteiro de volta.\n\n[anchor]\n\nSaia do app e seu roteiro flutua sobre a sua câmera ou a sua videochamada.\n\nOu abra o menu de três pontos e escolha *Gravar vídeo*. Você se vê atrás destas palavras, e elas não aparecem no seu vídeo.\n\n[olhe para a lente]\n\n[anchor]\n\nPalavras coloridas são deixas. São lembretes para você, então *não as leia em voz alta*.\n\n[mais devagar]\n\nÉ isso. Agora escreva o *seu*."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привет. Прочитайте это вслух, как будто вы перед камерой.\n\n[улыбка]\n\nДержите взгляд у верхнего края экрана. Слова сами придут к *вам*.\n\n[пауза]\n\nСлишком быстро? Коснитесь экрана, затем шестерёнки и выберите свою _скорость_.\n\nСбились? Потяните сценарий назад.\n\n[anchor]\n\nВыйдите из приложения — и сценарий будет парить поверх камеры или видеозвонка.\n\nИли откройте меню с тремя точками и выберите *Записать видео*. Вы увидите себя за этими словами, а в видео они не попадут.\n\n[посмотрите в объектив]\n\n[anchor]\n\nЦветные слова — это подсказки. Это напоминания для вас, *не читайте их вслух*.\n\n[помедленнее]\n\nВот и всё. Теперь напишите *свой*."
+          }
+        }
+      }
+    },
     "Hi. Read this out loud, just like you would on camera.\n\n[smile]\n\nKeep your eyes near the top of the screen. The words come to *you*.\n\n[pause]\n\nToo fast? Tap the screen, then the gear, and set your own _speed_.\n\nLost your place? Drag the script back.\n\n[anchor]\n\nLeave the app, and your script floats over your camera or your video call.\n\nOr tap the *camera* right here. You'll see yourself behind these words, and they won't be in your video.\n\n[look at the lens]\n\n[anchor]\n\nWords in color are cues. They're reminders for you, so *don't read them out*.\n\n[slow down]\n\nThat's it. Now write your *own*." : {
       "comment" : "Sample teleprompter script. Keep each [anchor] tag as it is, the brackets around each cue, and the * and _ around emphasized words; translate the words inside a cue's brackets and between the markers.",
       "localizations" : {
@@ -9871,34 +9928,6 @@
         }
       }
     },
-    "Records your voice while you read, without video." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Graba tu voz mientras lees, sin vídeo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistre votre voix pendant que vous lisez, sans vidéo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grava sua voz enquanto você lê, sem vídeo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Записывает ваш голос во время чтения, без видео."
-          }
-        }
-      }
-    },
     "Save your deck, or save it as a new one. Select Cards lets you pick several to remove together." : {
       "localizations" : {
         "es" : {
@@ -10287,34 +10316,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показывает линию, на уровне которой нужно читать, чтобы не потерять место. Перетащите указатель, чтобы сдвинуть её."
-          }
-        }
-      }
-    },
-    "Shows the camera behind your words, so you can read and look at the lens as you record." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muestra la cámara detrás del texto, para que puedas leer mirando al objetivo mientras grabas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche la caméra derrière votre texte, pour lire en regardant l'objectif pendant que vous filmez."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra a câmera atrás do texto, para você ler olhando para a lente enquanto grava."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показывает камеру за текстом, чтобы во время записи читать и смотреть в объектив."
           }
         }
       }
@@ -13655,6 +13656,62 @@
         }
       }
     },
+    "Open the three-dot menu at the top of the teleprompter or your cards and choose Record Audio. Tap the red button to record, then the square to stop. Each take is saved in the Files app, in On My iPhone › CueCard, and shows with the script's takes. Tap the gear beside the red button to choose the quality and the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el menú de tres puntos en la parte superior del teleprompter o de tus tarjetas y elige «Grabar audio». Toca el botón rojo para grabar y el cuadrado para detener. Cada toma se guarda en la app Archivos, en En mi iPhone › CueCard, y aparece con las tomas del guion. Toca el engranaje junto al botón rojo para elegir la calidad y el micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez le menu à trois points en haut du prompteur ou de vos fiches et choisissez « Enregistrer du son ». Touchez le bouton rouge pour enregistrer, puis le carré pour arrêter. Chaque prise est enregistrée dans l’app Fichiers, dans Sur mon iPhone › CueCard, et apparaît avec les prises du script. Touchez l’engrenage à côté du bouton rouge pour choisir la qualité et le micro."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o menu de três pontos no topo do teleprompter ou dos cartões e escolha “Gravar áudio”. Toque no botão vermelho para gravar e no quadrado para parar. Cada take é salvo no app Arquivos, em No Meu iPhone › CueCard, e aparece com os takes do roteiro. Toque na engrenagem ao lado do botão vermelho para escolher a qualidade e o microfone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте меню с тремя точками вверху телесуфлёра или карточек и выберите «Записать звук». Коснитесь красной кнопки, чтобы начать запись, и квадрата, чтобы остановить её. Каждый дубль сохраняется в приложении «Файлы», в разделе «На iPhone» › CueCard, и появляется среди дублей сценария. Коснитесь шестерёнки рядом с красной кнопкой, чтобы выбрать качество и микрофон."
+          }
+        }
+      }
+    },
+    "Open the three-dot menu at the top of the teleprompter or your cards and choose Record Video. Tap the screen first if the buttons are hidden. Tap the red button at the bottom to record, and tap it again to stop and save the video to Photos. The button to its left switches between the front and back cameras, and while recording, pauses and resumes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el menú de tres puntos en la parte superior del teleprompter o de tus tarjetas y elige «Grabar vídeo». Si los botones están ocultos, toca antes la pantalla. Toca el botón rojo de la parte inferior para grabar y tócalo otra vez para detener la grabación y guardar el vídeo en Fotos. El botón de su izquierda cambia entre la cámara frontal y la trasera y, mientras grabas, pausa y reanuda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez le menu à trois points en haut du prompteur ou de vos fiches et choisissez « Filmer une vidéo ». Touchez d’abord l’écran si les boutons sont masqués. Touchez le bouton rouge en bas pour filmer, puis touchez-le à nouveau pour arrêter et enregistrer la vidéo dans Photos. Le bouton à sa gauche permet de changer de caméra et, pendant l’enregistrement, de mettre en pause et de reprendre."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o menu de três pontos no topo do teleprompter ou dos cartões e escolha “Gravar vídeo”. Se os botões estiverem ocultos, toque na tela antes. Toque no botão vermelho na parte de baixo para gravar e toque nele de novo para parar e salvar o vídeo no Fotos. O botão à esquerda alterna entre a câmera frontal e a traseira e, durante a gravação, pausa e retoma."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте меню с тремя точками вверху телесуфлёра или карточек и выберите «Записать видео». Если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки внизу, чтобы начать запись, и коснитесь её ещё раз, чтобы остановить запись и сохранить видео в «Фото». Кнопка слева от неё переключает фронтальную и основную камеры, а во время записи ставит запись на паузу и возобновляет её."
+          }
+        }
+      }
+    },
     "Open the Watch app on your iPhone. Under Available Apps, tap Install next to CueCard. Or tap Install on Apple Watch in CueCard's Settings." : {
       "localizations" : {
         "es" : {
@@ -14896,6 +14953,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Длительность записи"
+          }
+        }
+      }
+    },
+    "Recording Options" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opciones de grabación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options d’enregistrement"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opções de gravação"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Параметры записи"
           }
         }
       }
@@ -18710,34 +18795,6 @@
         }
       }
     },
-    "Tap the camera at the top of the teleprompter or your cards, tapping the screen first if the buttons are hidden. Tap the red button at the bottom to record, and tap it again to stop and save the video to Photos. The button to its left switches between the front and back cameras, and while recording, pauses and resumes." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca la cámara en la parte superior del teleprompter o de tus tarjetas; si los botones están ocultos, toca antes la pantalla. Toca el botón rojo de la parte inferior para grabar, y tócalo otra vez para detener y guardar el vídeo en Fotos. El botón de su izquierda cambia entre la cámara frontal y la trasera y, mientras grabas, pausa y reanuda."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'appareil photo en haut du prompteur ou de vos fiches, après avoir touché l'écran si les boutons sont masqués. Touchez le bouton rouge en bas pour filmer, puis touchez-le à nouveau pour arrêter et sauvegarder la vidéo dans Photos. Le bouton à sa gauche passe de la caméra avant à la caméra arrière et, pendant que vous filmez, met en pause et reprend."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque na câmera no topo do teleprompter ou dos cartões; se os botões estiverem ocultos, toque na tela antes. Toque no botão vermelho na parte de baixo para gravar e toque nele de novo para parar e salvar o vídeo no Fotos. O botão à esquerda dele alterna entre a câmera frontal e a traseira e, durante a gravação, pausa e retoma."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь камеры вверху телесуфлёра или карточек — если кнопки скрыты, сначала коснитесь экрана. Коснитесь красной кнопки внизу, чтобы начать запись, и коснитесь её ещё раз, чтобы остановить запись и сохранить видео в «Фото». Кнопка слева от неё переключает фронтальную и основную камеры, а во время записи ставит запись на паузу и возобновляет её."
-          }
-        }
-      }
-    },
     "Tap the floating window button beside Play, or leave CueCard while the teleprompter is open, and your script keeps going over other apps, handy on video calls. It doesn't open while the camera is on. Set its Text Size, Layout and Rotation in the teleprompter's settings, under Floating Window." : {
       "localizations" : {
         "es" : {
@@ -19070,34 +19127,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коснитесь сердечка у дубля. В «Фото» он тоже попадёт в избранное."
-          }
-        }
-      }
-    },
-    "Tap the microphone at the top of the teleprompter or your cards, then the red button to record sound without video, and the square to stop. Each take is saved in the Files app, in On My iPhone › CueCard, and shows with the script's takes. Tap the gear beside the red button to choose the quality and the microphone." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el micrófono en la parte superior del teleprompter o de tus tarjetas, luego el botón rojo para grabar sonido sin vídeo, y el cuadrado para detener. Cada toma se guarda en la app Archivos, en En mi iPhone › CueCard, y aparece con las tomas del guion. Toca el engranaje junto al botón rojo para elegir la calidad y el micrófono."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez le micro en haut du prompteur ou de vos fiches, puis le bouton rouge pour enregistrer le son sans vidéo, et le carré pour arrêter. Chaque prise est enregistrée dans l'app Fichiers, dans Sur mon iPhone › CueCard, et apparaît avec les prises du script. Touchez l'engrenage à côté du bouton rouge pour choisir la qualité et le micro."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no microfone no topo do teleprompter ou dos seus cartões, depois no botão vermelho para gravar som sem vídeo, e no quadrado para parar. Cada take é salvo no app Arquivos, em No Meu iPhone › CueCard, e aparece com os takes do roteiro. Toque na engrenagem ao lado do botão vermelho para escolher a qualidade e o microfone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь микрофона вверху телесуфлёра или карточек, затем красной кнопки, чтобы записать звук без видео, и квадрата, чтобы остановить. Каждый дубль сохраняется в приложении «Файлы», в разделе «На iPhone» › CueCard, и появляется среди дублей сценария. Коснитесь шестерёнки рядом с красной кнопкой, чтобы выбрать качество и микрофон."
           }
         }
       }

@@ -807,85 +807,68 @@ struct HomeView: View {
         saveToolbarItem
         removeCardsToolbarItem
 
-        // One item, so the ••• and gear sit closer than separate items'
-        // buttons do.
         ToolbarItem(placement: .topBarTrailing) {
-            HStack(spacing: 0) {
-                Menu {
-                    Button {
-                        save(from: "save_note_menu")
-                    } label: {
-                        Label("Save", systemImage: "square.and.arrow.down")
-                    }
-                    .disabled(!settingsService.hasUnsavedChanges)
-                    // With no saved script open, Save asks for a title already.
-                    if settingsService.currentNoteId != nil {
-                        Button(action: beginSaveAsNew) {
-                            Label("Save as New", systemImage: "plus.square.on.square")
-                        }
-                        .disabled(!hasNotes)
-                    }
-                    if isCardsMode, hasNotes, suggestionMarks == nil {
-                        Button {
-                            AnalyticsEvents.logButtonClick("select_cards", screen: "home")
-                            isEditorFocused = false
-                            isSelectingCards = true
-                        } label: {
-                            Label("Select Cards", systemImage: "checkmark.circle")
-                        }
-                    }
-                    undoMoveButton
-                    if hasVersionHistory {
-                        Button {
-                            AnalyticsEvents.logButtonClick("version_history_menu", screen: "home")
-                            isEditorFocused = false
-                            showingVersions = true
-                        } label: {
-                            Label("Version History", systemImage: "clock.arrow.circlepath")
-                        }
-                    }
-                    if watch.isWatchAppInstalled, let note = settingsService.currentNote {
-                        let isOnWatch = settingsService.watchNoteIDs.contains(note.id)
-                        Divider()
-                        Button {
-                            AnalyticsEvents.logButtonClick(isOnWatch ? "watch_remove_note" : "watch_add_note",
-                                                           screen: "home")
-                            settingsService.setOnWatch(!isOnWatch, noteID: note.id)
-                        } label: {
-                            Label(isOnWatch ? "Remove from Apple Watch" : "Keep on Apple Watch",
-                                  systemImage: isOnWatch ? "applewatch.slash" : "applewatch")
-                        }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .headerSymbol()
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .frame(width: 34, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Script Options")
-                .simultaneousGesture(TapGesture().onEnded {
-                    AnalyticsEvents.logButtonClick("editor_menu", screen: "home")
-                })
-                .walkthroughSpot(.options, in: walkthrough)
-
-                Button(action: {
-                    AnalyticsEvents.logButtonClick("settings", screen: "home")
-                    isEditorFocused = false
-                    showingSettings = true
-                }) {
-                    Image(systemName: "gearshape")
-                        .headerSymbol()
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .frame(width: 34, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Settings")
-                .walkthroughSpot(.settings, in: walkthrough)
+            HeaderActions(colorScheme: colorScheme, menuLabel: "Script Options", walkthrough: walkthrough,
+                          onMenuTap: {
+                AnalyticsEvents.logButtonClick("editor_menu", screen: "home")
+            }, onSettings: {
+                AnalyticsEvents.logButtonClick("settings", screen: "home")
+                isEditorFocused = false
+                showingSettings = true
+            }) {
+                editorMenuItems
             }
         }
 
         WalkthroughToolbarItem(button: walkthroughButton)
+    }
+
+    @ViewBuilder
+    private var editorMenuItems: some View {
+        Button {
+            save(from: "save_note_menu")
+        } label: {
+            Label("Save", systemImage: "square.and.arrow.down")
+        }
+        .disabled(!settingsService.hasUnsavedChanges)
+        // With no saved script open, Save asks for a title already.
+        if settingsService.currentNoteId != nil {
+            Button(action: beginSaveAsNew) {
+                Label("Save as New", systemImage: "plus.square.on.square")
+            }
+            .disabled(!hasNotes)
+        }
+        if isCardsMode, hasNotes, suggestionMarks == nil {
+            Button {
+                AnalyticsEvents.logButtonClick("select_cards", screen: "home")
+                isEditorFocused = false
+                isSelectingCards = true
+            } label: {
+                Label("Select Cards", systemImage: "checkmark.circle")
+            }
+        }
+        undoMoveButton
+        if hasVersionHistory {
+            Button {
+                AnalyticsEvents.logButtonClick("version_history_menu", screen: "home")
+                isEditorFocused = false
+                showingVersions = true
+            } label: {
+                Label("Version History", systemImage: "clock.arrow.circlepath")
+            }
+        }
+        if watch.isWatchAppInstalled, let note = settingsService.currentNote {
+            let isOnWatch = settingsService.watchNoteIDs.contains(note.id)
+            Divider()
+            Button {
+                AnalyticsEvents.logButtonClick(isOnWatch ? "watch_remove_note" : "watch_add_note",
+                                               screen: "home")
+                settingsService.setOnWatch(!isOnWatch, noteID: note.id)
+            } label: {
+                Label(isOnWatch ? "Remove from Apple Watch" : "Keep on Apple Watch",
+                      systemImage: isOnWatch ? "applewatch.slash" : "applewatch")
+            }
+        }
     }
 
     private var walkthroughButton: WalkthroughButton {

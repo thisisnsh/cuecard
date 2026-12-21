@@ -15,7 +15,6 @@ import Foundation
 /// the feature stays in the walkthrough, only its tag goes.
 enum NewFeatures {
     static let versions: [WalkthroughSpot: String] = [
-        .microphone: "1.19.0",
         .setting(.audioQuality): "1.19.0",
         .setting(.microphone): "1.19.0",
         .setting(.textVisibility): "1.19.0",
@@ -44,7 +43,7 @@ enum WalkthroughSpot: Hashable {
     case sampleText, suggestions, takes, timer, play, status, save
     // The teleprompter and cards
     case readingArea, readingGuide, playback, floatingWindow, restart, anchors
-    case topCard, dots, voiceControl, microphone, camera, readerTimer
+    case topCard, dots, voiceControl, readerTimer
     // On more than one
     case options, settings, walkthrough
     /// A row in Settings.
@@ -252,10 +251,7 @@ enum WalkthroughGuide {
         steps += [
             WalkthroughStep(.voiceControl, "Voice Control",
                             "The script follows your voice, so it keeps your pace and waits when you stop. Your voice never leaves this iPhone."),
-            microphone,
-            WalkthroughStep(.camera, "Record a Video",
-                            "Shows the camera behind your words, so you can read and look at the lens as you record.",
-                            settings: [.cameraVisibility, .cameraSync, .resolution])
+            recordingOptions(cameraSettings: [.cameraVisibility, .cameraSync, .resolution])
         ]
         if showsTimer {
             steps.append(WalkthroughStep(.readerTimer, "Timer",
@@ -278,10 +274,7 @@ enum WalkthroughGuide {
             WalkthroughStep(.dots, "Where You Are", "Each dot is a card. The long one is the card you're on."),
             WalkthroughStep(.voiceControl, "Voice Control",
                             "Each card turns once you've read it aloud. Your voice never leaves this iPhone."),
-            microphone,
-            WalkthroughStep(.camera, "Record a Video",
-                            "Shows the camera behind your words, so you can read and look at the lens as you record.",
-                            settings: [.cameraVisibility, .resolution])
+            recordingOptions(cameraSettings: [.cameraVisibility, .resolution])
         ]
         if showsTimer {
             steps.append(WalkthroughStep(.readerTimer, "Timer",
@@ -302,9 +295,10 @@ enum WalkthroughGuide {
         items.map { WalkthroughStep(.setting($0), $0.title, $0.detail, opensHelp: $0 == .help) }
     }
 
-    private static var microphone: WalkthroughStep {
-        WalkthroughStep(.microphone, "Record Audio Only", "Records your voice while you read, without video.",
-                        settings: [.audioQuality, .microphone])
+    private static func recordingOptions(cameraSettings: [SettingsItem]) -> WalkthroughStep {
+        WalkthroughStep(.options, "Recording Options",
+                        "Choose Record Video to open the camera behind your words, or Record Audio to record your voice while you read. Tap the red button at the bottom to start.",
+                        settings: cameraSettings + [.audioQuality, .microphone])
     }
 
     /// The last step on every screen: where to find all this again.

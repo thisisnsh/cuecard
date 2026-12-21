@@ -961,6 +961,37 @@ Lost your place? Drag the script back.
 
 Leave the app, and your script floats over your camera or your video call.
 
+Or open the three-dot menu and choose *Record Video*. You'll see yourself behind these words, and they won't be in your video.
+
+[look at the lens]
+
+[anchor]
+
+Words in color are cues. They're reminders for you, so *don't read them out*.
+
+[slow down]
+
+That's it. Now write your *own*.
+""", comment: "Sample teleprompter script. Keep each [anchor] tag as it is, the brackets around each cue, and the * and _ around emphasized words; translate the words inside a cue's brackets and between the markers.")
+
+    /// The sample saved by earlier versions, before recording moved into the menu.
+    private static let legacySampleScript = String(localized: """
+Hi. Read this out loud, just like you would on camera.
+
+[smile]
+
+Keep your eyes near the top of the screen. The words come to *you*.
+
+[pause]
+
+Too fast? Tap the screen, then the gear, and set your own _speed_.
+
+Lost your place? Drag the script back.
+
+[anchor]
+
+Leave the app, and your script floats over your camera or your video call.
+
 Or tap the *camera* right here. You'll see yourself behind these words, and they won't be in your video.
 
 [look at the lens]
@@ -1559,13 +1590,17 @@ That's it. Now make your *own*.
     /// The draft in `mode` is the sample just as it was put in, so there's
     /// nothing of the user's to lose with it.
     func isDraftUntouchedSample(in mode: ScriptMode) -> Bool {
-        noteId(for: mode) == nil && notes(for: mode) == Self.sampleText(for: mode)
+        noteId(for: mode) == nil && Self.isSampleText(notes(for: mode), in: mode)
     }
 
     /// The user has saved something of their own, beyond the samples the
     /// library starts with.
     var hasSavedOwnNotes: Bool {
-        savedNotes.contains { $0.content != Self.sampleText(for: $0.mode) }
+        savedNotes.contains { !Self.isSampleText($0.content, in: $0.mode) }
+    }
+
+    private static func isSampleText(_ text: String, in mode: ScriptMode) -> Bool {
+        text == sampleText(for: mode) || (mode == .teleprompter && text == legacySampleScript)
     }
 
     /// Put a saved note on the watch, or take it off.
