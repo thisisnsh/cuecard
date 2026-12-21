@@ -55,6 +55,17 @@ func readerBottomPadding(safeArea: CGFloat) -> CGFloat {
 /// How big the buttons at the top of a reader are.
 let readerButtonSize: CGFloat = 44
 
+/// How wide each of the two buttons in the shared pill is: narrower than
+/// Close, so the ⋯ and the gear sit about as close as in the Library's bar.
+private let readerPillButtonWidth: CGFloat = 40
+
+/// Room between the pill's edge and its buttons, so it is as tall as Close
+/// and its ends are as round.
+private let readerPillInset: CGFloat = (readerButtonSize - readerPillButtonWidth) / 2
+
+/// How wide the shared pill is, buttons and room around them.
+private let readerPillWidth: CGFloat = 2 * readerPillButtonWidth + 2 * readerPillInset
+
 /// How a reader's buttons, top and bottom, fade out and back in.
 let controlsFade = Animation.easeInOut(duration: 0.3)
 
@@ -110,7 +121,7 @@ struct ReaderHeader<TimerText: View>: View {
 
             HeaderActions(colorScheme: colorScheme, menuLabel: "Recording Options",
                           walkthrough: walkthrough,
-                          buttonSize: CGSize(width: readerButtonSize, height: readerButtonSize),
+                          buttonSize: CGSize(width: readerPillButtonWidth, height: readerButtonSize),
                           onSettings: onSettings) {
                 Button(action: onCamera) {
                     Label(showingCamera ? "Close Camera" : "Record Video",
@@ -124,9 +135,13 @@ struct ReaderHeader<TimerText: View>: View {
                 }
                 .disabled(isRecordingAudio)
             }
+            .padding(.horizontal, readerPillInset)
             .readerControlSurface(in: Capsule(), camera: showingCamera)
             .fadedOut(buttonsHidden)
         }
+        // The navigation bar draws its symbols at the large scale, so the
+        // reader's own row does too, to match the Library and the Editor.
+        .imageScale(.large)
         .overlay {
             // Over the row rather than in it, so it can slide from beside
             // Close to the middle.
@@ -144,7 +159,7 @@ struct ReaderHeader<TimerText: View>: View {
                     .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
                     // Keep the timer between Close and the two trailing buttons.
                     .padding(.leading, buttonsHidden ? 0 : readerButtonSize + 8)
-                    .padding(.trailing, buttonsHidden ? 0 : 2 * readerButtonSize + 8)
+                    .padding(.trailing, buttonsHidden ? 0 : readerPillWidth + 8)
                     .animation(controlsFade, value: buttonsHidden)
             }
         }
