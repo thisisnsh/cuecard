@@ -55,8 +55,7 @@ struct HelpAssistantView: View {
         }
         .safeAreaInset(edge: .bottom) { askBar }
         .themedPage()
-        .navigationTitle(browse == nil ? "Help AI" : "Help")
-        .navigationBarTitleDisplayMode(.inline)
+        .themedNavigationTitle(browse == nil ? "Help AI" : "Help")
         .toolbar {
             // As Help's front page, back from the chat to the front page.
             // Pushed from the help list, the system's back button does it.

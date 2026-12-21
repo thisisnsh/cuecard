@@ -1607,9 +1607,7 @@ struct CardsEditorView: View {
             summary(of: card)
         }
         .padding(18)
-        .background(shape.fill(AppColors.card(for: colorScheme))
-            // Lifted off the cards it passes over.
-            .overlay(shape.fill(.white.opacity(colorScheme == .dark ? 0.06 : 0))))
+        .background(shape.fill(AppColors.card(for: colorScheme)))
         .overlay(shape.stroke(secondary.opacity(0.35), lineWidth: 0.7))
         .overlay(alignment: .topTrailing) {
             Image(systemName: "line.3.horizontal")

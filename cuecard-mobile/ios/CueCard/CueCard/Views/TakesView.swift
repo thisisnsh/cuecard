@@ -8,11 +8,13 @@ struct TakeThumbnail: View {
     let size: CGSize
     var cornerRadius: CGFloat = 8
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.colorScheme) private var colorScheme
     @State private var image: UIImage?
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         ZStack {
-            Color(.tertiarySystemFill)
+            shape.fill(AppColors.card(for: colorScheme))
             if let image {
                 Image(uiImage: image)
                     .resizable()
@@ -20,11 +22,12 @@ struct TakeThumbnail: View {
             } else {
                 Image(systemName: "video.fill")
                     .font(.system(size: min(size.width, size.height) * 0.3))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                shape.strokeBorder(AppColors.textSecondary(for: colorScheme).opacity(0.25), lineWidth: 0.5)
             }
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .clipShape(shape)
         .task(id: asset.localIdentifier) {
             image = await asset.thumbnail(size: size, scale: displayScale)
         }
@@ -36,19 +39,22 @@ struct TakeArtwork: View {
     let take: Take
     let size: CGSize
     var cornerRadius: CGFloat = 8
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if let asset = take.asset {
             TakeThumbnail(asset: asset, size: size, cornerRadius: cornerRadius)
         } else {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            let secondary = AppColors.textSecondary(for: colorScheme)
             ZStack {
-                Color(.tertiarySystemFill)
+                shape.fill(AppColors.card(for: colorScheme))
+                shape.strokeBorder(secondary.opacity(0.25), lineWidth: 0.5)
                 Image(systemName: "waveform")
                     .font(.system(size: min(size.width, size.height) * 0.36, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(secondary)
             }
             .frame(width: size.width, height: size.height)
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .accessibilityLabel("Audio")
         }
     }
@@ -115,21 +121,15 @@ struct TakesView: View {
             }
             .fullScreenCover(item: $playingTake) { take in
                 TakePlayerView(take: take, library: library)
+                    .environment(\.themeSurface, .page)
+                    .themedFont()
             }
             .sheet(item: $albumTake) { take in
                 AlbumPicker(take: take, library: library)
             }
             .confirmAudioDeletion(of: $deletingAudio, library: library)
-            .navigationTitle("Takes")
-            .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationTitle("Takes")
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("Takes")
-                        .font(.theme(.headline))
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                }
-
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
                         AnalyticsEvents.logButtonClick("takes_done", screen: "takes")
@@ -138,6 +138,7 @@ struct TakesView: View {
                 }
             }
         }
+        .themedSheet()
         .onAppear {
             library.reload()
             hasAppeared = true
@@ -563,8 +564,7 @@ private struct TakePlayerView: View {
                 notesSection
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Take \(take.number)")
-            .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationTitle("Take \(take.number)")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
@@ -574,6 +574,7 @@ private struct TakePlayerView: View {
                 }
             }
         }
+        .themedSheet()
         .presentationDetents([.medium, .large])
     }
 
@@ -745,8 +746,7 @@ private struct AlbumPicker: View {
                     }
                 }
             }
-            .navigationTitle("Add to Album")
-            .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationTitle("Add to Album")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
@@ -771,6 +771,7 @@ private struct AlbumPicker: View {
                 }
             }
         }
+        .themedSheet()
         .presentationDetents([.medium, .large])
         .onAppear(perform: refresh)
     }

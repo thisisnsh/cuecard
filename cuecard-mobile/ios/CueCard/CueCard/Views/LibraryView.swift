@@ -1719,8 +1719,7 @@ private struct CollectionPicker: View {
                     }
                 }
             }
-            .navigationTitle("Add to Collection")
-            .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationTitle("Add to Collection")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
@@ -1740,6 +1739,7 @@ private struct CollectionPicker: View {
                 Text(errorMessage ?? "")
             }
         }
+        .themedSheet()
         .presentationDetents([.medium, .large])
     }
 

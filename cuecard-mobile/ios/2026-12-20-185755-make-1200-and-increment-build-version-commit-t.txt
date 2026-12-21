@@ -1,0 +1,1149 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.353
+           Opus 5.5 with medium effort · Claude Pro
+ ▘▘   ▝▝   ~/projects/cuecard/cuecard-mobile/ios
+
+
+❯ make 1.20.0 and increment build version. commit that.                         
+                                                                                
+  then, we need to replace the (?) to not open the help page but instead start  
+  the walkthrough of the items on that screen. so we might need a ? for         
+  settings as well. and for each item in the walkthrough if there are settings  
+  to control that you can tell that there are settings. so user can know that   
+  and open the settings.                                                        
+                                                                                
+  we wanna improve the experience of the user to use the app.                   
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Version bump first, as its own commit.
+
+⏺ Bash(f=CueCard/CueCard.xcodeproj/project.pbxproj
+      sed -i '' -e 's/CURRENT_PROJECT_VERSION = 45;/CURRENT_PROJECT_VERSION =
+      46;/' -e 's/MARKETING_VERSION = 1\.19\.4;/MA…)
+  ⎿  871:                            CURRENT_PROJECT_VERSION = 46;
+     891:                            MARKETING_VERSION = 1.20.0;
+     912:                            CURRENT_PROJECT_VERSION = 46;
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard.xcodeproj/project.pbxproj +12 -12
+      868                                  ASSETCATALOG_COMPILER_GLOBAL_A
+           CCENT_COLOR_NAME = AccentColor;
+      869                                  CODE_SIGN_ENTITLEMENTS = CueCa
+           rd/CueCard.entitlements;
+      870                                  CODE_SIGN_STYLE = Automatic;
+      871 -                                CURRENT_PROJECT_VERSION = 45; 
+      871 +                                CURRENT_PROJECT_VERSION = 46; 
+      872                                  DEBUG_INFORMATION_FORMAT = "dw
+           arf-with-dsym";
+      873                                  ENABLE_PREVIEWS = YES;
+      874                                  GENERATE_INFOPLIST_FILE = YES;
+     ...
+      888                                          "$(inherited)",
+      889                                          "@executable_path/Fram
+           eworks",
+      890                                  );
+      891 -                                MARKETING_VERSION = 1.19.4;   
+      891 +                                MARKETING_VERSION = 1.20.0;   
+      892                                  PRODUCT_BUNDLE_IDENTIFIER = co
+           m.thisisnsh.cuecard.ios;
+      893                                  PRODUCT_NAME = "$(TARGET_NAME)
+           ";
+      894                                  SUPPORTED_PLATFORMS = "iphoneo
+           s iphonesimulator";
+     ...
+      909                                  ASSETCATALOG_COMPILER_GLOBAL_A
+           CCENT_COLOR_NAME = AccentColor;
+      910                                  CODE_SIGN_ENTITLEMENTS = CueCa
+           rd/CueCard.entitlements;
+      911                                  CODE_SIGN_STYLE = Automatic;
+      912 -                                CURRENT_PROJECT_VERSION = 45; 
+      912 +                                CURRENT_PROJECT_VERSION = 46; 
+      913                                  DEBUG_INFORMATION_FORMAT = "dw
+           arf-with-dsym";
+      914                                  ENABLE_PREVIEWS = YES;
+      915                                  GENERATE_INFOPLIST_FILE = YES;
+     ...
+      929                                          "$(inherited)",
+      930                                          "@executable_path/Fram
+           eworks",
+      931                                  );
+      932 -                                MARKETING_VERSION = 1.19.4;   
+      932 +                                MARKETING_VERSION = 1.20.0;   
+      933                                  PRODUCT_BUNDLE_IDENTIFIER = co
+           m.thisisnsh.cuecard.ios;
+      934                                  PRODUCT_NAME = "$(TARGET_NAME)
+           ";
+      935                                  SUPPORTED_PLATFORMS = "iphoneo
+           s iphonesimulator";
+     ...
+      947                          isa = XCBuildConfiguration;
+      948                          buildSettings = {
+      949                                  CODE_SIGN_STYLE = Automatic;
+      950 -                                CURRENT_PROJECT_VERSION = 45; 
+      950 +                                CURRENT_PROJECT_VERSION = 46; 
+      951                                  GENERATE_INFOPLIST_FILE = YES;
+      952                                  INFOPLIST_FILE = CueCardWidget
+           s/Info.plist;
+      953                                  INFOPLIST_KEY_CFBundleDisplayN
+           ame = CueCard;
+     … +56 lines (ctrl+o to expand)
+
+  Read 6 files, ran 12 shell commands · 1 failed (ctrl+o to expand)
+
+⏺ The 1.20.0 (46) bump is committed, and I'm starting the walkthrough next: a
+  spotlight stepping through each on-screen item, with links to settings, and
+  Help moving into a Settings row. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+❯ our app has soo many settings and features and it looks like we are not       
+  telling people know about that. also when a new feature is added we should be 
+  able to add that in walkthrough and it should show up as [new] and (?)        
+  button should maybe dance. it is like whats new floating pane. but now if     
+  there is something new for the page, the (?) will bounce and show the whats   
+  new things. but also a walkthrough. or something unique and intuitve. because 
+  we dont want user to walkthrough 100 steps all over again. maybe? idk you     
+  think and do it. but make sure it has the same theme of the app and looks     
+  beautiful.                                                                    
+
+⏺ Tapping ? will dim the screen and light up every item, with new features
+  tagged New and a single list to update when adding one. I'm checking which
+  recent features shipped when, so those tags are accurate. · summary
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ Recent releases added several features people may have missed (audio
+  recording, all-side margins, card reordering, text visibility, Save Depth).
+  I'll tag those as New for updaters and leave the tags off fresh installs. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now writing it, starting with the guide: every item, its text and its
+  settings, plus the one list of new features.
+
+⏺ Write(CueCard/CueCard/Models/WalkthroughGuide.swift)
+  ⎿  Wrote 422 lines to CueCard/CueCard/Models/WalkthroughGuide.swift
+      1 import Foundation
+      2 
+      3 // What every screen's walkthrough says. Adding a feature to the 
+        app:
+      4 //
+      5 // 1. Give it a case in `WalkthroughSpot`, or in `SettingsItem` i
+        f it's a setting.
+      6 // 2. Mark its view with `walkthroughSpot(_:in:)`, or its row wit
+        h `settingRow(_:)`.
+      7 // 3. Say what it does below, in its screen's steps or in `Settin
+     … +416 lines (~24 KB) (ctrl+o to expand)
+
+⏺ Write(CueCard/CueCard/Services/WalkthroughProgress.swift)
+  ⎿  Wrote 71 lines to CueCard/CueCard/Services/WalkthroughProgress.swift
+       1 import Foundation
+       2 import Observation
+       3 
+       4 /// Which screens' walkthroughs have been opened, and which new 
+         features have
+       5 /// been seen in them, so each ? knows whether to call for atten
+         tion.
+       6 @MainActor @Observable
+       7 final class WalkthroughProgress {
+       8     static let shared = WalkthroughProgress()
+     … +63 lines (ctrl+o to expand)
+
+⏺ Bash(cd /Users/thisisnsh/projects/cuecard/cuecard-mobile/ios/CueCard/CueCard;
+      python3 - <<'E'
+      p='Services/WalkthroughProgress.swift'…)
+  ⎿              ScrollView(showsIndicators: false) {
+                     content
+                 }
+     … +44 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard/Services/WalkthroughProgress.swift +15 -5
+      44          return !seen.contains(Self.key(spot, version: version,
+          page: page))
+      45      }
+      46 
+      47 -    /// A step is new when what it's about is, or a setting it 
+         -sends people to.                                               
+      48 -    func isNew(_ step: WalkthroughStep, on page: String) -> Boo
+         -l {                                                            
+      49 -        isNew(step.spot, on: page) || step.settings.contains { 
+         -isNew(.setting($0), on: page) }                                
+      47 +    /// What's new in a step: what it's about, or settings it s
+         +ends people to.                                                
+      48 +    func newFeatures(in step: WalkthroughStep, on page: String)
+         + -> [WalkthroughSpot] {                                        
+      49 +        step.features.filter { isNew($0, on: page) }           
+      50      }
+      51 
+      52 +    /// The steps that show something new, each new thing only 
+         +once: a second                                                 
+      53 +    /// step leading to the same setting isn't news.           
+      54 +    func newSteps(in steps: [WalkthroughStep], on page: String)
+         + -> [WalkthroughStep] {                                        
+      55 +        var told = Set<WalkthroughSpot>()                      
+      56 +        return steps.filter { step in                          
+      57 +            let features = newFeatures(in: step, on: page)     
+      58 +            defer { told.formUnion(features) }                 
+      59 +            return !told.isSuperset(of: features)              
+      60 +        }                                                      
+      61 +    }                                                          
+      62 +                                                               
+      63      /// The walkthrough was opened on a screen, showing what's 
+          new there.
+      64      /// `intro` is what's counted as opened: the same for every
+           Settings page.
+      65      func didOpen(_ page: String, intro: String, showing steps:
+          [WalkthroughStep]) {
+      66          if opened.insert(intro).inserted {
+      67              userDefaults.set(opened.sorted(), forKey: Self.open
+          edKey)
+      68          }
+      58 -        let spots = steps.flatMap { [$0.spot] + $0.settings.map
+         -(WalkthroughSpot.setting) }                                    
+      59 -        let keys = spots.compactMap { spot in                  
+      69 +        let keys = steps.flatMap(\.features).compactMap { spot 
+         +in                                                             
+      70              NewFeatures.versions[spot].map { Self.key(spot, ver
+          sion: $0, page: page) }
+      71          }
+      72          if !seen.isSuperset(of: keys) {
+  ⎿  Updated CueCard/CueCard/Models/WalkthroughGuide.swift +2
+      75      var opensHelp = false
+      76 
+      77      var id: WalkthroughSpot { spot }
+      78 +    /// What it's about, and the settings it leads to.         
+      79 +    var features: [WalkthroughSpot] { [spot] + settings.map(Wal
+         +kthroughSpot.setting) }                                        
+      80 
+      81      init(_ spot: WalkthroughSpot, _ title: LocalizedStringResou
+          rce, _ detail: LocalizedStringResource,
+      82           settings: [SettingsItem] = [], opensHelp: Bool = false
+          ) {
+  ⎿  Updated CueCard/CueCard/Views/WhatsNewView.swift +42 -22
+      51              .scrollEdgeFade(length: 28, insetContent: false)
+      52          }
+      53          .frame(maxWidth: 380)
+      54 -        // The stars show faintly through the glass rather than
+         - filling it.                                                   
+      55 -        .background { StarfieldGradient().opacity(colorScheme =
+         -= .dark ? 0.55 : 0.45) }                                       
+      56 -        .clipShape(shape)                                      
+      57 -        .glassedEffect(in: shape)                              
+      54 +        .floatingCard(cornerRadius: Self.cornerRadius)         
+      55          .overlay(alignment: .topTrailing) {
+      56              Button {
+      57                  AnalyticsEvents.logButtonClick("whats_new_close
+          ", screen: "whats_new")
+     ...
+      67              .padding(14)
+      68              .accessibilityLabel("Close")
+      69          }
+      73 -        // Light catching the top edge of the glass.           
+      74 -        .overlay(                                              
+      75 -            shape.stroke(                                      
+      76 -                LinearGradient(                                
+      77 -                    colors: [.white.opacity(colorScheme == .dar
+         -k ? 0.35 : 0.8), .white.opacity(0.05)],                        
+      78 -                    startPoint: .topLeading,                   
+      79 -                    endPoint: .bottomTrailing                  
+      80 -                ),                                             
+      81 -                lineWidth: 1                                   
+      82 -            )                                                  
+      83 -        )                                                      
+      84 -        // A wide, soft shadow well below the card, so it sits 
+         -high off the page.                                             
+      85 -        .shadow(color: .black.opacity(colorScheme == .dark ? 0.
+         -45 : 0.12), radius: 40, y: 24)                                 
+      86 -        .shadow(color: .black.opacity(colorScheme == .dark ? 0.
+         -25 : 0.06), radius: 8, y: 4)                                   
+      70      }
+      71 
+      89 -    private var shape: RoundedRectangle {                      
+      90 -        RoundedRectangle(cornerRadius: Self.cornerRadius, style
+         -: .continuous)                                                 
+      91 -    }                                                          
+      92 -                                                               
+      72      private var primary: Color { AppColors.textPrimary(for: col
+          orScheme) }
+      73      private var secondary: Color { AppColors.textSecondary(for:
+           colorScheme) }
+      74 
+     ...
+      140      }
+      141  }
+      142 
+     … +44 lines (ctrl+o to expand)
+  ⎿  Referenced file CueCard/Views/WalkthroughView.swift
+  ⎿  Referenced file CueCard/Models/WalkthroughGuide.swift
+  ⎿  Referenced file CueCard/Services/WalkthroughProgress.swift
+  ⎿  Referenced file CueCard/Views/HomeView.swift
+  ⎿  Referenced file CueCard/Views/LibraryView.swift
+
+⏺ Write(CueCard/CueCard/Views/WalkthroughView.swift)
+  ⎿  Wrote 965 lines to CueCard/CueCard/Views/WalkthroughView.swift
+       1 import Observation
+       2 import SwiftUI
+       3 import UIKit
+       4 
+       5 // MARK: - Walkthrough
+       6 
+       7 /// One screen's walkthrough, opened with its ?. The screen dims
+          and everything
+       8 /// with something to say lights up: tap any of it to see what i
+         t does, or go
+     … +957 lines (ctrl+o to expand)
+
+⏺ Now wiring it into the screens: Settings first, since every row there takes
+  part.
+
+⏺ Bash(cd /Users/thisisnsh/projects/cuecard/cuecard-mobile/ios/CueCard/CueCard;
+      cat > /private/tmp/claude-501/s/662267895624/scratchpad/settings.py <<'E'
+      import re…)
+  ⎿   .../ios/CueCard/CueCard/Views/SettingsView.swift   | 264 ++++++++++++
+     ++++++---
+      1 file changed, 237 insertions(+), 27 deletions(-)
+  ⎿  1 file changed (binary, mode only, too large, or hidden by a rule or 
+     hook)
+     CueCard/CueCard/Views/SettingsView.swift
+
+⏺ Bash(cd /Users/thisisnsh/projects/cuecard/cuecard-mobile/ios/CueCard/CueCard;
+      cat > /private/tmp/claude-501/s/662267895624/scratchpad/screens.py <<'E'
+      import re…)
+  ⎿  MarginsRuler.swift 1
+     ReaderArea.swift 1
+     WhatsNewService.swift 1
+     … +20 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard/Views/HelpView.swift +6 -42
+       3 
+       4  // MARK: - Pages
+       5 
+       6 -/// The screens with a help button. Every one shows the same he
+         -lp; the page                                                   
+       7 -/// only tells analytics where it was opened.                  
+       6 +/// The screens help opens from. Every one shows the same help;
+         + the page only                                                 
+       7 +/// tells analytics where it was opened. They name the screens'
+         + walkthroughs too.                                             
+       8  enum HelpPage: String {
+       9      case library
+      10      case writingTeleprompter = "home_teleprompter"
+     ...
+      123      static let settings = HelpSection("settings", title: "Sett
+           ings & Timer",
+      124                                      summary: "Text size, color
+           s, theme, timer and language",
+      125                                      systemImage: "gearshape",
+           topics: [
+      126 +        HelpTopic("See What Everything Does",                 
+      127 +                  detail: "Tap ? on any screen and everything 
+          +on it lights up. Tap something to see what it does, or tap Wal
+          +k Through It All. If it has settings, tap Change in Settings t
+          +o go right to them. The ? hops when there's something new on t
+          +hat screen."),                                                
+      128          HelpTopic("Change Text Size and Colors",
+      129                    detail: "Tap the gear where you want the cha
+           nge. In the editor, set Text Size and Cue Color. While you rea
+           d, set Text Size, and in the teleprompter, Text Alignment too.
+            The teleprompter and cards each keep their own. To type an ex
+           act size, tap Show Advanced in the same group. To change anoth
+           er screen's settings, tap Show All Settings."),
+      130          HelpTopic("Use Dark Mode",
+     ...
+      704      }
+      705  }
+      706 
+      705 -// MARK: - Help Button                                        
+      706 -                                                              
+      707 -/// The question mark at the top right of a page, in a glass o
+          -f its own rather                                              
+      708 -/// than grouped with the buttons beside it. Put last among th
+          -e page's trailing                                             
+      709 -/// items, so it sits at the edge.                            
+      710 -struct HelpToolbarItem: ToolbarContent {                      
+      711 -    let page: HelpPage                                        
+      712 -    @Binding var isPresented: Bool                            
+      713 -                                                              
+      714 -    var body: some ToolbarContent {                           
+      715 -        if #available(iOS 26.0, *) {                          
+      716 -            ToolbarSpacer(.fixed, placement: .topBarTrailing) 
+      717 -        }                                                     
+      718 -        ToolbarItem(placement: .topBarTrailing) {             
+      719 -            HelpButton(page: page, isPresented: $isPresented) 
+      720 -        }                                                     
+      721 -    }                                                         
+      722 -}                                                             
+      723 -                                                              
+     … +27 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard/Views/LibraryView.swift +32 -3
+      100      private func showCardsOpenedOnWatch() {
+      101          guard scenePhase == .active, !path.contains(.editor),
+           !cardsSession.cards.isEmpty,
+      102                !showingWatchCards else { return }
+      103 +        Walkthrough.current?.end()                            
+      104          showingWatchCards = true
+      105      }
+      106 
+     ...
+      201 
+      202      @State private var query = ""
+      203      @FocusState private var isSearching: Bool
+      204 +    @State private var walkthrough = Walkthrough()            
+      205      @State private var showingHelp = false
+      206      @State private var showingSettings = false
+      207      /// What the file picker is choosing. One picker serves bo
+           th, as a view
+     ...
+      344                          }
+      345                      }
+      346                  )
+      347 +                .walkthroughSpot(.storageTip, in: walkthrough)
+      348                  .plainRow(insets: Self.scriptInsets)
+      349              }
+      350 
+     ...
+      389              // Out of the list, so they stay in reach and run 
+           edge to edge.
+      390              if !collections.isEmpty {
+      391                  collectionChips
+      392 +                    .walkthroughSpot(.collections, in: walkthr
+          +ough)                                                         
+      393                      .padding(.top, 2)
+      394                      .padding(.bottom, 6)
+      395                      // No background: the list's fade hides it
+            behind the row.
+     ...
+      400          .navigationBarTitleDisplayMode(.inline)
+      401          .toolbar { toolbar }
+      402          .helpSheet(for: .library, isPresented: $showingHelp)
+      399 -        .sheet(isPresented: $showingSettings) {               
+      400 -            SettingsView(page: .library)                      
+      403 +        .sheet(isPresented: $showingSettings, onDismiss: walkt
+          +hrough.resume) {                                              
+      404 +            SettingsView(page: .library, focus: walkthrough.se
+          +ttingsToShow)                                                 
+      405                  .environmentObject(settingsService)
+      406          }
+      407          .sheet(item: $takesTarget, onDismiss: takeCounts.reloa
+           d) { target in
+     ...
+      427                  AnalyticsParameterScreenClass: "LibraryView"
+      428              ])
+     … +85 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard/Views/CueEditor.swift +6
+      1602      var onAddImage: () -> Void
+      1603      var onFormat: (EmphasisStyle) -> Void
+      1604      var onDismissKeyboard: () -> Void
+      1605 +    /// The editor's, to light its buttons up.               
+      1606 +    var walkthrough: Walkthrough?                            
+      1607 
+      1608      var body: some View {
+      1609          ViewThatFits(in: .horizontal) {
+     ...
+      1628          HStack(spacing: 8) {
+      1629              addButton("Cue", systemImage: "text.bubble", acce
+            ssibilityLabel: "Add Cue",
+      1630                        showsLabel: showsLabels, action: onAddC
+            ue)
+      1631 +                .walkthroughSpot(.cueButton, in: walkthrough)
+      1632 
+      1633              if let onAddAnchor {
+      1634                  addButton("Anchor", systemImage: "bookmark",
+            accessibilityLabel: "Add Anchor",
+      1635                            showsLabel: showsLabels, action: on
+            AddAnchor)
+      1636 +                    .walkthroughSpot(.anchorButton, in: walkt
+           +hrough)                                                      
+      1637              }
+      1638 
+      1639              if let onAddCard {
+      1640                  addButton("Card", systemImage: "rectangle.sta
+            ck.badge.plus", accessibilityLabel: "Add Card",
+      1641                            showsLabel: showsLabels, action: on
+            AddCard)
+      1642 +                    .walkthroughSpot(.cardButton, in: walkthr
+           +ough)                                                        
+      1643              }
+      1644 
+      1645              HStack(spacing: 0) {
+     ...
+      1648                  formatButton("photo", label: "Add Image", act
+            ion: onAddImage)
+      1649              }
+      1650              .glassedEffect(in: Capsule())
+      1651 +            .walkthroughSpot(.formatButtons, in: walkthrough)
+      1652 
+      1653              Spacer(minLength: 0)
+      1654 
+  ⎿  Updated CueCard/CueCard/Views/HomeView.swift +67 -8
+      10      @EnvironmentObject var settingsService: SettingsService
+      11      @Environment(\.colorScheme) var colorScheme
+      12      @State private var showingSettings = false
+      13 +    @State private var walkthrough = Walkthrough()             
+      14      @State private var showingHelp = false
+      15      @State private var showingTeleprompter = false
+      16      @State private var showingCards = false
+     ...
+      72 
+      73      private var isCardsMode: Bool { settingsService.settings.sc
+          riptMode == .cards }
+      74 
+      75 +    /// The walkthrough is on the buttons above the keyboard: t
+         +hey're shown                                                   
+      76 +    /// without it, in place of the controls.                  
+      77 +    private var isShowingCueBar: Bool { walkthrough.spot?.isOnC
+         +ueBar == true }                                                
+      78 +                                                               
+      79      /// The open note has older versions to go back to.
+      80      private var hasVersionHistory: Bool {
+      81          guard let id = settingsService.currentNoteId else { ret
+          urn false }
+     ...
+      121          guard scenePhase == .active, !cardsSession.cards.isEmp
+           ty, !showingCards,
+      122                !showingTeleprompter, !showingSettings, !showing
+           Help,
+      123                !showingTimer, !showingTakes else { return }
+      124 +        walkthrough.end()                                     
+      125          cardsOpenedOnWatch = true
+      126          showingCards = true
+      127      }
+     ...
+      170              }
+      171              .buttonStyle(.plain)
+      172              .accessibilityLabel(duration > 0 ? "Timer, \(Timer
+           Sheet.format(duration))" : "Timer, not set")
+      173 +            .walkthroughSpot(.timer, in: walkthrough)         
+      174          } else if !hasNotes {
+      175              Button(action: {
+      176                  AnalyticsEvents.logButtonClick("add_sample_tex
+           t", screen: "home")
+     ...
+      183                      .frame(maxWidth: .infinity, minHeight: 52)
+      184                      .glassedEffect(in: Capsule())
+      185              }
+      186 +            .walkthroughSpot(.sampleText, in: walkthrough)    
+      187          }
+      188      }
+      189 
+     ...
+      237                      review.start(script: settingsService.notes
+           )
+      238                  }
+     … +186 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard/Views/ReaderHeader.swift +15 -3
+      13      safeArea > 0 ? 8 : 16
+      14  }
+      15 
+      16 +/// How big the buttons at the top of a reader are.            
+      17 +let readerButtonSize: CGFloat = 44                             
+      18 +                                                               
+      19  /// How a reader's buttons, top and bottom, fade out and back i
+          n.
+      20  let controlsFade = Animation.easeInOut(duration: 0.3)
+      21 
+     ...
+      31  }
+      32 
+      33  /// The row at the top of the teleprompter and of the cards, th
+          e same in both:
+      31 -/// Close and the timer on the left, the microphone, the camera
+         - and Settings on                                               
+      32 -/// the right. The buttons fade in place. The timer stays up, a
+         -nd moves to the                                                
+      34 +/// Close and the timer on the left, the microphone, the camera
+         +, Settings and                                                 
+      35 +/// the ? on the right. The buttons fade in place. The timer st
+         +ays up, and moves to the                                       
+      36  /// middle of the row while they're gone.
+      37  struct ReaderHeader<TimerText: View>: View {
+      38      let colorScheme: ColorScheme
+     ...
+      50      let onMic: () -> Void
+      51      let onCamera: () -> Void
+      52      let onSettings: () -> Void
+      53 +    /// Walks through the reader.                              
+      54 +    let help: WalkthroughButton                                
+      55      @ViewBuilder let timer: TimerText
+      56 
+      57      private var timerHasSurface: Bool { showingCamera || isOver
+          Script }
+      58 
+      59      // Computed, as a generic type can't store a static.
+      55 -    private static var buttonSize: CGFloat { 44 }              
+      60 +    private static var buttonSize: CGFloat { readerButtonSize }
+      61 
+      62      var body: some View {
+      63          HStack(spacing: 8) {
+     ...
+      76                             tint: isRecordingAudio ? AppColors.r
+          ed(for: colorScheme) : nil, action: onMic)
+      77                          .disabled(isRecordingAudio)
+      78                          .accessibilityLabel(showingMic ? "Close
+           Audio Recorder" : "Record Audio")
+      79 +                        .walkthroughSpot(.microphone, in: help.
+         +walkthrough)                                                   
+      80 
+      81                      button(showingCamera ? "camera.fill" : "cam
+          era", action: onCamera)
+     … +23 lines (ctrl+o to expand)
+  ⎿  … +5 files changed
+     CueCard/CueCard/Views/CameraRecordingView.swift
+     CueCard/CueCard/Views/TeleprompterView.swift
+     CueCard/CueCard/Views/CueCardsView.swift
+     +2 more
+
+⏺ Bash(cd /Users/thisisnsh/projects/cuecard/cuecard-mobile/ios/CueCard/CueCard;
+      python3 - <<'E'
+      p='Views/TeleprompterView.swift'; s=open(p).read()…)
+  ⎿      /usr/bin/sandbox-exec -D SCRIPT_INPUT_FILE_0\=/tmp/claude-501/s/66
+     2267895624/scratchpad/dd/Build/Products/Debug-iphonesimulator/CueCard.
+     app.dSYM -D SCRIPT_INPUT_FILE_1\=/tmp/claude-501/s/662267895624/scratc
+     … +83 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard/Views/TeleprompterView.swift +2
+      804 
+      805      /// Set the margins over the script, in place of the contr
+           ols.
+      806      private func openRuler() {
+      807 +        // Settings opened from the walkthrough doesn't go bac
+          +k to it.                                                      
+      808 +        walkthrough.end()                                     
+      809          withAnimation(controlsFade) {
+      810              showControls = true
+      811              showingRuler = true
+  ⎿  Updated CueCard/CueCard/Views/CueCardsView.swift +7 -1
+      78                              showingSettings: $showingSettings,
+          settingsPage: .reader(.cards),
+      79                              settingsColorScheme: deviceColorSch
+          eme, walkthrough: walkthrough,
+      80                              isAdjustingMargins: showingRuler,
+      81 -                            onAdjustMargins: { withAnimation(co
+         -ntrolsFade) { showingRuler = true } },                         
+      81 +                            onAdjustMargins: openRuler,        
+      82                              isRecording: $cameraRecording) {
+      83              GeometryReader { geometry in
+      84                  ZStack {
+     ...
+      336          }
+      337      }
+      338 
+      339 +    private func openRuler() {                                
+      340 +        // Settings opened from the walkthrough doesn't go bac
+          +k to it.                                                      
+      341 +        walkthrough.end()                                     
+      342 +        withAnimation(controlsFade) { showingRuler = true }   
+      343 +    }                                                         
+      344 +                                                              
+      345      private func closeRuler() {
+      346          draggedArea = nil
+      347          withAnimation(controlsFade) { showingRuler = false }
+  ⎿  (timeout 10m)
+
+⏺ It builds. Next is the translations: I'll pull the new strings from what the
+  compiler extracted and check the code for warnings.
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ The script picked up the widget's catalog. Running it again on the app's own.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Before translating, I'll check how the app already words its own terms in each
+  language, so names match the buttons they refer to.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ Now the translations, 114 strings in four languages.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The file round-trips exactly. Its order is Xcode's (localized comparison), so
+  I'll sort the keys the same way and confirm that the existing ones don't move.
+
+⏺ Bash(cd /Users/thisisnsh/projects/cuecard/cuecard-mobile/ios/CueCard;
+      S=/private/tmp/claude-501/s/662267895624/scratchpad
+      cat > $S/sortkeys.swift <<'E'…)
+  ⎿  order matches False [('After Blank Line', 'Fixed Voice Control not sta
+     rting in some cases.'), ('After New Line', 'After Blank Line'), ('Albu
+     ms', 'After New Line'), ('All', 'Albums')]
+     … +21 lines (ctrl+o to expand)
+  ⎿  1 file changed (binary, mode only, too large, or hidden by a rule or 
+     hook)
+     CueCard/CueCard/Localizable.xcstrings
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Net additions match (114 × 28 lines), so the "deletions" should only be how
+  git lines up the diff. Confirming that, then rereading the integration.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+∷ Interrupted · What should Claude do instead?
+
+❯ are you up?                                                                   
+
+⏺ Yes, I'm here. I've stopped where I was, and nothing is running.
+
+  Done
+  - The 1.20.0 (46) bump is committed.
+  - The walkthrough is written and added to the library, the editor, every
+    Settings page, the teleprompter and cards. It includes the hopping ?, the
+    New tags, and links that open the right setting.
+  - The app built successfully with all of that in.
+  - After that build, I added the 114 new strings in Spanish, French, Portuguese
+    and Russian.
+
+  Not done
+  - I haven't rebuilt since adding the translations.
+  - I was partway through rereading the changes for mistakes.
+  - Nobody has seen it on a device yet, so the look and the animations are
+    unchecked.
+
+  None of the walkthrough work is committed.
+
+  Two changes you might not expect
+  - The teleprompter and cards now have a ? too, next to the gear. You took Help
+    out of those screens in November, but many of the features people miss are
+    there. It's easy to remove if you don't want it.
+  - Help is now a row in Settings, and the last step of each walkthrough also
+    links to it.
+
+  Want me to go on with the review and the final build?
+
+✻ Churned for 5s · done Saturday 4:26 PM
+
+❯ yes, finish the review and do the final build                                 
+
+⏺ Picking the review back up. I found a few things while rereading, so I'm
+  checking the code they depend on before fixing them.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ The review turned up real problems to fix. Checking three last dependencies
+  first: the margins ruler handoff, when card handles show, and any text that
+  still says ? opens Help.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'm fixing five issues the review turned up: Voice Control restarting behind
+  the cards Help sheet, scroll-to missing for below-the-fold items, editor links
+  leading to a locked Margins row, the timer overlapping buttons on narrow
+  screens, and three small lifecycle and highlight bugs. · summary
+
+⏺ Bash(cd /Users/thisisnsh/projects/cuecard/cuecard-mobile/ios/CueCard/CueCard;
+      python3 - <<'E'
+      class F:…)
+  ⎿  27:        .setting(.scriptMargins): "1.19.1",
+     28:        .setting(.cardMargins): "1.19.1",
+     231:                            settings: [.scriptTextSize, .textVisib
+     … +14 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard/Views/WalkthroughView.swift +11 -3
+       96          stage = showsOnlyNew ? .step(new[0].spot) : .overview
+       97          progress.didOpen(page, intro: intro, showing: steps)
+       98          present()
+       99 +        if showsOnlyNew { bringIntoView(new[0].spot) }        
+      100      }
+      101 
+      102      func end() {
+      103          isPaused = false
+      104          settingsToShow = []
+      105 +        // Hiding lets go of it once it's done. Waiting on Set
+          +tings, it's                                                   
+      106 +        // already hidden.                                    
+      107 +        if !isVisible { onLink = { _ in } }                   
+      108          hide()
+      109      }
+      110 
+     ...
+      258      func track() async {
+      259          var followed = stage
+      260          var lastFound = ContinuousClock.now
+      257 -        while !Task.isCancelled {                             
+      261 +        while isVisible, !Task.isCancelled {                  
+      262              if followed != stage {
+      263                  followed = stage
+      264                  lastFound = .now
+     ...
+      550      @State private var cardHeight: CGFloat = 0
+      551      /// Where the overview's card is. Kept while the list unde
+           r it scrolls.
+      552      @State private var overviewY: CGFloat?
+      553 +    /// The overview's card shows even if nothing was found to
+          + place it by.                                                 
+      554 +    @State private var hasWaited = false                      
+      555      /// How far a drag has scrolled the list so far.
+      556      @State private var dragged: CGFloat = 0
+      557      @AccessibilityFocusState private var isTitleFocused: Bool
+     ...
+      597                      .overlay(alignment: .topTrailing) { closeB
+           utton }
+      598                      .onGeometryChange(for: CGFloat.self) { $0.
+           size.height } action: { cardHeight = $0 }
+      599                      .offset(cardOffset(width: width, in: size,
+            origin: origin))
+      594 -                    .opacity(cardHeight > 0 && (!isOverview ||
+          - overviewY != nil) ? 1 : 0)                                   
+      600 +                    .opacity(cardHeight > 0 && (!isOverview ||
+          + overviewY != nil || hasWaited) ? 1 : 0)                      
+      601                      .gesture(swiping)
+      602              }
+      603              .frame(width: size.width, height: size.height, ali
+           gnment: .topLeading)
+     ...
+      619          .task(id: walkthrough.stage) {
+     … +9 lines (ctrl+o to expand)
+  ⎿  Updated CueCard/CueCard/Views/CueCardsView.swift +13 -5
+      220              }
+      221          }
+      222          .onChange(of: showingSettings) { _, showing in
+      223 -            // Opening Settings stopped it, and there's no Pla
+          -y here to carry                                               
+      224 -            // on with.                                       
+      225 -            if !showing, !showingRuler, !walkthrough.isActive,
+          - followsVoice, !voice.isListening { listen() }                
+      223 +            if !showing { listenAgain() }                     
+      224          }
+      225          .onChange(of: walkthrough.isActive) { _, isActive in
+      228 -            // The same for the walkthrough.                  
+      229 -            if !isActive, !showingSettings, !showingRuler, fol
+          -lowsVoice, !voice.isListening { listen() }                    
+      226 +            if !isActive { listenAgain() }                    
+      227          }
+      228 +        .onChange(of: showingHelp) { _, showing in            
+      229 +            if !showing { listenAgain() }                     
+      230 +        }                                                     
+      231          .onChange(of: session.sessionID) {
+      232              // Another deck opened from the watch: listen for 
+           its words.
+      233              voicePlace = nil
+     ...
+      613          listen()
+      614      }
+      615 
+      616 +    /// Opening Settings or the walkthrough stopped it, and th
+          +ere's no Play here                                            
+      617 +    /// to carry on with. Once nothing is over the cards, it l
+          +istens again.                                                 
+      618 +    private func listenAgain() {                              
+      619 +        guard followsVoice, !voice.isListening, !showingSettin
+          +gs, !showingHelp, !showingRuler,                              
+      620 +              !walkthrough.isActive else { return }           
+      621 +        listen()                                              
+      622 +    }                                                         
+      623 +                                                              
+      624      private func listen() {
+      625          let deck = SpokenDeck(cards: session.cards)
+      626          spokenDeck = deck
+  ⎿  Updated CueCard/CueCard/Views/SettingsView.swift +5 -3
+      144      private var walkthroughItems: [SettingsItem] {
+      145          var items = ownGroups.flatMap { group in
+      146              guard group == .camera else { return group.items }
+      147 -            let recorder = camera                             
+      148 -            return CameraRows.items(for: CameraSettings.saved,
+          - position: recorder?.device?.position, showsSync: showsCameraS
+          -ync)                                                          
+      147 +            return CameraRows.items(for: CameraSettings.saved,
+          + position: camera?.device?.position, showsSync: showsCameraSyn
+          +c)                                                            
+      148          }
+      149          switch page {
+      150          case .camera, .audio: return items
+     ...
+      272      @State private var walkthrough = Walkthrough()
+      273      /// The rows Settings was opened for, marked until they've
+            been noticed.
+      274      @State private var marked: Set<SettingsItem> = []
+      275 +    @State private var hasShownFocus = false                  
+      276 
+      277      let screen: String
+      278      let title: LocalizedStringKey
+     ...
+      324 
+      325      /// Scroll to the settings it was opened for, and mark the
+           m for a moment.
+      326      private func showFocus(with proxy: ScrollViewProxy) async
+           {
+      327 -        guard let first = focus.first, marked.isEmpty else { r
+          -eturn }                                                       
+      327 +        // Once: the list also comes back from behind another 
+          +page.                                                         
+      328 +        guard let first = focus.first, !hasShownFocus else { r
+          +eturn }                                                       
+      329 +        hasShownFocus = true                                  
+      330          marked = Set(focus)
+      331          // Once the sheet is up. Then again, as rows further d
+           own are only
+      332          // measured on the way there.
+  ⎿  Updated CueCard/CueCard/Models/WalkthroughGuide.swift +3 -2
+      180                                           "Every video and audi
+           o you record with this script is kept here, to play again, tag
+            and share."))
+      181          }
+      182          if editor.hasText {
+      183 +            // Margins aren't offered here: they're only set o
+          +ver the reader.                                               
+      184              if editor.showsTimer {
+      185                  steps.append(isCards
+      186                      ? WalkthroughStep(.timer, "Timer",
+     ...
+      193              steps.append(isCards
+      194                  ? WalkthroughStep(.play, "Start Reading",
+      195                                    "Opens your cards, one at a 
+           time. Swipe to turn them, or let your voice do it.",
+      195 -                                  settings: [.cardTextSize, .c
+          -ardMargins, .lockScreen])                                     
+      196 +                                  settings: [.cardTextSize, .l
+          +ockScreen])                                                   
+      197                  : WalkthroughStep(.play, "Start Reading",
+      198                                    "Opens the teleprompter, whe
+           re your script scrolls as you read. You can record yourself th
+           ere, or float your script over other apps.",
+      198 -                                  settings: [.scrollSpeed, .sc
+          -riptTextSize, .scriptMargins]))                               
+      199 +                                  settings: [.scrollSpeed, .sc
+          +riptTextSize]))                                               
+      200          } else {
+      201              steps.append(WalkthroughStep(.sampleText, "Add Sam
+           ple Text",
+      202                                           "Puts in an example t
+           o try. Once there are words here, the buttons to time and read
+            them take its place."))
+  ⎿  Updated CueCard/CueCard/Views/ReaderHeader.swift +10 -4
+      32 
+      33  /// The row at the top of the teleprompter and of the cards, th
+          e same in both:
+      34  /// Close and the timer on the left, the microphone, the camera
+          , Settings and
+      35 -/// the ? on the right. The buttons fade in place. The timer st
+         -ays up, and moves to the                                       
+      36 -/// middle of the row while they're gone.                      
+      35 +/// the ? on the right. The buttons fade in place. The timer st
+         +ays up, and                                                    
+      36 +/// moves to the middle of the row while they're gone.         
+      37  struct ReaderHeader<TimerText: View>: View {
+      38      let colorScheme: ColorScheme
+      39      let showingMic: Bool
+     ...
+      54      let help: WalkthroughButton
+      55      @ViewBuilder let timer: TimerText
+      56 
+      57 +    /// The narrowest screens have no room for the ? and the ti
+         +mer.                                                           
+      58 +    @State private var hasRoomForHelp = true                   
+      59 +                                                               
+      60      private var timerHasSurface: Bool { showingCamera || isOver
+          Script }
+      61 
+      62      // Computed, as a generic type can't store a static.
+     ...
+       93                      .accessibilityLabel("Settings")
+       94                      .walkthroughSpot(.settings, in: help.walkt
+           hrough)
+       95 
+       93 -                help                                          
+       94 -                    .readerControlSurface(in: Circle(), camera
+          -: showingCamera)                                              
+       96 +                if hasRoomForHelp || !showsTimer {            
+       97 +                    help                                      
+       98 +                        .readerControlSurface(in: Circle(), ca
+          +mera: showingCamera)                                          
+       99 +                }                                             
+      100              }
+      101              .fadedOut(buttonsHidden)
+      102          }
+     ...
+      120                      .animation(controlsFade, value: buttonsHid
+           den)
+      121              }
+      122          }
+      123 +        .onGeometryChange(for: Bool.self) { $0.size.width >= 3
+          +20 } action: { hasRoomForHelp = $0 }                          
+      124          .padding(.horizontal, 20)
+      125          .padding(.vertical, 4)
+      126          // Past the row, under the status bar. Clear over the 
+           full-screen
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The build succeeds with no warnings in the app's code, and the New logic
+  passes. Last check: that every string in this build has all four translations.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The review is finished and the final 1.20.0 (46) build for iPhone succeeds.
+  All strings are translated, and a quick Mac test of the New tag logic passed.
+  I haven't run the app, so how it looks and moves still needs your eyes on a 
+  device. Apart from the version bump, nothing is committed.
+
+  How it works now
+
+  - Tap ?: the screen dims and everything on it lights up. Tap anything to see
+    what it does, or tap Walk Through It All.
+  - Settings links: if something has settings, its card shows Change in Settings
+    with their names. That opens Settings at those rows and highlights them,
+    and the walkthrough carries on when you close Settings.
+  - New things: the ? hops with a green dot until it's opened. If someone has
+    used that screen's walkthrough before, it goes straight to just the new
+    items.
+  - Adding a feature later: mark its view, write its text, and add one line with
+    its version to NewFeatures in WalkthroughGuide.swift.
+
+  People updating will see the 1.19 features tagged New. Fresh installs see no
+  New tags, but each ? still hops until it's first opened.
+
+  Fixed in the review
+
+  - In cards, Voice Control could start listening again behind the Help sheet.
+  - New items further down a page weren't scrolled into view.
+  - The editor linked to Margins, which can't be changed from there.
+  - On the narrowest screens, the new ? made the timer overlap the buttons. The
+    ? is now hidden there while the timer shows.
+  - I also fixed three smaller problems with cleanup and timing.
+
+  What to check on your iPhone
+
+  - The lit-up outlines line up with the top bar buttons, especially on iOS 26.
+  - Change in Settings scrolls to the right row, including ones far down the
+    list.
+  - The hop feels right, and isn't distracting in the teleprompter.
+
+  Your call
+
+  - ? in the teleprompter and cards: you removed Help from those screens in
+    November. I added the ? because many of the lesser-known features are there,
+    but it's easy to take out.
+  - What's New: I haven't written an entry for 1.20.0, so that card won't show
+    for this version.
+
+  Try it on your phone, and tell me when you want it committed.
+
+✻ Cogitated for 3m 11s · done Saturday 4:30 PM
+
+※ recap: The goal is turning the ? button into a walkthrough that shows what each screen does and highlights new features. It's built and compiles, but is uncommitted; next, try it on your iPhone and tell me whether to commit. (turn off recaps in /config)
+
+❯ commit                                                                        
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Committed on main as dea1763, "Turn the ? into a walkthrough of each screen".
+  It's one commit with all the walkthrough work, and the working tree is clean.
+  I haven't pushed it.
+
+  Git shows about 1,000 deleted lines in the translations file, but that's only
+  how it lines up the diff. I only added strings there, and nothing existing
+  changed.
+
+✻ Churned for 5s · done Saturday 5:13 PM
+
+※ recap: The goal is to help people discover CueCard's features, so the ? now starts a walkthrough of each screen, committed on main for 1.20.0 but not pushed. Next, try it on your iPhone to check how it looks and moves. (turn off recaps in /config)
+
+❯ i think the one you made is bad. now make me design options so i can choose   
+  from it. make an artifact first. i dont like dim and edged boxex. i dont like 
+  how we can scroll the content and the highlights change. think hard and make  
+  me options.                                                                   
+
+  Called Claude Artifacts 2 times (ctrl+o to expand)
+
+⏺ I'll put the options on a design canvas. First I'm pulling the app's real
+  colors, the What's New card style and the library layout, so the mockups look
+  like CueCard.
+
+  Called Claude Artifacts, ran 7 shell commands (ctrl+o to expand)
+⏺ Getting the app's default colors, then I'll start drawing the options on the
+  canvas.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ I'm building the canvas now: a comparison page, then five options, each shown
+  on CueCard's real library and editor screens.
+
+  Called Claude Artifacts, ran 2 shell commands (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ Comparison page is up. Now the two base screens (library and editor) that
+  every option sits on.
+
+  Called Claude Artifacts 2 times, ran 2 shell commands (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ Base screens are in. Now option 1, the Field Guide.
+
+  Called Claude Artifacts, ran 1 shell command (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ Option 2, Name Tags, next.
+
+  Called Claude Artifacts, ran 1 shell command (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ Option 3, Tips, next.
+
+  Called Claude Artifacts, ran 1 shell command (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ Option 4, Cue Cards, next.
+
+  Called Claude Artifacts, ran 1 shell command (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ Option 5, The Hop.
+
+  Called Claude Artifacts, ran 1 shell command (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ Last board: the four ways the ? can say something's new.
+
+  Called Claude Artifacts, ran 1 shell command (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ Everything is on the canvas. Now I'm checking each board's sizes by reading
+  through the layouts.
+
+  Called Claude Artifacts, ran 1 shell command (ctrl+o to expand)
+  ⎿  Updated ⧉ https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy
+
+⏺ I made a design canvas with five options, all drawn on CueCard's real library
+  and editor screens in its light theme: ⧉ CueCard walkthrough design options
+  (https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy). None of them dims the
+  screen, outlines a button, or puts highlights on the script list that move as
+  it scrolls. The list is always explained as a whole.
+
+  1. Field Guide 
+     (https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy#artboard-FieldGuide):
+     Tapping ? slides up a sheet listing everything on the screen, each item
+     with its real icon and new ones first. Tap an item to read more and get
+     Change in Settings. Show Me makes the real button glow for a moment.
+  2. Name Tags 
+     (https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy#artboard-NameTags):
+     Small name tags appear on the buttons themselves, all at once, with new
+     ones in green. Tap a tag to read more.
+  3. Tips (https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy#artboard-Tips): One
+     small note at a time points at its button, like Apple's own tips. New
+     things show their note on their own, once. Tapping ? lists everything on
+     the screen.
+  4. Cue Cards 
+     (https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy#artboard-CueCards):
+     Tapping ? deals a small deck in the What's New style, one card per feature,
+     each with a picture of its button. You swipe through them like the
+     reader's cards.
+  5. The Hop (https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy#artboard-Hop):
+     The ? itself hops to each button, lands on it, says what it does in a small
+     bubble, then hops home.
+
+  A separate row, How the ? says something's new
+  (https://claude.ai/artifact/HDT5a99n5ok5y7nptCsWjy#artboard-Attention), has
+  four choices for when a screen has something new: hop and dot (what the app
+  does now), a count, "2 New" written on the ?, or a soft green glow. The first
+  board compares the five options, and there's a note beside each one with its
+  strengths and trade-off.
+
+  My pick: Field Guide with hop and dot. It doesn't need to measure where
+  buttons are, so nothing can drift or point at the wrong spot. It reads well at
+  large text sizes, and a new feature is just one more item in the list. If you
+  want more personality, Cue Cards is the most "CueCard" of the five.
+
+  The features shown are only examples, not a final list of what's new. I
+  checked the sizes by reading the layouts and gave a few boards more room, but
+  I haven't viewed them rendered. Nothing in the app has changed: the
+  walkthrough committed as dea1763 is still there until you choose. Tell me
+  which explanation style and which "something's new" style you want, or comment
+  on the canvas.
+
+✻ Sautéed for 11m 42s · done 6:27 PM

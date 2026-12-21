@@ -346,6 +346,7 @@ struct HelpView: View {
                 HelpTopicsList(close: close)
             }
         }
+        .themedSheet()
         .onAppear {
             Analytics.logEvent(AnalyticsEventScreenView, parameters: [
                 AnalyticsParameterScreenName: Self.screen,
@@ -423,8 +424,7 @@ private struct HelpTopicsList: View {
             }
         }
         .searchableInNavigationBar(text: $query)
-        .navigationTitle("Help")
-        .navigationBarTitleDisplayMode(.inline)
+        .themedNavigationTitle("Help")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Done") {
@@ -648,8 +648,7 @@ private struct HelpSectionView: View {
                 HelpTopicRow(topic: topic)
             }
         }
-        .navigationTitle(section.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .themedNavigationTitle(Text(verbatim: section.title))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Done") {

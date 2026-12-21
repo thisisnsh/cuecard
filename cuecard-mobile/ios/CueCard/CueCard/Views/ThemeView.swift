@@ -7,20 +7,25 @@ import SwiftUI
 /// but the camera's and the microphone's, and in the timer.
 struct ThemeRow: View {
     @EnvironmentObject var settingsService: SettingsService
+    @Environment(\.colorScheme) private var colorScheme
     let screen: String
 
     var body: some View {
+        let palette = CurrentTheme.shared.palette(for: colorScheme)
         NavigationLink {
             ThemeView(settingsService: settingsService)
                 .onAppear { AnalyticsEvents.logButtonClick("settings_theme", screen: screen) }
         } label: {
             HStack(spacing: 8) {
                 SettingLabel("Theme", detail: "Light or dark, colors and font.", wraps: true)
+                    .foregroundStyle(palette.text.color, palette.secondaryText.color)
                 Spacer(minLength: 0)
                 Text(verbatim: settingsService.settings.theme.name)
-                    .foregroundStyle(.secondary)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(palette.accent.color)
                     .lineLimit(1)
             }
+            .contentShape(Rectangle())
         }
     }
 }
@@ -43,22 +48,28 @@ struct ThemeView: View {
 
     private var settings: TeleprompterSettings { settingsService.settings }
     private var theme: AppTheme { settings.theme }
+    private var palette: ThemePalette { theme.shown(in: colorScheme) }
 
     var body: some View {
         ThemedList {
             Section {
                 ThemePreview(theme: theme, colorScheme: colorScheme)
                     .listRowInsets(EdgeInsets())
-                    .listRowBackground(theme.palette(for: colorScheme).background.color)
+                    .listRowBackground(Color.clear)
             }
 
             Section {
-                Picker(selection: $settingsService.settings.themePreference.loggingClicks("theme_appearance", screen: Self.screen)) {
-                    ForEach(ThemePreference.allCases, id: \.self) { preference in
-                        Text(preference.displayName).tag(preference)
+                HStack {
+                    SettingLabel("Appearance", detail: "Light, dark, or match your iPhone.", wraps: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Picker("Appearance", selection: $settingsService.settings.themePreference.loggingClicks("theme_appearance", screen: Self.screen)) {
+                        ForEach(ThemePreference.allCases, id: \.self) { preference in
+                            Text(preference.displayName).tag(preference)
+                        }
                     }
-                } label: {
-                    SettingLabel("Appearance", detail: "Light, dark, or match your iPhone.")
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .tint(palette.accent.color)
                 }
             }
 
@@ -71,6 +82,8 @@ struct ThemeView: View {
                                     .frame(height: 56)
                                 Text(verbatim: theme.name)
                                     .font(.theme(.footnote))
+                                    .fontWeight(theme.id == self.theme.id ? .semibold : .regular)
+                                    .foregroundStyle(palette.text.color)
                                     .multilineTextAlignment(.center)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -104,8 +117,7 @@ struct ThemeView: View {
                 Text("A new theme starts as a copy of the one you're using.")
             }
         }
-        .navigationTitle("Theme")
-        .navigationBarTitleDisplayMode(.inline)
+        .themedNavigationTitle("Theme")
         .sheet(item: $editing) { theme in
             ThemeEditor(theme: theme, isNew: !settings.customThemes.contains { $0.id == theme.id },
                         colorScheme: colorScheme) { edited in
@@ -140,6 +152,8 @@ struct ThemeView: View {
                     ThemeSwatch(theme: theme, isSelected: isSelected)
                         .frame(width: 64, height: 40)
                     Text(verbatim: theme.name)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                        .foregroundStyle(palette.text.color)
                     Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
@@ -250,8 +264,13 @@ private struct ThemeEditor: View {
                     Text("A theme has colors for when the app is light, and for when it's dark.")
                 }
 
-                Section("Script") {
+                Section("Surfaces") {
                     colorRow("Background", \.background)
+                    colorRow("Sheet Background", \.sheet)
+                    colorRow("Cards and Tiles", \.card)
+                }
+
+                Section("Script") {
                     colorRow("Text", \.text)
                     colorRow("Secondary Text", \.secondaryText)
                     colorRow("Cues", \.cue)
@@ -267,15 +286,11 @@ private struct ThemeEditor: View {
             .scrollDismissesKeyboard(.immediately)
             .safeAreaInset(edge: .top, spacing: 0) {
                 ThemePreview(theme: theme, colorScheme: side)
-                    .background(palette.wrappedValue.background.color)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(.separator, lineWidth: 0.5))
                     .padding(.horizontal, 20)
                     .padding(.vertical, 8)
-                    .background(AppColors.background(for: colorScheme))
+                    .background { ThemeSurfaceBackground() }
             }
-            .navigationTitle(isNew ? "New Theme" : "Edit Theme")
-            .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationTitle(isNew ? "New Theme" : "Edit Theme")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
@@ -295,6 +310,7 @@ private struct ThemeEditor: View {
                 }
             }
         }
+        .themedSheet()
         .interactiveDismissDisabled(theme != original)
         .onAppear {
             Analytics.logEvent(AnalyticsEventScreenView, parameters: [
@@ -321,17 +337,18 @@ private struct ThemeEditor: View {
         }
     }
 
-    /// What's wrong with a color where it is. The app's bars and sheets are
-    /// light or dark with it, so a side's background has to match.
     private func warning(for color: WritableKeyPath<ThemePalette, ThemeColor>) -> LocalizedStringKey? {
         let palette = palette.wrappedValue
-        if color == \.background {
-            guard palette.background.isDark != (side == .dark) else { return nil }
-            return side == .dark ? "Too light for Dark" : "Too dark for Light"
+        let value = palette[keyPath: color]
+        if color == \.background || color == \.sheet || color == \.card {
+            if value.isDark != (side == .dark) { return side == .dark ? "Too light for Dark" : "Too dark for Light" }
+            if color == \.sheet, value == palette.background { return "Matches Background" }
+            if color == \.card, value == palette.background || value == palette.sheet { return "Matches Background" }
+            return nil
         }
-        // The script is on the background, and cards are on their own.
-        let contrast = min(palette[keyPath: color].contrast(with: palette.background),
-                           palette[keyPath: color].contrast(with: palette.card))
+        let contrast = min(value.contrast(with: palette.background),
+                           value.contrast(with: palette.sheet),
+                           value.contrast(with: palette.card))
         return contrast < ThemeColor.readableContrast ? "Hard to read" : nil
     }
 }
@@ -366,8 +383,7 @@ private struct ThemeFontList: View {
                 .accessibilityAddTraits(font == selection ? .isSelected : [])
             }
         }
-        .navigationTitle("Font")
-        .navigationBarTitleDisplayMode(.inline)
+        .themedNavigationTitle("Font")
     }
 }
 
@@ -382,14 +398,13 @@ private extension ThemeColor {
 
 // MARK: - Previews
 
-/// A few words of a script in a theme, with a cue, and the timer at each of
-/// its stages. It has no background of its own.
+/// The theme's page, card and sheet colors behind a sample script and timer.
 private struct ThemePreview: View {
     let theme: AppTheme
     let colorScheme: ColorScheme
 
     var body: some View {
-        let palette = theme.palette(for: colorScheme)
+        let palette = theme.shown(in: colorScheme)
         VStack(alignment: .leading, spacing: 12) {
             (Text("Good morning, and thank you for being here.", comment: "Sample line of a script, in the preview of a theme")
                 .font(theme.font.font(ofSize: 22))
@@ -400,26 +415,33 @@ private struct ThemePreview: View {
                 .fontWidth(.condensed)
                 .foregroundColor(palette.cue.color))
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(palette.card.color, in: RoundedRectangle(cornerRadius: 12))
 
             HStack {
-                time("0:03", .countdown)
+                time("0:03", .countdown, palette: palette)
                 Spacer(minLength: 4)
-                time("2:45", .normal)
+                time("2:45", .normal, palette: palette)
                 Spacer(minLength: 4)
-                time("0:10", .warning)
+                time("0:10", .warning, palette: palette)
                 Spacer(minLength: 4)
-                time("-0:05", .overtime)
+                time("-0:05", .overtime, palette: palette)
             }
+            .padding(10)
+            .background(palette.sheet.color, in: RoundedRectangle(cornerRadius: 12))
             .accessibilityHidden(true)
         }
-        .padding(16)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.background.color, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(palette.secondaryText.color.opacity(0.25)))
     }
 
-    private func time(_ time: String, _ stage: TeleprompterTimerState.Stage) -> some View {
+    private func time(_ time: String, _ stage: TeleprompterTimerState.Stage, palette: ThemePalette) -> some View {
         Text(verbatim: time)
             .font(.system(size: 15, weight: .bold, design: .monospaced))
-            .foregroundStyle(theme.palette(for: colorScheme).color(of: stage).color)
+            .foregroundStyle(palette.color(of: stage).color)
     }
 }
 
@@ -428,20 +450,33 @@ private struct ThemePreview: View {
 private struct ThemeSwatch: View {
     let theme: AppTheme
     let isSelected: Bool
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let selected = CurrentTheme.shared.palette(for: colorScheme)
+        let selectionColor = selected.accent.color
         HStack(spacing: 0) {
-            side(theme.light)
-            side(theme.dark)
+            side(theme.shown(in: .light))
+            side(theme.shown(in: .dark))
         }
         .clipShape(shape)
-        .overlay(shape.stroke(.separator, lineWidth: 0.5))
+        .overlay(shape.strokeBorder(selected.secondaryText.color.opacity(0.35), lineWidth: 0.5))
         .overlay {
             if isSelected {
                 RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .stroke(Color.accentColor, lineWidth: 2.5)
+                    .stroke(selectionColor, lineWidth: 2)
                     .padding(-4)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isSelected {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(selected.card.color)
+                    .frame(width: 18, height: 18)
+                    .background(selectionColor, in: Circle())
+                    .offset(x: 5, y: -5)
             }
         }
     }
@@ -455,6 +490,8 @@ private struct ThemeSwatch: View {
                 .fill(palette.cue.color)
                 .frame(width: 18, height: 4)
         }
+        .padding(4)
+        .background(palette.card.color, in: RoundedRectangle(cornerRadius: 6))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.background.color)
     }

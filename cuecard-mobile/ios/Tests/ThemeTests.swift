@@ -8,16 +8,18 @@ struct ThemeTests {
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()
 
-        // Every theme that comes with the app is easy to read, on its own
-        // background and on its cards.
+        // Every built-in palette defines three distinct, readable surfaces.
         for theme in AppTheme.builtIns {
             for palette in [theme.light, theme.dark] {
+                let surfaces = [palette.background, palette.sheet, palette.card]
+                precondition(palette.sheetColor != nil && palette.cardColor != nil, theme.id)
+                precondition(Set(surfaces).count == surfaces.count, theme.id)
                 for color in [palette.text, palette.secondaryText, palette.cue, palette.countdown,
                               palette.normal, palette.warning, palette.overtime] {
-                    precondition(color.contrast(with: palette.background) >= ThemeColor.readableContrast, theme.id)
-                    precondition(color.contrast(with: palette.card) >= ThemeColor.readableContrast, theme.id)
+                    for surface in surfaces {
+                        precondition(color.contrast(with: surface) >= ThemeColor.readableContrast, theme.id)
+                    }
                 }
-                precondition(palette.card != palette.background, theme.id)
             }
             precondition(!theme.light.background.isDark && theme.dark.background.isDark, theme.id)
         }
@@ -59,6 +61,18 @@ struct ThemeTests {
         let custom = AppTheme.builtIns[1].copy(named: "Mine")
         let saved = try decoder.decode(AppTheme.self, from: encoder.encode(custom))
         precondition(saved == custom)
+        var previousSettings = try JSONSerialization.jsonObject(with: encoder.encode(custom)) as! [String: Any]
+        for side in ["light", "dark"] {
+            var colors = previousSettings[side] as! [String: Any]
+            colors.removeValue(forKey: "sheetColor")
+            colors.removeValue(forKey: "cardColor")
+            previousSettings[side] = colors
+        }
+        let previousTheme = try decoder.decode(AppTheme.self, from: JSONSerialization.data(withJSONObject: previousSettings))
+        precondition(previousTheme.id == custom.id && previousTheme.font == custom.font)
+        for palette in [previousTheme.light, previousTheme.dark] {
+            precondition(Set([palette.background, palette.sheet, palette.card]).count == 3)
+        }
         let later = String(decoding: try encoder.encode(custom), as: UTF8.self).replacingOccurrences(of: "newYork", with: "future")
         let fromLater = try decoder.decode(AppTheme.self, from: Data(later.utf8))
         precondition(fromLater.font == .system && fromLater.light == custom.light)
@@ -82,6 +96,7 @@ struct ThemeTests {
         for color in [shownFaint.text, shownFaint.secondaryText] {
             precondition(color.contrast(with: shownFaint.background) >= ThemeColor.readableContrast)
             precondition(color.contrast(with: shownFaint.card) >= ThemeColor.readableContrast)
+            precondition(color.contrast(with: shownFaint.sheet) >= ThemeColor.readableContrast)
         }
         precondition(shownFaint.background == faint.light.background && shownFaint.cue == faint.light.cue)
         // A background on the wrong side gives way to Classic's.

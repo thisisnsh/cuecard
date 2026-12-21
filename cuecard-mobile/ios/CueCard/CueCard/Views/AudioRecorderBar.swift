@@ -39,15 +39,15 @@ struct AudioRecorderBar: View {
         .recorderCapsule()
         .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
         .sheet(isPresented: $showingSettings) {
-            SettingsView(page: .audio(mode))
+            SettingsView(page: .audio(mode), appColorScheme: settingsColorScheme)
                 .presentationDetents([.medium, .large])
                 .environmentObject(SettingsService.shared)
-                .environment(\.colorScheme, settingsColorScheme)
-                .preferredColorScheme(settingsColorScheme)
         }
         // A take played there leaves the session set up to play only.
         .sheet(isPresented: $showingTakes, onDismiss: { Task { await recorder.refresh() } }) {
             ScriptTakesSheet(scriptID: scriptID)
+                .environment(\.colorScheme, settingsColorScheme)
+                .preferredColorScheme(settingsColorScheme)
         }
     }
 

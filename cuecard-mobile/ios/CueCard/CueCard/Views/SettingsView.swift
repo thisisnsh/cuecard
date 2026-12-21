@@ -72,6 +72,8 @@ struct SettingsView: View {
     /// The settings it was opened for, from a walkthrough: it scrolls to them
     /// and marks them for a moment.
     let focus: [SettingsItem]
+    /// The app's appearance before a camera preview overrides the reader.
+    private let appColorScheme: ColorScheme?
 
     @EnvironmentObject var settingsService: SettingsService
     // Not from the environment: a reader's full screen cover may not pass it on.
@@ -83,10 +85,12 @@ struct SettingsView: View {
     @State private var showsAll = false
     @State private var showingHelp = false
 
-    init(page: SettingsPage = .library, camera: CameraRecorder? = nil, focus: [SettingsItem] = []) {
+    init(page: SettingsPage = .library, camera: CameraRecorder? = nil,
+         focus: [SettingsItem] = [], appColorScheme: ColorScheme? = nil) {
         self.page = page
         self.camera = camera
         self.focus = focus
+        self.appColorScheme = appColorScheme
         // Another screen's settings are only there with all of them shown. The
         // theme is on every page.
         let others = SettingsGroup.allCases.filter { !Self.ownGroups(of: page).contains($0) }.flatMap(\.items)
@@ -169,17 +173,22 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        if case .camera = page {
-            settingsScreen {
-                section(for: .camera, isOwn: true)
+        let preferred = settingsService.settings.themePreference.colorScheme ?? appColorScheme
+        Group {
+            if case .camera = page {
+                settingsScreen {
+                    section(for: .camera, isOwn: true)
+                }
+            } else if case .audio = page {
+                settingsScreen {
+                    section(for: .audio, isOwn: true)
+                }
+            } else {
+                pageSettings
             }
-        } else if case .audio = page {
-            settingsScreen {
-                section(for: .audio, isOwn: true)
-            }
-        } else {
-            pageSettings
         }
+        .environment(\.colorScheme, preferred ?? colorScheme)
+        .preferredColorScheme(preferred)
     }
 
     private var pageSettings: some View {
@@ -311,8 +320,7 @@ private struct SettingsScreen<Content: View>: View {
                 }
                 .task { await showFocus(with: proxy) }
             }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationTitle(title)
             .toolbar {
                 // Across from Done, which keeps its place at the edge.
                 ToolbarItem(placement: .topBarLeading) {
@@ -329,6 +337,7 @@ private struct SettingsScreen<Content: View>: View {
             }
             .numberPadDoneButton()
         }
+        .themedSheet()
         .onAppear {
             Analytics.logEvent(AnalyticsEventScreenView, parameters: [
                 AnalyticsParameterScreenName: screen,

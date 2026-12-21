@@ -52,8 +52,7 @@ struct TimerSheet: View {
                     Text("The timer's colors are part of your theme.")
                 }
             }
-            .navigationTitle(isTeleprompter ? "Teleprompter Timer" : "Cards Timer")
-            .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationTitle(isTeleprompter ? "Teleprompter Timer" : "Cards Timer")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
@@ -65,6 +64,8 @@ struct TimerSheet: View {
             .animation(.easeInOut(duration: 0.2), value: duration == 0)
             .onChange(of: duration) { _, _ in clampWarning() }
         }
+        .themedSheet()
+        .preferredColorScheme(settings.themePreference.colorScheme)
         .onAppear {
             Analytics.logEvent(AnalyticsEventScreenView, parameters: [
                 AnalyticsParameterScreenName: Self.screen,

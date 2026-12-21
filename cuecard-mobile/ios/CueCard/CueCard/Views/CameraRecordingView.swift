@@ -118,13 +118,12 @@ struct CameraRecordingView<Content: View>: View {
             // Half height, over the reader and the live picture, so a change
             // shows as it's made.
             .sheet(isPresented: $showingSettings, onDismiss: walkthrough.resume) {
-                SettingsView(page: settingsPage, camera: isPresented ? recorder : nil, focus: walkthrough.settingsToShow)
+                SettingsView(page: settingsPage, camera: isPresented ? recorder : nil,
+                             focus: walkthrough.settingsToShow, appColorScheme: settingsColorScheme)
                     .presentationDetents([.medium, .large])
                     .environment(\.marginsAdjuster, marginsAdjuster)
                     // Passed on by hand: a reader's full screen cover may not.
                     .environmentObject(SettingsService.shared)
-                    .environment(\.colorScheme, settingsColorScheme)
-                    .preferredColorScheme(settingsColorScheme)
             }
             .onChange(of: recorder.isRecording, initial: true) { _, recording in
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isRecording = recording }
@@ -739,14 +738,16 @@ private struct FullScreenCameraControls: View {
         // Over the live picture, so a change shows as it's made, in the
         // app's theme rather than the reader's dark over the camera.
         .sheet(isPresented: $showingCameraSettings) {
-            SettingsView(page: settingsPage, camera: recorder)
+            SettingsView(page: settingsPage, camera: recorder, appColorScheme: settingsColorScheme)
                 .presentationDetents([.medium, .large])
                 .environmentObject(SettingsService.shared)
-                .environment(\.colorScheme, settingsColorScheme)
-                .preferredColorScheme(settingsColorScheme)
         }
         .sheet(isPresented: $showingTakes) {
-            if let scriptID { ScriptTakesSheet(scriptID: scriptID) }
+            if let scriptID {
+                ScriptTakesSheet(scriptID: scriptID)
+                    .environment(\.colorScheme, settingsColorScheme)
+                    .preferredColorScheme(settingsColorScheme)
+            }
         }
     }
 

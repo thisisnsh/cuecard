@@ -58,13 +58,13 @@ struct ThemeColor: Hashable {
                           blue: from.blue + (to.blue - from.blue) * amount)
     }
 
-    /// The nearest to this color that's easy to read on `background`, for
-    /// where a theme's own background isn't behind it.
-    func readable(on background: ThemeColor) -> ThemeColor {
+    /// Adjusts text against surfaces on the same side of the light/dark split.
+    func readable(on background: ThemeColor, also otherBackgrounds: ThemeColor...) -> ThemeColor {
         let target: ThemeColor = background.isDark ? .white : .black
+        let backgrounds = [background] + otherBackgrounds
         for step in 0...10 {
             let color = mixed(with: target, by: Double(step) / 10)
-            if color.contrast(with: background) >= Self.readableContrast { return color }
+            if backgrounds.allSatisfy({ color.contrast(with: $0) >= Self.readableContrast }) { return color }
         }
         return target
     }
@@ -103,6 +103,29 @@ struct ThemePalette: Codable, Hashable {
     var normal: ThemeColor
     var warning: ThemeColor
     var overtime: ThemeColor
+    // Older saved palettes derive their surfaces from the selected background.
+    var sheetColor: ThemeColor? = nil
+    var cardColor: ThemeColor? = nil
+
+    var sheet: ThemeColor {
+        get { sheetColor ?? background.mixed(with: surfaceTint, by: 0.09) }
+        set { sheetColor = newValue }
+    }
+
+    var card: ThemeColor {
+        get { cardColor ?? background.mixed(with: surfaceTint, by: 0.18) }
+        set { cardColor = newValue }
+    }
+
+    var accent: ThemeColor {
+        cue.readable(on: background, also: sheet, card)
+    }
+
+    private var surfaceTint: ThemeColor {
+        let tint: ThemeColor = background.isDark ? .white : .black
+        if background.mixed(with: tint, by: 0.18).isDark == background.isDark { return tint }
+        return background.isDark ? .black : .white
+    }
 
     func color(of stage: TeleprompterTimerState.Stage) -> ThemeColor {
         switch stage {
@@ -111,16 +134,6 @@ struct ThemePalette: Codable, Hashable {
         case .warning: return warning
         case .overtime: return overtime
         }
-    }
-
-    /// A card lying on the background, a little apart from it.
-    var card: ThemeColor {
-        if background.isDark { return background.mixed(with: .white, by: 0.11) }
-        // Nothing is lighter than white, so a card on it is a shade darker.
-        if background.luminance > 0.93 { return background.mixed(with: .black, by: 0.05) }
-        // Enough white to lift it off the background, not so much that it
-        // loses the background's tint.
-        return background.mixed(with: .white, by: 0.35)
     }
 
     /// Its cue and timer colors made readable on black, which is all the watch has.
@@ -137,14 +150,16 @@ struct ThemePalette: Codable, Hashable {
     /// The app's own colors, and what's drawn wherever no theme is known yet.
     static let classicLight = ThemePalette(
         background: ThemeColor(0xF7F4EF), text: ThemeColor(0x141312), secondaryText: ThemeColor(0x5F5B55),
-        cue: ThemeColor(0xB82A82), countdown: ThemeColor(0xB82A82), normal: ThemeColor(0x0C7A29),
-        warning: ThemeColor(0xA05E00), overtime: ThemeColor(0xC23A36)
+        cue: ThemeColor(0xAF2679), countdown: ThemeColor(0xAF2679), normal: ThemeColor(0x0B7226),
+        warning: ThemeColor(0x8E5300), overtime: ThemeColor(0xB3332F),
+        sheetColor: ThemeColor(0xE8DFD2), cardColor: ThemeColor(0xFFFAF1)
     )
 
     static let classicDark = ThemePalette(
         background: ThemeColor(0x000000), text: ThemeColor(0xFFFFFF), secondaryText: ThemeColor(0xA8A6A6),
         cue: ThemeColor(0xFF6ADF), countdown: ThemeColor(0xFF6ADF), normal: ThemeColor(0x19C332),
-        warning: ThemeColor(0xFEBC2E), overtime: ThemeColor(0xFF605C)
+        warning: ThemeColor(0xFEBC2E), overtime: ThemeColor(0xFF605C),
+        sheetColor: ThemeColor(0x151311), cardColor: ThemeColor(0x292521)
     )
 }
 

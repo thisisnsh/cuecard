@@ -117,11 +117,11 @@ struct WhatsNewView: View {
             .padding(18)
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(.white.opacity(colorScheme == .dark ? 0.06 : 0.35))
+                    .fill(AppColors.card(for: colorScheme))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(.white.opacity(colorScheme == .dark ? 0.1 : 0.6), lineWidth: 0.7)
+                    .strokeBorder(secondary.opacity(0.2), lineWidth: 0.7)
             )
         }
         .padding(.horizontal, 24)
@@ -154,7 +154,7 @@ private struct FloatingCard: ViewModifier {
         content
             // The stars show faintly through the glass rather than filling it.
             .background { StarfieldGradient().opacity(colorScheme == .dark ? 0.55 : 0.45) }
-            .background { AppColors.background(for: colorScheme).opacity(backing) }
+            .background { AppColors.sheet(for: colorScheme).opacity(backing) }
             .clipShape(shape)
             .glassedEffect(in: shape)
             // Light catching the top edge of the glass.
@@ -176,7 +176,7 @@ private struct FloatingCard: ViewModifier {
 }
 
 extension View {
-    func floatingCard(cornerRadius: CGFloat, backing: Double = 0) -> some View {
+    func floatingCard(cornerRadius: CGFloat, backing: Double = 0.82) -> some View {
         modifier(FloatingCard(cornerRadius: cornerRadius, backing: backing))
     }
 }

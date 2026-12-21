@@ -886,7 +886,7 @@ private struct WalkthroughView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(shape.fill(.white.opacity(colorScheme == .dark ? 0.06 : 0.45)))
+            .background(shape.fill(AppColors.card(for: colorScheme)))
             .overlay(shape.stroke(.white.opacity(colorScheme == .dark ? 0.1 : 0.7), lineWidth: 0.7))
             .contentShape(shape)
         }

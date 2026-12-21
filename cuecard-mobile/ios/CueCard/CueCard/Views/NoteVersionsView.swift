@@ -93,8 +93,7 @@ struct NoteVersionsView: View {
                     }
                 }
             }
-            .navigationTitle("Version History")
-            .navigationBarTitleDisplayMode(.inline)
+            .themedNavigationTitle("Version History")
             .navigationDestination(for: Int.self) { number in
                 if let version = versions.first(where: { $0.number == number }) {
                     VersionDiffView(version: version,
@@ -132,6 +131,7 @@ struct NoteVersionsView: View {
                 Text("This version couldn't be restored. Try again.")
             }
         }
+        .themedSheet()
     }
 
     private func row(for version: NoteVersion) -> some View {

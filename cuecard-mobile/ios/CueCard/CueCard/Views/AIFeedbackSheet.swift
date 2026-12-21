@@ -197,6 +197,7 @@ struct AIFeedbackSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         .themedPage()
+        .themedSheet()
         .presentationDetents([.height(contentHeight)])
         .onDisappear {
             guard !didRespond else { return }
