@@ -31,6 +31,7 @@ struct HeaderActions<MenuItems: View>: View {
             Button(action: onSettings) {
                 icon("gearshape")
                     .walkthroughSpot(.settings, in: walkthrough)
+                    .walkthroughSpot(.replayTips, in: walkthrough)
             }
             .accessibilityLabel("Settings")
         }

@@ -205,7 +205,7 @@ private struct AutomaticTips: ViewModifier {
                                 .accessibilityHidden(true)
                             TipOverlay(step: step, walkthrough: walkthrough, viewport: geometry.frame(in: .global),
                                        number: queue.index + 1, count: queue.steps.count,
-                                       showsSettingsHint: queue.index == 0,
+                                       previous: queue.index > 0 ? { showPrevious(in: visit) } : nil,
                                        next: queue.index + 1 < queue.steps.count ? { showNext(in: visit) } : nil,
                                        close: { close(visit) })
                                 .id(step.id)
@@ -239,6 +239,11 @@ private struct AutomaticTips: ViewModifier {
                 "tip": step.spot.rawValue
             ])
         }
+    }
+
+    private func showPrevious(in visit: Visit) {
+        AnalyticsEvents.logButtonClick("walkthrough_previous", screen: catalog.page.rawValue)
+        queues[visit]?.index -= 1
     }
 
     private func showNext(in visit: Visit) {
@@ -319,7 +324,7 @@ private struct TipOverlay: View {
     /// Which tip this is, of how many on this screen.
     let number: Int
     let count: Int
-    let showsSettingsHint: Bool
+    let previous: (() -> Void)?
     let next: (() -> Void)?
     let close: () -> Void
 
@@ -366,25 +371,19 @@ private struct TipOverlay: View {
             }
             .padding(.top, 6)
             if count > 1 {
-                // The count on the left, then Next Tip on the right.
-                HStack {
+                // The count on the left, then the arrows on the right. Both
+                // arrows stay, dimmed at either end, so neither moves.
+                HStack(spacing: 0) {
                     Text(verbatim: "\(number)/\(count)")
                         .font(.theme(.caption).monospacedDigit())
                         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
                         .accessibilityLabel(Text("Tip \(number) of \(count)"))
                     Spacer(minLength: 8)
-                    if let next {
-                        Button(action: next) {
-                            Text("Next Tip")
-                                .font(.theme(.subheadline).weight(.semibold))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(AppColors.green(for: colorScheme))
-                    }
+                    arrow("chevron.left", label: "Previous Tip", action: previous)
+                    arrow("chevron.right", label: "Next Tip", action: next)
                 }
-                .frame(minHeight: 44)
-                .padding(.horizontal, 16)
+                .padding(.leading, 16)
+                .padding(.trailing, 4)
             } else {
                 Spacer().frame(height: 14)
             }
@@ -406,15 +405,24 @@ private struct TipOverlay: View {
     }
 
     private var explanation: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TipExplanation(step: step)
-            if showsSettingsHint {
-                Text("Replay tips in Settings.")
-                    .font(.theme(.caption))
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-            }
+        TipExplanation(step: step)
+            .padding(.horizontal, 16)
+    }
+
+    private func arrow(_ symbol: String, label: LocalizedStringKey, action: (() -> Void)?) -> some View {
+        Button {
+            action?()
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16)
+        .buttonStyle(.plain)
+        .foregroundStyle(AppColors.green(for: colorScheme))
+        .disabled(action == nil)
+        .opacity(action == nil ? 0.3 : 1)
+        .accessibilityLabel(label)
     }
 }
 

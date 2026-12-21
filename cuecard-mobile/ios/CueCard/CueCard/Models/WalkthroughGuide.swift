@@ -8,10 +8,10 @@ enum WalkthroughSpot: String {
     case cueButton, sampleText, suggestions, takes, timer, play, status
     case readingArea, readingGuide, playback, floatingWindow, anchors
     case topCard, voiceControl
-    case options, settings
+    case options, settings, replayTips
 
     var isInTopBar: Bool {
-        self == .modeMenu || self == .options || self == .settings
+        self == .modeMenu || self == .options || self == .settings || self == .replayTips
     }
 
     var isOnCueBar: Bool { self == .cueButton }
@@ -76,7 +76,8 @@ enum WalkthroughGuide {
             WalkthroughStep(.options, "More Options",
                             "Sort your library, import a text file, make a collection, or delete every script."),
             WalkthroughStep(.settings, "Settings",
-                            "Choose a theme, and a folder that keeps your scripts as files. Tips and your Apple Watch are here too. Show All Settings has the rest.")
+                            "Choose a theme, and a folder that keeps your scripts as files. Tips and your Apple Watch are here too. Show All Settings has the rest."),
+            replayTips
         ]
         return steps
     }
@@ -158,7 +159,8 @@ enum WalkthroughGuide {
                 ? WalkthroughStep(.settings, "Settings",
                                   "Text size, theme, the timer, and when a new card starts. Show All Settings has the rest.")
                 : WalkthroughStep(.settings, "Settings",
-                                  "Text size, theme and the timer. Show All Settings has reading, mirroring, camera and audio.")
+                                  "Text size, theme and the timer. Show All Settings has reading, mirroring, camera and audio."),
+            replayTips
         ]
         return steps
     }
@@ -191,7 +193,8 @@ enum WalkthroughGuide {
                             "The script follows your voice, so it keeps your pace and waits when you stop. Your voice never leaves this iPhone."),
             recordingOptions,
             WalkthroughStep(.settings, "Settings",
-                            "Text size, theme, scroll speed, alignment, the reading guide and margins. Mirror your script for teleprompter glass, and set up the floating window.")
+                            "Text size, theme, scroll speed, alignment, the reading guide and margins. Mirror your script for teleprompter glass, and set up the floating window."),
+            replayTips
         ]
         return steps
     }
@@ -205,9 +208,14 @@ enum WalkthroughGuide {
                             "Each card turns once you've read it aloud. Your voice never leaves this iPhone."),
             recordingOptions,
             WalkthroughStep(.settings, "Settings",
-                            "Text size, theme, margins, and showing cards on the Lock Screen.")
+                            "Text size, theme, margins, and showing cards on the Lock Screen."),
+            replayTips
         ]
     }
+
+    /// The last tip on every screen.
+    private static let replayTips = WalkthroughStep(
+        .replayTips, "Replay Tips", "Open Settings and tap Tips to see this screen's tips again.")
 
     private static let recordingOptions = WalkthroughStep(
         .options, "Recording Options", "Record video with the camera behind your words, or just your voice.")

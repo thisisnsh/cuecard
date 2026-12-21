@@ -10605,6 +10605,34 @@
         }
       }
     },
+    "Open Settings and tap Tips to see this screen's tips again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Ajustes y toca Consejos para volver a ver los consejos de esta pantalla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez Réglages et touchez Astuces pour revoir les astuces de cet écran."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra Ajustes e toque em Dicas para ver de novo as dicas desta tela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте настройки и нажмите «Подсказки», чтобы снова увидеть подсказки этого экрана."
+          }
+        }
+      }
+    },
     "Open a deck on your iPhone and it shows on the watch too. Turning a card on either one moves both, and so does Voice Control on your iPhone. Tap the gear on any screen to set Card Text Size." : {
       "localizations" : {
         "es" : {
@@ -11616,6 +11644,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Предыдущий якорь"
+          }
+        }
+      }
+    },
+    "Previous Tip" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consejo anterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astuce précédente"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dica anterior"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предыдущая подсказка"
           }
         }
       }
@@ -12818,30 +12874,30 @@
         }
       }
     },
-    "Replay tips in Settings." : {
+    "Replay Tips" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vuelve a ver los consejos en Ajustes."
+            "value" : "Volver a ver los consejos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revoyez les astuces dans Réglages."
+            "value" : "Revoir les astuces"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Veja as dicas de novo em Ajustes."
+            "value" : "Rever as dicas"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подсказки можно снова посмотреть в настройках."
+            "value" : "Повтор подсказок"
           }
         }
       }
