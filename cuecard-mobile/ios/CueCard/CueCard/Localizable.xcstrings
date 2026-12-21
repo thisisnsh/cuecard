@@ -887,35 +887,6 @@
         }
       }
     },
-    "Sets the colors and font of the whole app, with your cues and timer. Pick one, or make your own." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define los colores y el tipo de letra de toda la app, con tus indicaciones y temporizador. Elige uno o crea el tuyo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définit les couleurs et la police de toute l'app, avec vos repères et votre minuteur. Choisissez-en un ou créez le vôtre."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define as cores e a fonte de todo o app, com as deixas e o timer. Escolha um ou crie o seu."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Задаёт цвета и шрифт всего приложения, подсказок и таймера. Выберите готовую тему или создайте свою."
-          }
-        }
-      }
-    },
     "smile" : {
       "comment" : "Sample cue in a script, in the preview of a theme",
       "localizations" : {
@@ -2186,64 +2157,6 @@
         }
       }
     },
-    "4K is the sharpest and takes the most space." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K es la más nítida y la que más espacio ocupa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La 4K est la plus nette et prend le plus de place."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K é a mais nítida e a que ocupa mais espaço."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4K — самое чёткое изображение, но и места занимает больше всего."
-          }
-        }
-      }
-    },
-    "30 fps suits most videos. 24 fps looks like film, and 60 fps is smoother when there's a lot of movement." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 fps va bien para la mayoría de los vídeos. 24 fps parece cine, y 60 fps es más fluido cuando hay mucho movimiento."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 ips convient à la plupart des vidéos. 24 ips donne un rendu cinéma, et 60 ips est plus fluide quand il y a beaucoup de mouvement."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 fps serve para a maioria dos vídeos. 24 fps parece cinema, e 60 fps fica mais fluido quando há muito movimento."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 кадров/с подходит для большинства видео. 24 кадра/с похоже на кино, а 60 кадров/с плавнее, когда много движения."
-          }
-        }
-      }
-    },
     "A card holds 280 characters, or 120 with Show on Lock Screen on. As a card fills up, its count shows at the top of its box, and what runs over is marked in red." : {
       "localizations" : {
         "es" : {
@@ -2866,35 +2779,6 @@
         }
       }
     },
-    "Adds the settings of every other screen below, so you can change them from here." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade debajo los ajustes de todas las demás pantallas, para que puedas cambiarlos desde aquí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoute en dessous les réglages de tous les autres écrans, pour les modifier d'ici."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adiciona abaixo os ajustes de todas as outras telas, para você alterá-los daqui."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавляет ниже настройки всех остальных экранов, чтобы менять их прямо отсюда."
-          }
-        }
-      }
-    },
     "An anchor marks a spot in your script. While you read, the buttons at the sides jump from one to the next." : {
       "localizations" : {
         "es" : {
@@ -2951,93 +2835,6 @@
         }
       }
     },
-    "Auto turns the words with your iPhone. Choose Portrait or Landscape to keep them one way." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automática gira el texto con tu iPhone. Elige Vertical u Horizontal para que se quede siempre igual."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatique fait tourner le texte avec votre iPhone. Choisissez Portrait ou Paysage pour le garder dans un seul sens."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automática gira o texto junto com o iPhone. Escolha Retrato ou Paisagem para mantê-lo sempre na mesma posição."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Авто» поворачивает текст вместе с iPhone. Выберите «Книжная» или «Альбомная», чтобы он не поворачивался."
-          }
-        }
-      }
-    },
-    "Bigger words are easier to read at a glance. A card with too many to fit scrolls." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un texto más grande se lee mejor de un vistazo. Si no cabe en la tarjeta, se desplaza."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un texte plus grand se lit mieux d'un coup d'œil. S'il ne tient pas sur la fiche, elle défile."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um texto maior é mais fácil de ler de relance. Se não couber no cartão, ele rola."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Крупный текст проще прочитать с одного взгляда. Если он не помещается на карточке, её можно прокрутить."
-          }
-        }
-      }
-    },
-    "Bigger words are easier to read from farther away. Smaller ones fit more of the script on screen." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un texto más grande se lee mejor desde lejos. Uno más pequeño deja ver más guion en pantalla."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un texte plus grand se lit mieux de loin. Un texte plus petit affiche une plus grande partie du script."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um texto maior é mais fácil de ler de longe. Um menor mostra mais do roteiro na tela."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Крупный текст проще читать издалека. Мелкий позволяет видеть на экране больше сценария."
-          }
-        }
-      }
-    },
     "Choose Record Video to open the camera behind your words, or Record Audio to record your voice while you read. Tap the red button at the bottom to start." : {
       "localizations" : {
         "es" : {
@@ -3062,35 +2859,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выберите «Записать видео», чтобы открыть камеру за текстом, или «Записать звук», чтобы записать голос во время чтения. Чтобы начать, коснитесь красной кнопки внизу."
-          }
-        }
-      }
-    },
-    "Choose which microphone records you. Automatic uses the one you connected last." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige qué micrófono te graba. Automática usa el último que conectaste."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez le micro qui vous enregistre. Automatique utilise le dernier que vous avez connecté."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha qual microfone grava você. Automática usa o último que você conectou."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите микрофон для записи. «Авто» использует тот, что подключён последним."
           }
         }
       }
@@ -3175,64 +2943,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перетаскивайте его, чтобы вернуться назад или перейти вперёд. Коснитесь, чтобы скрыть кнопки или снова показать их."
-          }
-        }
-      }
-    },
-    "Drag the edges to make your cards smaller and keep them near the camera." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastra los bordes para hacer las tarjetas más pequeñas y mantenerlas cerca de la cámara."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites glisser les bords pour réduire vos fiches et les garder près de la caméra."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arraste as bordas para deixar os cartões menores e mantê-los perto da câmera."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перетащите края, чтобы уменьшить карточки и держать их ближе к камере."
-          }
-        }
-      }
-    },
-    "Drag the edges to set how much of the screen your script uses. Keep it near the camera and your eyes stay close to the lens." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrastra los bordes para definir cuánta pantalla ocupa el guion. Si lo mantienes cerca de la cámara, tu mirada se queda junto al objetivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites glisser les bords pour définir la place que prend votre script à l'écran. Gardez-le près de la caméra et votre regard reste proche de l'objectif."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arraste as bordas para definir quanto da tela o roteiro ocupa. Mantenha-o perto da câmera e seu olhar fica próximo da lente."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перетащите края, чтобы задать, сколько места на экране занимает сценарий. Держите его ближе к камере, и взгляд останется рядом с объективом."
           }
         }
       }
@@ -7769,35 +7479,6 @@
         }
       }
     },
-    "Finish" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminer"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concluir"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Завершить"
-          }
-        }
-      }
-    },
     "Fix Spelling" : {
       "comment" : "The title of a suggestion that adds spelling fixes to the script.",
       "isCommentAutoGenerated" : true,
@@ -7910,34 +7591,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отразить по вертикали"
-          }
-        }
-      }
-    },
-    "Float Over Any App" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flota sobre cualquier app"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Par-dessus n'importe quelle app"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flutua sobre qualquer app"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поверх любых приложений"
           }
         }
       }
@@ -8083,35 +7736,6 @@
         }
       }
     },
-    "Follows you as you move, so you can walk around and stay in the picture." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te sigue cuando te mueves, para que puedas caminar sin salir de la imagen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous suit quand vous bougez, pour vous déplacer tout en restant dans l'image."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acompanha você quando se move, para poder andar e continuar na imagem."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следует за вами, так что можно ходить и оставаться в кадре."
-          }
-        }
-      }
-    },
     "Format and Add Images" : {
       "localizations" : {
         "es" : {
@@ -8253,35 +7877,6 @@
         }
       }
     },
-    "HDR keeps more detail in bright places. Log looks flat until you color grade it." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HDR conserva más detalle en las zonas luminosas. Log tiene poco contraste hasta que ajustas el color."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le HDR garde plus de détails dans les zones claires. Le Log paraît peu contrasté tant que vous n'avez pas étalonné les couleurs."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O HDR mantém mais detalhes nas áreas claras. O Log fica com pouco contraste até você tratar a cor."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HDR сохраняет больше деталей в ярких местах. Log выглядит малоконтрастным, пока вы не сделаете цветокоррекцию."
-          }
-        }
-      }
-    },
     "HDR preserves bright highlights. Log looks flat until color graded." : {
       "localizations" : {
         "es" : {
@@ -8390,35 +7985,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HEVC занимает меньше всего места. H.264 воспроизводится почти везде. ProRes — для монтажа."
-          }
-        }
-      }
-    },
-    "HEVC makes the smallest files. H.264 plays almost anywhere, and ProRes is for editing." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HEVC crea los archivos más pequeños. H.264 se reproduce casi en cualquier sitio y ProRes es para editar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HEVC crée les fichiers les plus légers. H.264 se lit presque partout, et ProRes est fait pour le montage."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HEVC cria os menores arquivos. H.264 é reproduzido em quase qualquer lugar, e ProRes é para edição."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HEVC создаёт самые маленькие файлы. H.264 воспроизводится почти везде, а ProRes подходит для монтажа."
           }
         }
       }
@@ -8701,35 +8267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Насколько полезными были ответы?"
-          }
-        }
-      }
-    },
-    "How many lines go by each minute. Start slow, then raise it until it matches how you speak." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuántas líneas pasan por minuto. Empieza despacio y súbela hasta que vaya a tu ritmo al hablar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le nombre de lignes qui défilent par minute. Commencez doucement, puis augmentez jusqu'à suivre votre débit."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quantas linhas passam por minuto. Comece devagar e aumente até acompanhar o seu jeito de falar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сколько строк проходит за минуту. Начните медленно и увеличивайте, пока скорость не совпадёт с вашей речью."
           }
         }
       }
@@ -9162,179 +8699,6 @@
         }
       }
     },
-    "Keeps you sharp and blurs what's behind you, as in the Camera app. It needs good light." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te mantiene nítido y desenfoca lo que hay detrás, como en la app Cámara. Necesita buena luz."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous garde net et floute ce qui est derrière vous, comme dans l'app Appareil photo. Il faut une bonne lumière."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mantém você em foco e desfoca o que está atrás, como no app Câmera. Precisa de boa luz."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Держит вас в фокусе и размывает фон, как в приложении «Камера». Нужно хорошее освещение."
-          }
-        }
-      }
-    },
-    "Let a new line or a blank line start a new card as you type or paste. It's a quick way to turn a script into cards." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haz que una línea nueva o una línea en blanco empiece una tarjeta al escribir o pegar. Es una forma rápida de convertir un guion en tarjetas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un retour à la ligne ou une ligne vide peut commencer une fiche quand vous écrivez ou collez du texte. C'est un moyen rapide de transformer un script en fiches."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deixe uma nova linha ou uma linha em branco começar um cartão ao digitar ou colar. É um jeito rápido de transformar um roteiro em cartões."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Новая или пустая строка может начинать карточку, когда вы печатаете или вставляете текст. Так сценарий быстро превращается в карточки."
-          }
-        }
-      }
-    },
-    "Let Your Voice Scroll It" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu voz mueve el guion"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre voix fait défiler le script"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sua voz rola o roteiro"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прокрутка голосом"
-          }
-        }
-      }
-    },
-    "Lets the camera drop to 24 fps when it's dark, for a brighter picture." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite que la cámara baje a 24 fps cuando hay poca luz, para una imagen más luminosa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laisse la caméra descendre à 24 ips quand il fait sombre, pour une image plus claire."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite que a câmera caia para 24 fps quando está escuro, para uma imagem mais clara."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В темноте камера может снижать частоту до 24 кадров/с, чтобы изображение было ярче."
-          }
-        }
-      }
-    },
-    "Lines your script up on the left, in the center or on the right." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alinea el guion a la izquierda, en el centro o a la derecha."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aligne votre script à gauche, au centre ou à droite."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alinha o roteiro à esquerda, no centro ou à direita."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выравнивает сценарий по левому краю, по центру или по правому краю."
-          }
-        }
-      }
-    },
-    "Look up how anything works, report a bug or ask for a feature. What's New is in there too." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consulta cómo funciona cualquier cosa, informa de un error o pide una función. Ahí también está Novedades."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cherchez comment tout fonctionne, signalez un bug ou demandez une fonctionnalité. Vous y trouverez aussi les Nouveautés."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Veja como qualquer coisa funciona, relate um erro ou peça um recurso. Novidades também fica lá."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Узнайте, как всё работает, сообщите об ошибке или предложите функцию. Раздел «Что нового» тоже там."
-          }
-        }
-      }
-    },
     "Look up how to do something, report a bug or request a feature." : {
       "localizations" : {
         "es" : {
@@ -9359,64 +8723,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Узнайте, как что-то сделать, сообщите об ошибке или предложите функцию."
-          }
-        }
-      }
-    },
-    "Lower it to dim the camera behind your words. It changes only what you see, not the video." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bájala para atenuar la cámara detrás del texto. Solo cambia lo que ves, no el vídeo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Baissez-la pour assombrir la caméra derrière votre texte. Seul ce que vous voyez change, pas la vidéo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diminua para escurecer a câmera atrás do texto. Muda só o que você vê, não o vídeo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уменьшите, чтобы приглушить камеру за текстом. Меняется только то, что видите вы, а не видео."
-          }
-        }
-      }
-    },
-    "Lower it to make the words fainter. It's handy with the camera on, to see more of yourself." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bájala para que el texto sea más tenue. Viene bien con la cámara encendida, para verte mejor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Baissez-la pour rendre le texte plus discret. C'est pratique avec la caméra, pour mieux vous voir."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diminua para deixar o texto mais suave. É útil com a câmera ligada, para você se ver melhor."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уменьшите, чтобы текст стал бледнее. Это удобно с включённой камерой: так лучше видно себя."
           }
         }
       }
@@ -9449,122 +8755,6 @@
         }
       }
     },
-    "Makes the floating window wide or square. A square one shows more lines." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace la ventana flotante ancha o cuadrada. Una cuadrada muestra más líneas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rend la fenêtre flottante large ou carrée. Une fenêtre carrée affiche plus de lignes."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deixa a janela flutuante larga ou quadrada. Uma quadrada mostra mais linhas."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Делает плавающее окно широким или квадратным. В квадратном видно больше строк."
-          }
-        }
-      }
-    },
-    "Makes the words bigger or smaller while you write. Cards have a text size of their own for reading." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agranda o reduce el texto mientras escribes. Las tarjetas tienen su propio tamaño de texto para leer."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agrandit ou réduit le texte pendant que vous écrivez. Les fiches ont leur propre taille de texte pour la lecture."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aumenta ou diminui o texto enquanto você escreve. Os cartões têm um tamanho de texto próprio para leitura."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увеличивает или уменьшает текст, пока вы пишете. Для чтения у карточек свой размер текста."
-          }
-        }
-      }
-    },
-    "Makes the words bigger or smaller while you write. The teleprompter has a text size of its own." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agranda o reduce el texto mientras escribes. El teleprompter tiene su propio tamaño de texto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agrandit ou réduit le texte pendant que vous écrivez. Le prompteur a sa propre taille de texte."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aumenta ou diminui o texto enquanto você escreve. O teleprompter tem um tamanho de texto próprio."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увеличивает или уменьшает текст, пока вы пишете. У телесуфлёра свой размер текста."
-          }
-        }
-      }
-    },
-    "Mirrors the words, for a teleprompter that reflects them in glass." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refleja el texto, para un teleprompter que lo muestra en un cristal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inverse le texte en miroir, pour un prompteur qui le reflète dans une vitre."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espelha o texto, para um teleprompter que o reflete no vidro."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зеркально отражает текст для телесуфлёра, который показывает его на стекле."
-          }
-        }
-      }
-    },
     "More Options" : {
       "localizations" : {
         "es" : {
@@ -9589,151 +8779,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Другие возможности"
-          }
-        }
-      }
-    },
-    "New" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuevo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Novo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Новое"
-          }
-        }
-      }
-    },
-    "Next" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siguiente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suivant"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Próximo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Далее"
-          }
-        }
-      }
-    },
-    "Open a deck on your iPhone and its cards show on your Apple Watch too. This sets how big they are." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre un mazo en tu iPhone y sus tarjetas se mostrarán también en tu Apple Watch. Esto define su tamaño."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez un jeu de fiches sur votre iPhone et il s'affiche aussi sur votre Apple Watch. Ce réglage définit la taille du texte."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abra um conjunto no iPhone e os cartões aparecem também no Apple Watch. Isto define o tamanho deles."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откройте набор на iPhone, и его карточки появятся и на Apple Watch. Здесь задаётся их размер."
-          }
-        }
-      }
-    },
-    "Open Help" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Ayuda"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir l'Aide"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Ajuda"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть Справку"
-          }
-        }
-      }
-    },
-    "Opens the Settings app, where you can pick CueCard's language. It's offered once your iPhone has a second language." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre la app Ajustes, donde puedes elegir el idioma de CueCard. La opción aparece cuando tu iPhone tiene un segundo idioma."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre l'app Réglages, où vous pouvez choisir la langue de CueCard. L'option apparaît quand votre iPhone a une deuxième langue."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre o app Ajustes, onde você pode escolher o idioma do CueCard. A opção aparece quando o iPhone tem um segundo idioma."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открывает приложение «Настройки», где можно выбрать язык CueCard. Этот пункт появляется, когда на iPhone добавлен второй язык."
           }
         }
       }
@@ -9794,64 +8839,6 @@
         }
       }
     },
-    "Pick a folder and each script is kept there as a text file too, so your scripts are safe even if CueCard is removed." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige una carpeta y cada guion se guardará ahí también como archivo de texto, así estarán a salvo aunque elimines CueCard."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez un dossier et chaque script y est aussi gardé dans un fichier texte. Vos scripts sont ainsi en sécurité même si CueCard est supprimé."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha uma pasta e cada roteiro também fica guardado lá como arquivo de texto, seguro mesmo se o CueCard for removido."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите папку, и каждый сценарий будет храниться там ещё и в виде текстового файла. Так они не пропадут, даже если удалить CueCard."
-          }
-        }
-      }
-    },
-    "Play also starts recording, and Pause pauses it. The camera's buttons do the same for your script." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproducir también inicia la grabación, y Pausar la pausa. Los botones de la cámara hacen lo mismo con el guion."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lancer la lecture démarre aussi l'enregistrement, et la mettre en pause le met en pause. Les boutons de la caméra font de même avec votre script."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproduzir também inicia a gravação, e Pausar a pausa. Os botões da câmera fazem o mesmo com o roteiro."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пуск также начинает запись, а пауза приостанавливает её. Кнопки камеры так же управляют сценарием."
-          }
-        }
-      }
-    },
     "Puts in an example to try. Once there are words here, the buttons to time and read them take its place." : {
       "localizations" : {
         "es" : {
@@ -9908,64 +8895,6 @@
         }
       }
     },
-    "Read cards on your wrist, and play or pause the teleprompter from there." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee las tarjetas en tu muñeca y reproduce o pausa el teleprompter desde ahí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lisez vos fiches à votre poignet, et lancez ou mettez en pause le prompteur de là."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leia os cartões no pulso e reproduza ou pause o teleprompter por lá."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Читайте карточки на запястье и запускайте или приостанавливайте телесуфлёр прямо оттуда."
-          }
-        }
-      }
-    },
-    "Records depth with the video, so you can still blur the background afterward when you edit it." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Graba la profundidad con el vídeo, para que puedas desenfocar el fondo después, al editarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistre la profondeur avec la vidéo, pour pouvoir encore flouter l'arrière-plan au montage."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grava a profundidade com o vídeo, para você ainda poder desfocar o fundo depois, ao editar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Записывает глубину вместе с видео, чтобы фон можно было размыть и позже, при монтаже."
-          }
-        }
-      }
-    },
     "Save your deck, or save it as a new one. Select Cards lets you pick several to remove together." : {
       "localizations" : {
         "es" : {
@@ -10018,35 +8947,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохраните сценарий или сохраните его как новый. Прежние версии тоже появятся здесь, когда они будут."
-          }
-        }
-      }
-    },
-    "Saves the video flipped, the way you see yourself while you record." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guarda el vídeo reflejado, tal como te ves mientras grabas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistre la vidéo en miroir, comme vous vous voyez en filmant."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salva o vídeo espelhado, do jeito que você se vê ao gravar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохраняет видео отражённым — таким, каким вы видите себя во время записи."
           }
         }
       }
@@ -10247,35 +9147,6 @@
         }
       }
     },
-    "See What's New" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ver novedades"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voir les nouveautés"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ver novidades"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Посмотреть новое"
-          }
-        }
-      }
-    },
     "Set how long you have and when it warns you. With no time set, it counts up." : {
       "localizations" : {
         "es" : {
@@ -10328,209 +9199,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Задайте, сколько у вас времени, когда предупредить и обратный отсчёт перед началом сценария."
-          }
-        }
-      }
-    },
-    "Set how this editor looks. Show All Settings has the ones from every other screen too." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define el aspecto de este editor. En Mostrar todos los ajustes están también los de las demás pantallas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définissez l'apparence de cet éditeur. Afficher tous les réglages montre aussi ceux des autres écrans."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defina a aparência deste editor. Mostrar todos os ajustes inclui também os das outras telas."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройте вид этого редактора. «Показать все настройки» откроет и настройки остальных экранов."
-          }
-        }
-      }
-    },
-    "Set how your cards look. You see each change right away." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define el aspecto de tus tarjetas. Verás cada cambio al momento."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définissez l'apparence de vos fiches. Chaque changement se voit aussitôt."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defina a aparência dos cartões. Você vê cada mudança na hora."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройте вид карточек. Каждое изменение видно сразу."
-          }
-        }
-      }
-    },
-    "Set how your script scrolls and looks. You see each change right away." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define cómo se desplaza y se ve el guion. Verás cada cambio al momento."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définissez le défilement et l'apparence de votre script. Chaque changement se voit aussitôt."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Defina como o roteiro rola e aparece. Você vê cada mudança na hora."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройте прокрутку и вид сценария. Каждое изменение видно сразу."
-          }
-        }
-      }
-    },
-    "Sets how much the background blurs. A lower number blurs it more." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define cuánto se desenfoca el fondo. Un número más bajo lo desenfoca más."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définit l'intensité du flou d'arrière-plan. Plus le chiffre est petit, plus il est flou."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define quanto o fundo desfoca. Um número menor desfoca mais."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Задаёт, насколько размыт фон. Чем меньше число, тем сильнее размытие."
-          }
-        }
-      }
-    },
-    "Sets the size of the words in the window that floats over other apps." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define el tamaño del texto en la ventana que flota sobre otras apps."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définit la taille du texte dans la fenêtre qui flotte par-dessus les autres apps."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Define o tamanho do texto na janela que flutua sobre outros apps."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Задаёт размер текста в окне, которое плавает поверх других приложений."
-          }
-        }
-      }
-    },
-    "Show All" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar todo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout afficher"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar tudo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показать всё"
-          }
-        }
-      }
-    },
-    "Shows a line to read at, so you don't lose your place. Drag its pointer to move it." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muestra una línea en la que leer, para que no te pierdas. Arrastra su puntero para moverla."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche une ligne où lire, pour ne pas perdre le fil. Faites glisser son pointeur pour la déplacer."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra uma linha para ler, para você não se perder. Arraste o ponteiro para movê-la."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показывает линию, на уровне которой нужно читать, чтобы не потерять место. Перетащите указатель, чтобы сдвинуть её."
           }
         }
       }
@@ -10591,35 +9259,6 @@
         }
       }
     },
-    "Smooths out shaky hands. With your iPhone on a tripod, you don't need it." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suaviza el temblor de las manos. Con el iPhone en un trípode no la necesitas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compense les tremblements de la main. Avec votre iPhone sur un trépied, vous n'en avez pas besoin."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suaviza o tremor das mãos. Com o iPhone em um tripé, você não precisa dela."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сглаживает дрожание рук. Если iPhone стоит на штативе, она не нужна."
-          }
-        }
-      }
-    },
     "Sort your library, import a text file, make a collection, or delete every script." : {
       "localizations" : {
         "es" : {
@@ -10672,35 +9311,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разделите карточку"
-          }
-        }
-      }
-    },
-    "Standard makes small files. High sounds better, and Lossless keeps every detail in much bigger files." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estándar crea archivos pequeños. Alta suena mejor, y Sin pérdida conserva todos los detalles en archivos mucho más grandes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standard crée de petits fichiers. Élevée sonne mieux, et Sans perte garde tous les détails dans des fichiers bien plus lourds."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Padrão cria arquivos pequenos. Alta soa melhor, e Sem perdas mantém todos os detalhes em arquivos bem maiores."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Стандартная» создаёт небольшие файлы. «Высокое» звучит лучше, а «Без потерь» сохраняет все детали, но файлы намного больше."
           }
         }
       }
@@ -10873,35 +9483,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коснитесь +, чтобы начать новый сценарий или новый набор, если вверху выбраны «Карточки»."
-          }
-        }
-      }
-    },
-    "Tap anything that's lit up" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca lo que esté iluminado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez ce qui est éclairé"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em algo iluminado"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь того, что подсвечено"
           }
         }
       }
@@ -12818,35 +11399,6 @@
         }
       }
     },
-    "Next Card" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siguiente tarjeta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fiche suivante"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Próximo cartão"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следующая карточка"
-          }
-        }
-      }
-    },
     "No account needed. Scripts stay on this device." : {
       "localizations" : {
         "es" : {
@@ -14447,35 +12999,6 @@
         }
       }
     },
-    "Previous Card" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarjeta anterior"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fiche précédente"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cartão anterior"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Предыдущая карточка"
-          }
-        }
-      }
-    },
     "Privacy policy" : {
       "localizations" : {
         "es" : {
@@ -14674,34 +13197,6 @@
         }
       }
     },
-    "Read while you record or talk on a video call." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee mientras grabas o hablas en una videollamada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lisez pendant que vous filmez ou parlez en appel vidéo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leia enquanto grava ou fala em uma chamada de vídeo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Читайте во время записи или видеозвонка."
-          }
-        }
-      }
-    },
     "Reading" : {
       "localizations" : {
         "es" : {
@@ -14838,63 +13333,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запишите видео или звук при открытом сценарии, даже если телесуфлёр плавает поверх камеры, и дубль появится здесь."
-          }
-        }
-      }
-    },
-    "Record a video while the teleprompter is open, even with it floating over the camera, and it shows up here." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Graba un vídeo con el teleprompter abierto, aunque esté flotando sobre la cámara, y aparecerá aquí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filmez une vidéo pendant que le prompteur est ouvert, même s'il flotte au-dessus de l'appareil photo, et elle apparaîtra ici."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grave um vídeo com o teleprompter aberto, mesmo flutuando sobre a câmera, e ele aparece aqui."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Запишите видео при открытом телесуфлёре, даже если он плавает поверх камеры, и оно появится здесь."
-          }
-        }
-      }
-    },
-    "Record as You Read" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grábate mientras lees"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filmez-vous en lisant"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grave enquanto lê"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Снимайте, пока читаете"
           }
         }
       }
@@ -16665,34 +15103,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "с"
-          }
-        }
-      }
-    },
-    "See yourself behind your words." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Te ves detrás del texto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous vous voyez derrière votre texte."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você se vê atrás do texto."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вы видите себя за текстом."
           }
         }
       }
@@ -20357,34 +18767,6 @@
         }
       }
     },
-    "The script keeps your pace." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El guion va a tu ritmo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le script va à votre rythme."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O roteiro vai no seu ritmo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сценарий держит ваш темп."
-          }
-        }
-      }
-    },
     "The scripts in it aren't deleted. They stay in All." : {
       "comment" : "A message that appears when the user deletes a folder.",
       "isCommentAutoGenerated" : true,
@@ -20697,35 +19079,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В CueCard нет учётных записей, и приложение не загружает ваши сценарии на сервер. Они хранятся на этом iPhone и в папке хранения, если вы её выберете."
-          }
-        }
-      }
-    },
-    "These are for the whole app. The editor, the teleprompter and cards each have a gear with settings of their own." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estos son para toda la app. El editor, el teleprompter y las tarjetas tienen cada uno un engranaje con sus propios ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ceux-ci concernent toute l'app. L'éditeur, le prompteur et les fiches ont chacun un engrenage avec leurs propres réglages."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estes são para o app todo. O editor, o teleprompter e os cartões têm cada um uma engrenagem com ajustes próprios."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Они относятся ко всему приложению. У редактора, телесуфлёра и карточек есть своя шестерёнка с отдельными настройками."
           }
         }
       }
@@ -21353,35 +19706,6 @@
         }
       }
     },
-    "Turn it off to hide the timer while you read, and its button in the editor." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactívalo para ocultar el temporizador mientras lees, y su botón en el editor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désactivez-le pour masquer le minuteur pendant la lecture, et son bouton dans l'éditeur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desative para ocultar o timer durante a leitura e o botão dele no editor."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выключите, чтобы скрыть таймер во время чтения и его кнопку в редакторе."
-          }
-        }
-      }
-    },
     "Turn Off Suggestions AI" : {
       "localizations" : {
         "es" : {
@@ -21436,35 +19760,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включите Apple Intelligence в настройках, чтобы использовать эту функцию."
-          }
-        }
-      }
-    },
-    "Turn your cards from the Lock Screen. Anyone who can see your iPhone can read them there." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasa tus tarjetas desde la pantalla bloqueada. Cualquiera que vea tu iPhone puede leerlas ahí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournez vos fiches depuis l'écran verrouillé. Toute personne qui voit votre iPhone peut les y lire."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vire os cartões pela Tela Bloqueada. Qualquer pessoa que veja seu iPhone pode lê-los ali."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Листайте карточки на экране блокировки. Их сможет прочитать любой, кому виден ваш iPhone."
           }
         }
       }
@@ -21549,35 +19844,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Переворачивает текст вверх ногами."
-          }
-        }
-      }
-    },
-    "Turns the words upside down, for a teleprompter that holds your iPhone the other way up." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pone el texto boca abajo, para un teleprompter que sujeta el iPhone al revés."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Met le texte à l'envers, pour un prompteur qui tient votre iPhone tête en bas."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vira o texto de cabeça para baixo, para um teleprompter que segura o iPhone ao contrário."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Переворачивает текст вверх ногами для телесуфлёра, в котором iPhone закреплён наоборот."
           }
         }
       }
@@ -22233,35 +20499,6 @@
         }
       }
     },
-    "What's on This Screen" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qué hay en esta pantalla"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce que contient cet écran"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O que há nesta tela"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Что есть на этом экране"
-          }
-        }
-      }
-    },
     "When there are changes, the editor says Unsaved at the bottom and Save appears at the top. Tap it to save. To keep them as a separate script, tap ••• › Save as New at the top of the editor. A new script you haven't saved shows in the library as a draft." : {
       "localizations" : {
         "es" : {
@@ -22568,35 +20805,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вчера"
-          }
-        }
-      }
-    },
-    "You'll see what it does, and where to change it." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verás qué hace y dónde cambiarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous verrez à quoi ça sert et où le modifier."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você verá o que faz e onde mudar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вы узнаете, что это делает и где это изменить."
           }
         }
       }
