@@ -127,12 +127,12 @@ struct AppTheme: Codable, Hashable, Identifiable {
         font: .rounded,
         light: ThemePalette(
             background: ThemeColor(0xFAEBEF), text: ThemeColor(0x33141D), secondaryText: ThemeColor(0x754D59),
-            accent: ThemeColor(0x33141D), cue: ThemeColor(0xB4236A), timer: ThemeColor(0x1A6643),
+            cue: ThemeColor(0xB4236A), timer: ThemeColor(0x1A6643),
             warning: ThemeColor(0x855000), overtime: ThemeColor(0xB3201F),
             sheetColor: ThemeColor(0xF4E0E6), cardColor: ThemeColor(0xFFF9FA)),
         dark: ThemePalette(
             background: ThemeColor(0x1A0E12), text: ThemeColor(0xF7E3E8), secondaryText: ThemeColor(0xB8949E),
-            accent: ThemeColor(0xF7E3E8), cue: ThemeColor(0xFF8FB8), timer: ThemeColor(0x7FD6A4),
+            cue: ThemeColor(0xFF8FB8), timer: ThemeColor(0x7FD6A4),
             warning: ThemeColor(0xF5C060), overtime: ThemeColor(0xFF8070),
             sheetColor: ThemeColor(0x29171F), cardColor: ThemeColor(0x3A222C))
     )
@@ -142,12 +142,12 @@ struct AppTheme: Codable, Hashable, Identifiable {
         font: .system,
         light: ThemePalette(
             background: ThemeColor(0xE6F0F8), text: ThemeColor(0x0F2537), secondaryText: ThemeColor(0x486074),
-            accent: ThemeColor(0x0F2537), cue: ThemeColor(0x0B5CAD), timer: ThemeColor(0x086354),
+            cue: ThemeColor(0x0B5CAD), timer: ThemeColor(0x086354),
             warning: ThemeColor(0x7F5200), overtime: ThemeColor(0xB52934),
             sheetColor: ThemeColor(0xDAE7F2), cardColor: ThemeColor(0xF7FBFE)),
         dark: ThemePalette(
             background: ThemeColor(0x081521), text: ThemeColor(0xE2EDF7), secondaryText: ThemeColor(0x97AEC1),
-            accent: ThemeColor(0xE2EDF7), cue: ThemeColor(0x5CC8FF), timer: ThemeColor(0x4FD8B0),
+            cue: ThemeColor(0x5CC8FF), timer: ThemeColor(0x4FD8B0),
             warning: ThemeColor(0xFFC45C), overtime: ThemeColor(0xFF7A7A),
             sheetColor: ThemeColor(0x0F2233), cardColor: ThemeColor(0x183147))
     )
@@ -157,12 +157,12 @@ struct AppTheme: Codable, Hashable, Identifiable {
         font: .newYork,
         light: ThemePalette(
             background: ThemeColor(0xECF1E8), text: ThemeColor(0x18261A), secondaryText: ThemeColor(0x52624F),
-            accent: ThemeColor(0x18261A), cue: ThemeColor(0x4F6512), timer: ThemeColor(0x1E6B2E),
+            cue: ThemeColor(0x4F6512), timer: ThemeColor(0x1E6B2E),
             warning: ThemeColor(0x7D5200), overtime: ThemeColor(0xB0302A),
             sheetColor: ThemeColor(0xE0E8DA), cardColor: ThemeColor(0xF9FBF6)),
         dark: ThemePalette(
             background: ThemeColor(0x0F1612), text: ThemeColor(0xE3ECDF), secondaryText: ThemeColor(0xA3B39F),
-            accent: ThemeColor(0xE3ECDF), cue: ThemeColor(0xB5D46A), timer: ThemeColor(0x7FD08A),
+            cue: ThemeColor(0xB5D46A), timer: ThemeColor(0x7FD08A),
             warning: ThemeColor(0xE9C063), overtime: ThemeColor(0xFF8A78),
             sheetColor: ThemeColor(0x18221B), cardColor: ThemeColor(0x233026))
     )
@@ -172,12 +172,12 @@ struct AppTheme: Codable, Hashable, Identifiable {
         font: .avenirNext,
         light: ThemePalette(
             background: ThemeColor(0xFFF6DC), text: ThemeColor(0x2E2205), secondaryText: ThemeColor(0x6E5A2A),
-            accent: ThemeColor(0x2E2205), cue: ThemeColor(0x7A5A00), timer: ThemeColor(0x2D6A1E),
+            cue: ThemeColor(0x7A5A00), timer: ThemeColor(0x2D6A1E),
             warning: ThemeColor(0xA83E12), overtime: ThemeColor(0xB42318),
             sheetColor: ThemeColor(0xFBEBC2), cardColor: ThemeColor(0xFFFCF1)),
         dark: ThemePalette(
             background: ThemeColor(0x1A1408), text: ThemeColor(0xFAEED0), secondaryText: ThemeColor(0xC2B08A),
-            accent: ThemeColor(0xFAEED0), cue: ThemeColor(0xFFD54A), timer: ThemeColor(0x8BD67A),
+            cue: ThemeColor(0xFFD54A), timer: ThemeColor(0x8BD67A),
             warning: ThemeColor(0xFF9F4A), overtime: ThemeColor(0xFF7B6B),
             sheetColor: ThemeColor(0x2A2110), cardColor: ThemeColor(0x3A2E17))
     )
@@ -187,12 +187,12 @@ struct AppTheme: Codable, Hashable, Identifiable {
         font: .system,
         light: ThemePalette(
             background: ThemeColor(0xE9EBEE), text: ThemeColor(0x23272D), secondaryText: ThemeColor(0x545B65),
-            accent: ThemeColor(0x23272D), cue: ThemeColor(0x4B5563), timer: ThemeColor(0x1B6636),
+            cue: ThemeColor(0x4B5563), timer: ThemeColor(0x1B6636),
             warning: ThemeColor(0x7C4E00), overtime: ThemeColor(0xAD2B2B),
             sheetColor: ThemeColor(0xDDE1E6), cardColor: ThemeColor(0xF7F8FA)),
         dark: ThemePalette(
             background: ThemeColor(0x16181C), text: ThemeColor(0xE1E4E8), secondaryText: ThemeColor(0xA9B0BA),
-            accent: ThemeColor(0xE1E4E8), cue: ThemeColor(0xB8C0CC), timer: ThemeColor(0x7FCF95),
+            cue: ThemeColor(0xB8C0CC), timer: ThemeColor(0x7FCF95),
             warning: ThemeColor(0xE8BD62), overtime: ThemeColor(0xFF9A92),
             sheetColor: ThemeColor(0x22252B), cardColor: ThemeColor(0x30343B))
     )
@@ -201,11 +201,11 @@ struct AppTheme: Codable, Hashable, Identifiable {
 // MARK: - Shown
 
 extension AppTheme {
-    /// A side of it as the app draws it: its own colors, with its text and
-    /// accent made easy to read on its background, sheets and cards. A
-    /// background on the wrong side, too light for dark or too dark for light,
-    /// would leave the system's titles, bars and keyboard hard to see on it,
-    /// so Default's side stands in for it there. Cue and timer colors are left as they were
+    /// A side of it as the app draws it: its own colors, with its text made
+    /// easy to read on its background, sheets and cards. A background on the
+    /// wrong side, too light for dark or too dark for light, would leave the
+    /// system's titles, bars and keyboard hard to see on it, so Default's side
+    /// stands in for it there. Cue and timer colors are left as they were
     /// picked.
     func shown(in colorScheme: ColorScheme) -> ThemePalette {
         var palette = palette(for: colorScheme)
@@ -214,7 +214,7 @@ extension AppTheme {
         }
         if palette.sheet.isDark != palette.background.isDark { palette.sheetColor = nil }
         if palette.card.isDark != palette.background.isDark { palette.cardColor = nil }
-        for color in [\ThemePalette.text, \.secondaryText, \.accent] {
+        for color in [\ThemePalette.text, \.secondaryText] {
             palette[keyPath: color] = palette[keyPath: color].readable(on: palette.background, also: palette.sheet, palette.card)
         }
         return palette

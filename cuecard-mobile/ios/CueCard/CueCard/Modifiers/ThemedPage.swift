@@ -47,10 +47,6 @@ extension View {
     func themedFont() -> some View {
         modifier(ThemedFont())
     }
-
-    func themedTint() -> some View {
-        modifier(ThemedTint())
-    }
 }
 
 enum ThemeSurface {
@@ -99,7 +95,6 @@ private struct ThemedSheet: ViewModifier {
         content
             .environment(\.themeSurface, surface)
             .themedFont()
-            .themedTint()
             .presentationBackground(surface.background(for: colorScheme))
     }
 }
@@ -131,10 +126,3 @@ private struct ThemedFont: ViewModifier {
     }
 }
 
-private struct ThemedTint: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-
-    func body(content: Content) -> some View {
-        content.tint(CurrentTheme.shared.palette(for: colorScheme).accent.color)
-    }
-}

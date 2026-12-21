@@ -96,9 +96,6 @@ struct ThemePalette: Codable, Hashable {
     var text: ThemeColor
     /// Quieter text: dates, descriptions, the markers around styled words.
     var secondaryText: ThemeColor
-    /// Buttons, links and what's selected: near black or near white, so
-    /// the theme's color is left to cues.
-    var accent: ThemeColor
     /// Every cue in every script and deck.
     var cue: ThemeColor
     /// The timer while there's time, and during the start delay.
@@ -150,14 +147,14 @@ struct ThemePalette: Codable, Hashable {
     /// grouped backgrounds the app used then.
     static let classicLight = ThemePalette(
         background: ThemeColor(0xF7F4EF), text: ThemeColor(0x141312), secondaryText: ThemeColor(0x5F5B55),
-        accent: ThemeColor(0x141312), cue: ThemeColor(0xB82A82), timer: ThemeColor(0x0C7A29),
+        cue: ThemeColor(0xB82A82), timer: ThemeColor(0x0C7A29),
         warning: ThemeColor(0xB36A00), overtime: ThemeColor(0xC23A36),
         sheetColor: ThemeColor(0xF2F2F7), cardColor: ThemeColor(0xFFFFFF)
     )
 
     static let classicDark = ThemePalette(
         background: ThemeColor(0x000000), text: ThemeColor(0xFFFFFF), secondaryText: ThemeColor(0xA8A6A6),
-        accent: ThemeColor(0xFFFFFF), cue: ThemeColor(0xFF6ADF), timer: ThemeColor(0x19C332),
+        cue: ThemeColor(0xFF6ADF), timer: ThemeColor(0x19C332),
         warning: ThemeColor(0xFEBC2E), overtime: ThemeColor(0xFF605C),
         sheetColor: ThemeColor(0x1C1C1E), cardColor: ThemeColor(0x2C2C2E)
     )

@@ -18,7 +18,7 @@ Also pure logic, built for Mac Catalyst the same way, with the `SDK` from above:
 xcrun swiftc -target arm64-apple-ios17.0-macabi -sdk $SDK -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -I $SDK/System/iOSSupport/usr/lib/swift -L $SDK/System/iOSSupport/usr/lib/swift CueCard/Models/{AppTheme,ThemePalette,AppColors,TeleprompterTimerState,RichText,TeleprompterParser,CueCards,CueCardRun}.swift ../Tests/ThemeTests.swift -o /tmp/cuecard-theme-tests && /tmp/cuecard-theme-tests
 ```
 
-They cover the contrast of every theme that comes with the app and its cards being lighter than the rest, how a custom one is shown (hard-to-read text and accent moved until they're readable, and Default standing in for a background on the wrong side), what's sent to a watch app from before themes, and saving a custom theme. How a theme looks needs a device.
+They cover the contrast of every theme that comes with the app and its cards being lighter than the rest, how a custom one is shown (hard-to-read text moved until it's readable, and Default standing in for a background on the wrong side), what's sent to a watch app from before themes, and saving a custom theme. How a theme looks needs a device.
 
 # Camera quality validation
 

@@ -22,7 +22,7 @@ struct ThemeRow: View {
                 Spacer(minLength: 0)
                 Text(verbatim: settingsService.settings.theme.name)
                     .fontWeight(.semibold)
-                    .foregroundStyle(palette.accent.color)
+                    .foregroundStyle(.tint)
                     .lineLimit(1)
             }
             .contentShape(Rectangle())
@@ -69,7 +69,6 @@ struct ThemeView: View {
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
-                    .tint(palette.accent.color)
                 }
             }
 
@@ -273,7 +272,6 @@ private struct ThemeEditor: View {
                 Section("Script") {
                     colorRow("Text", \.text)
                     colorRow("Secondary Text", \.secondaryText)
-                    colorRow("Accent", \.accent)
                     colorRow("Cues", \.cue)
                 }
 
@@ -453,7 +451,7 @@ private struct ThemeSwatch: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         let selected = CurrentTheme.shared.palette(for: colorScheme)
-        let selectionColor = selected.accent.color
+        let selectionColor = Color.accentColor
         HStack(spacing: 0) {
             side(theme.shown(in: .light))
             side(theme.shown(in: .dark))

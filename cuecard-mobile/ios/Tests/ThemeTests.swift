@@ -18,7 +18,6 @@ struct ThemeTests {
                 precondition(Set(surfaces).count == surfaces.count, theme.id)
                 precondition(palette.card.luminance > palette.background.luminance, theme.id)
                 precondition(palette.card.luminance > palette.sheet.luminance, theme.id)
-                precondition(palette.accent == palette.text, theme.id)
                 for color in [palette.text, palette.secondaryText, palette.cue, palette.timer,
                               palette.warning, palette.overtime] where palette != .classicLight || color != palette.warning {
                     for surface in surfaces {
@@ -73,15 +72,14 @@ struct ThemeTests {
         for theme in AppTheme.builtIns {
             precondition(theme.shown(in: .light) == theme.light && theme.shown(in: .dark) == theme.dark, theme.id)
         }
-        // Text and accent that are hard to read are moved until they aren't, and cue and timer
+        // Text that's hard to read is moved until it isn't, and cue and timer
         // colors stay as they were picked.
         var faint = AppTheme.classic.copy(named: "Faint")
         faint.light.text = ThemeColor(0xE0DDD8)
         faint.light.secondaryText = ThemeColor(0xEAE7E2)
-        faint.light.accent = ThemeColor(0xE4E1DC)
         faint.light.cue = ThemeColor(0xF0E0F0)
         let shownFaint = faint.shown(in: .light)
-        for color in [shownFaint.text, shownFaint.secondaryText, shownFaint.accent] {
+        for color in [shownFaint.text, shownFaint.secondaryText] {
             precondition(color.contrast(with: shownFaint.background) >= ThemeColor.readableContrast)
             precondition(color.contrast(with: shownFaint.card) >= ThemeColor.readableContrast)
             precondition(color.contrast(with: shownFaint.sheet) >= ThemeColor.readableContrast)
