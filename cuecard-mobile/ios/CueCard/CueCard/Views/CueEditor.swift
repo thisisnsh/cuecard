@@ -1599,7 +1599,6 @@ struct CueBar: View {
     var onFormat: (EmphasisStyle) -> Void
     var onDismissKeyboard: () -> Void
     /// The editor's, to light its buttons up.
-    var walkthrough: Walkthrough?
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -1624,18 +1623,15 @@ struct CueBar: View {
         HStack(spacing: 8) {
             addButton("Cue", systemImage: "text.bubble", accessibilityLabel: "Add Cue",
                       showsLabel: showsLabels, action: onAddCue)
-                .walkthroughSpot(.cueButton, in: walkthrough)
 
             if let onAddAnchor {
                 addButton("Anchor", systemImage: "bookmark", accessibilityLabel: "Add Anchor",
                           showsLabel: showsLabels, action: onAddAnchor)
-                    .walkthroughSpot(.anchorButton, in: walkthrough)
             }
 
             if let onAddCard {
                 addButton("Card", systemImage: "rectangle.stack.badge.plus", accessibilityLabel: "Add Card",
                           showsLabel: showsLabels, action: onAddCard)
-                    .walkthroughSpot(.cardButton, in: walkthrough)
             }
 
             HStack(spacing: 0) {
@@ -1644,7 +1640,6 @@ struct CueBar: View {
                 formatButton("photo", label: "Add Image", action: onAddImage)
             }
             .glassedEffect(in: Capsule())
-            .walkthroughSpot(.formatButtons, in: walkthrough)
 
             Spacer(minLength: 0)
 

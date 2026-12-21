@@ -32,7 +32,6 @@ struct HeaderActions<MenuItems: View>: View {
                 icon("gearshape")
             }
             .accessibilityLabel("Settings")
-            .walkthroughSpot(.settings, in: walkthrough)
         }
     }
 
@@ -69,8 +68,8 @@ extension View {
 }
 
 /// The row at the top of the teleprompter and of the cards, the same in both:
-/// Close and the timer on the left, recording options, Settings and
-/// the ? on the right. The buttons fade in place. The timer stays up, and
+/// Close and the timer on the left, recording options and Settings on the
+/// right. The buttons fade in place. The timer stays up, and
 /// moves to the middle of the row while they're gone.
 struct ReaderHeader<TimerText: View>: View {
     let colorScheme: ColorScheme
@@ -87,8 +86,7 @@ struct ReaderHeader<TimerText: View>: View {
     let onMic: () -> Void
     let onCamera: () -> Void
     let onSettings: () -> Void
-    /// Walks through the reader.
-    let help: WalkthroughButton
+    let walkthrough: Walkthrough
     @ViewBuilder let timer: TimerText
 
     private var timerHasSurface: Bool { showingCamera || isOverScript }
@@ -108,28 +106,23 @@ struct ReaderHeader<TimerText: View>: View {
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 8) {
-                HeaderActions(colorScheme: colorScheme, menuLabel: "Recording Options",
-                              walkthrough: help.walkthrough,
-                              buttonSize: CGSize(width: readerButtonSize, height: readerButtonSize),
-                              onSettings: onSettings) {
-                    Button(action: onCamera) {
-                        Label(showingCamera ? "Close Camera" : "Record Video",
-                              systemImage: showingCamera ? "camera.fill" : "camera")
-                    }
-                    .disabled(isRecordingAudio)
-
-                    Button(action: onMic) {
-                        Label(showingMic ? "Close Audio Recorder" : "Record Audio",
-                              systemImage: showingMic ? "mic.fill" : "mic")
-                    }
-                    .disabled(isRecordingAudio)
+            HeaderActions(colorScheme: colorScheme, menuLabel: "Recording Options",
+                          walkthrough: walkthrough,
+                          buttonSize: CGSize(width: readerButtonSize, height: readerButtonSize),
+                          onSettings: onSettings) {
+                Button(action: onCamera) {
+                    Label(showingCamera ? "Close Camera" : "Record Video",
+                          systemImage: showingCamera ? "camera.fill" : "camera")
                 }
-                .readerControlSurface(in: Capsule(), camera: showingCamera)
+                .disabled(isRecordingAudio)
 
-                help
-                    .readerControlSurface(in: Circle(), camera: showingCamera)
+                Button(action: onMic) {
+                    Label(showingMic ? "Close Audio Recorder" : "Record Audio",
+                          systemImage: showingMic ? "mic.fill" : "mic")
+                }
+                .disabled(isRecordingAudio)
             }
+            .readerControlSurface(in: Capsule(), camera: showingCamera)
             .fadedOut(buttonsHidden)
         }
         .overlay {
@@ -146,11 +139,11 @@ struct ReaderHeader<TimerText: View>: View {
                     .background {
                         if timerHasSurface { Color.clear.readerControlSurface(in: Capsule(), camera: showingCamera) }
                     }
-                    .walkthroughSpot(.readerTimer, in: help.walkthrough)
+                    .walkthroughSpot(.readerTimer, in: walkthrough)
                     .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
-                    // Keep the timer between Close and the three trailing buttons.
+                    // Keep the timer between Close and the two trailing buttons.
                     .padding(.leading, buttonsHidden ? 0 : readerButtonSize + 8)
-                    .padding(.trailing, buttonsHidden ? 0 : 3 * readerButtonSize + 16)
+                    .padding(.trailing, buttonsHidden ? 0 : 2 * readerButtonSize + 8)
                     .animation(controlsFade, value: buttonsHidden)
             }
         }

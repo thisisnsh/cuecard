@@ -47,7 +47,6 @@ struct TeleprompterView: View {
     /// The teleprompter's Settings are open, half height over the script.
     @State private var showingSettings = false
     @State private var walkthrough = Walkthrough()
-    @State private var showingHelp = false
     @State private var controlsTimer: Timer?
     /// Where the reading guide is while it's being dragged. The script only
     /// lines up with it once it's let go.
@@ -176,7 +175,7 @@ struct TeleprompterView: View {
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.teleprompter),
-                            settingsColorScheme: deviceColorScheme, walkthrough: walkthrough,
+                            settingsColorScheme: deviceColorScheme, tips: tips,
                             isAdjustingMargins: showingRuler, onAdjustMargins: openRuler,
                             link: cameraLink, isRecording: $cameraRecording, controlsDrop: controlsDrop,
                             onControl: followCamera) {
@@ -340,6 +339,8 @@ struct TeleprompterView: View {
             .cameraArea()
             // A row of its own rather than a navigation bar, which would keep
             // taps from reaching the reader.
+            .walkthroughTips(tips, in: walkthrough, available: showControls && !showingSettings
+                             && !showingRuler && !showingCamera && !showingMic && !isReading && !isCountingDown)
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
         .environment(\.colorScheme, colorScheme)
@@ -359,9 +360,7 @@ struct TeleprompterView: View {
                 audio.close()
             }
         }
-        .helpSheet(for: .teleprompter, isPresented: $showingHelp)
         .onDisappear {
-            walkthrough.end()
             voice.stop()
             audio.close()
             stopControlsTimer()
@@ -392,7 +391,6 @@ struct TeleprompterView: View {
             // Started from the watch or Control Center.
             if reading {
                 closeRuler()
-                walkthrough.end()
             }
             // Back up once the read stops, however it was stopped, so Play
             // is there to carry on with.
@@ -445,7 +443,7 @@ struct TeleprompterView: View {
                 AnalyticsEvents.logButtonClick("teleprompter_settings", screen: "teleprompter")
                 openSettings()
             },
-            help: walkthroughButton
+            walkthrough: walkthrough
         ) {
             Text(timeDisplay)
                 .foregroundStyle(timerColor)
@@ -462,17 +460,13 @@ struct TeleprompterView: View {
         }
     }
 
-    private var walkthroughButton: WalkthroughButton {
-        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.teleprompter.rawValue, size: readerButtonSize, steps: {
-            WalkthroughGuide.teleprompter(showsGuide: settings.showsReadingGuide,
-                                          showsFloatingWindow: pipManager.isPiPPossible && !showingCamera,
-                                          hasAnchors: content.hasAnchors, showsTimer: settings.showsTimer)
-        }, onStart: holdStill) { link in
-            switch link {
-            case .settings: openSettings()
-            case .help: showingHelp = true
-            }
-        }
+    private var tips: WalkthroughCatalog {
+        WalkthroughCatalog(page: .teleprompter, steps: WalkthroughGuide.teleprompter(
+            showsGuide: settings.showsReadingGuide,
+            showsFloatingWindow: pipManager.isPiPPossible && !showingCamera,
+            hasAnchors: content.hasAnchors,
+            showsTimer: settings.showsTimer
+        ))
     }
 
     /// The script is moving at its set speed, or the voice is being listened
@@ -801,8 +795,6 @@ struct TeleprompterView: View {
 
     /// Set the margins over the script, in place of the controls.
     private func openRuler() {
-        // Settings opened from the walkthrough doesn't go back to it.
-        walkthrough.end()
         withAnimation(controlsFade) {
             showControls = true
             showingRuler = true

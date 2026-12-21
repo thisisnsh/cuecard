@@ -140,7 +140,7 @@ struct WhatsNewView: View {
     }
 }
 
-/// The glass What's New and the walkthrough float over the app on, with stars
+/// The glass What's New floats over the app, with stars
 /// drifting behind it.
 private struct FloatingCard: ViewModifier {
     let cornerRadius: CGFloat
@@ -275,14 +275,17 @@ private struct StarfieldGradient: View {
 enum WhatsNewPresenter {
     private static var window: UIWindow?
 
-    static func show(release: WhatsNewService.Release, version: String) {
-        guard window == nil else { return }
+    static func show(release: WhatsNewService.Release, version: String, onDismiss: @escaping () -> Void) -> Bool {
+        guard window == nil else { return false }
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else {
-            return
+            return false
         }
 
-        let card = WhatsNewView(release: release, version: version, onClose: hide)
+        let card = WhatsNewView(release: release, version: version) {
+            hide()
+            onDismiss()
+        }
             // A window of its own doesn't inherit the theme set on the app's.
             .preferredColorScheme(SettingsService.shared.settings.themePreference.colorScheme)
             .themedFont()
@@ -295,6 +298,7 @@ enum WhatsNewPresenter {
         window.rootViewController = host
         window.makeKeyAndVisible()
         self.window = window
+        return true
     }
 
     private static func hide() {

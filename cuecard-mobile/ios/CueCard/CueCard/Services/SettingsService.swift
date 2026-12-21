@@ -1207,7 +1207,6 @@ That's it. Now make your *own*.
     func completeWelcome() {
         hasSeenWelcome = true
         userDefaults.set(true, forKey: hasSeenWelcomeKey)
-        WalkthroughProgress.shared.startFresh(version: WhatsNewService.shared.version)
 
         guard savedNotes.isEmpty,
               ScriptMode.allCases.allSatisfy({ !hasUnsavedChanges(in: $0) }) else { return }

@@ -3339,34 +3339,6 @@
         }
       }
     },
-    "Every Screen Has This" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Está en todas las pantallas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Présent sur chaque écran"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Está em todas as telas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Это есть на каждом экране"
-          }
-        }
-      }
-    },
     "Every video and audio you record with this script is kept here, to play again, tag and share." : {
       "localizations" : {
         "es" : {
@@ -10012,6 +9984,230 @@
         }
       }
     },
+    "Dismiss Tip" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar consejo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer l’astuce"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar dica"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть подсказку"
+          }
+        }
+      }
+    },
+    "In Settings, look for %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca en Ajustes: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages, cherchez %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Ajustes, procure por %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В настройках найдите %@."
+          }
+        }
+      }
+    },
+    "Manage and revisit tips in Settings → Tips." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a ver los consejos y configúralos en Ajustes → Consejos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrouvez et gérez les astuces dans Réglages → Astuces."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reveja e gerencie as dicas em Ajustes → Dicas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы перечитать или настроить подсказки, откройте «Настройки» → «Подсказки»."
+          }
+        }
+      }
+    },
+    "Next Tip" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente consejo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astuce suivante"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima dica"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая подсказка"
+          }
+        }
+      }
+    },
+    "Show Tips Automatically" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar consejos automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les astuces automatiquement"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar dicas automaticamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывать подсказки автоматически"
+          }
+        }
+      }
+    },
+    "Shows the time you have left, or how long you've been reading. Set it with the timer in the editor. To hide it, turn off Show Timer in the editor's Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra el tiempo restante o cuánto llevas leyendo. Ajústalo con el temporizador del editor. Para ocultarlo, desactiva Mostrar temporizador en los ajustes del editor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche le temps qu’il vous reste ou depuis combien de temps vous lisez. Réglez-le avec le minuteur de l’éditeur. Pour le masquer, désactivez Afficher le minuteur dans les réglages de l’éditeur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra o tempo que resta ou há quanto tempo você está lendo. Ajuste a duração com o timer do editor. Para ocultá-lo, desative Mostrar Timer nos ajustes do editor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает, сколько времени осталось или сколько вы уже читаете. Настройте его в редакторе. Чтобы скрыть таймер, отключите пункт «Показывать таймер» в настройках редактора."
+          }
+        }
+      }
+    },
+    "Tips" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consejos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astuces"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подсказки"
+          }
+        }
+      }
+    },
+    "Tips appear automatically as you open screens. To revisit a screen’s tips or turn off automatic tips, tap the gear at the top, then Tips." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los consejos aparecen automáticamente al abrir cada pantalla. Para volver a ver sus consejos o desactivarlos, toca el engranaje de arriba y luego Consejos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les astuces s’affichent automatiquement à l’ouverture des écrans. Pour revoir les astuces d’un écran ou désactiver leur affichage automatique, touchez la roue dentée en haut, puis Astuces."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As dicas aparecem automaticamente ao abrir as telas. Para rever as dicas de uma tela ou desativar as dicas automáticas, toque na engrenagem no topo e depois em Dicas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подсказки появляются автоматически при открытии экранов. Чтобы перечитать подсказки экрана или отключить их автоматический показ, нажмите на шестерёнку вверху, затем выберите «Подсказки»."
+          }
+        }
+      }
+    },
     "See What Everything Does" : {
       "localizations" : {
         "es" : {
@@ -10320,34 +10516,6 @@
         }
       }
     },
-    "Shows the time you have left, or how long you've been reading. Set it with the timer in the editor." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muestra el tiempo que te queda, o cuánto llevas leyendo. Se define con el temporizador del editor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche le temps qu'il vous reste, ou depuis combien de temps vous lisez. Il se règle avec le minuteur de l'éditeur."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra o tempo que resta, ou há quanto tempo você está lendo. Defina-o com o timer do editor."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показывает, сколько времени осталось или сколько вы уже читаете. Задаётся таймером в редакторе."
-          }
-        }
-      }
-    },
     "Shows up when there are changes to keep. Every save is a version you can go back to." : {
       "localizations" : {
         "es" : {
@@ -10652,62 +10820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Смахните влево, чтобы перейти к следующей карточке, и вправо, чтобы вернуться."
-          }
-        }
-      }
-    },
-    "Tap ? on any screen and everything on it lights up. Tap something to see what it does, or tap Walk Through It All. If it has settings, tap Change in Settings to go right to them. The ? has a yellow dot when there's something new on that screen." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca ? en cualquier pantalla y se iluminará todo lo que hay en ella. Toca algo para ver qué hace, o toca Recorrer todo. Si tiene ajustes, toca Cambiar en Ajustes para ir directamente a ellos. El ? tiene un punto amarillo cuando hay algo nuevo en esa pantalla."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez ? sur n'importe quel écran et tout ce qui s'y trouve s'éclaire. Touchez un élément pour voir à quoi il sert, ou touchez Tout parcourir. S'il a des réglages, touchez Modifier dans Réglages pour y aller directement. Le ? a un point jaune quand il y a du nouveau sur cet écran."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em ? em qualquer tela e tudo o que há nela se ilumina. Toque em algo para ver o que faz, ou toque em Percorrer tudo. Se tiver ajustes, toque em Alterar em Ajustes para ir direto a eles. O ? tem um ponto amarelo quando há algo novo naquela tela."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь ? на любом экране, и всё на нём подсветится. Коснитесь чего-нибудь, чтобы узнать, что это делает, или выберите «Пройти всё по порядку». Если для этого есть настройки, коснитесь «Изменить в Настройках», чтобы сразу перейти к ним. Значок ? отмечен жёлтой точкой, когда на экране есть что-то новое."
-          }
-        }
-      }
-    },
-    "Tap ? on any screen to see what's on it. It has a yellow dot when there's something new. All of Help is in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca ? en cualquier pantalla para ver qué hay en ella. Tiene un punto amarillo cuando hay algo nuevo. Toda la Ayuda está en Ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez ? sur n'importe quel écran pour voir ce qui s'y trouve. Il a un point jaune quand il y a du nouveau. Toute l'Aide est dans Réglages."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em ? em qualquer tela para ver o que há nela. Ele tem um ponto amarelo quando há algo novo. Toda a Ajuda está em Ajustes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь ? на любом экране, чтобы узнать, что на нём есть. Значок отмечен жёлтой точкой, когда появляется что-то новое. Вся Справка — в Настройках."
           }
         }
       }
@@ -21825,34 +21937,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голосовое управление"
-          }
-        }
-      }
-    },
-    "Walk Through It All" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recorrer todo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout parcourir"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Percorrer tudo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пройти всё по порядку"
           }
         }
       }

@@ -27,7 +27,6 @@ struct CueCardsView: View {
     /// The deck's Settings are open, half height over it.
     @State private var showingSettings = false
     @State private var walkthrough = Walkthrough()
-    @State private var showingHelp = false
     /// The ruler is open, to set the margins.
     @State private var showingRuler = false
     /// The margins while one is being dragged.
@@ -75,7 +74,7 @@ struct CueCardsView: View {
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.cards),
-                            settingsColorScheme: deviceColorScheme, walkthrough: walkthrough,
+                            settingsColorScheme: deviceColorScheme, tips: tips,
                             isAdjustingMargins: showingRuler,
                             onAdjustMargins: openRuler,
                             isRecording: $cameraRecording) {
@@ -171,6 +170,8 @@ struct CueCardsView: View {
             }
             .cameraArea()
             // The same row as the teleprompter's, not a navigation bar.
+            .walkthroughTips(tips, in: walkthrough, available: !showingSettings && !showingRuler
+                             && !showingCamera && !showingMic && !followsVoice)
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
         .environment(\.colorScheme, colorScheme)
@@ -199,9 +200,7 @@ struct CueCardsView: View {
                 audio.close()
             }
         }
-        .helpSheet(for: .cards, isPresented: $showingHelp)
         .onDisappear {
-            walkthrough.end()
             endOfCardTurn?.cancel()
             voice.stop()
             audio.close()
@@ -219,12 +218,6 @@ struct CueCardsView: View {
             }
         }
         .onChange(of: showingSettings) { _, showing in
-            if !showing { listenAgain() }
-        }
-        .onChange(of: walkthrough.isActive) { _, isActive in
-            if !isActive { listenAgain() }
-        }
-        .onChange(of: showingHelp) { _, showing in
             if !showing { listenAgain() }
         }
         .onChange(of: session.sessionID) {
@@ -277,7 +270,7 @@ struct CueCardsView: View {
                 if voice.isActive { voice.stop() }
                 showingSettings = true
             },
-            help: walkthroughButton
+            walkthrough: walkthrough
         ) {
             TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
                 timerText(at: context.date)
@@ -294,16 +287,8 @@ struct CueCardsView: View {
         }
     }
 
-    private var walkthroughButton: WalkthroughButton {
-        WalkthroughButton(walkthrough: walkthrough, page: HelpPage.cards.rawValue, size: readerButtonSize,
-                          steps: { WalkthroughGuide.cards(showsTimer: settings.cards.showsTimer) },
-                          // So no card turns under it.
-                          onStart: { if voice.isActive { voice.stop() } }) { link in
-            switch link {
-            case .settings: showingSettings = true
-            case .help: showingHelp = true
-            }
-        }
+    private var tips: WalkthroughCatalog {
+        WalkthroughCatalog(page: .cards, steps: WalkthroughGuide.cards(showsTimer: settings.cards.showsTimer))
     }
 
     // MARK: - Margins
@@ -336,8 +321,6 @@ struct CueCardsView: View {
     }
 
     private func openRuler() {
-        // Settings opened from the walkthrough doesn't go back to it.
-        walkthrough.end()
         withAnimation(controlsFade) { showingRuler = true }
     }
 
@@ -612,11 +595,9 @@ struct CueCardsView: View {
         listen()
     }
 
-    /// Opening Settings or the walkthrough stopped it, and there's no Play here
-    /// to carry on with. Once nothing is over the cards, it listens again.
+    /// Resume listening when Settings closes and the cards are ready.
     private func listenAgain() {
-        guard followsVoice, !voice.isListening, !showingSettings, !showingHelp, !showingRuler,
-              !walkthrough.isActive else { return }
+        guard followsVoice, !voice.isListening, !showingSettings, !showingRuler else { return }
         listen()
     }
 

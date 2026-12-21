@@ -4,7 +4,7 @@ import FirebaseAnalytics
 // MARK: - Pages
 
 /// The screens help opens from. Every one shows the same help; the page only
-/// tells analytics where it was opened. They name the screens' walkthroughs too.
+/// tells analytics where it was opened. They also identify the screens with tips.
 enum HelpPage: String {
     case library
     case writingTeleprompter = "home_teleprompter"
@@ -124,7 +124,7 @@ private enum AllHelp {
                                     summary: "Text size, themes, timer and language",
                                     systemImage: "gearshape", topics: [
         HelpTopic("See What Everything Does",
-                  detail: "Tap ? on any screen and everything on it lights up. Tap something to see what it does, or tap Walk Through It All. If it has settings, tap Change in Settings to go right to them. The ? has a yellow dot when there's something new on that screen."),
+                  detail: "Tips appear automatically as you open screens. To revisit a screen’s tips or turn off automatic tips, tap the gear at the top, then Tips."),
         HelpTopic("Change Text Size",
                   detail: "Tap the gear where you want the change, then set Text Size. The editor, the teleprompter and cards each keep their own, and the teleprompter has Text Alignment too. To type an exact size, tap Show Advanced in the same group. To change another screen's settings, tap Show All Settings."),
         HelpTopic("Change Colors and Font",
@@ -708,8 +708,7 @@ private struct HelpTopicRow: View {
 }
 
 extension View {
-    /// The help sheet for `page`, opened from Settings and from the end of a
-    /// walkthrough.
+    /// The help sheet for `page`, opened from Settings.
     func helpSheet(for page: HelpPage, isPresented: Binding<Bool>) -> some View {
         modifier(HelpSheet(page: page, isPresented: isPresented))
     }

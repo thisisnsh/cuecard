@@ -42,7 +42,7 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            LibraryList(path: $path, takeCounts: takeCounts)
+            LibraryList(path: $path, takeCounts: takeCounts, showingWatchCards: showingWatchCards)
                 .navigationDestination(for: LibraryRoute.self) { route in
                     switch route {
                     case .editor:
@@ -100,7 +100,6 @@ struct LibraryView: View {
     private func showCardsOpenedOnWatch() {
         guard scenePhase == .active, !path.contains(.editor), !cardsSession.cards.isEmpty,
               !showingWatchCards else { return }
-        Walkthrough.current?.end()
         showingWatchCards = true
     }
 
@@ -186,6 +185,7 @@ private struct TakesTarget: Identifiable {
 private struct LibraryList: View {
     @Binding var path: [LibraryRoute]
     @ObservedObject var takeCounts: TakeCounts
+    let showingWatchCards: Bool
 
     @EnvironmentObject var settingsService: SettingsService
     @EnvironmentObject var notifications: RemoteNotificationService
@@ -202,7 +202,6 @@ private struct LibraryList: View {
     @State private var query = ""
     @FocusState private var isSearching: Bool
     @State private var walkthrough = Walkthrough()
-    @State private var showingHelp = false
     @State private var showingSettings = false
     /// What the file picker is choosing. One picker serves both, as a view
     /// with two `.fileImporter`s can leave one of them never showing.
@@ -344,7 +343,6 @@ private struct LibraryList: View {
                         }
                     }
                 )
-                .walkthroughSpot(.storageTip, in: walkthrough)
                 .plainRow(insets: Self.scriptInsets)
             }
 
@@ -399,9 +397,8 @@ private struct LibraryList: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { libraryControls }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
-        .helpSheet(for: .library, isPresented: $showingHelp)
-        .sheet(isPresented: $showingSettings, onDismiss: walkthrough.resume) {
-            SettingsView(page: .library, focus: walkthrough.settingsToShow)
+        .sheet(isPresented: $showingSettings) {
+            SettingsView(page: .library, tips: tips)
                 .environmentObject(settingsService)
         }
         .sheet(item: $takesTarget, onDismiss: takeCounts.reload) { target in
@@ -427,7 +424,7 @@ private struct LibraryList: View {
                 AnalyticsParameterScreenClass: "LibraryView"
             ])
         }
-        .onDisappear { walkthrough.end() }
+        .walkthroughTips(tips, in: walkthrough, available: canShowTips)
     }
 
     // MARK: Pieces
@@ -459,23 +456,22 @@ private struct LibraryList: View {
                 libraryMenuItems
             }
         }
-
-        WalkthroughToolbarItem(button: WalkthroughButton(
-            walkthrough: walkthrough, page: HelpPage.library.rawValue, steps: { walkthroughSteps },
-            onStart: { isSearching = false }
-        ) { link in
-            switch link {
-            case .settings: showingSettings = true
-            case .help: showingHelp = true
-            }
-        })
     }
 
-    /// What the ? walks through: only what the library is showing now.
-    private var walkthroughSteps: [WalkthroughStep] {
-        WalkthroughGuide.library(showsStorageTip: trimmedQuery.isEmpty && showsStorageWarning,
-                                 hasCollections: !collections.isEmpty,
-                                 hasScripts: hasDraft || !notes.isEmpty)
+    private var canShowTips: Bool {
+        path.isEmpty && !showingWatchCards && !showingSettings && !isSearching
+            && !showingFilePicker && takesTarget == nil && noteToCollect == nil
+            && pendingOpen == nil && draftToDiscard == nil && noteToRename == nil
+            && noteToDelete == nil && !showingDeleteAll && !showingNewCollection
+            && collectionToRename == nil && collectionToDelete == nil && errorMessage == nil
+    }
+
+    private var tips: WalkthroughCatalog {
+        WalkthroughCatalog(page: .library, steps: WalkthroughGuide.library(
+            showsStorageTip: trimmedQuery.isEmpty && showsStorageWarning,
+            hasCollections: !collections.isEmpty,
+            hasScripts: hasDraft || !notes.isEmpty
+        ))
     }
 
     /// Teleprompter or cards: whose scripts the library shows. The bar shows
@@ -799,7 +795,6 @@ private struct LibraryList: View {
                 }
             )
             .onTapGesture { open(note) }
-            .walkthroughSpot(.scripts, in: walkthrough)
             .plainRow(insets: Self.heroInsets)
             .contextMenu { noteMenu(note) }
             .swipeActions(edge: .trailing) { noteTrailingActions(note) }
@@ -826,7 +821,6 @@ private struct LibraryList: View {
                 AnalyticsEvents.logButtonClick("open_draft", screen: Self.screen)
                 openDraft(mode)
             }
-            .walkthroughSpot(.scripts, in: walkthrough)
             .plainRow(insets: Self.heroInsets)
             .contextMenu { draftMenu(mode) }
             .swipeActions(edge: .trailing) { draftTrailingActions(mode) }
@@ -858,7 +852,6 @@ private struct LibraryList: View {
             AnalyticsEvents.logButtonClick("open_draft", screen: Self.screen)
             openDraft(mode)
         }
-        .walkthroughSpot(.scripts, in: walkthrough)
         .plainRow(insets: Self.scriptInsets)
         .contextMenu { draftMenu(mode) }
         .swipeActions(edge: .trailing) { draftTrailingActions(mode) }
@@ -924,7 +917,6 @@ private struct LibraryList: View {
             }
         )
         .onTapGesture { open(note) }
-        .walkthroughSpot(.scripts, in: walkthrough)
         .plainRow(insets: Self.scriptInsets)
         .contextMenu { noteMenu(note) }
         .swipeActions(edge: .trailing) { noteTrailingActions(note) }

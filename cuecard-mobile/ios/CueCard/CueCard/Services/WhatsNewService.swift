@@ -10,6 +10,7 @@ import FirebaseAnalytics
 @MainActor
 final class WhatsNewService: ObservableObject {
     static let shared = WhatsNewService()
+    @Published private(set) var isShowing = false
 
     struct Release: Decodable {
         var title: String?
@@ -65,7 +66,10 @@ final class WhatsNewService: ObservableObject {
     /// Float this version's features over whatever is on screen.
     func show() {
         guard let release else { return }
-        WhatsNewPresenter.show(release: release, version: version)
+        guard !isShowing else { return }
+        isShowing = WhatsNewPresenter.show(release: release, version: version) { [weak self] in
+            self?.isShowing = false
+        }
     }
 
     /// Counts the people this version's features reached on their own. Opening the
