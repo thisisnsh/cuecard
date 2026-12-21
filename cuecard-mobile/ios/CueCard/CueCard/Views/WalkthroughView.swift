@@ -209,7 +209,9 @@ private struct AutomaticTips: ViewModifier {
                                        next: queue.index + 1 < queue.steps.count ? { showNext(in: visit) } : nil,
                                        close: { close(visit) })
                                 .id(step.id)
-                                .onAppear { didShow(step) }
+                                // Outside .id, onAppear runs only for the first tip;
+                                // a task keyed on the tip also runs after Next or Previous.
+                                .task(id: step.id) { didShow(step) }
                         }
                     }
                 }
