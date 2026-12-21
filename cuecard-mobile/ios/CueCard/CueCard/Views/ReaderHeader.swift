@@ -30,6 +30,7 @@ struct HeaderActions<MenuItems: View>: View {
 
             Button(action: onSettings) {
                 icon("gearshape")
+                    .walkthroughSpot(.settings, in: walkthrough)
             }
             .accessibilityLabel("Settings")
         }
@@ -139,7 +140,6 @@ struct ReaderHeader<TimerText: View>: View {
                     .background {
                         if timerHasSurface { Color.clear.readerControlSurface(in: Capsule(), camera: showingCamera) }
                     }
-                    .walkthroughSpot(.readerTimer, in: walkthrough)
                     .frame(maxWidth: .infinity, alignment: buttonsHidden ? .center : .leading)
                     // Keep the timer between Close and the two trailing buttons.
                     .padding(.leading, buttonsHidden ? 0 : readerButtonSize + 8)

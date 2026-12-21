@@ -5,19 +5,16 @@ import Foundation
 enum WalkthroughSpot: String {
     case modeMenu, storageTip, collections, scripts, search, newScript
     case script, card, cardHandle, newCard
-    case cueButton, anchorButton, cardButton, formatButtons
-    case sampleText, suggestions, takes, timer, play, status, save
-    case readingArea, readingGuide, playback, floatingWindow, restart, anchors
-    case topCard, dots, voiceControl, readerTimer
-    case options
+    case cueButton, sampleText, suggestions, takes, timer, play, status
+    case readingArea, readingGuide, playback, floatingWindow, anchors
+    case topCard, voiceControl
+    case options, settings
 
     var isInTopBar: Bool {
-        self == .modeMenu || self == .options || self == .save || self == .readerTimer
+        self == .modeMenu || self == .options || self == .settings
     }
 
-    var isOnCueBar: Bool {
-        self == .cueButton || self == .anchorButton || self == .cardButton || self == .formatButtons
-    }
+    var isOnCueBar: Bool { self == .cueButton }
 
     var isContentArea: Bool {
         self == .script || self == .scripts || self == .readingArea || self == .card || self == .topCard
@@ -77,7 +74,9 @@ enum WalkthroughGuide {
             WalkthroughStep(.newScript, "Start Writing",
                             "Tap + to start a new script, or a new deck if Cards is chosen at the top."),
             WalkthroughStep(.options, "More Options",
-                            "Sort your library, import a text file, make a collection, or delete every script.")
+                            "Sort your library, import a text file, make a collection, or delete every script."),
+            WalkthroughStep(.settings, "Settings",
+                            "Choose a theme, and a folder that keeps your scripts as files. Tips and your Apple Watch are here too. Show All Settings has the rest.")
         ]
         return steps
     }
@@ -90,7 +89,6 @@ enum WalkthroughGuide {
         var showsSuggestions = false
         var hasTakes = false
         var showsTimer = false
-        var isUnsaved = false
     }
 
     static func editor(_ editor: Editor) -> [WalkthroughStep] {
@@ -100,7 +98,7 @@ enum WalkthroughGuide {
         if isCards {
             steps.append(WalkthroughStep(.card, "Write Your Cards",
                                          "Each box is one card. Keep one thought on each, so it's easy to read at a glance.",
-                                         settings: [.deckTextSize, .theme]))
+                                         settings: [.deckTextSize]))
             if editor.hasCardHandle {
                 steps.append(WalkthroughStep(.cardHandle, "Reorder Cards",
                                              "Drag this handle to move a card. To put it back, tap ••• and then Undo Move."))
@@ -111,22 +109,14 @@ enum WalkthroughGuide {
         } else {
             steps.append(WalkthroughStep(.script, "Write Your Script",
                                          "Tap to write, or paste your words in. Anything in brackets, like [pause], is a cue: a reminder in color that you don't read out.",
-                                         settings: [.editorTextSize, .theme]))
+                                         settings: [.editorTextSize]))
         }
 
-        steps.append(WalkthroughStep(.cueButton, "Add Cues",
-                                     "These buttons sit above the keyboard while you write. Cue adds a reminder, ready for you to type.",
-                                     settings: [.theme]))
-        if isCards {
-            steps.append(WalkthroughStep(.cardButton, "Split a Card",
-                                         "Starts a new card where you're writing. What's after the cursor moves to it.",
-                                         settings: [.newCards]))
-        } else {
-            steps.append(WalkthroughStep(.anchorButton, "Add Anchors",
-                                         "An anchor marks a spot in your script. While you read, the buttons at the sides jump from one to the next."))
-        }
-        steps.append(WalkthroughStep(.formatButtons, "Format and Add Images",
-                                     "Make the words you've selected bold or italic, or add a photo."))
+        steps.append(isCards
+            ? WalkthroughStep(.cueButton, "Writing Tools",
+                              "These buttons sit above the keyboard while you write. Add a cue, split a card where you're writing, make words bold or italic, or add a photo.")
+            : WalkthroughStep(.cueButton, "Writing Tools",
+                              "These buttons sit above the keyboard while you write. Add a cue, an anchor to jump to while you read, make words bold or italic, or add a photo."))
 
         if editor.showsSuggestions {
             steps.append(WalkthroughStep(.suggestions, "Suggestions AI",
@@ -137,7 +127,6 @@ enum WalkthroughGuide {
                                          "Every video and audio you record with this script is kept here, to play again, tag and share."))
         }
         if editor.hasText {
-            // Margins aren't offered here: they're only set over the reader.
             if editor.showsTimer {
                 steps.append(isCards
                     ? WalkthroughStep(.timer, "Timer",
@@ -149,53 +138,50 @@ enum WalkthroughGuide {
             }
             steps.append(isCards
                 ? WalkthroughStep(.play, "Start Reading",
-                                  "Opens your cards, one at a time. Swipe to turn them, or let your voice do it.",
-                                  settings: [.cardTextSize, .lockScreen])
+                                  "Opens your cards, one at a time. Swipe to turn them, or let your voice do it.")
                 : WalkthroughStep(.play, "Start Reading",
-                                  "Opens the teleprompter, where your script scrolls as you read. You can record yourself there, or float your script over other apps.",
-                                  settings: [.scrollSpeed, .scriptTextSize]))
+                                  "Opens the teleprompter, where your script scrolls as you read. You can record yourself there, or float your script over other apps."))
         } else {
             steps.append(WalkthroughStep(.sampleText, "Add Sample Text",
                                          "Puts in an example to try. Once there are words here, the buttons to time and read them take its place."))
         }
 
-        steps.append(WalkthroughStep(.status, "Title and Versions",
-                                     "Shows whether your changes are saved. Once they are, tap the title to rename it, or the version to go back to an older one."))
-        if editor.isUnsaved {
-            steps.append(WalkthroughStep(.save, "Save",
-                                         "Shows up when there are changes to keep. Every save is a version you can go back to."))
-        }
         steps += [
+            WalkthroughStep(.status, "Title and Saving",
+                            "Shows whether your changes are saved. Tap Save at the top to keep them as a version. Tap the title to rename it, or the version to go back."),
             isCards
                 ? WalkthroughStep(.options, "More Options",
                                   "Save your deck, or save it as a new one. Select Cards lets you pick several to remove together.")
                 : WalkthroughStep(.options, "More Options",
-                                  "Save your script, or save it as a new one. Older versions are here too, once there are some.")
+                                  "Save your script, or save it as a new one. Older versions are here too, once there are some."),
+            isCards
+                ? WalkthroughStep(.settings, "Settings",
+                                  "Text size, theme, the timer, and when a new card starts. Show All Settings has the rest.")
+                : WalkthroughStep(.settings, "Settings",
+                                  "Text size, theme and the timer. Show All Settings has reading, mirroring, camera and audio.")
         ]
         return steps
     }
 
-    static func teleprompter(showsGuide: Bool, showsFloatingWindow: Bool, hasAnchors: Bool,
-                             showsTimer: Bool) -> [WalkthroughStep] {
+    static func teleprompter(showsGuide: Bool, showsFloatingWindow: Bool, hasAnchors: Bool) -> [WalkthroughStep] {
         var steps = [
             WalkthroughStep(.readingArea, "Your Script",
                             "Drag it to go back or skip ahead. Tap it to hide the buttons, or to bring them back.",
-                            settings: [.scriptTextSize, .theme, .textVisibility, .textAlignment, .scriptMargins])
+                            settings: [.scriptTextSize, .scriptMargins])
         ]
         if showsGuide {
             steps.append(WalkthroughStep(.readingGuide, "Reading Guide",
                                          "Read at this line. Drag its pointer up or down to where it suits your eyes.",
                                          settings: [.readingGuide]))
         }
-        steps.append(WalkthroughStep(.playback, "Play and Pause",
-                                     "Starts the script scrolling. The buttons fade while you read, and a tap brings them back.",
+        steps.append(WalkthroughStep(.playback, "Play and Start Over",
+                                     "Starts the script scrolling. The arrow beside it starts over from the top. The buttons fade while you read, and a tap brings them back.",
                                      settings: [.scrollSpeed]))
         if showsFloatingWindow {
             steps.append(WalkthroughStep(.floatingWindow, "Use Over Other Apps",
                                          "Floats your script over other apps, for a video call or to record somewhere else.",
-                                         settings: [.floatingTextSize, .floatingLayout, .floatingRotation]))
+                                         settings: [.floatingLayout]))
         }
-        steps.append(WalkthroughStep(.restart, "Start Over", "Goes back to the start of the script, with the timer reset."))
         if hasAnchors {
             steps.append(WalkthroughStep(.anchors, "Jump Between Anchors",
                                          "The buttons at either side go to the next anchor in your script, or back to the one before."))
@@ -203,73 +189,52 @@ enum WalkthroughGuide {
         steps += [
             WalkthroughStep(.voiceControl, "Voice Control",
                             "The script follows your voice, so it keeps your pace and waits when you stop. Your voice never leaves this iPhone."),
-            recordingOptions(cameraSettings: [.cameraVisibility, .cameraSync, .resolution])
+            recordingOptions,
+            WalkthroughStep(.settings, "Settings",
+                            "Text size, theme, scroll speed, alignment, the reading guide and margins. Mirror your script for teleprompter glass, and set up the floating window.")
         ]
-        if showsTimer {
-            steps.append(WalkthroughStep(.readerTimer, "Timer",
-                                         "Shows the time you have left, or how long you've been reading. Set it with the timer in the editor. To hide it, turn off Show Timer in the editor's Settings."))
-        }
         return steps
     }
 
-    static func cards(showsTimer: Bool) -> [WalkthroughStep] {
-        var steps = [
-            WalkthroughStep(.topCard, "Turn Cards", "Swipe left for the next card, and right to go back.",
-                            settings: [.cardTextSize, .theme, .cardMargins, .lockScreen]),
-            WalkthroughStep(.dots, "Where You Are", "Each dot is a card. The long one is the card you're on."),
+    static func cards() -> [WalkthroughStep] {
+        [
+            WalkthroughStep(.topCard, "Turn Cards",
+                            "Swipe left for the next card and right to go back. The dots show where you are.",
+                            settings: [.cardTextSize, .cardMargins]),
             WalkthroughStep(.voiceControl, "Voice Control",
                             "Each card turns once you've read it aloud. Your voice never leaves this iPhone."),
-            recordingOptions(cameraSettings: [.cameraVisibility, .resolution])
+            recordingOptions,
+            WalkthroughStep(.settings, "Settings",
+                            "Text size, theme, margins, and showing cards on the Lock Screen.")
         ]
-        if showsTimer {
-            steps.append(WalkthroughStep(.readerTimer, "Timer",
-                                         "Shows the time you have left, or how long you've been reading. Set it with the timer in the editor. To hide it, turn off Show Timer in the editor's Settings."))
-        }
-        return steps
     }
 
-    private static func recordingOptions(cameraSettings: [SettingsItem]) -> WalkthroughStep {
-        WalkthroughStep(.options, "Recording Options",
-                        "Choose Record Video to open the camera behind your words, or Record Audio to record your voice while you read. Tap the red button at the bottom to start.",
-                        settings: cameraSettings + [.audioQuality, .microphone])
-    }
+    private static let recordingOptions = WalkthroughStep(
+        .options, "Recording Options", "Record video with the camera behind your words, or just your voice.")
 }
 
 /// The settings referenced by tips on the feature screens.
 enum SettingsItem {
-    case storageFolder, theme
+    case storageFolder
     // The teleprompter's editor, then the cards' one
     case editorTextSize, editorTimer
     case deckTextSize, deckTimer, newCards
     // The teleprompter
-    case scrollSpeed, scriptTextSize, textVisibility, textAlignment, readingGuide, scriptMargins
-    case floatingTextSize, floatingLayout, floatingRotation
+    case scrollSpeed, scriptTextSize, readingGuide, scriptMargins, floatingLayout
     // Cards
-    case cardTextSize, cardMargins, lockScreen
-    case cameraSync, cameraVisibility, resolution
-    case audioQuality, microphone
+    case cardTextSize, cardMargins
 
     /// The name its row shows.
     var title: LocalizedStringResource {
         switch self {
         case .storageFolder: "Storage Folder"
-        case .theme: "Theme"
-        case .editorTextSize, .deckTextSize, .scriptTextSize, .floatingTextSize, .cardTextSize: "Text Size"
+        case .editorTextSize, .deckTextSize, .scriptTextSize, .cardTextSize: "Text Size"
         case .editorTimer, .deckTimer: "Show Timer"
         case .newCards: "Start a New Card"
         case .scrollSpeed: "Scroll Speed"
-        case .textVisibility: "Text Visibility"
-        case .textAlignment: "Text Alignment"
         case .readingGuide: "Reading Guide Line"
         case .scriptMargins, .cardMargins: "Margins"
         case .floatingLayout: "Layout"
-        case .floatingRotation: "Rotation"
-        case .lockScreen: "Show on Lock Screen"
-        case .cameraSync: "Sync with Teleprompter"
-        case .cameraVisibility: "Camera Visibility"
-        case .resolution: "Resolution"
-        case .audioQuality: "Quality"
-        case .microphone: "Microphone"
         }
     }
 }

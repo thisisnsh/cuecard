@@ -343,29 +343,20 @@ private struct TipOverlay: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 9) {
-                Image(systemName: "lightbulb")
-                    .foregroundStyle(AppColors.green(for: colorScheme))
-                    .accessibilityHidden(true)
-                Text(verbatim: step.title)
-                    .font(.theme(.headline))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss Tip")
-            }
-            .padding(.leading, 16)
+            // A long title wraps under itself, clear of the close button.
+            Text(verbatim: step.title)
+                .font(.theme(.headline))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 14)
+                .padding(.leading, 16)
+                .padding(.trailing, 48)
+                .accessibilityAddTraits(.isHeader)
             ViewThatFits(in: .vertical) {
                 explanation
                 ScrollView { explanation }
             }
+            .padding(.top, 6)
             if let next {
                 Button(action: next) {
                     Text("Next Tip")
@@ -380,6 +371,19 @@ private struct TipOverlay: View {
             } else {
                 Spacer().frame(height: 14)
             }
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+            .padding(.trailing, 4)
+            .accessibilityLabel("Dismiss Tip")
         }
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
     }
@@ -402,12 +406,12 @@ private struct TipExplanation: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: step.detail)
                 .font(.theme(.subheadline))
             if !step.settings.isEmpty {
                 let names = step.settings.map { String(localized: $0.title) }.formatted(.list(type: .and))
-                Label("In Settings, look for \(names).", systemImage: "gearshape")
+                Text("In Settings, look for \(names).")
                     .font(.theme(.caption))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             }

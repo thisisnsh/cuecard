@@ -125,7 +125,6 @@ struct CueCardsView: View {
                             // Part of the deck, so they stay with it, above
                             // the recording time and any note.
                             pageDots
-                                .walkthroughSpot(.dots, in: walkthrough)
                                 .padding(.bottom, RecorderControls.stackSpacing)
 
                             // Any note, then the recording time.
@@ -288,7 +287,7 @@ struct CueCardsView: View {
     }
 
     private var tips: WalkthroughCatalog {
-        WalkthroughCatalog(page: .cards, steps: WalkthroughGuide.cards(showsTimer: settings.cards.showsTimer))
+        WalkthroughCatalog(page: .cards, steps: WalkthroughGuide.cards())
     }
 
     // MARK: - Margins

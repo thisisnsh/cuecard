@@ -467,8 +467,7 @@ struct TeleprompterView: View {
         WalkthroughCatalog(page: .teleprompter, steps: WalkthroughGuide.teleprompter(
             showsGuide: settings.showsReadingGuide,
             showsFloatingWindow: pipManager.isPiPPossible && !showingCamera,
-            hasAnchors: content.hasAnchors,
-            showsTimer: settings.showsTimer
+            hasAnchors: content.hasAnchors
         ))
     }
 
@@ -545,7 +544,6 @@ struct TeleprompterView: View {
                         .readerControlSurface(in: Circle(), camera: showingCamera)
                 }
                 .accessibilityLabel("Restart")
-                .walkthroughSpot(.restart, in: walkthrough)
             }
 
             Spacer(minLength: 8)

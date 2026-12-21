@@ -382,7 +382,6 @@ struct HomeView: View {
                         .padding(.horizontal, 6)
                         .frame(height: 36)
                         .contentShape(Rectangle())
-                        .walkthroughSpot(.save, in: walkthrough)
                 }
                 .accessibilityHint("Saves your changes")
             }
@@ -877,8 +876,7 @@ struct HomeView: View {
             hasCardHandle: isCardsMode && CueCards.editableCards(in: settingsService.notes).count > 1 && !review.isActive,
             showsSuggestions: showsSuggestions,
             hasTakes: hasNotes && hasTakes,
-            showsTimer: settingsService.settings.activeShowsTimer,
-            isUnsaved: settingsService.hasUnsavedChanges
+            showsTimer: settingsService.settings.activeShowsTimer
         )))
     }
 

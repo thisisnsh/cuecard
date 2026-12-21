@@ -1628,13 +1628,11 @@ struct CueBar: View {
             if let onAddAnchor {
                 addButton("Anchor", systemImage: "bookmark", accessibilityLabel: "Add Anchor",
                           showsLabel: showsLabels, action: onAddAnchor)
-                    .walkthroughSpot(.anchorButton, in: walkthrough)
             }
 
             if let onAddCard {
                 addButton("Card", systemImage: "rectangle.stack.badge.plus", accessibilityLabel: "Add Card",
                           showsLabel: showsLabels, action: onAddCard)
-                    .walkthroughSpot(.cardButton, in: walkthrough)
             }
 
             HStack(spacing: 0) {
@@ -1643,7 +1641,6 @@ struct CueBar: View {
                 formatButton("photo", label: "Add Image", action: onAddImage)
             }
             .glassedEffect(in: Capsule())
-            .walkthroughSpot(.formatButtons, in: walkthrough)
 
             Spacer(minLength: 0)
 
