@@ -16,8 +16,8 @@ final class WalkthroughProgress {
         seen = Set(userDefaults.stringArray(forKey: Self.seenKey) ?? [])
     }
 
-    func next(in catalog: WalkthroughCatalog, after current: WalkthroughStep? = nil) -> WalkthroughStep? {
-        catalog.steps.first { $0.id != current?.id && !seen.contains(catalog.key(for: $0)) }
+    func hasSeen(_ step: WalkthroughStep, in catalog: WalkthroughCatalog) -> Bool {
+        seen.contains(catalog.key(for: step))
     }
 
     @discardableResult

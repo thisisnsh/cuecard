@@ -10,6 +10,18 @@ enum WalkthroughSpot: String {
     case readingArea, readingGuide, playback, floatingWindow, restart, anchors
     case topCard, dots, voiceControl, readerTimer
     case options
+
+    var isInTopBar: Bool {
+        self == .modeMenu || self == .options || self == .save || self == .readerTimer
+    }
+
+    var isOnCueBar: Bool {
+        self == .cueButton || self == .anchorButton || self == .cardButton || self == .formatButtons
+    }
+
+    var isContentArea: Bool {
+        self == .script || self == .scripts || self == .readingArea || self == .card || self == .topCard
+    }
 }
 
 struct WalkthroughCatalog: Equatable {

@@ -343,6 +343,7 @@ private struct LibraryList: View {
                         }
                     }
                 )
+                .walkthroughSpot(.storageTip, in: walkthrough)
                 .plainRow(insets: Self.scriptInsets)
             }
 
@@ -398,7 +399,7 @@ private struct LibraryList: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .sheet(isPresented: $showingSettings) {
-            SettingsView(page: .library, tips: tips)
+            SettingsView(page: .library, walkthrough: walkthrough)
                 .environmentObject(settingsService)
         }
         .sheet(item: $takesTarget, onDismiss: takeCounts.reload) { target in
@@ -441,7 +442,6 @@ private struct LibraryList: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             modeMenu
-                .walkthroughSpot(.modeMenu, in: walkthrough)
         }
 
         ToolbarItem(placement: .topBarTrailing) {
@@ -498,6 +498,7 @@ private struct LibraryList: View {
             }
             .foregroundStyle(AppColors.textPrimary(for: colorScheme))
             .fixedSize()
+            .walkthroughSpot(.modeMenu, in: walkthrough)
         }
         .accessibilityLabel("Mode: \(mode.displayName)")
         .simultaneousGesture(TapGesture().onEnded {
@@ -795,6 +796,7 @@ private struct LibraryList: View {
                 }
             )
             .onTapGesture { open(note) }
+            .walkthroughSpot(.scripts, in: walkthrough)
             .plainRow(insets: Self.heroInsets)
             .contextMenu { noteMenu(note) }
             .swipeActions(edge: .trailing) { noteTrailingActions(note) }
@@ -821,6 +823,7 @@ private struct LibraryList: View {
                 AnalyticsEvents.logButtonClick("open_draft", screen: Self.screen)
                 openDraft(mode)
             }
+            .walkthroughSpot(.scripts, in: walkthrough)
             .plainRow(insets: Self.heroInsets)
             .contextMenu { draftMenu(mode) }
             .swipeActions(edge: .trailing) { draftTrailingActions(mode) }
@@ -852,6 +855,7 @@ private struct LibraryList: View {
             AnalyticsEvents.logButtonClick("open_draft", screen: Self.screen)
             openDraft(mode)
         }
+        .walkthroughSpot(.scripts, in: walkthrough)
         .plainRow(insets: Self.scriptInsets)
         .contextMenu { draftMenu(mode) }
         .swipeActions(edge: .trailing) { draftTrailingActions(mode) }
@@ -917,6 +921,7 @@ private struct LibraryList: View {
             }
         )
         .onTapGesture { open(note) }
+        .walkthroughSpot(.scripts, in: walkthrough)
         .plainRow(insets: Self.scriptInsets)
         .contextMenu { noteMenu(note) }
         .swipeActions(edge: .trailing) { noteTrailingActions(note) }

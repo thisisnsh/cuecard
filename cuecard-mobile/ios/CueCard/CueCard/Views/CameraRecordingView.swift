@@ -26,7 +26,7 @@ struct CameraRecordingView<Content: View>: View {
     /// The appearance the app is in. The reader turns dark over the camera,
     /// but its Settings stay like every other sheet.
     let settingsColorScheme: ColorScheme
-    let tips: WalkthroughCatalog
+    let walkthrough: Walkthrough
     /// Opens the ruler for the reader's margins, in place of its Settings.
     let onAdjustMargins: () -> Void
     /// The ruler is open: the camera's buttons step aside, clear of its handles.
@@ -54,7 +54,7 @@ struct CameraRecordingView<Content: View>: View {
 
     init(isPresented: Binding<Bool>, scriptID: UUID?,
          showingSettings: Binding<Bool>, settingsPage: SettingsPage, settingsColorScheme: ColorScheme,
-         tips: WalkthroughCatalog,
+         walkthrough: Walkthrough,
          isAdjustingMargins: Bool, onAdjustMargins: @escaping () -> Void,
          link: CameraLink? = nil,
          isRecording: Binding<Bool> = .constant(false),
@@ -66,7 +66,7 @@ struct CameraRecordingView<Content: View>: View {
         _showingSettings = showingSettings
         self.settingsPage = settingsPage
         self.settingsColorScheme = settingsColorScheme
-        self.tips = tips
+        self.walkthrough = walkthrough
         self.isAdjustingMargins = isAdjustingMargins
         self.onAdjustMargins = onAdjustMargins
         self.link = link
@@ -118,7 +118,7 @@ struct CameraRecordingView<Content: View>: View {
             // shows as it's made.
             .sheet(isPresented: $showingSettings) {
                 SettingsView(page: settingsPage, camera: isPresented ? recorder : nil,
-                             tips: tips, appColorScheme: settingsColorScheme)
+                             walkthrough: walkthrough, appColorScheme: settingsColorScheme)
                     .presentationDetents([.medium, .large])
                     .environment(\.marginsAdjuster, marginsAdjuster)
                     // Passed on by hand: a reader's full screen cover may not.

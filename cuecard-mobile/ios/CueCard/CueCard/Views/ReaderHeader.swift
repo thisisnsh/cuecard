@@ -23,10 +23,10 @@ struct HeaderActions<MenuItems: View>: View {
                 menuItems
             } label: {
                 icon("ellipsis")
+                    .walkthroughSpot(.options, in: walkthrough)
             }
             .accessibilityLabel(menuLabel)
             .simultaneousGesture(TapGesture().onEnded { onMenuTap() })
-            .walkthroughSpot(.options, in: walkthrough)
 
             Button(action: onSettings) {
                 icon("gearshape")

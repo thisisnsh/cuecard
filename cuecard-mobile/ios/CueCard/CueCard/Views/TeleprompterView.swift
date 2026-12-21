@@ -175,7 +175,7 @@ struct TeleprompterView: View {
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.teleprompter),
-                            settingsColorScheme: deviceColorScheme, tips: tips,
+                            settingsColorScheme: deviceColorScheme, walkthrough: walkthrough,
                             isAdjustingMargins: showingRuler, onAdjustMargins: openRuler,
                             link: cameraLink, isRecording: $cameraRecording, controlsDrop: controlsDrop,
                             onControl: followCamera) {
@@ -241,10 +241,12 @@ struct TeleprompterView: View {
 
                     // Around the line being read, as the script fills the screen.
                     Color.clear
-                        .frame(height: 150)
+                        .frame(height: 44)
                         .walkthroughSpot(.readingArea, in: walkthrough)
                         .padding(.horizontal, 12)
-                        .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+                        .position(x: geometry.size.width / 2,
+                                  y: isFlippedVertically ? geometry.size.height - readingLine(in: geometry.size)
+                                      : readingLine(in: geometry.size))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
 
@@ -340,7 +342,8 @@ struct TeleprompterView: View {
             // A row of its own rather than a navigation bar, which would keep
             // taps from reaching the reader.
             .walkthroughTips(tips, in: walkthrough, available: showControls && !showingSettings
-                             && !showingRuler && !showingCamera && !showingMic && !isReading && !isCountingDown)
+                             && !showingRuler && !cameraRecording && !isReading && !isCountingDown,
+                             allowsAutomatic: !showingCamera && !showingMic)
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
         .environment(\.colorScheme, colorScheme)

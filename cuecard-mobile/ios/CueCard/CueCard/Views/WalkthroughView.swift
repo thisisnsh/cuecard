@@ -1,40 +1,120 @@
 import FirebaseAnalytics
+import Observation
 import SwiftUI
 import UIKit
 
 /// The controls on one screen. UIKit markers also find buttons hosted in the
 /// navigation bar, outside the SwiftUI layout that contains the tip.
-@MainActor
+@MainActor @Observable
 final class Walkthrough {
     private let markers = NSHashTable<TipMarkerView>.weakObjects()
+    @ObservationIgnored fileprivate weak var canvas: UIView?
+    @ObservationIgnored private var swiftUIFrames: [UUID: (spot: WalkthroughSpot, frame: CGRect)] = [:]
+    private(set) var replayRequested = false
+
+    func requestReplay() {
+        replayRequested = true
+    }
+
+    fileprivate func consumeReplay() {
+        replayRequested = false
+    }
+
+    fileprivate func report(_ frame: CGRect, for spot: WalkthroughSpot, id: UUID) {
+        swiftUIFrames[id] = (spot, frame)
+    }
+
+    fileprivate func removeFrame(id: UUID) {
+        swiftUIFrames.removeValue(forKey: id)
+    }
 
     fileprivate func register(_ marker: TipMarkerView) {
         markers.add(marker)
     }
 
-    fileprivate func frame(for spot: WalkthroughSpot) -> CGRect? {
-        markers.allObjects
-            .filter { $0.spot == spot }
-            .compactMap(\.visibleFrame)
-            .max { $0.width * $0.height < $1.width * $1.height }
+    fileprivate func anchor(for spot: WalkthroughSpot, in viewport: CGRect) -> CGRect? {
+        // Toolbar controls can be outside the content safe area.
+        let above: CGFloat = spot.isInTopBar ? 88 : 0
+        let below: CGFloat = spot == .status ? 32 : 0
+        let visible = CGRect(x: 0, y: -above, width: viewport.width, height: viewport.height + above + below)
+
+        let frames = markers.allObjects.filter { $0.spot == spot }
+        let localFrames = frames.compactMap { marker -> CGRect? in
+            guard let canvas, let window = canvas.window, marker.window === window,
+                  let frame = marker.visibleFrame(in: window) else { return nil }
+            return canvas.convert(frame, from: window)
+        }
+
+        func bestFrame(in frames: [CGRect]) -> CGRect? {
+            frames.map { $0.intersection(visible) }
+                .filter { !$0.isNull && $0.width > 4 && $0.height > 4 }
+                .max { first, second in
+                    let firstArea = first.width * first.height
+                    let secondArea = second.width * second.height
+                    return firstArea == secondArea ? first.minY > second.minY : firstArea < secondArea
+                }
+        }
+
+        // SwiftUI can lay out a control before its UIKit marker attaches to
+        // the window. Use its geometry until the UIKit measurement is ready.
+        let swiftUIFrames = self.swiftUIFrames.values.filter { $0.spot == spot }.map {
+            $0.frame.offsetBy(dx: -viewport.minX, dy: -viewport.minY)
+        }
+        guard var anchor = bestFrame(in: localFrames) ?? bestFrame(in: swiftUIFrames) else { return nil }
+        if spot.isContentArea { anchor.size.height = min(anchor.height, 44) }
+        return anchor.integral
     }
 }
 
 extension View {
+    @ViewBuilder
     func walkthroughSpot(_ spot: WalkthroughSpot, in walkthrough: Walkthrough?) -> some View {
-        background {
-            if let walkthrough {
-                TipMarker(spot: spot, walkthrough: walkthrough)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
+        if let walkthrough {
+            modifier(TipTarget(spot: spot, walkthrough: walkthrough))
+        } else {
+            self
         }
     }
 
     func walkthroughTips(_ catalog: WalkthroughCatalog, in walkthrough: Walkthrough,
-                         available: Bool) -> some View {
-        modifier(AutomaticTips(catalog: catalog, walkthrough: walkthrough, available: available))
+                         available: Bool, isWriting: Bool = false, allowsAutomatic: Bool = true) -> some View {
+        modifier(AutomaticTips(catalog: catalog, walkthrough: walkthrough, available: available,
+                               isWriting: isWriting, allowsAutomatic: allowsAutomatic))
     }
+}
+
+private struct TipTarget: ViewModifier {
+    let spot: WalkthroughSpot
+    let walkthrough: Walkthrough
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                TipMarker(spot: spot, walkthrough: walkthrough)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                walkthrough.report($0, for: spot, id: id)
+            }
+            .onDisappear { walkthrough.removeFrame(id: id) }
+    }
+}
+
+/// A UIKit view covering the same bounds as the SwiftUI overlay. Using it as
+/// the coordinate space also works when a target lives in the navigation bar.
+private struct TipCanvas: UIViewRepresentable {
+    let walkthrough: Walkthrough
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        walkthrough.canvas = view
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
 }
 
 private struct TipMarker: UIViewRepresentable {
@@ -56,8 +136,8 @@ private struct TipMarker: UIViewRepresentable {
 private final class TipMarkerView: UIView {
     var spot: WalkthroughSpot?
 
-    var visibleFrame: CGRect? {
-        guard let window, !bounds.isEmpty else { return nil }
+    func visibleFrame(in window: UIWindow) -> CGRect? {
+        guard !bounds.isEmpty else { return nil }
         var frame = convert(bounds, to: window).intersection(window.bounds)
         for view in sequence(first: self as UIView, next: \.superview) {
             if view.isHidden || view.alpha < 0.05 { return nil }
@@ -74,117 +154,191 @@ private struct AutomaticTips: ViewModifier {
     let catalog: WalkthroughCatalog
     let walkthrough: Walkthrough
     let available: Bool
+    let isWriting: Bool
+    let allowsAutomatic: Bool
 
     @AppStorage(WalkthroughProgress.automaticTipsKey) private var enabled = true
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var whatsNew = WhatsNewService.shared
-    @State private var shownPage: HelpPage?
-    @State private var currentTip: WalkthroughStep?
+    @State private var shownVisits: Set<Visit> = []
+    @State private var queue: [WalkthroughStep] = []
+    @State private var index = 0
 
-    private var eligiblePage: HelpPage? {
-        available && enabled && scenePhase == .active && !whatsNew.isShowing ? catalog.page : nil
+    private struct Visit: Hashable {
+        let page: HelpPage
+        let isWriting: Bool
+    }
+
+    private struct Presentation: Equatable {
+        let visit: Visit
+        let catalog: WalkthroughCatalog
+        let replay: Bool
+    }
+
+    private var visit: Visit? {
+        guard available, scenePhase != .background, !whatsNew.isShowing else { return nil }
+        return Visit(page: catalog.page, isWriting: isWriting)
+    }
+
+    private var presentation: Presentation? {
+        guard let visit else { return nil }
+        if walkthrough.replayRequested { return Presentation(visit: visit, catalog: catalog, replay: true) }
+        guard enabled, allowsAutomatic, !shownVisits.contains(visit) else { return nil }
+        return Presentation(visit: visit, catalog: catalog, replay: false)
     }
 
     func body(content: Content) -> some View {
         content
             .overlay {
-                if let eligiblePage, eligiblePage == shownPage, let currentTip {
-                    TipOverlay(step: currentTip, walkthrough: walkthrough,
-                               showsSettingsHint: currentTip.id == catalog.steps.first?.id,
-                               next: WalkthroughProgress.shared.next(in: catalog, after: currentTip) != nil ? showNext : nil,
-                               close: close)
-                    .id(currentTip.id)
-                    .onAppear {
-                        if WalkthroughProgress.shared.didShow(currentTip, in: catalog) {
-                            Analytics.logEvent("walkthrough_tip_shown", parameters: [
-                                AnalyticsParameterScreenName: catalog.page.rawValue,
-                                "tip": currentTip.spot.rawValue
-                            ])
+                if visit != nil, queue.indices.contains(index) {
+                    let step = queue[index]
+                    GeometryReader { geometry in
+                        ZStack(alignment: .topLeading) {
+                            TipCanvas(walkthrough: walkthrough)
+                                .frame(width: geometry.size.width, height: geometry.size.height)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                            TipOverlay(step: step, walkthrough: walkthrough, viewport: geometry.frame(in: .global),
+                                       showsSettingsHint: index == 0,
+                                       next: index + 1 < queue.count ? showNext : nil, close: close)
+                                .id(step.id)
+                                .onAppear { didShow(step) }
                         }
                     }
                 }
             }
-            .task(id: eligiblePage == nil ? nil : catalog) {
-                guard let eligiblePage, shownPage != eligiblePage else { return }
-                // Wait for the screen's own navigation or presentation to settle.
+            .task(id: presentation) {
+                guard let presentation else { return }
+                // Let navigation, the keyboard or a dismissing sheet finish.
                 try? await Task.sleep(for: .milliseconds(650))
                 guard !Task.isCancelled else { return }
-                currentTip = WalkthroughProgress.shared.next(in: catalog)
-                if currentTip != nil { shownPage = eligiblePage }
+                let steps = presentation.replay ? catalog.steps : catalog.steps.filter { step in
+                    step.spot.isOnCueBar == isWriting && !WalkthroughProgress.shared.hasSeen(step, in: catalog)
+                }
+                index = 0
+                queue = steps
+                shownVisits.insert(presentation.visit)
+                if presentation.replay { walkthrough.consumeReplay() }
             }
-            .onChange(of: eligiblePage) { _, page in
-                if page != shownPage { currentTip = nil }
-            }
-            .onChange(of: catalog.steps.map(\.id)) { _, spots in
-                if let currentTip, !spots.contains(currentTip.id) { self.currentTip = nil }
-            }
+            .onChange(of: visit) { _, _ in queue = [] }
             .onDisappear {
-                shownPage = nil
-                currentTip = nil
+                shownVisits.removeAll()
+                queue = []
             }
+    }
+
+    private func didShow(_ step: WalkthroughStep) {
+        if WalkthroughProgress.shared.didShow(step, in: catalog) {
+            Analytics.logEvent("walkthrough_tip_shown", parameters: [
+                AnalyticsParameterScreenName: catalog.page.rawValue,
+                "tip": step.spot.rawValue
+            ])
+        }
     }
 
     private func showNext() {
         AnalyticsEvents.logButtonClick("walkthrough_next", screen: catalog.page.rawValue)
-        currentTip = WalkthroughProgress.shared.next(in: catalog, after: currentTip)
+        index += 1
     }
 
     private func close() {
         AnalyticsEvents.logButtonClick("walkthrough_close", screen: catalog.page.rawValue)
-        currentTip = nil
+        queue = []
+    }
+}
+
+/// Positions the card using its actual SwiftUI layout size. Presentation does
+/// not depend on a geometry callback or on finding a visible control.
+private struct TipPlacement: Layout {
+    private static let inset: CGFloat = 12
+    private static let gap: CGFloat = 13
+    static let arrowHeight: CGFloat = 10
+
+    let room: CGSize
+    let anchor: CGRect?
+
+    private var above: CGFloat { min(room.height - Self.inset, (anchor?.minY ?? 0) - Self.gap) }
+    private var below: CGFloat { max(Self.inset, (anchor?.maxY ?? 0) + Self.gap) }
+    var pointsDown: Bool { anchor != nil && above > room.height - below }
+    var maxHeight: CGFloat {
+        anchor == nil ? max(0, room.height - 2 * Self.inset) : max(0, above - Self.inset, room.height - below - Self.inset)
+    }
+    private var width: CGFloat { max(0, min(288, room.width - 2 * Self.inset)) }
+    private var leading: CGFloat {
+        guard let anchor else { return Self.inset }
+        return min(max(Self.inset, anchor.midX - width / 2), room.width - width - Self.inset)
+    }
+    var arrowX: CGFloat? {
+        anchor.map { min(max(18, $0.midX - leading), width - 18) }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        room
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let card = subviews.first else { return }
+        let ideal = card.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let height = min(ideal.height, maxHeight)
+        var top = Self.inset
+        if anchor != nil { top = pointsDown ? above - height : below }
+        card.place(at: CGPoint(x: bounds.minX + leading, y: bounds.minY + top), anchor: .topLeading,
+                   proposal: ProposedViewSize(width: width, height: height))
+    }
+}
+
+private struct TipBubble: Shape {
+    let arrowX: CGFloat?
+    let pointsDown: Bool
+
+    func path(in rect: CGRect) -> Path {
+        var path = RoundedRectangle(cornerRadius: 18).path(in: rect)
+        guard let arrowX else { return path }
+        let edge = pointsDown ? rect.maxY : rect.minY
+        let point = edge + (pointsDown ? TipPlacement.arrowHeight : -TipPlacement.arrowHeight)
+        // Overlap the body by a point so the filled arrow and body share a seam.
+        let base = edge + (pointsDown ? -1.0 : 1.0)
+        let halfWidth: CGFloat = pointsDown ? 9 : -9
+        path.move(to: CGPoint(x: arrowX - halfWidth, y: base))
+        path.addLine(to: CGPoint(x: arrowX + halfWidth, y: base))
+        path.addLine(to: CGPoint(x: arrowX, y: point))
+        path.closeSubpath()
+        return path
     }
 }
 
 private struct TipOverlay: View {
     let step: WalkthroughStep
     let walkthrough: Walkthrough
+    let viewport: CGRect
     let showsSettingsHint: Bool
     let next: (() -> Void)?
     let close: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var target: CGRect?
-    @State private var measuredHeight: CGFloat = 0
 
     var body: some View {
-        GeometryReader { geometry in
-            let room = geometry.frame(in: .global)
-            let width = max(0, min(340, room.width - 28))
-            let height = min(measuredHeight, max(0, room.height - 24))
-            let anchor = target?.offsetBy(dx: -room.minX, dy: -room.minY)
-            let pointsDown = anchor.map { $0.minY > room.height / 2 } ?? false
-            let leading = min(max(14, (anchor?.midX ?? room.width / 2) - width / 2), room.width - width - 14)
-            let preferredY = anchor.map { pointsDown ? $0.minY - height - 9 : $0.maxY + 9 } ?? 12
-            let top = min(max(12, preferredY), max(12, room.height - height - 12))
-            let isNearTarget = abs(top - preferredY) < 32
-
+        let position = TipPlacement(room: viewport.size, anchor: target)
+        position {
             card
-                .frame(width: width)
-                .frame(maxHeight: max(0, room.height - 24))
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measuredHeight = $0 }
+                .frame(maxWidth: .infinity)
                 .background {
-                    if let anchor, isNearTarget {
-                        let x = min(max(20, anchor.midX - leading), max(20, width - 20))
-                        Rectangle()
-                            .fill(AppColors.card(for: colorScheme))
-                            .frame(width: 12, height: 12)
-                            .rotationEffect(.degrees(45))
-                            .position(x: x, y: pointsDown ? height : 0)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
+                    TipBubble(arrowX: position.arrowX, pointsDown: position.pointsDown)
+                        .fill(AppColors.card(for: colorScheme))
+                        .shadow(color: .black.opacity(colorScheme == .dark ? 0.4 : 0.20), radius: 9, y: 3)
                 }
-                .offset(x: leading, y: top)
-                .opacity(measuredHeight > 0 ? 1 : 0)
+                .accessibilityAction(.escape, close)
         }
-        .task {
+        .task(id: viewport) {
             while !Task.isCancelled {
-                let frame = walkthrough.frame(for: step.spot)
+                let anchor = walkthrough.anchor(for: step.spot, in: viewport)
+                let position = TipPlacement(room: viewport.size, anchor: anchor)
+                let frame = position.maxHeight >= 110 ? anchor : nil
                 if target != frame { target = frame }
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
-        .accessibilityAction(.escape, close)
     }
 
     private var card: some View {
@@ -228,18 +382,13 @@ private struct TipOverlay: View {
             }
         }
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .background {
-            RoundedRectangle(cornerRadius: 20)
-                .fill(AppColors.card(for: colorScheme))
-                .shadow(color: .black.opacity(colorScheme == .dark ? 0.4 : 0.16), radius: 12, y: 4)
-        }
     }
 
     private var explanation: some View {
         VStack(alignment: .leading, spacing: 8) {
             TipExplanation(step: step)
             if showsSettingsHint {
-                Text("Manage and revisit tips in Settings → Tips.")
+                Text("Replay tips or turn them off in Settings.")
                     .font(.theme(.caption))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
             }
@@ -265,33 +414,5 @@ private struct TipExplanation: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-struct WalkthroughTipsList: View {
-    let catalog: WalkthroughCatalog
-    @AppStorage(WalkthroughProgress.automaticTipsKey) private var enabled = true
-
-    var body: some View {
-        ThemedList {
-            Section {
-                Toggle("Show Tips Automatically", isOn: $enabled)
-            }
-            Section {
-                ForEach(catalog.steps) { step in
-                    NavigationLink {
-                        ThemedList {
-                            TipExplanation(step: step)
-                                .padding(.vertical, 8)
-                        }
-                        .themedNavigationTitle(Text(verbatim: step.title))
-                        .onAppear { WalkthroughProgress.shared.didShow(step, in: catalog) }
-                    } label: {
-                        Text(verbatim: step.title)
-                    }
-                }
-            }
-        }
-        .themedNavigationTitle("Tips")
     }
 }

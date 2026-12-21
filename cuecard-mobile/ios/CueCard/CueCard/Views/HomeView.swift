@@ -382,9 +382,9 @@ struct HomeView: View {
                         .padding(.horizontal, 6)
                         .frame(height: 36)
                         .contentShape(Rectangle())
+                        .walkthroughSpot(.save, in: walkthrough)
                 }
                 .accessibilityHint("Saves your changes")
-                .walkthroughSpot(.save, in: walkthrough)
             }
             if #available(iOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
@@ -499,7 +499,8 @@ struct HomeView: View {
                 onDismissKeyboard: {
                     AnalyticsEvents.logButtonClick("hide_keyboard", screen: "home")
                     isEditorFocused = false
-                }
+                },
+                walkthrough: walkthrough
             )
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {
@@ -660,7 +661,8 @@ struct HomeView: View {
                         moves: $cardMoves,
                         isSelecting: $isSelectingCards,
                         selection: $selectedCards,
-                        confirmingRemoval: $confirmingCardRemoval
+                        confirmingRemoval: $confirmingCardRemoval,
+                        walkthrough: walkthrough
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -728,7 +730,7 @@ struct HomeView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar { toolbar }
         .sheet(isPresented: $showingSettings) {
-            SettingsView(page: .editor(settingsService.settings.scriptMode), tips: tips)
+            SettingsView(page: .editor(settingsService.settings.scriptMode), walkthrough: walkthrough)
                 // Passed on by hand here and below: opened from a menu, a sheet
                 // can come up without the editor's environment objects.
                 .environmentObject(settingsService)
@@ -787,7 +789,7 @@ struct HomeView: View {
                 AnalyticsParameterScreenClass: "HomeView"
             ])
         }
-        .walkthroughTips(tips, in: walkthrough, available: canShowTips)
+        .walkthroughTips(tips, in: walkthrough, available: canShowTips, isWriting: isEditorFocused)
     }
 
     /// Save, when there are changes, or Remove, while picking cards, then the
@@ -862,7 +864,7 @@ struct HomeView: View {
     private var canShowTips: Bool {
         !showingSettings && !showingTeleprompter && !showingCards && !showingTimer
             && !showingVersions && !showingTakes && !showingSaveDialog && !showingSaveAsNew
-            && !showingRename && !showingImagePicker && !isEditorFocused && !isSelectingCards
+            && !showingRename && !showingImagePicker && !isSelectingCards
             && !review.isActive && suggestionsUnavailable == nil && review.errorMessage == nil
             && aiExperience == nil && errorMessage == nil
     }
@@ -1053,6 +1055,7 @@ struct CardsEditorView: View {
     @Binding var selection: Set<UUID>
     /// Set by the Remove button in the top bar, to ask first.
     @Binding var confirmingRemoval: Bool
+    let walkthrough: Walkthrough
 
     private var isReviewing: Bool { suggestionMarks != nil }
 
@@ -1125,6 +1128,7 @@ struct CardsEditorView: View {
                 .buttonStyle(.plain)
                 .disabled(isReviewing || isSelecting)
                 .opacity(isReviewing || isSelecting ? 0.4 : 1)
+                .walkthroughSpot(.newCard, in: walkthrough)
                 .id(Self.newCardButtonID)
                 .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                 .listRowSeparator(.hidden)
@@ -1376,10 +1380,12 @@ struct CardsEditorView: View {
         .overlay(alignment: .topTrailing) {
             if canReorder {
                 CardHandle(cardID: card.id, reorder: reorder, color: secondary)
+                    .walkthroughSpot(.cardHandle, in: walkthrough)
                     .padding(.trailing, 6)
                     .padding(.top, 2)
             }
         }
+        .walkthroughSpot(.card, in: walkthrough)
         // Where the card will go, under the one following the finger.
         .opacity(isDragged ? 0.3 : 1)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

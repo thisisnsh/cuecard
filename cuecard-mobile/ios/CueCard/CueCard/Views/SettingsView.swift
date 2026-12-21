@@ -50,8 +50,8 @@ struct SettingsView: View {
     let page: SettingsPage
     /// The camera under a reader, while it's on. Its group follows it.
     let camera: CameraRecorder?
-    /// The tips for the screen whose gear opened this sheet.
-    let tips: WalkthroughCatalog?
+    /// Lets the screen whose gear opened this sheet replay its walkthrough.
+    let walkthrough: Walkthrough?
     /// The app's appearance before a camera preview overrides the reader.
     private let appColorScheme: ColorScheme?
 
@@ -59,6 +59,8 @@ struct SettingsView: View {
     // Not from the environment: a reader's full screen cover may not pass it on.
     @ObservedObject private var notifications = RemoteNotificationService.shared
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(WalkthroughProgress.automaticTipsKey) private var automaticTips = true
 
     /// Every screen's settings are shown. Not kept: Settings opens with only
     /// its own screen's each time.
@@ -66,10 +68,10 @@ struct SettingsView: View {
     @State private var showingHelp = false
 
     init(page: SettingsPage = .library, camera: CameraRecorder? = nil,
-         tips: WalkthroughCatalog? = nil, appColorScheme: ColorScheme? = nil) {
+         walkthrough: Walkthrough? = nil, appColorScheme: ColorScheme? = nil) {
         self.page = page
         self.camera = camera
-        self.tips = tips
+        self.walkthrough = walkthrough
         self.appColorScheme = appColorScheme
     }
 
@@ -151,16 +153,16 @@ struct SettingsView: View {
                 remoteMessageSection
             }
 
-            if let tips {
+            if let walkthrough {
                 Section {
-                    NavigationLink {
-                        WalkthroughTipsList(catalog: tips)
+                    Button {
+                        AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
+                        walkthrough.requestReplay()
+                        dismiss()
                     } label: {
                         Label("Tips", systemImage: "lightbulb")
                     }
-                    .simultaneousGesture(TapGesture().onEnded {
-                        AnalyticsEvents.logButtonClick("settings_tips", screen: screen)
-                    })
+                    Toggle("Show Tips Automatically", isOn: $automaticTips)
                 }
             }
 

@@ -74,7 +74,7 @@ struct CueCardsView: View {
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID,
                             showingSettings: $showingSettings, settingsPage: .reader(.cards),
-                            settingsColorScheme: deviceColorScheme, tips: tips,
+                            settingsColorScheme: deviceColorScheme, walkthrough: walkthrough,
                             isAdjustingMargins: showingRuler,
                             onAdjustMargins: openRuler,
                             isRecording: $cameraRecording) {
@@ -170,8 +170,8 @@ struct CueCardsView: View {
             }
             .cameraArea()
             // The same row as the teleprompter's, not a navigation bar.
-            .walkthroughTips(tips, in: walkthrough, available: !showingSettings && !showingRuler
-                             && !showingCamera && !showingMic && !followsVoice)
+            .walkthroughTips(tips, in: walkthrough, available: !showingSettings && !showingRuler && !cameraRecording,
+                             allowsAutomatic: !showingCamera && !showingMic && !followsVoice)
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
         .environment(\.colorScheme, colorScheme)
