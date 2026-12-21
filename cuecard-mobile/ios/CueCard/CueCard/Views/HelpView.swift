@@ -124,7 +124,7 @@ private enum AllHelp {
                                     summary: "Text size, themes, timer and language",
                                     systemImage: "gearshape", topics: [
         HelpTopic("See What Everything Does",
-                  detail: "Tips appear automatically as you open screens. Tap the gear, then Tips, to replay them on the current screen. You can turn automatic tips off from the gear too."),
+                  detail: "Tips appear automatically as you open screens. Tap the gear, then Tips, to replay them on the current screen."),
         HelpTopic("Change Text Size",
                   detail: "Tap the gear where you want the change, then set Text Size. The editor, the teleprompter and cards each keep their own, and the teleprompter has Text Alignment too. To type an exact size, tap Show Advanced in the same group. To change another screen's settings, tap Show All Settings."),
         HelpTopic("Change Colors and Font",
