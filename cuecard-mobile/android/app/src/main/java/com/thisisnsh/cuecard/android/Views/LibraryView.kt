@@ -237,6 +237,8 @@ fun LibraryView(
     settingsService: SettingsService,
     notifications: RemoteNotificationService,
     takeCounts: TakeCounts,
+    /** The editor is over the library, so its tips wait. */
+    isEditorOpen: Boolean = false,
     onOpenEditor: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -271,7 +273,7 @@ fun LibraryView(
     }
 
     var query by remember { mutableStateOf("") }
-    var showingHelp by remember { mutableStateOf(false) }
+    val walkthrough = rememberWalkthrough()
     var showingSettings by remember { mutableStateOf(false) }
     var showingModeMenu by remember { mutableStateOf(false) }
     var showingMenu by remember { mutableStateOf(false) }
@@ -324,6 +326,17 @@ fun LibraryView(
         return note.content != text
     }
 
+    /**
+     * Opening another script in `mode` would lose something: changes that
+     * aren't saved, or the takes of a draft. A sample nothing was done with
+     * isn't worth asking about.
+     */
+    fun losesWork(mode: ScriptMode): Boolean {
+        if (!hasUnsavedChanges(mode)) return false
+        val takes = draftIds[mode]?.let { takeTotals[it] } ?: 0
+        return !settingsService.isDraftUntouchedSample(mode) || takes > 0
+    }
+
     /** A new script of the chosen mode that isn't saved yet, if it was started here. */
     val draftText = scripts[mode].orEmpty()
     val hasDraft = noteIds[mode] == null && draftText.isNotBlank() &&
@@ -360,8 +373,11 @@ fun LibraryView(
         }
     }
 
+    /** The first saved script listed, below any open one. */
+    val firstListedId = groups.firstOrNull()?.notes?.firstOrNull()?.id
+
     /** Shown until there's a storage folder, unless put away, and whenever the folder can't be reached. */
-    val showsStorageWarning = if (hasNotesFolder) notesFolderName == null else !warningDismissed
+    val showsStorageWarning = if (hasNotesFolder) notesFolderName == null else !warningDismissed && settingsService.hasSavedOwnNotes
 
     val banner = remember(payload, dismissedIds) { notifications.notification(RemoteNotification.Surface.HOME_BANNER) }
 
@@ -410,7 +426,7 @@ fun LibraryView(
     fun openInEditor(note: SavedNote) {
         when {
             noteIds[note.mode] == note.id -> openDraft(note.mode)
-            hasUnsavedChanges(note.mode) -> pendingOpen = PendingOpen.Note(note)
+            losesWork(note.mode) -> pendingOpen = PendingOpen.Note(note)
             else -> proceed(PendingOpen.Note(note))
         }
     }
@@ -422,7 +438,7 @@ fun LibraryView(
 
     fun startNew(mode: ScriptMode) {
         AnalyticsEvents.logButtonClick(if (mode == ScriptMode.CARDS) "new_deck" else "new_script", LIBRARY_SCREEN)
-        if (hasUnsavedChanges(mode)) pendingOpen = PendingOpen.New(mode) else proceed(PendingOpen.New(mode))
+        if (losesWork(mode)) pendingOpen = PendingOpen.New(mode) else proceed(PendingOpen.New(mode))
     }
 
     fun duplicate(note: SavedNote, button: String) {
@@ -538,9 +554,8 @@ fun LibraryView(
         if (listState.isScrollInProgress) focusManager.clearFocus()
     }
 
-    BackHandler(enabled = showingHelp || showingSettings || takesTarget != null) {
+    BackHandler(enabled = showingSettings || takesTarget != null) {
         when {
-            showingHelp -> showingHelp = false
             takesTarget != null -> takesTarget = null
             showingSettings -> showingSettings = false
         }
@@ -562,6 +577,7 @@ fun LibraryView(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier
+                                    .walkthroughSpot(WalkthroughSpot.MODE_MENU, walkthrough)
                                     .clickableWithoutRipple {
                                         AnalyticsEvents.logButtonClick("library_mode_menu", LIBRARY_SCREEN)
                                         showingModeMenu = true
@@ -612,6 +628,7 @@ fun LibraryView(
                                 modifier = Modifier
                                     .padding(horizontal = 8.dp)
                                     .size(20.dp)
+                                    .walkthroughSpot(WalkthroughSpot.OPTIONS, walkthrough)
                                     .clickableWithoutRipple {
                                         AnalyticsEvents.logButtonClick("library_menu", LIBRARY_SCREEN)
                                         focusManager.clearFocus()
@@ -697,19 +714,16 @@ fun LibraryView(
                             contentDescription = stringResource(R.string.settings),
                             tint = AppColors.textPrimary(isDark),
                             modifier = Modifier
-                                .padding(horizontal = 8.dp)
+                                .padding(start = 8.dp, end = 16.dp)
                                 .size(20.dp)
+                                .walkthroughSpot(WalkthroughSpot.SETTINGS, walkthrough)
+                                .walkthroughSpot(WalkthroughSpot.REPLAY_TIPS, walkthrough)
                                 .clickableWithoutRipple {
                                     AnalyticsEvents.logButtonClick("settings", LIBRARY_SCREEN)
                                     focusManager.clearFocus()
                                     showingSettings = true
                                 }
                         )
-
-                        HelpButton(page = HelpPage.LIBRARY, isDark = isDark, modifier = Modifier.padding(end = 4.dp)) {
-                            focusManager.clearFocus()
-                            showingHelp = true
-                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = AppColors.background(isDark))
                 )
@@ -722,6 +736,7 @@ fun LibraryView(
             ) {
                 // Out of the list, so they stay in reach and run edge to edge.
                 if (collections.isNotEmpty()) {
+                    Box(modifier = Modifier.walkthroughSpot(WalkthroughSpot.COLLECTIONS, walkthrough)) {
                     CollectionChips(
                         collections = collections,
                         selected = collection,
@@ -747,6 +762,7 @@ fun LibraryView(
                             collectionToDelete = name
                         }
                     )
+                    }
                 }
 
                 Box(modifier = Modifier.weight(1f)) {
@@ -771,6 +787,7 @@ fun LibraryView(
 
                         if (trimmedQuery.isEmpty() && showsStorageWarning) {
                             item(key = "storage-warning") {
+                                Box(Modifier.fillMaxWidth().height(44.dp).walkthroughSpot(WalkthroughSpot.STORAGE_TIP, walkthrough))
                                 LibraryStorageBanner(
                                     isUnreachable = hasNotesFolder,
                                     isDark = isDark,
@@ -910,6 +927,10 @@ fun LibraryView(
                                     item(key = "group-${kind.name}") { GroupHeader(dateGroupTitle(kind), isDark) }
                                 }
                                 items(group.notes, key = { it.id }) { note ->
+                                    // The first one listed, for the tip about scripts.
+                                    if (note.id == firstListedId) {
+                                        Box(Modifier.fillMaxWidth().height(44.dp).walkthroughSpot(WalkthroughSpot.SCRIPTS, walkthrough))
+                                    }
                                     val isOpen = noteIds[note.mode] == note.id
                                     val date = if (sort == LibrarySort.CREATED) note.createdAt else note.updatedAt
                                     val whenText = group.kind?.let { LibraryText.date(date, it) } ?: LibraryText.date(date)
@@ -1019,13 +1040,14 @@ fun LibraryView(
                                 AnalyticsEvents.logButtonClick("library_search_clear", LIBRARY_SCREEN)
                                 query = ""
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).walkthroughSpot(WalkthroughSpot.SEARCH, walkthrough)
                         )
 
                         val newLabel = stringResource(if (mode == ScriptMode.CARDS) R.string.new_deck else R.string.new_script)
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
+                                .walkthroughSpot(WalkthroughSpot.NEW_SCRIPT, walkthrough)
                                 .glassed(CircleShape, isDark, tint = AppColors.green(isDark))
                                 .clickableWithoutRipple {
                                     focusManager.clearFocus()
@@ -1056,6 +1078,7 @@ fun LibraryView(
             SettingsView(
                 settingsService = settingsService,
                 notifications = notifications,
+                walkthrough = walkthrough,
                 onDismiss = { showingSettings = false }
             )
         }
@@ -1075,7 +1098,18 @@ fun LibraryView(
             }
         }
 
-        HelpOverlay(page = HelpPage.LIBRARY, visible = showingHelp, onDismiss = { showingHelp = false })
+        WalkthroughTips(
+            catalog = WalkthroughCatalog(
+                HelpPage.LIBRARY,
+                WalkthroughGuide.library(
+                    showsStorageTip = showsStorageWarning && trimmedQuery.isEmpty(),
+                    hasCollections = collections.isNotEmpty(),
+                    hasScripts = firstListedId != null
+                )
+            ),
+            walkthrough = walkthrough,
+            available = !showingSettings && takesTarget == null && trimmedQuery.isEmpty() && !isEditorOpen
+        )
     }
 
     // MARK: - Dialogs

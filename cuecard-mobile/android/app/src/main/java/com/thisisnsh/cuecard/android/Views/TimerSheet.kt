@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.thisisnsh.cuecard.android.AnalyticsEvents
 import com.thisisnsh.cuecard.android.LocalIsDarkTheme
 import com.thisisnsh.cuecard.android.models.AppColors
-import com.thisisnsh.cuecard.android.models.CueColor
+import com.thisisnsh.cuecard.android.models.TimerStage as Stage
 import com.thisisnsh.cuecard.android.models.ScriptMode
 import com.thisisnsh.cuecard.android.models.TimerStyle
 import com.thisisnsh.cuecard.android.services.SettingsService
@@ -50,8 +50,8 @@ private const val TIMER_SCREEN = "timer"
 private val WHEEL_ROW_HEIGHT = 88.dp
 
 /**
- * The timer for the mode being written in: how long it runs, when it warns, the
- * countdown before it, and the colors it turns.
+ * The timer for the mode being written in: how long it runs, when it warns,
+ * and the countdown before it. Its colors are the theme's.
  */
 @Composable
 fun TimerSheet(
@@ -122,13 +122,10 @@ fun TimerSheet(
             }
         }
 
-        TimerColorsSection(
-            style = style,
-            showsCountdown = isTeleprompter && settings.countdownSeconds > 0,
-            isTimed = duration > 0,
-            isDark = isDark,
-            onStyle = ::setStyle
-        )
+        // The colors are the theme's, so they're changed with it.
+        SettingsSection(isDark = isDark, footer = stringResource(R.string.timer_colors_theme_footer)) {
+            ThemeRow(screen = TIMER_SCREEN, isDark = isDark)
+        }
     }
 }
 
@@ -144,13 +141,13 @@ private fun TimerPreview(duration: Int, style: TimerStyle, isDark: Boolean) {
             .padding(horizontal = 12.dp, vertical = 16.dp)
     ) {
         if (duration == 0) {
-            TimerStage(stringResource(R.string.counts_up), seconds = 0, color = style.normalColor, isDark = isDark)
+            TimerStage(stringResource(R.string.counts_up), seconds = 0, stage = Stage.NORMAL, isDark = isDark)
         } else {
-            TimerStage(stringResource(R.string.start), seconds = duration, color = style.normalColor, isDark = isDark)
+            TimerStage(stringResource(R.string.start), seconds = duration, stage = Stage.NORMAL, isDark = isDark)
             if (style.warningSeconds > 0) {
-                TimerStage(stringResource(R.string.warning), seconds = style.warningSeconds, color = style.warningColor, isDark = isDark)
+                TimerStage(stringResource(R.string.warning), seconds = style.warningSeconds, stage = Stage.WARNING, isDark = isDark)
             }
-            TimerStage(stringResource(R.string.overtime), seconds = 0, color = style.overtimeColor, isDark = isDark)
+            TimerStage(stringResource(R.string.overtime), seconds = 0, stage = Stage.OVERTIME, isDark = isDark)
         }
     }
 }
@@ -159,7 +156,7 @@ private fun TimerPreview(duration: Int, style: TimerStyle, isDark: Boolean) {
 private fun androidx.compose.foundation.layout.RowScope.TimerStage(
     title: String,
     seconds: Int,
-    color: CueColor,
+    stage: Stage,
     isDark: Boolean
 ) {
     Column(
@@ -174,7 +171,7 @@ private fun androidx.compose.foundation.layout.RowScope.TimerStage(
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
-            color = color.color(isDark)
+            color = AppColors.timer(stage, isDark)
         )
         Text(
             text = title,
@@ -283,51 +280,6 @@ private fun WheelUnit(text: String, isDark: Boolean) {
         color = AppColors.textSecondary(isDark),
         modifier = Modifier.width(28.dp)
     )
-}
-
-/**
- * The colors the mode's timer turns, from the countdown before it to running
- * over. Only the ones it will use are shown: untimed, there's no Warning or
- * Overtime, and each of Countdown and Warning goes when it's off.
- */
-@Composable
-private fun TimerColorsSection(
-    style: TimerStyle,
-    showsCountdown: Boolean,
-    isTimed: Boolean,
-    isDark: Boolean,
-    onStyle: (TimerStyle) -> Unit
-) {
-    // The colors as they come, keeping the warning time.
-    val defaultColors = TimerStyle.DEFAULT.copy(warningSeconds = style.warningSeconds)
-
-    SettingsSection(title = stringResource(R.string.timer_colors), isDark = isDark) {
-        if (showsCountdown) {
-            ColorSwatchRow(stringResource(R.string.countdown), style.countdownColor, isDark) { onStyle(style.copy(countdownColor = it)) }
-        }
-        ColorSwatchRow(stringResource(R.string.normal), style.normalColor, isDark) { onStyle(style.copy(normalColor = it)) }
-        if (isTimed) {
-            if (style.warningSeconds > 0) {
-                ColorSwatchRow(stringResource(R.string.warning), style.warningColor, isDark) { onStyle(style.copy(warningColor = it)) }
-            }
-            ColorSwatchRow(stringResource(R.string.overtime), style.overtimeColor, isDark) { onStyle(style.copy(overtimeColor = it)) }
-        }
-
-        if (style != defaultColors) {
-            Text(
-                text = stringResource(R.string.reset_timer_colors),
-                fontSize = 17.sp,
-                color = AppColors.blue(isDark),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickableWithoutRipple {
-                        AnalyticsEvents.logButtonClick("reset_timer_colors", TIMER_SCREEN)
-                        onStyle(defaultColors)
-                    }
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-            )
-        }
-    }
 }
 
 /** Time the way the timer button shows it: 1:00, 0:10. */

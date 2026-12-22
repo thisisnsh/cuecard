@@ -832,7 +832,7 @@ private class CameraButtons(
     fun Zoom(isDark: Boolean) {
         val steps = if (recorder.isReady) recorder.zoomSteps else emptyList()
         val canZoom = steps.size > 1
-        val zoom = if (recorder.isReady) recorder.zoom else 1.0
+        val zoom = if (canZoom) recorder.zoom else 1.0
         val next = steps.firstOrNull { it > zoom + 0.05 } ?: steps.firstOrNull() ?: 1.0
         val label = String.format(Locale.getDefault(), if (zoom % 1.0 == 0.0) "%.0f×" else "%.1f×", zoom)
         val description = stringResource(R.string.camera_zoom)
@@ -851,7 +851,13 @@ private class CameraButtons(
                 },
             contentAlignment = Alignment.Center
         ) {
-            Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppColors.textPrimary(isDark))
+            // Grayed where there's nothing to zoom between.
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (canZoom) AppColors.textPrimary(isDark) else AppColors.textSecondary(isDark).copy(alpha = 0.6f)
+            )
         }
     }
 }

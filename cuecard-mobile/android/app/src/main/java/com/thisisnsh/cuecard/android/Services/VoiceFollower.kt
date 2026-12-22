@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
 import android.os.SystemClock
+import android.speech.ModelDownloadListener
 import android.speech.RecognitionListener
 import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
@@ -28,6 +29,7 @@ import com.thisisnsh.cuecard.android.AnalyticsEvents
 import com.thisisnsh.cuecard.android.AppStrings
 import com.thisisnsh.cuecard.android.R
 import com.thisisnsh.cuecard.android.models.ScriptMode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -53,6 +55,11 @@ class VoiceFollower(
 ) {
     sealed interface Status {
         data object Idle : Status
+        /**
+         * The script's language, named here, is on its way to the phone.
+         * Listening starts once it's there.
+         */
+        data class Downloading(val language: String) : Status
         data object Listening : Status
         /** Listening can't start, or stopped, and why, for the reader. */
         data class Unavailable(val reason: String) : Status
@@ -87,6 +94,13 @@ class VoiceFollower(
         /** How long to wait after one of those, and how many in a row before giving up. */
         private const val QUICK_END_WAIT_MILLIS = 500L
         private const val QUICK_ENDS_BEFORE_GIVING_UP = 10
+
+        /** Letters only Persian uses, and only Arabic, to tell the two apart. */
+        private const val PERSIAN_LETTERS = "پچژگکی"
+        private const val ARABIC_LETTERS = "يكة"
+
+        /** Languages on their way to the phone, by tag. */
+        private val downloads = mutableMapOf<String, CompletableDeferred<DownloadResult>>()
     }
 
     private val context = context.applicationContext
@@ -96,6 +110,9 @@ class VoiceFollower(
         private set
 
     val isListening: Boolean get() = status == Status.Listening
+
+    /** Listening, or about to once the script's language is downloaded. */
+    val isActive: Boolean get() = isListening || status is Status.Downloading
 
     /** How the session went, to report alongside the reader's rating. */
     var metrics = VoiceSessionMetrics(mode)
@@ -147,13 +164,53 @@ class VoiceFollower(
             return
         }
 
-        val choice = chooseLanguage(text)
+        val language = scriptLanguage(text)
+        val code = language.language.ifEmpty { "unknown" }
+        var choice = chooseLanguage(language)
         if (current != generation) return
+        if (choice is LanguageChoice.Download && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val name = languageName(choice.tag)
+            status = Status.Downloading(name)
+            val result = download(choice.tag)
+            if (current != generation) return
+            when (result) {
+                DownloadResult.DONE -> choice = chooseLanguage(language)
+                DownloadResult.SCHEDULED -> {
+                    unavailable(R.string.voice_downloading_language, "download_scheduled_$code")
+                    return
+                }
+                DownloadResult.FAILED -> {
+                    downloadFailed(name, code)
+                    return
+                }
+            }
+            if (current != generation) return
+            if (choice !is LanguageChoice.Ready) {
+                downloadFailed(name, code)
+                return
+            }
+        }
         when (choice) {
             is LanguageChoice.Ready -> begin(choice.tag, current)
-            is LanguageChoice.Downloading -> unavailable(R.string.voice_downloading_language, "downloading_language")
-            LanguageChoice.Unsupported -> unavailable(R.string.voice_language_unsupported, "unsupported_language")
+            is LanguageChoice.Download -> {
+                // Before Android 14 there's no telling when it's done: the
+                // system downloads it, and the next start uses it.
+                runCatching {
+                    SpeechRecognizer.createOnDeviceSpeechRecognizer(context).apply {
+                        triggerModelDownload(recognizerIntent(choice.tag))
+                        destroy()
+                    }
+                }
+                unavailable(R.string.voice_downloading_language, "downloading_language_$code")
+            }
+            LanguageChoice.Unsupported -> unavailable(R.string.voice_language_unsupported, "unsupported_language_$code")
         }
+    }
+
+    private fun downloadFailed(language: String, code: String) {
+        stop()
+        status = Status.Unavailable(AppStrings.get(R.string.voice_download_failed, language))
+        log("download_failed_$code")
     }
 
     /** The microphone was refused, so there's nothing to listen with. */
@@ -175,7 +232,7 @@ class VoiceFollower(
         }
         recognizer = null
         intent = null
-        if (isListening) status = Status.Idle
+        if (isActive) status = Status.Idle
     }
 
     /** Back to the top of the script: the next words are looked for from there. */
@@ -335,9 +392,12 @@ class VoiceFollower(
 
     private sealed interface LanguageChoice {
         data class Ready(val tag: String) : LanguageChoice
-        data object Downloading : LanguageChoice
+        /** Not on the phone yet, but it can be downloaded, or already is being. */
+        data class Download(val tag: String) : LanguageChoice
         data object Unsupported : LanguageChoice
     }
+
+    private enum class DownloadResult { DONE, SCHEDULED, FAILED }
 
     /**
      * A language for the script the phone can recognize without the internet.
@@ -345,11 +405,10 @@ class VoiceFollower(
      * matched against the script's words: Simplified Chinese can't be followed
      * by a recognizer that writes Traditional. Among those, the reader's own
      * way of speaking comes first, from their phone's languages, then its
-     * region. One that can be downloaded is asked for.
+     * region. Else one that can be downloaded.
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private suspend fun chooseLanguage(text: String): LanguageChoice {
-        val language = scriptLanguage(text)
+    private suspend fun chooseLanguage(language: ULocale): LanguageChoice {
         val support = recognitionSupport(language.toLanguageTag())
             // The phone didn't say what it has. Ask for the script's own
             // language, and let the recognizer say if it can't.
@@ -374,21 +433,62 @@ class VoiceFollower(
                 .sortedWith(compareBy<String> { rank(it) }.thenBy { it })
 
         ordered(support.installedOnDeviceLanguages).firstOrNull()?.let { return LanguageChoice.Ready(it) }
-        if (ordered(support.pendingOnDeviceLanguages).isNotEmpty()) return LanguageChoice.Downloading
+        ordered(support.pendingOnDeviceLanguages).firstOrNull()?.let { return LanguageChoice.Download(it) }
         val downloadable = ordered(support.supportedOnDeviceLanguages).firstOrNull()
             ?: return LanguageChoice.Unsupported
-        runCatching {
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(context).apply {
-                triggerModelDownload(recognizerIntent(downloadable))
-                destroy()
+        return LanguageChoice.Download(downloadable)
+    }
+
+    /**
+     * Downloads what it takes to recognize `tag` on the phone. It carries on
+     * if listening is stopped, to be there next time, and starting again
+     * while it's on its way waits for it rather than asking twice.
+     */
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private suspend fun download(tag: String): DownloadResult {
+        downloads[tag]?.let { return it.await() }
+        val result = CompletableDeferred<DownloadResult>()
+        downloads[tag] = result
+        val recognizer = runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
+        if (recognizer == null) {
+            result.complete(DownloadResult.FAILED)
+        } else {
+            fun finish(outcome: DownloadResult) {
+                if (result.complete(outcome)) recognizer.destroy()
             }
+            runCatching {
+                recognizer.triggerModelDownload(
+                    recognizerIntent(tag),
+                    ContextCompat.getMainExecutor(context),
+                    object : ModelDownloadListener {
+                        override fun onProgress(completedPercent: Int) = Unit
+                        override fun onSuccess() = finish(DownloadResult.DONE)
+                        override fun onScheduled() = finish(DownloadResult.SCHEDULED)
+                        override fun onError(error: Int) = finish(DownloadResult.FAILED)
+                    }
+                )
+            }.onFailure { finish(DownloadResult.FAILED) }
         }
-        return LanguageChoice.Downloading
+        return try {
+            result.await()
+        } finally {
+            if (result.isCompleted) downloads.remove(tag)
+        }
+    }
+
+    /** A language's name for the reader, such as "Arabic". */
+    private fun languageName(tag: String): String {
+        val locale = Locale.forLanguageTag(tag)
+        return Locale(locale.language).getDisplayLanguage(Locale.getDefault())
+            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+            .ifEmpty { tag }
     }
 
     /**
      * What the script is written in, as the phone's own on-device language
-     * detection reads it, or else the phone's language.
+     * detection reads it, or else the phone's language. Detection can take
+     * Persian for Arabic, so Arabic that uses more of Persian's own letters
+     * than of Arabic's counts as Persian.
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private suspend fun scriptLanguage(text: String): ULocale = withContext(Dispatchers.Default) {
@@ -403,7 +503,11 @@ class VoiceFollower(
                     .maxByOrNull { result.getConfidenceScore(it) }
             }
         }.getOrNull()
-        detected ?: ULocale.forLocale(Locale.getDefault())
+        val language = detected ?: ULocale.forLocale(Locale.getDefault())
+        if (language.language != "ar") return@withContext language
+        val persian = text.count { it in PERSIAN_LETTERS }
+        val arabic = text.count { it in ARABIC_LETTERS }
+        if (persian > arabic) ULocale.forLanguageTag("fa") else language
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -597,10 +701,37 @@ class VoiceTracker(val text: String) {
 
         /** Without case, accents or full-width forms, and only letters and digits. */
         private fun normalized(word: String): String =
-            Normalizer.normalize(word, Normalizer.Form.NFKD)
-                .replace(MARKS, "")
-                .lowercase(Locale.ROOT)
-                .filter { it.isLetterOrDigit() }
+            plainArabic(
+                Normalizer.normalize(word, Normalizer.Form.NFKD)
+                    .replace(MARKS, "")
+                    .lowercase(Locale.ROOT)
+            ).filter { it.isLetterOrDigit() }
+
+        /**
+         * Arabic in its plainest spelling, which a script and the recognizer
+         * can each write differently: without vowel marks, hamzas on letters
+         * or stretched lines, with the endings often swapped for each other
+         * made the same, and with digits as 0 to 9. Other words are left as
+         * they are.
+         */
+        private fun plainArabic(word: String): String {
+            if (word.none { it.code in 0x0600..0x06FF }) return word
+            val plain = StringBuilder()
+            for (char in Normalizer.normalize(word, Normalizer.Form.NFD)) {
+                when (char) {
+                    '\u0640' -> Unit // The line that stretches a word
+                    '\u0649' -> plain.append('\u064A') // Alef maksura, as yeh
+                    '\u0629' -> plain.append('\u0647') // Teh marbuta, as heh
+                    '\u0671' -> plain.append('\u0627') // Alef wasla, as alef
+                    else -> when {
+                        Character.getType(char) == Character.NON_SPACING_MARK.toInt() -> Unit
+                        Character.isDigit(char) -> plain.append(Character.digit(char, 10))
+                        else -> plain.append(char)
+                    }
+                }
+            }
+            return plain.toString()
+        }
 
         /**
          * Words worth telling the recognizer to expect: the script's longer and

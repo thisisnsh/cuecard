@@ -31,6 +31,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Icon
@@ -62,6 +67,12 @@ internal val HEADER_SYMBOL_SIZE = 20.dp
 private val HEADER_BUTTON_SIZE = 44.dp
 
 /**
+ * How wide each of the two buttons in the shared pill is: narrower than
+ * Close, so the ⋮ and the gear sit about as close as in the library's bar.
+ */
+private val PILL_BUTTON_WIDTH = 40.dp
+
+/**
  * The room under a reader's lowest controls, above the navigation bar. A
  * phone without one there needs more to clear the edge.
  */
@@ -87,8 +98,8 @@ internal fun TimerText(text: String, color: Color) {
 
 /**
  * The row at the top of the teleprompter and of the cards, the same in both:
- * Close and the timer on the left, the microphone, the camera and Settings on
- * the right. The buttons fade in place. The timer stays up, and moves to the
+ * Close and the timer on the left, recording options and Settings on the
+ * right. The buttons fade in place. The timer stays up, and moves to the
  * middle of the row while they're gone.
  */
 @Composable
@@ -113,6 +124,9 @@ internal fun ReaderHeader(
     onMic: () -> Unit,
     onCamera: () -> Unit,
     onSettings: () -> Unit,
+    walkthrough: Walkthrough? = null,
+    /** While the margins are set, Done takes the place of the buttons on the right. */
+    marginsDone: (() -> Unit)? = null,
     timer: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -153,37 +167,65 @@ internal fun ReaderHeader(
                     onClick = onClose
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                // The microphone and the camera share one surface; Settings has
-                // its own.
-                Row(
-                    modifier = Modifier.readerControlSurface(Capsule, isDark, showingCamera)
-                ) {
-                    HeaderButton(
-                        icon = if (showingMic) Icons.Filled.Mic else Icons.Outlined.Mic,
-                        description = stringResource(if (showingMic) R.string.close_audio_recorder else R.string.record_audio),
-                        isDark = isDark,
-                        tint = if (isRecordingAudio) AppColors.red(isDark) else null,
-                        enabled = !isRecordingAudio,
-                        onClick = onMic
-                    )
-                    if (hasCamera) {
+                if (marginsDone != null) {
+                    MarginsDoneButton(isDark = isDark, showingCamera = showingCamera, onClick = marginsDone)
+                } else {
+                    // The recording options and Settings share one pill.
+                    Row(
+                        modifier = Modifier
+                            .readerControlSurface(Capsule, isDark, showingCamera)
+                            .padding(horizontal = 4.dp)
+                    ) {
+                        Box {
+                            var menu by remember { mutableStateOf(false) }
+                            HeaderButton(
+                                icon = Icons.Filled.MoreVert,
+                                description = stringResource(R.string.recording_options),
+                                isDark = isDark,
+                                width = PILL_BUTTON_WIDTH,
+                                modifier = Modifier.walkthroughSpot(WalkthroughSpot.OPTIONS, walkthrough),
+                                onClick = { menu = true }
+                            )
+                            DropdownMenu(
+                                expanded = menu,
+                                onDismissRequest = { menu = false },
+                                containerColor = AppColors.sheet(isDark)
+                            ) {
+                                if (hasCamera) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(if (showingCamera) R.string.close_camera else R.string.record_video)) },
+                                        leadingIcon = { Icon(if (showingCamera) Icons.Filled.Videocam else Icons.Outlined.Videocam, null) },
+                                        // While audio records, Stop is on the recorder's own bar.
+                                        enabled = !isRecordingAudio,
+                                        onClick = {
+                                            menu = false
+                                            onCamera()
+                                        }
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(if (showingMic) R.string.close_audio_recorder else R.string.record_audio)) },
+                                    leadingIcon = { Icon(if (showingMic) Icons.Filled.Mic else Icons.Outlined.Mic, null) },
+                                    enabled = !isRecordingAudio,
+                                    onClick = {
+                                        menu = false
+                                        onMic()
+                                    }
+                                )
+                            }
+                        }
                         HeaderButton(
-                            icon = if (showingCamera) Icons.Filled.Videocam else Icons.Outlined.Videocam,
-                            description = stringResource(if (showingCamera) R.string.close_camera else R.string.record_video),
+                            icon = Icons.Filled.Settings,
+                            description = stringResource(R.string.settings),
                             isDark = isDark,
-                            enabled = !isRecordingAudio,
-                            onClick = onCamera
+                            width = PILL_BUTTON_WIDTH,
+                            modifier = Modifier
+                                .walkthroughSpot(WalkthroughSpot.SETTINGS, walkthrough)
+                                .walkthroughSpot(WalkthroughSpot.REPLAY_TIPS, walkthrough),
+                            onClick = onSettings
                         )
                     }
                 }
-                Spacer(modifier = Modifier.size(8.dp))
-                HeaderButton(
-                    icon = Icons.Filled.Settings,
-                    description = stringResource(R.string.settings),
-                    isDark = isDark,
-                    modifier = Modifier.readerControlSurface(CircleShape, isDark, showingCamera),
-                    onClick = onSettings
-                )
             }
         }
 
@@ -220,11 +262,12 @@ private fun HeaderButton(
     modifier: Modifier = Modifier,
     tint: Color? = null,
     enabled: Boolean = true,
+    width: Dp = HEADER_BUTTON_SIZE,
     onClick: () -> Unit
 ) {
     Box(
         modifier = modifier
-            .size(HEADER_BUTTON_SIZE)
+            .size(width = width, height = HEADER_BUTTON_SIZE)
             // Red while recording, the microphone stays at full strength.
             .alpha(if (enabled || tint != null) 1f else 0.4f)
             .clickableWithoutRipple { if (enabled) onClick() }

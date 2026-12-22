@@ -275,6 +275,8 @@ class CameraRecorder(context: Context) {
 
         /** The furthest zoom offered, as far as a lens is useful for a talking head. */
         private const val MAX_ZOOM = 10.0
+        /** As far as a pinch goes on the front camera, which only crops. */
+        private const val FRONT_MAX_ZOOM = 2.0
 
         /** How long a tap's focus holds before the face is followed again. */
         private const val POINT_FOCUS_SECONDS = 5L
@@ -322,7 +324,7 @@ class CameraRecorder(context: Context) {
     var activeSettings by mutableStateOf<CameraSettings?>(null)
         private set
     /** Which way the camera on screen faces. */
-    var lensFacing by mutableStateOf(CameraSelector.LENS_FACING_FRONT)
+    var lensFacing by mutableStateOf(LastCamera.lensFacing(context))
         private set
     /**
      * A note over the camera: what just happened, until it fades, or how
@@ -489,7 +491,12 @@ class CameraRecorder(context: Context) {
         // Settings may have changed since the camera was last on.
         val saved = CameraSettings.saved(context)
         boundWith = saved
-        val keptZoom = if (isReady) zoom else 1.0
+        // Opened again, the camera comes back as it was left.
+        val keptZoom = when {
+            isReady -> zoom
+            lensFacing == LastCamera.lensFacing(context) -> LastCamera.zoom(context)
+            else -> 1.0
+        }
         try {
             provider.unbindAll()
             preview = preview(info)
@@ -516,11 +523,15 @@ class CameraRecorder(context: Context) {
                 minZoom = state.minZoomRatio.toDouble()
                 maxZoom = maxOf(minOf(state.maxZoomRatio.toDouble(), MAX_ZOOM), minZoom)
                 if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
-                    // The front camera doesn't zoom, as in a camera app: it
-                    // stays at 1×, with no stops, and a pinch does nothing.
-                    minZoom = 1.0.coerceIn(minZoom, maxZoom)
-                    maxZoom = minZoom
-                    zoomSteps = listOf(minZoom)
+                    // The front camera has one lens, so every stop is a crop:
+                    // the whole of its picture, 1× and 2×, and a pinch goes no further.
+                    maxZoom = maxOf(minOf(state.maxZoomRatio.toDouble(), FRONT_MAX_ZOOM), minZoom)
+                    zoomSteps = listOf(minZoom, 1.0, 2.0)
+                        .map { (it * 10).roundToInt() / 10.0 }
+                        .filter { it >= minZoom - 0.01 && it <= maxZoom + 0.01 }
+                        .distinct()
+                        .sorted()
+                        .ifEmpty { listOf(minZoom) }
                 } else {
                     // The stops a camera app offers, rounded the way it labels them.
                     zoomSteps = listOf(minZoom, 1.0, 2.0, 5.0)
@@ -747,6 +758,7 @@ class CameraRecorder(context: Context) {
         if (!isReady || maxZoom <= zoomSteps.first()) return
         zoom = value.coerceIn(minZoom, maxZoom)
         camera.cameraControl.setZoomRatio(zoom.toFloat())
+        LastCamera.save(context, lensFacing, zoom)
     }
 
     fun switchCamera() {
@@ -766,6 +778,7 @@ class CameraRecorder(context: Context) {
         // Each camera starts at its main lens.
         isReady = false
         zoom = 1.0
+        LastCamera.save(context, lensFacing, zoom)
         bind(provider, owner)
     }
 
@@ -831,6 +844,34 @@ class CameraRecorder(context: Context) {
                 }
             }
             is VideoRecordEvent.Status -> Unit
+        }
+    }
+}
+
+/**
+ * Which camera was last on, and how far it was zoomed, so the camera opens
+ * again as it was left. The front until the camera is first flipped.
+ */
+object LastCamera {
+    private const val PREFS = "camera"
+    private const val FACING_KEY = "camera_lens_facing"
+    private const val ZOOM_KEY = "camera_zoom"
+
+    fun lensFacing(context: Context): Int =
+        if (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(FACING_KEY, null) == "back") {
+            CameraSelector.LENS_FACING_BACK
+        } else {
+            CameraSelector.LENS_FACING_FRONT
+        }
+
+    /** As the Camera app counts it, 1× being the main lens. */
+    fun zoom(context: Context): Double =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat(ZOOM_KEY, 1f).toDouble()
+
+    fun save(context: Context, lensFacing: Int, zoom: Double) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putString(FACING_KEY, if (lensFacing == CameraSelector.LENS_FACING_BACK) "back" else "front")
+            putFloat(ZOOM_KEY, zoom.toFloat())
         }
     }
 }

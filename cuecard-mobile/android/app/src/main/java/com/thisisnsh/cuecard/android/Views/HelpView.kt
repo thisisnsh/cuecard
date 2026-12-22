@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -91,6 +90,7 @@ enum class HelpPage(val rawValue: String) {
     LIBRARY("library"),
     WRITING_TELEPROMPTER("home_teleprompter"),
     WRITING_CARDS("home_cards"),
+    SETTINGS("settings"),
     TELEPROMPTER("teleprompter"),
     CARDS("cards");
 
@@ -134,7 +134,9 @@ internal object AllHelp {
             HelpTopic(R.string.help_bold_and_italic_title, R.string.help_bold_and_italic_detail),
             HelpTopic(R.string.help_add_anchors_title, R.string.help_add_anchors_detail),
             HelpTopic(R.string.help_add_images_title, R.string.help_add_images_detail),
-            HelpTopic(R.string.help_add_cards_title, R.string.help_add_cards_detail)
+            HelpTopic(R.string.help_add_cards_title, R.string.help_add_cards_detail),
+            HelpTopic(R.string.help_start_cards_as_you_type_title, R.string.help_start_cards_as_you_type_detail),
+            HelpTopic(R.string.help_reorder_cards_title, R.string.help_reorder_cards_detail)
         )
     )
 
@@ -168,7 +170,11 @@ internal object AllHelp {
     val settings = HelpSection(
         "settings", R.string.help_settings, R.string.help_settings_summary, Icons.Filled.Settings,
         listOf(
+            HelpTopic(R.string.help_see_what_everything_does_title, R.string.help_see_what_everything_does_detail),
             HelpTopic(R.string.help_change_text_size_and_colors_title, R.string.help_change_text_size_and_colors_detail),
+            HelpTopic(R.string.help_change_colors_and_font_title, R.string.help_change_colors_and_font_detail),
+            HelpTopic(R.string.help_make_your_own_theme_title, R.string.help_make_your_own_theme_detail),
+            HelpTopic(R.string.help_use_dark_mode_title, R.string.help_use_dark_mode_detail),
             HelpTopic(R.string.help_set_a_timer_title, R.string.help_set_a_timer_detail),
             HelpTopic(R.string.help_hide_the_timer_title, R.string.help_hide_the_timer_detail),
             HelpTopic(R.string.help_count_down_title, R.string.help_count_down_detail),
@@ -205,6 +211,7 @@ internal object AllHelp {
             } else {
                 null
             },
+            HelpTopic(R.string.help_make_cards_smaller_title, R.string.help_make_cards_smaller_detail),
             HelpTopic(R.string.help_count_up_title, R.string.help_watch_the_timer_cards_detail)
         )
     )
@@ -572,25 +579,6 @@ private fun TopicRow(topic: HelpTopic, isDark: Boolean, initiallyExpanded: Boole
             Text(text = topic.detail, fontSize = 13.sp, color = AppColors.textSecondary(isDark))
         }
     }
-}
-
-// MARK: - Help Button
-
-/** The question mark at the top right of a page. */
-@Composable
-fun HelpButton(page: HelpPage, isDark: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Icon(
-        imageVector = Icons.Filled.QuestionMark,
-        contentDescription = stringResource(R.string.help),
-        tint = AppColors.textPrimary(isDark),
-        modifier = modifier
-            .padding(horizontal = 12.dp)
-            .size(HEADER_SYMBOL_SIZE)
-            .clickableWithoutRipple {
-                AnalyticsEvents.logButtonClick("help_${page.rawValue}", page.rawValue)
-                onClick()
-            }
-    )
 }
 
 /**

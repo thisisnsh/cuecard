@@ -1,5 +1,12 @@
 package com.thisisnsh.cuecard.android.views
 
+import com.thisisnsh.cuecard.android.models.ReaderArea
+import com.thisisnsh.cuecard.android.models.ReadingSpan
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.core.animateFloatAsState
+import kotlin.math.ceil
 import com.thisisnsh.cuecard.android.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -90,7 +97,8 @@ import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.models.CueFontFamily
 import com.thisisnsh.cuecard.android.models.RichText
 import com.thisisnsh.cuecard.android.models.spanStyle
-import com.thisisnsh.cuecard.android.models.CueColor
+import com.thisisnsh.cuecard.android.models.CurrentTheme
+import com.thisisnsh.cuecard.android.models.TimerStage
 import com.thisisnsh.cuecard.android.models.CueSegment
 import com.thisisnsh.cuecard.android.models.TeleprompterContent
 import com.thisisnsh.cuecard.android.models.TeleprompterParser
@@ -156,6 +164,9 @@ import kotlinx.coroutines.launch
  */
 private val TOP_CLEARANCE = CUE_EDITOR_EDGE_FADE
 private val BOTTOM_FADE = 72.dp
+
+/** The least the script fades out at a margin set clear of the header or the controls. */
+private val MARGIN_FADE = 20.dp
 
 /** The size of the round buttons at the top and beside Play. */
 private val HEADER_BUTTON_SIZE = 44.dp
@@ -246,6 +257,7 @@ fun TeleprompterView(
     var showingMic by remember { mutableStateOf(false) }
     /** The teleprompter's settings are open, from the gear at the top. */
     var showingSettings by remember { mutableStateOf(false) }
+    val walkthrough = rememberWalkthrough()
     /** Records sound alone, from the microphone button at the top. Kept through the floating window. */
     val audio = rememberAudioRecorder(showingMic, scriptId, title)
     /** Light text on the dark camera, whatever the theme. */
@@ -381,9 +393,9 @@ fun TeleprompterView(
     // MARK: - Timer readout
 
     val timerColor = if (isCountingDown) {
-        settings.timerStyle.countdownColor.color(isDark)
+        AppColors.timer(TimerStage.COUNTDOWN, isDark)
     } else {
-        settings.timerStyle.color(remaining = timerDuration - elapsedSeconds, duration = timerDuration).color(isDark)
+        AppColors.timer(settings.timerStyle.stage(remaining = timerDuration - elapsedSeconds, duration = timerDuration), isDark)
     }
 
     val timeDisplay = when {
@@ -659,21 +671,85 @@ fun TeleprompterView(
     val topClearancePx = with(density) { TOP_CLEARANCE.toPx() }
     val bottomFadePx = with(density) { BOTTOM_FADE.toPx() }
 
-    /** Keeps the line on the reading guide clear of the header and the fade at the bottom. */
-    fun clampedReadingLine(line: Float): Float {
-        val lowest = maxOf(topClearancePx, viewportHeightPx - bottomFadePx - lineHeightPx)
-        return line.coerceIn(topClearancePx, lowest)
+    var viewportWidthPx by remember { mutableFloatStateOf(0f) }
+
+    // MARK: - Margins
+
+    /** The ruler is open over the script, to set the margins. */
+    var showingRuler by remember { mutableStateOf(false) }
+    /** The margins while an edge of the ruler is being dragged. */
+    var draggedArea by remember { mutableStateOf<ReaderArea?>(null) }
+    val marginFadePx = with(density) { MARGIN_FADE.toPx() }
+
+    /**
+     * Where the script shows, below the header, with the margins as saved.
+     * The sides keep at least 40% of the width, and the top and bottom, three
+     * lines.
+     */
+    fun savedArea(): ReaderArea {
+        val range = TeleprompterSettings.SCRIPT_MARGIN_RANGE
+        val lowest = with(density) { range.start.dp.toPx() }
+        val highest = maxOf(lowest, minOf(with(density) { range.endInclusive.dp.toPx() }, viewportWidthPx * 0.3f))
+        return ReaderArea.of(
+            bounds = Rect(lowest, 0f, lowest + maxOf(viewportWidthPx - 2 * lowest, 0f), maxOf(viewportHeightPx - bottomFadePx, 0f)),
+            minimum = Size(maxOf(viewportWidthPx - 2 * highest, 0f), ceil(lineHeightPx * 3) + with(density) { 8.dp.toPx() }),
+            side = with(density) { settings.scriptMargin.dp.toPx() } - lowest,
+            topShare = settings.scriptTopMargin,
+            bottomShare = settings.scriptBottomMargin
+        )
     }
+
+    /** The same, with the margin being dragged where it is now. */
+    fun area(): ReaderArea = draggedArea ?: savedArea()
+
+    /**
+     * How far the script fades out above the area: behind the header, as far
+     * as the top margin hasn't taken it clear of it.
+     */
+    fun topFade(area: ReaderArea, header: Float): Float = maxOf(header - area.top, marginFadePx)
+
+    /** How far it fades out below, behind the controls in the same way. */
+    fun bottomFade(area: ReaderArea): Float = maxOf(bottomFadePx - area.bottom, marginFadePx)
+
+    /** How far the script sits in from each side, in pixels. */
+    fun scriptMarginPx(): Float = savedArea().rect.left
+
+    /** Keep the margin of the edge that was moved. The others stay as they're saved. */
+    fun saveMargin(edge: ReaderArea.Edge, area: ReaderArea) {
+        val service = SettingsService.getInstance(context)
+        scope.launch {
+            service.update {
+                when (edge) {
+                    ReaderArea.Edge.TOP -> it.copy(scriptTopMargin = area.topShare)
+                    ReaderArea.Edge.BOTTOM -> it.copy(scriptBottomMargin = area.bottomShare)
+                    else -> it.copy(scriptMargin = with(density) { area.rect.left.toDp().value })
+                }
+            }
+        }
+    }
+
+    /** Where the reading line can be: clear of the header, the bottom fade and the margins. */
+    fun readingSpan(): ReadingSpan {
+        val area = area()
+        return ReadingSpan(
+            area = area, height = viewportHeightPx, headerClearance = topClearancePx, fade = bottomFade(area),
+            lineHeight = lineHeightPx, isFlipped = settings.flipsTextVertically, gap = with(density) { 4.dp.toPx() }
+        )
+    }
+
+    /** Keeps the line on the reading guide between the margins, clear of the header and the fade at the bottom. */
+    fun clampedReadingLine(line: Float): Float = readingSpan().clamp(line)
 
     /**
      * How far down the view the top of the line being read sits: wherever the
-     * reader has put the reading guide, or the default spot without it.
+     * reader has put the reading guide, or the default spot without it,
+     * between the top and bottom margins.
      */
     fun readingLine(): Float =
         if (settings.showsReadingGuide) {
             clampedReadingLine(viewportHeightPx * readingGuidePosition)
         } else {
-            viewportHeightPx * READING_LINE_FRACTION
+            readingSpan().unguided
         }
 
     /**
@@ -766,69 +842,32 @@ fun TeleprompterView(
         }
     }
 
-    var viewportWidthPx by remember { mutableFloatStateOf(0f) }
-
-    // MARK: - Margins
-
     /**
-     * How far the script sits in from each side, in dp. Kept here as well as
-     * in Settings, which saves it a moment later, so the script rewraps in the
-     * same frame the margin line is let go.
-     */
-    var scriptMargin by remember { mutableFloatStateOf(settings.scriptMargin) }
-    LaunchedEffect(settings.scriptMargin) { scriptMargin = settings.scriptMargin }
-    /**
-     * Where the margin line is while it's being dragged, in pixels from the
-     * edge. The script only rewraps to it once it's let go.
-     */
-    var draggedMargin by remember { mutableStateOf<Float?>(null) }
-
-    /** A margin held to the range, and so the lines keep at least 40% of the width. */
-    fun clampedMargin(marginPx: Float): Float {
-        val range = TeleprompterSettings.SCRIPT_MARGIN_RANGE
-        val lowest = with(density) { range.start.dp.toPx() }
-        val highest = maxOf(lowest, minOf(with(density) { range.endInclusive.dp.toPx() }, viewportWidthPx * 0.3f))
-        return marginPx.coerceIn(lowest, highest)
-    }
-
-    /** How far the script sits in from each side, in pixels: the reader's margin, held to the width. */
-    fun scriptMarginPx(): Float = clampedMargin(with(density) { scriptMargin.dp.toPx() })
-
-    /**
-     * How far the margin is set in past its narrowest, as a share of the
+     * How far the margins are set in past their narrowest, as a share of the
      * width, which is how the floating window sizes its own. Kept from the
      * full screen: in the window, the screen is the window.
      */
     var marginShare by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(scriptMargin, viewportWidthPx, pipManager.isPiPActive) {
+    LaunchedEffect(settings.scriptMargin, viewportWidthPx, pipManager.isPiPActive) {
         if (pipManager.isPiPActive || viewportWidthPx <= 0f) return@LaunchedEffect
-        val lowest = with(density) { TeleprompterSettings.SCRIPT_MARGIN_RANGE.start.dp.toPx() }
-        marginShare = ((scriptMarginPx() - lowest) / viewportWidthPx).coerceAtLeast(0f)
+        marginShare = (savedArea().side / viewportWidthPx).coerceAtLeast(0f)
     }
 
-    /** Sets both margins to `marginPx`, and keeps them for next time. */
-    fun moveMargin(marginPx: Float) {
-        val margin = with(density) { clampedMargin(marginPx).toDp().value }
-        scriptMargin = margin
-        scope.launch { SettingsService.getInstance(context).update { it.copy(scriptMargin = margin) } }
+    // The ruler is for setting up a read: it closes once reading starts.
+    LaunchedEffect(isPlaying, isCountingDown, followsVoice, cameraRecording) {
+        if (isPlaying || isCountingDown || followsVoice || cameraRecording) showingRuler = false
     }
 
-    /**
-     * The margin line is for setting up a read: it steps aside while the
-     * script moves, Voice Control is on, or the camera is recording.
-     */
-    val hidesMarginLine = isPlaying || isCountingDown || followsVoice || cameraRecording
-
-    // An image is as wide as the text, and at most half the screen tall, so the
-    // reading line and the image passing it are in view together.
+    // An image is as wide as the text, and shorter than the room between the
+    // margins, so the reading line and the image passing it are in view together.
     val imageWidth = with(density) { (viewportWidthPx - 2 * scriptMarginPx()).coerceAtLeast(1f).toSp() }
-    val maxImageHeight = with(density) { (viewportHeightPx * 0.5f).coerceAtLeast(1f).toSp() }
+    val maxImageHeight = with(density) { (savedArea().rect.height * 0.8f).coerceAtLeast(1f).toSp() }
     val script = remember(
-        content.fullText, settings.cueColor, settings.fontSize, settings.textAlignment, isDark,
+        content.fullText, CurrentTheme.theme, settings.fontSize, settings.textAlignment, isDark,
         imageWidth, maxImageHeight
     ) {
         buildScript(
-            content, settings.cueColor, settings.fontSize.toFloat(), settings.textAlignment, isDark,
+            content, settings.fontSize.toFloat(), settings.textAlignment, isDark,
             imageWidth = imageWidth,
             maxImageHeight = maxImageHeight
         )
@@ -921,10 +960,10 @@ fun TeleprompterView(
 
     if (pipManager.isPiPActive) {
         TeleprompterOverlay(
-            script = remember(content.fullText, settings.cueColor, settings.pipFontSize, settings.textAlignment, isDark) {
+            script = remember(content.fullText, CurrentTheme.theme, settings.pipFontSize, settings.textAlignment, isDark) {
                 { imageWidth: TextUnit, maxImageHeight: TextUnit ->
                     buildScript(
-                        content, settings.cueColor, settings.pipFontSize.toFloat(), settings.textAlignment, isDark,
+                        content, settings.pipFontSize.toFloat(), settings.textAlignment, isDark,
                         imageWidth = imageWidth,
                         maxImageHeight = maxImageHeight
                     )
@@ -949,6 +988,7 @@ fun TeleprompterView(
 
     /** What a tap on the script or the header does. Over the camera, one on the script focuses it once they're showing. */
     fun toggleControls() {
+        if (showingRuler) return
         showControls = !showControls
     }
     /** How tall the header is, up to the top of the screen, which the script runs up behind. */
@@ -991,7 +1031,19 @@ fun TeleprompterView(
                     .cameraGestures(camera, tapFocuses = { showControls }, onTap = ::toggleControls)
                     // A mask rather than a painted fade, so the header and
                     // the camera behind stay clear.
-                    .scriptEdgeMask(top = headerHeight, bottom = BOTTOM_FADE)
+                    .let { base ->
+                        val area = area()
+                        val top = topFade(area, headerHeightPx)
+                        val bottom = bottomFade(area)
+                        with(density) {
+                            base.scriptEdgeMask(
+                                top = top.toDp(),
+                                bottom = bottom.toDp(),
+                                topInset = (headerHeightPx + area.top - top).coerceAtLeast(0f).toDp(),
+                                bottomInset = (bottomFadePx + area.bottom - bottom).coerceAtLeast(0f).toDp()
+                            )
+                        }
+                    }
                     // Held back while the overlay is closing, so the script
                     // arrives on the blank page rather than being there waiting
                     // behind it. See `scriptVisible`.
@@ -1054,31 +1106,20 @@ fun TeleprompterView(
                         }
                     }
             ) {
-                // Under the reading guide, so where their touch areas meet at
-                // the top, the guide wins. Not flipped with the script: the
-                // margins are the same on both sides, so it stays at the top
-                // left, where a drag right always widens them.
-                if (viewportWidthPx > 0f && viewportHeightPx > 0f) {
-                    AnimatedVisibility(
-                        visible = !hidesMarginLine,
-                        modifier = Modifier.fillMaxSize(),
-                        enter = fadeIn(controlsFade()),
-                        exit = fadeOut(controlsFade())
-                    ) {
-                        MarginLine(
-                            x = draggedMargin ?: scriptMarginPx(),
-                            bottom = viewportHeightPx - bottomFadePx,
-                            handleHeight = topClearancePx,
-                            isDark = isDark,
-                            onDrag = { amount -> draggedMargin = clampedMargin((draggedMargin ?: scriptMarginPx()) + amount) },
-                            onDragEnd = {
-                                draggedMargin?.let(::moveMargin)
-                                draggedMargin = null
-                            },
-                            onStep = { amount -> moveMargin(scriptMarginPx() + amount) },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                // Around the line being read, for its tip.
+                if (viewportHeightPx > 0f) {
+                    val line = readingLine()
+                    Box(
+                        modifier = Modifier
+                            .offset {
+                                val y = if (settings.flipsTextVertically) viewportHeightPx - line - lineHeightPx else line
+                                IntOffset(0, (y + lineHeightPx / 2 - 22.dp.toPx()).roundToInt())
+                            }
+                            .padding(horizontal = 12.dp)
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .walkthroughSpot(WalkthroughSpot.READING_AREA, walkthrough)
+                    )
                 }
 
                 // Stays up while the buttons fade: it's there to read by.
@@ -1086,7 +1127,7 @@ fun TeleprompterView(
                     val line = draggedReadingLine ?: readingLine()
                     ReadingGuide(
                         y = line + lineHeightPx / 2,
-                        margin = draggedMargin ?: scriptMarginPx(),
+                        margin = area().rect.left,
                         isDark = isDark,
                         onDrag = { amount ->
                             draggedReadingLine = clampedReadingLine((draggedReadingLine ?: readingLine()) + amount)
@@ -1097,6 +1138,7 @@ fun TeleprompterView(
                         },
                         onStep = { lines -> moveReadingLine(clampedReadingLine(readingLine() + lineHeightPx * lines)) },
                         isFlippedVertically = settings.flipsTextVertically,
+                        walkthrough = walkthrough,
                         modifier = Modifier
                             .fillMaxSize()
                             // Flipped with the script, so it stays beside the same line.
@@ -1113,12 +1155,14 @@ fun TeleprompterView(
                 // From the top: any note and the recording time, Voice Control,
                 // the microphone's or the camera's buttons, then the playback
                 // controls, which fade while reading.
+                val controlsAlpha by animateFloatAsState(if (showingRuler) 0f else 1f, controlsFade(), label = "rulerFade")
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
-                        .padding(bottom = readerBottomPadding()),
+                        .padding(bottom = readerBottomPadding())
+                        .alpha(controlsAlpha),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Column(
@@ -1149,6 +1193,7 @@ fun TeleprompterView(
                                         camera = showingCamera,
                                         modifier = Modifier
                                             .padding(horizontal = 32.dp)
+                                            .walkthroughSpot(WalkthroughSpot.VOICE_CONTROL, walkthrough)
                                             .onSizeChanged { voiceButtonHeight = with(density) { it.height.toDp() } }
                                     ) {
                                         AnalyticsEvents.logButtonClick(
@@ -1189,7 +1234,8 @@ fun TeleprompterView(
                                     isEnabled = canJumpToPreviousAnchor,
                                     isShown = content.hasAnchors,
                                     isDark = isDark,
-                                    camera = showingCamera
+                                    camera = showingCamera,
+                                    modifier = Modifier.walkthroughSpot(WalkthroughSpot.ANCHORS, walkthrough)
                                 ) {
                                     AnalyticsEvents.logButtonClick("previous_anchor", "teleprompter")
                                     jumpToAnchor(forward = false)
@@ -1199,7 +1245,8 @@ fun TeleprompterView(
 
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.walkthroughSpot(WalkthroughSpot.PLAYBACK, walkthrough)
                                 ) {
                                     // Kept in the row even when the overlay is unavailable,
                                     // and only made invisible and untouchable. Gone too
@@ -1207,6 +1254,7 @@ fun TeleprompterView(
                                     Box(
                                         modifier = Modifier
                                             .size(HEADER_BUTTON_SIZE)
+                                            .walkthroughSpot(WalkthroughSpot.FLOATING_WINDOW, walkthrough.takeIf { pipManager.isPiPPossible && !showingCamera })
                                             .alpha(if (!pipManager.isPiPPossible || showingCamera) 0f else 1f)
                                             .glassed(CircleShape, isDark)
                                             .clickableWithoutRipple {
@@ -1250,7 +1298,7 @@ fun TeleprompterView(
                                                     if (voice.isListening) "teleprompter_follow_voice_stop" else "teleprompter_follow_voice_listen",
                                                     "teleprompter"
                                                 )
-                                                if (voice.isListening) stopListening() else startListening()
+                                                if (voice.isActive) stopListening() else startListening()
                                                 showControls = true
                                             }
                                         )
@@ -1266,7 +1314,7 @@ fun TeleprompterView(
                                                     isDark,
                                                     camera = showingCamera,
                                                     tint = when {
-                                                        isCountingDown -> settings.timerStyle.countdownColor.color(isDark)
+                                                        isCountingDown -> AppColors.timer(TimerStage.COUNTDOWN, isDark)
                                                         // Solid white over the camera.
                                                         showingCamera -> Color.White
                                                         else -> AppColors.green(isDark)
@@ -1346,6 +1394,18 @@ fun TeleprompterView(
                 }
             }
 
+            // Over everything but the header, whose Done closes it.
+            if (showingRuler && viewportWidthPx > 0f && viewportHeightPx > 0f) {
+                MarginsRuler(
+                    area = savedArea(),
+                    dragged = draggedArea,
+                    onDragged = { draggedArea = it },
+                    isDark = isDark,
+                    onChange = { area, edge -> saveMargin(edge, area) },
+                    modifier = Modifier.padding(top = headerHeight)
+                )
+            }
+
             ReaderHeader(
                 isDark = isDark,
                 showingMic = showingMic,
@@ -1382,14 +1442,45 @@ fun TeleprompterView(
                     // The script holds still while its settings change.
                     if (followsVoice) stopListening() else if (isPlaying || isCountingDown) pause()
                     showingSettings = true
-                }
+                },
+                walkthrough = walkthrough,
+                marginsDone = if (showingRuler) {
+                    {
+                        AnalyticsEvents.logButtonClick("margins_done", "teleprompter")
+                        showingRuler = false
+                    }
+                } else null
             ) {
                 TimerText(text = timeDisplay, color = timerColor)
             }
         }
 
+        WalkthroughTips(
+            catalog = WalkthroughCatalog(
+                HelpPage.TELEPROMPTER,
+                WalkthroughGuide.teleprompter(
+                    showsGuide = settings.showsReadingGuide,
+                    showsFloatingWindow = pipManager.isPiPPossible && !showingCamera,
+                    hasAnchors = content.hasAnchors
+                )
+            ),
+            walkthrough = walkthrough,
+            available = !showingSettings && !showingRuler && !isPlaying && !isCountingDown && !followsVoice &&
+                !cameraRecording && showControls
+        )
+
         CameraSheets(camera)
-        if (showingSettings) ReaderSettingsSheet(mode = ScriptMode.TELEPROMPTER) { showingSettings = false }
+        if (showingSettings) {
+            CompositionLocalProvider(
+                LocalMarginsAdjuster provides MarginsAdjuster(ScriptMode.TELEPROMPTER) {
+                    showingSettings = false
+                    showControls = true
+                    showingRuler = true
+                }
+            ) {
+                ReaderSettingsSheet(mode = ScriptMode.TELEPROMPTER, walkthrough = walkthrough) { showingSettings = false }
+            }
+        }
     }
 }
 
@@ -1436,10 +1527,11 @@ private fun AnchorButton(
     isShown: Boolean,
     isDark: Boolean,
     camera: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(HEADER_BUTTON_SIZE)
             .alpha(if (!isShown) 0f else if (isEnabled) 1f else 0.4f)
             .readerControlSurface(CircleShape, isDark, camera)
@@ -1474,7 +1566,8 @@ private fun ReadingGuide(
     onStep: (Int) -> Unit,
     /** Turns TalkBack's up and down around to match the screen. */
     isFlippedVertically: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    walkthrough: Walkthrough? = null
 ) {
     val density = LocalDensity.current
     val touchSize = 44.dp
@@ -1508,6 +1601,7 @@ private fun ReadingGuide(
             modifier = Modifier
                 .offset { IntOffset((margin - 12.dp.toPx() - touchPx / 2).roundToInt(), (y - touchPx / 2).roundToInt()) }
                 .size(touchSize)
+                .walkthroughSpot(WalkthroughSpot.READING_GUIDE, walkthrough)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragEnd = onDragEnd,
@@ -1531,95 +1625,6 @@ private fun ReadingGuide(
                     moveTo(0f, 0f)
                     lineTo(size.width, size.height / 2)
                     lineTo(0f, size.height)
-                    close()
-                }
-                drawPath(path, pointerColor)
-            }
-        }
-    }
-}
-
-/**
- * A faint rule down the start edge of the script, with a pointer at its top in
- * the top fade, like a margin marker on a ruler. Dragging the pointer sets both
- * margins at once. Only the pointer takes touches, so the script beside the
- * rule still scrolls by hand.
- */
-@Composable
-private fun MarginLine(
-    /** Where the rule sits, in pixels from the edge. */
-    x: Float,
-    /** Where the rule stops, clear of the controls at the bottom, in pixels from the top. */
-    bottom: Float,
-    /** How tall the strip at the top the pointer sits in is, in pixels. */
-    handleHeight: Float,
-    isDark: Boolean,
-    /** How far the pointer has been dragged since the last call, in pixels: positive widens. */
-    onDrag: (Float) -> Unit,
-    onDragEnd: () -> Unit,
-    /** Moves the margins by this many pixels, for TalkBack. */
-    onStep: (Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val density = LocalDensity.current
-    // Laid out from the right in a right-to-left language, where a drag left widens.
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val touchWidth = 44.dp
-    val touchPx = with(density) { touchWidth.toPx() }
-    val ruleColor = AppColors.textPrimary(isDark).copy(alpha = 0.15f)
-    val pointerColor = AppColors.green(isDark)
-    val label = stringResource(R.string.margins)
-    val points = with(density) { x.toDp().value.roundToInt() }
-    val value = pluralStringResource(R.plurals.margin_points, points, points)
-    val widen = stringResource(R.string.widen_margins)
-    val narrow = stringResource(R.string.narrow_margins)
-    val drag by rememberUpdatedState(onDrag)
-    val dragEnd by rememberUpdatedState(onDragEnd)
-    // How far one TalkBack step moves the margins.
-    val stepPx = with(density) { 8.dp.toPx() }
-
-    Box(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .offset { IntOffset((x - 0.5f).roundToInt(), (handleHeight / 2).roundToInt()) }
-                .size(width = 1.dp, height = with(density) { (bottom - handleHeight / 2).coerceAtLeast(0f).toDp() })
-                .background(ruleColor)
-        )
-
-        // The touch area runs a little below the strip; where it meets the
-        // reading guide's, the guide is on top.
-        Box(
-            modifier = Modifier
-                .offset { IntOffset((x - touchPx / 2).roundToInt(), 0) }
-                .size(width = touchWidth, height = with(density) { handleHeight.toDp() } + 8.dp)
-                .pointerInput(isRtl) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = { dragEnd() },
-                        onDragCancel = { dragEnd() }
-                    ) { change, amount ->
-                        change.consume()
-                        drag(if (isRtl) -amount else amount)
-                    }
-                }
-                .semantics {
-                    contentDescription = label
-                    stateDescription = value
-                    customActions = listOf(
-                        CustomAccessibilityAction(widen) { onStep(stepPx); true },
-                        CustomAccessibilityAction(narrow) { onStep(-stepPx); true }
-                    )
-                },
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Canvas(
-                modifier = Modifier
-                    .padding(top = with(density) { (handleHeight / 2).toDp() } - 5.5.dp)
-                    .size(width = 13.dp, height = 11.dp)
-            ) {
-                val path = Path().apply {
-                    moveTo(0f, 0f)
-                    lineTo(size.width, 0f)
-                    lineTo(size.width / 2, size.height)
                     close()
                 }
                 drawPath(path, pointerColor)
@@ -1918,7 +1923,6 @@ private class ScriptText(
  */
 private fun buildScript(
     content: TeleprompterContent,
-    cueColor: CueColor,
     fontSize: Float,
     alignment: TeleprompterTextAlignment,
     isDark: Boolean,
@@ -1928,13 +1932,14 @@ private fun buildScript(
     val textStyle = SpanStyle(
         fontSize = fontSize.sp,
         fontWeight = FontWeight.Medium,
+        fontFamily = CurrentTheme.fontFamily,
         color = AppColors.textPrimary(isDark)
     )
     val cueStyle = SpanStyle(
         fontSize = (fontSize * 0.72f).sp,
         fontWeight = FontWeight.SemiBold,
         fontFamily = CueFontFamily,
-        color = cueColor.color(isDark)
+        color = AppColors.cue(isDark)
     )
     // Chinese, Japanese and Korean lines get at least the room their glyphs need.
     val lineHeight = if (content.fullText.hasWideScript) {

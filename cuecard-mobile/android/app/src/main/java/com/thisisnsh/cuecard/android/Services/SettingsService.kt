@@ -17,7 +17,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.thisisnsh.cuecard.android.AnalyticsEvents
 import com.thisisnsh.cuecard.android.models.CueCards
-import com.thisisnsh.cuecard.android.models.CueColor
+import com.thisisnsh.cuecard.android.models.AppTheme
+import com.thisisnsh.cuecard.android.models.CardSplit
+import com.thisisnsh.cuecard.android.models.CurrentTheme
 import com.thisisnsh.cuecard.android.models.ScriptFile
 import com.thisisnsh.cuecard.android.models.ScriptMode
 import com.thisisnsh.cuecard.android.models.TeleprompterParser
@@ -34,13 +36,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 import java.util.UUID
 import kotlin.math.roundToInt
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "cuecard_settings")
 
-/** Theme preference for the app */
+/** Which side of the theme the app shows: light, dark, or whichever the phone is. */
 @Serializable
 enum class ThemePreference(val rawValue: String) {
     SYSTEM("System"),
@@ -181,22 +186,40 @@ data class CardsSettings(
     val editorFontSize: Int = ScreenTextScale.scaled(16, ScreenTextScale.editor),
     /** Text size on a card being read, in sp. */
     val fontSize: Int = ScreenTextScale.scaled(28, ScreenTextScale.teleprompter),
-    /** The color every cue on a card is drawn in. */
-    val cueColor: CueColor = CueColor.DEFAULT,
     val timerMinutes: Int = 1,
     val timerSeconds: Int = 0,
-    /** When and how the cards timer changes color. */
+    /** When the cards timer changes color. */
     val timerStyle: TimerStyle = TimerStyle.DEFAULT,
     /** The timer shows while a deck is read, and its button in the editor. */
     val showsTimer: Boolean = true,
     /**
-     * A blank line in a card, typed or pasted, starts a new card there. Off
-     * unless turned on: a card can hold paragraphs of its own.
+     * What starts a new card, as one is typed or pasted. Nothing does unless
+     * it's chosen: a card can hold lines and paragraphs of its own.
      */
-    val splitsParagraphs: Boolean = false
+    val split: CardSplit = CardSplit.MANUAL,
+    /** How far a card being read sits in from each side of the screen, in dp. */
+    val margin: Float = MARGIN_RANGE.start,
+    /**
+     * How far it sits down from the top, and up from the bottom, of the room
+     * there is for it, as shares of that room's height.
+     */
+    val topMargin: Float = 0f,
+    val bottomMargin: Float = 0f
 ) {
     val timerDurationSeconds: Int
         get() = timerMinutes * 60 + timerSeconds
+
+    /** Margins held to what they can be, for settings saved by hand or long ago. */
+    fun clamped(): CardsSettings = copy(
+        margin = margin.coerceIn(MARGIN_RANGE),
+        topMargin = topMargin.coerceIn(0f, 1f),
+        bottomMargin = bottomMargin.coerceIn(0f, 1f)
+    )
+
+    companion object {
+        /** The margins a card is held to. The least is the room it always had. */
+        val MARGIN_RANGE = 20f..400f
+    }
 }
 
 /** Settings for the teleprompter */
@@ -216,17 +239,20 @@ data class TeleprompterSettings(
     val linesPerMinute: Int = 34,
     val timerMinutes: Int = 1,
     val timerSeconds: Int = 0,
-    /** When and how the teleprompter's timer changes color. */
+    /** When the teleprompter's timer changes color. */
     val timerStyle: TimerStyle = TimerStyle.DEFAULT,
     /**
      * The timer shows in the teleprompter and floating window, and its button
      * in the editor.
      */
     val showsTimer: Boolean = true,
+    /** Whether the theme's light or dark colors show. */
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
+    /** The theme in use, by ID. One that's gone is Default. */
+    val themeId: String = "classic",
+    /** The themes the user made, in the order they were made. */
+    val customThemes: List<AppTheme> = emptyList(),
     val countdownSeconds: Int = 5,
-    /** The color every cue in every script is drawn in. */
-    val cueColor: CueColor = CueColor.DEFAULT,
     /** Flips the teleprompter's text left to right, for reading off a mirror. */
     val mirrorsText: Boolean = false,
     /**
@@ -251,6 +277,13 @@ data class TeleprompterSettings(
      * a teleprompter's glass.
      */
     val scriptMargin: Float = SCRIPT_MARGIN_RANGE.start,
+    /**
+     * How far the script stops short of the top and the bottom of the
+     * teleprompter, as shares of its height. The floating window, too small
+     * for them, has none.
+     */
+    val scriptTopMargin: Float = 0f,
+    val scriptBottomMargin: Float = 0f,
     /** How the teleprompter and floating window set the script's lines. */
     val textAlignment: TeleprompterTextAlignment = TeleprompterTextAlignment.LEFT,
     /**
@@ -274,12 +307,30 @@ data class TeleprompterSettings(
      * screen, like the timer.
      */
     val scriptMode: ScriptMode = ScriptMode.TELEPROMPTER,
-    /** Cards mode's own text sizes, cue color and timer. */
+    /** Cards mode's own text sizes, margins and timer. */
     val cards: CardsSettings = CardsSettings()
 ) {
     /** Get timer duration in seconds */
     val timerDurationSeconds: Int
         get() = timerMinutes * 60 + timerSeconds
+
+    // MARK: Themes
+
+    /** The theme in use. */
+    val theme: AppTheme
+        get() = (customThemes + AppTheme.builtIns).firstOrNull { it.id == themeId } ?: AppTheme.classic
+
+    /** Keep a theme the user made, or the changes to it, and use it. */
+    fun keeping(theme: AppTheme): TeleprompterSettings {
+        val index = customThemes.indexOfFirst { it.id == theme.id }
+        val themes = if (index >= 0) customThemes.toMutableList().also { it[index] = theme } else customThemes + theme
+        return copy(customThemes = themes, themeId = theme.id)
+    }
+
+    fun removingTheme(id: String): TeleprompterSettings = copy(
+        customThemes = customThemes.filter { it.id != id },
+        themeId = if (themeId == id) "classic" else themeId
+    )
 
     // MARK: Mode's own values
 
@@ -290,15 +341,11 @@ data class TeleprompterSettings(
     val activeEditorFontSize: Int
         get() = if (isCards) cards.editorFontSize else editorFontSize
 
-    /** The cue color for the mode being written in. */
-    val activeCueColor: CueColor
-        get() = if (isCards) cards.cueColor else cueColor
-
     /** The timer length, in seconds, for the mode being written in. */
     val activeTimerDurationSeconds: Int
         get() = if (isCards) cards.timerDurationSeconds else timerDurationSeconds
 
-    /** The timer colors for the mode being written in. */
+    /** When the timer warns, for the mode being written in. */
     val activeTimerStyle: TimerStyle
         get() = if (isCards) cards.timerStyle else timerStyle
 
@@ -308,9 +355,6 @@ data class TeleprompterSettings(
 
     fun withActiveEditorFontSize(size: Int): TeleprompterSettings =
         if (isCards) copy(cards = cards.copy(editorFontSize = size)) else copy(editorFontSize = size)
-
-    fun withActiveCueColor(color: CueColor): TeleprompterSettings =
-        if (isCards) copy(cards = cards.copy(cueColor = color)) else copy(cueColor = color)
 
     fun withActiveTimer(minutes: Int, seconds: Int): TeleprompterSettings =
         if (isCards) {
@@ -447,10 +491,26 @@ class SettingsService(private val context: Context) {
 
     companion object {
         /** Sample text for teleprompter mode: a short talk about the teleprompter. */
-        val DEFAULT_NOTE_TEXT: String get() = AppStrings.get(R.string.sample_teleprompter)
+        val DEFAULT_NOTE_TEXT: String get() = AppStrings.get(R.string.sample_script)
 
         /** Sample text for cards mode: a short talk about cards. */
-        val DEFAULT_CARDS_TEXT: String get() = AppStrings.get(R.string.sample_cards)
+        val DEFAULT_CARDS_TEXT: String get() = AppStrings.get(R.string.sample_deck)
+
+        /** The samples Add Sample Text put in before the library started with them. */
+        private val LEGACY_SAMPLES: Map<ScriptMode, String>
+            get() = mapOf(
+                ScriptMode.TELEPROMPTER to AppStrings.get(R.string.sample_teleprompter),
+                ScriptMode.CARDS to AppStrings.get(R.string.sample_cards)
+            )
+
+        fun sampleText(mode: ScriptMode): String = if (mode == ScriptMode.CARDS) DEFAULT_CARDS_TEXT else DEFAULT_NOTE_TEXT
+
+        /** What the sample is called in a new library. */
+        fun sampleTitle(mode: ScriptMode): String =
+            AppStrings.get(if (mode == ScriptMode.CARDS) R.string.sample_deck_title else R.string.sample_script_title)
+
+        fun isSampleText(text: String, mode: ScriptMode): Boolean =
+            text == sampleText(mode) || text == LEGACY_SAMPLES[mode]
 
         // Preference keys
         private val EDITOR_FONT_SIZE = intPreferencesKey("editor_font_size")
@@ -466,7 +526,12 @@ class SettingsService(private val context: Context) {
         private val TIMER_STYLE = stringPreferencesKey("timer_style")
         private val THEME_PREFERENCE = stringPreferencesKey("theme_preference")
         private val COUNTDOWN_SECONDS = intPreferencesKey("countdown_seconds")
-        private val CUE_COLOR = stringPreferencesKey("cue_color")
+        /** Cue colors were picked before themes. Settings from then start on Default. */
+        private val RETIRED_CUE_COLOR = stringPreferencesKey("cue_color")
+        private val THEME_ID = stringPreferencesKey("theme_id")
+        private val CUSTOM_THEMES = stringPreferencesKey("custom_themes")
+        private val SCRIPT_TOP_MARGIN = floatPreferencesKey("script_top_margin")
+        private val SCRIPT_BOTTOM_MARGIN = floatPreferencesKey("script_bottom_margin")
         private val SCRIPT_MODE = stringPreferencesKey("script_mode")
         private val MIRRORS_TEXT = booleanPreferencesKey("mirrors_text")
         private val FLIPS_TEXT_VERTICALLY = booleanPreferencesKey("flips_text_vertically")
@@ -643,7 +708,6 @@ class SettingsService(private val context: Context) {
             ?: defaults.pipFontSize
         val timerMinutes = prefs[TIMER_MINUTES] ?: 1
         val timerSeconds = prefs[TIMER_SECONDS] ?: 0
-        val cueColor = CueColor.fromString(prefs[CUE_COLOR])
 
         return TeleprompterSettings(
             editorFontSize = editorFontSize,
@@ -658,27 +722,41 @@ class SettingsService(private val context: Context) {
             timerStyle = decodeOrNull<TimerStyle>(prefs[TIMER_STYLE]) ?: TimerStyle.DEFAULT,
             showsTimer = prefs[SHOWS_TIMER] ?: defaults.showsTimer,
             themePreference = ThemePreference.fromString(prefs[THEME_PREFERENCE] ?: ThemePreference.SYSTEM.rawValue),
+            themeId = prefs[THEME_ID] ?: defaults.themeId,
+            // Themes that can't be read aren't worth every other setting.
+            customThemes = decodeOrNull<List<AppTheme>>(prefs[CUSTOM_THEMES]) ?: emptyList(),
             countdownSeconds = prefs[COUNTDOWN_SECONDS] ?: 5,
-            cueColor = cueColor,
             mirrorsText = prefs[MIRRORS_TEXT] ?: defaults.mirrorsText,
             flipsTextVertically = prefs[FLIPS_TEXT_VERTICALLY] ?: defaults.flipsTextVertically,
             showsReadingGuide = prefs[SHOWS_READING_GUIDE] ?: defaults.showsReadingGuide,
             readingGuidePosition = (prefs[READING_GUIDE_POSITION] ?: defaults.readingGuidePosition).coerceIn(0f, 1f),
             scriptMargin = (prefs[SCRIPT_MARGIN] ?: defaults.scriptMargin).coerceIn(TeleprompterSettings.SCRIPT_MARGIN_RANGE),
+            scriptTopMargin = (prefs[SCRIPT_TOP_MARGIN] ?: 0f).coerceIn(0f, 1f),
+            scriptBottomMargin = (prefs[SCRIPT_BOTTOM_MARGIN] ?: 0f).coerceIn(0f, 1f),
             textAlignment = TeleprompterTextAlignment.fromString(prefs[TEXT_ALIGNMENT]),
             syncsCamera = prefs[SYNCS_CAMERA] ?: defaults.syncsCamera,
             cameraVisibility = (prefs[CAMERA_VISIBILITY] ?: defaults.cameraVisibility).coerceIn(0f, 1f),
             textVisibility = (prefs[TEXT_VISIBILITY] ?: defaults.textVisibility).coerceIn(TeleprompterSettings.TEXT_VISIBILITY_RANGE),
             scriptMode = ScriptMode.fromString(prefs[SCRIPT_MODE]),
             // From before cards kept their own: start them on what both used.
-            cards = decodeOrNull<CardsSettings>(prefs[CARDS]) ?: CardsSettings(
+            cards = cardsFrom(prefs[CARDS]) ?: CardsSettings(
                 editorFontSize = editorFontSize,
                 fontSize = fontSize,
-                cueColor = cueColor,
                 timerMinutes = timerMinutes,
                 timerSeconds = timerSeconds
             )
         )
+    }
+
+    /**
+     * The cards' settings, with a blank line starting a card for anyone who
+     * turned on Paragraphs Become Cards before there was more than that.
+     */
+    private fun cardsFrom(value: String?): CardsSettings? {
+        val cards = decodeOrNull<CardsSettings>(value) ?: return null
+        val saved = runCatching { json.parseToJsonElement(value!!).jsonObject }.getOrNull() ?: return cards.clamped()
+        val splitParagraphs = saved["splitsParagraphs"]?.jsonPrimitive?.booleanOrNull == true
+        return if ("split" !in saved && splitParagraphs) cards.copy(split = CardSplit.BLANK_LINE).clamped() else cards.clamped()
     }
 
     private inline fun <reified T> decodeOrNull(value: String?): T? =
@@ -691,6 +769,7 @@ class SettingsService(private val context: Context) {
         val prefs = context.dataStore.data.first()
         val loaded = settingsFrom(prefs)
         _settings.value = loaded
+        CurrentTheme.use(loaded.theme)
         teleprompterNotes = prefs[NOTES] ?: ""
         cardsNotes = prefs[CARDS_NOTES] ?: ""
         teleprompterNoteId = prefs[CURRENT_NOTE_ID]
@@ -800,6 +879,7 @@ class SettingsService(private val context: Context) {
     suspend fun saveSettings(newSettings: TeleprompterSettings) {
         val modeChanged = newSettings.scriptMode != _settings.value.scriptMode
         _settings.value = newSettings
+        CurrentTheme.use(newSettings.theme)
         if (modeChanged) showScript(newSettings.scriptMode)
         context.dataStore.edit { prefs ->
             prefs[EDITOR_FONT_SIZE] = newSettings.editorFontSize
@@ -815,13 +895,16 @@ class SettingsService(private val context: Context) {
             prefs[SHOWS_TIMER] = newSettings.showsTimer
             prefs[THEME_PREFERENCE] = newSettings.themePreference.rawValue
             prefs[COUNTDOWN_SECONDS] = newSettings.countdownSeconds
-            prefs[CUE_COLOR] = newSettings.cueColor.rawValue
+            prefs[THEME_ID] = newSettings.themeId
+            prefs[CUSTOM_THEMES] = json.encodeToString(newSettings.customThemes)
             prefs[SCRIPT_MODE] = newSettings.scriptMode.rawValue
             prefs[MIRRORS_TEXT] = newSettings.mirrorsText
             prefs[FLIPS_TEXT_VERTICALLY] = newSettings.flipsTextVertically
             prefs[SHOWS_READING_GUIDE] = newSettings.showsReadingGuide
             prefs[READING_GUIDE_POSITION] = newSettings.readingGuidePosition
             prefs[SCRIPT_MARGIN] = newSettings.scriptMargin
+            prefs[SCRIPT_TOP_MARGIN] = newSettings.scriptTopMargin
+            prefs[SCRIPT_BOTTOM_MARGIN] = newSettings.scriptBottomMargin
             prefs[TEXT_ALIGNMENT] = newSettings.textAlignment.rawValue
             prefs[SYNCS_CAMERA] = newSettings.syncsCamera
             prefs[CAMERA_VISIBILITY] = newSettings.cameraVisibility
@@ -832,6 +915,7 @@ class SettingsService(private val context: Context) {
             prefs.remove(RETIRED_FONT_SIZE_PRESET)
             prefs.remove(RETIRED_PIP_FONT_SIZE_PRESET)
             prefs.remove(RETIRED_SHOWS_TEXT_ABOVE_CAMERA)
+            prefs.remove(RETIRED_CUE_COLOR)
         }
     }
 
@@ -894,6 +978,8 @@ class SettingsService(private val context: Context) {
             timerMinutes = settings.timerMinutes,
             timerSeconds = settings.timerSeconds,
             scriptMode = settings.scriptMode,
+            // The user's own themes are theirs, not settings to reset.
+            customThemes = settings.customThemes,
             cards = defaults.cards.copy(
                 timerMinutes = settings.cards.timerMinutes,
                 timerSeconds = settings.cards.timerSeconds
@@ -906,6 +992,7 @@ class SettingsService(private val context: Context) {
      */
     suspend fun clearAllData() = notesLock.withLock {
         _settings.value = TeleprompterSettings.DEFAULT
+        CurrentTheme.use(TeleprompterSettings.DEFAULT.theme)
         teleprompterNotes = ""
         cardsNotes = ""
         teleprompterNoteId = null
@@ -983,12 +1070,34 @@ class SettingsService(private val context: Context) {
     }
 
     /**
-     * Start the first script off with the sample, so the editor is never opened
-     * empty. Anything already written is left alone.
+     * Leave the welcome screen behind, giving a library with nothing in it a
+     * script and a deck to try. Anything already written is left alone.
      */
-    suspend fun addSampleTextIfEmpty() {
-        if (_notes.value.isBlank()) addSampleText()
+    suspend fun completeWelcome() {
+        if (_savedNotes.value.isNotEmpty() || ScriptMode.entries.any { hasUnsavedChanges(it) }) return
+        ScriptMode.entries.forEach { addSampleNote(it) }
     }
+
+    /**
+     * Put the sample in the library, open in its mode. It's saved, so a new
+     * script can be started without being asked about one never written.
+     */
+    private suspend fun addSampleNote(mode: ScriptMode) {
+        val note = SavedNote(title = SavedNote.limitedTitle(sampleTitle(mode)), content = sampleText(mode), mode = mode)
+        setNotes(note.content, mode)
+        if (notesLock.withLock { store(note) }) setNoteId(note.id, mode)
+    }
+
+    /**
+     * The draft in `mode` is the sample just as it was put in, so there's
+     * nothing of the user's to lose with it.
+     */
+    fun isDraftUntouchedSample(mode: ScriptMode): Boolean =
+        noteId(mode) == null && isSampleText(notes(mode), mode)
+
+    /** The user has saved something of their own, beyond the samples the library starts with. */
+    val hasSavedOwnNotes: Boolean
+        get() = _savedNotes.value.any { !isSampleText(it.content, it.mode) }
 
     // ==================== Saved Notes Methods ====================
 
@@ -1472,10 +1581,12 @@ class SettingsService(private val context: Context) {
     }
 
     /** Open `id` in the mode the editor is in, and remember it there. */
-    private suspend fun setCurrentNoteId(id: String?) {
-        val isCards = _settings.value.scriptMode == ScriptMode.CARDS
+    private suspend fun setCurrentNoteId(id: String?) = setNoteId(id, _settings.value.scriptMode)
+
+    private suspend fun setNoteId(id: String?, mode: ScriptMode) {
+        val isCards = mode == ScriptMode.CARDS
         if (isCards) cardsNoteId = id else teleprompterNoteId = id
-        _currentNoteId.value = id
+        if (_settings.value.scriptMode == mode) _currentNoteId.value = id
         publishModes()
         context.dataStore.edit { prefs ->
             val key = if (isCards) CARDS_NOTE_ID else CURRENT_NOTE_ID

@@ -11,6 +11,10 @@ import android.os.Bundle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontFamily
+import com.thisisnsh.cuecard.android.models.CurrentTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -205,37 +209,51 @@ fun CueCardTheme(
         ThemePreference.DARK -> true
     }
 
+    // The theme's background, text and surfaces; colors that mean something,
+    // like green for go, stay the app's own.
+    val palette = CurrentTheme.palette(isDark)
+    val background = palette.background.color
+    val text = palette.text.color
     val colorScheme = if (isDark) {
         darkColorScheme(
             primary = AppColors.Dark.green,
             secondary = AppColors.Dark.pink,
             tertiary = AppColors.Dark.yellow,
-            background = AppColors.Dark.background,
-            surface = AppColors.Dark.background,
-            onPrimary = AppColors.Dark.background,
-            onSecondary = AppColors.Dark.textPrimary,
-            onTertiary = AppColors.Dark.background,
-            onBackground = AppColors.Dark.textPrimary,
-            onSurface = AppColors.Dark.textPrimary,
+            background = background,
+            surface = palette.sheet.color,
+            surfaceContainer = palette.sheet.color,
+            surfaceContainerLow = palette.sheet.color,
+            surfaceContainerHigh = palette.card.color,
+            onPrimary = background,
+            onSecondary = text,
+            onTertiary = background,
+            onBackground = text,
+            onSurface = text,
+            onSurfaceVariant = palette.secondaryText.color,
             error = AppColors.Dark.red,
-            onError = AppColors.Dark.textPrimary
+            onError = text
         )
     } else {
         lightColorScheme(
             primary = AppColors.Light.green,
             secondary = AppColors.Light.pink,
             tertiary = AppColors.Light.yellow,
-            background = AppColors.Light.background,
-            surface = AppColors.Light.background,
-            onPrimary = AppColors.Light.background,
-            onSecondary = AppColors.Light.textPrimary,
-            onTertiary = AppColors.Light.background,
-            onBackground = AppColors.Light.textPrimary,
-            onSurface = AppColors.Light.textPrimary,
+            background = background,
+            surface = palette.sheet.color,
+            surfaceContainer = palette.sheet.color,
+            surfaceContainerLow = palette.sheet.color,
+            surfaceContainerHigh = palette.card.color,
+            onPrimary = background,
+            onSecondary = text,
+            onTertiary = background,
+            onBackground = text,
+            onSurface = text,
+            onSurfaceVariant = palette.secondaryText.color,
             error = AppColors.Light.red,
-            onError = AppColors.Light.textPrimary
+            onError = text
         )
     }
+    val typography = remember(CurrentTheme.theme.font) { themedTypography(CurrentTheme.fontFamily) }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -244,16 +262,39 @@ fun CueCardTheme(
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDark
             WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !isDark
             @Suppress("DEPRECATION")
-            window.statusBarColor = colorScheme.background.toArgb()
+            window.statusBarColor = background.toArgb()
             @Suppress("DEPRECATION")
-            window.navigationBarColor = colorScheme.background.toArgb()
+            window.navigationBarColor = background.toArgb()
         }
     }
 
     CompositionLocalProvider(LocalIsDarkTheme provides isDark) {
         MaterialTheme(
             colorScheme = colorScheme,
+            typography = typography,
             content = content
         )
     }
+}
+
+/** Every text style in the theme's font. Cues and timers set their own. */
+private fun themedTypography(family: FontFamily): Typography {
+    val base = Typography()
+    return Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = family),
+        displayMedium = base.displayMedium.copy(fontFamily = family),
+        displaySmall = base.displaySmall.copy(fontFamily = family),
+        headlineLarge = base.headlineLarge.copy(fontFamily = family),
+        headlineMedium = base.headlineMedium.copy(fontFamily = family),
+        headlineSmall = base.headlineSmall.copy(fontFamily = family),
+        titleLarge = base.titleLarge.copy(fontFamily = family),
+        titleMedium = base.titleMedium.copy(fontFamily = family),
+        titleSmall = base.titleSmall.copy(fontFamily = family),
+        bodyLarge = base.bodyLarge.copy(fontFamily = family),
+        bodyMedium = base.bodyMedium.copy(fontFamily = family),
+        bodySmall = base.bodySmall.copy(fontFamily = family),
+        labelLarge = base.labelLarge.copy(fontFamily = family),
+        labelMedium = base.labelMedium.copy(fontFamily = family),
+        labelSmall = base.labelSmall.copy(fontFamily = family)
+    )
 }

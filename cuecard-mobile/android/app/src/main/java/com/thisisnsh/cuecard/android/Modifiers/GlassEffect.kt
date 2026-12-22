@@ -114,19 +114,26 @@ fun Modifier.scriptEdgeFade(isDark: Boolean, top: Dp, bottom: Dp): Modifier =
  * Fades a scrolling script out at its top and bottom edges by masking it, for
  * when something other than the background shows behind it, such as the camera.
  */
-fun Modifier.scriptEdgeMask(top: Dp, bottom: Dp): Modifier =
+fun Modifier.scriptEdgeMask(top: Dp, bottom: Dp, topInset: Dp = 0.dp, bottomInset: Dp = 0.dp): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
 
-            val topHeight = top.toPx()
-            val bottomHeight = bottom.toPx()
-            if (size.height <= 0f) return@drawWithContent
+            val height = size.height
+            if (height <= 0f) return@drawWithContent
+            // Hidden down to the top inset, fading in over `top`; the same up
+            // from the bottom. The two meet in the middle at most.
+            val fadeStart = (topInset.toPx() / height).coerceIn(0f, 0.5f)
+            val fadeEnd = ((topInset + top).toPx() / height).coerceIn(fadeStart, 0.5f)
+            val bottomEnd = (1 - bottomInset.toPx() / height).coerceIn(0.5f, 1f)
+            val bottomStart = (1 - (bottomInset + bottom).toPx() / height).coerceIn(0.5f, bottomEnd)
             drawRect(
                 brush = Brush.verticalGradient(
                     0f to Color.Transparent,
-                    (topHeight / size.height).coerceIn(0f, 0.5f) to Color.Black,
-                    (1 - bottomHeight / size.height).coerceIn(0.5f, 1f) to Color.Black,
+                    fadeStart to Color.Transparent,
+                    fadeEnd to Color.Black,
+                    bottomStart to Color.Black,
+                    bottomEnd to Color.Transparent,
                     1f to Color.Transparent
                 ),
                 blendMode = BlendMode.DstIn

@@ -128,14 +128,14 @@ private val takeDateFormat: DateFormat
 
 /** The button beside Play that opens the script's takes. */
 @Composable
-fun TakesButton(count: Int, isDark: Boolean, onClick: () -> Unit) {
+fun TakesButton(count: Int, isDark: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val description = if (count == 0) {
         stringResource(R.string.takes)
     } else {
         pluralStringResource(R.plurals.takes_count, count, count)
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(52.dp)
             .glassed(CircleShape, isDark)
             .clickableWithoutRipple(onClick)

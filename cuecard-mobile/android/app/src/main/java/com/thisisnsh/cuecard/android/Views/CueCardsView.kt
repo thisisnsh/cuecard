@@ -1,5 +1,14 @@
 package com.thisisnsh.cuecard.android.views
 
+import com.thisisnsh.cuecard.android.models.ReaderArea
+import com.thisisnsh.cuecard.android.services.CardsSettings
+import com.thisisnsh.cuecard.android.services.SettingsService
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import kotlin.math.ceil
 import android.Manifest
 import android.app.Activity
 import android.view.WindowManager
@@ -108,6 +117,7 @@ import androidx.compose.ui.unit.toSize
 import com.thisisnsh.cuecard.android.AnalyticsEvents
 import com.thisisnsh.cuecard.android.LocalIsDarkTheme
 import com.thisisnsh.cuecard.android.models.AppColors
+import com.thisisnsh.cuecard.android.models.CurrentTheme
 import com.thisisnsh.cuecard.android.models.CardBlock
 import com.thisisnsh.cuecard.android.models.CueCards
 import com.thisisnsh.cuecard.android.models.TeleprompterParser
@@ -180,6 +190,11 @@ fun CueCardsView(
     var showingMic by remember { mutableStateOf(false) }
     /** The cards' settings are open, from the gear at the top. */
     var showingSettings by remember { mutableStateOf(false) }
+    val walkthrough = rememberWalkthrough()
+    /** The ruler is open over the deck, to set the margins. */
+    var showingRuler by remember { mutableStateOf(false) }
+    /** The margins while an edge of the ruler is being dragged. */
+    var draggedArea by remember { mutableStateOf<ReaderArea?>(null) }
     /** Records sound alone, from the microphone button at the top. */
     val audio = rememberAudioRecorder(showingMic, scriptId, title)
     /** Light text on the dark camera, whatever the theme. */
@@ -398,7 +413,7 @@ fun CueCardsView(
 
     val elapsed = ((now - startedAt) / 1000).toInt()
     val seconds = if (timerDuration > 0) timerDuration - elapsed else elapsed
-    val timerColor = timerStyle.color(remaining = timerDuration - elapsed, duration = timerDuration).color(isDark)
+    val timerColor = AppColors.timer(timerStyle.stage(remaining = timerDuration - elapsed, duration = timerDuration), isDark)
     val progress = if (isFinished) stringResource(R.string.done) else stringResource(R.string.card_progress, index + 1, cards.size)
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -434,7 +449,17 @@ fun CueCardsView(
                         // its settings change.
                         voice.stop()
                         showingSettings = true
-                    }
+                    },
+                    walkthrough = walkthrough,
+                    marginsDone = if (showingRuler) {
+                        {
+                            AnalyticsEvents.logButtonClick("cards_margins_done", CARDS_SCREEN)
+                            draggedArea = null
+                            showingRuler = false
+                            // Opening Settings stopped it.
+                            if (followsVoice && !voice.isActive) startListening()
+                        }
+                    } else null
                 ) {
                     TimerText(text = " ${TeleprompterParser.formatTime(seconds)} ", color = timerColor)
                 }
@@ -451,11 +476,59 @@ fun CueCardsView(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    val widthPx = with(density) { (maxWidth - DECK_SIDE_PADDING * 2).toPx() }
+                    val roomWidth = constraints.maxWidth.toFloat()
+                    val roomHeight = constraints.maxHeight.toFloat()
+
+                    /**
+                     * Where the card on top goes, with the margins as saved. It
+                     * keeps at least 40% of the width, and room for three lines.
+                     */
+                    fun savedArea(): ReaderArea = with(density) {
+                        val range = CardsSettings.MARGIN_RANGE
+                        val lowest = range.start.dp.toPx()
+                        val highest = maxOf(lowest, minOf(range.endInclusive.dp.toPx(), roomWidth * 0.3f))
+                        val lineHeight = (settings.cards.fontSize * 1.2f).sp.toPx()
+                        ReaderArea.of(
+                            bounds = Rect(
+                                lowest, 12.dp.toPx(),
+                                lowest + maxOf(roomWidth - 2 * lowest, 0f),
+                                // The cards behind it peek out below.
+                                12.dp.toPx() + maxOf(roomHeight - 12.dp.toPx() - (PEEK * 2).toPx(), 0f)
+                            ),
+                            minimum = Size(maxOf(roomWidth - 2 * highest, 0f), ceil(lineHeight * 3) + (CARD_PADDING * 2).toPx()),
+                            side = settings.cards.margin.dp.toPx() - lowest,
+                            topShare = settings.cards.topMargin,
+                            bottomShare = settings.cards.bottomMargin
+                        )
+                    }
+
+                    /** Keep the margin of the edge that was moved. */
+                    fun saveMargin(edge: ReaderArea.Edge, area: ReaderArea) {
+                        val service = SettingsService.getInstance(context)
+                        scope.launch {
+                            service.update {
+                                it.copy(
+                                    cards = when (edge) {
+                                        ReaderArea.Edge.TOP -> it.cards.copy(topMargin = area.topShare)
+                                        ReaderArea.Edge.BOTTOM -> it.cards.copy(bottomMargin = area.bottomShare)
+                                        else -> it.cards.copy(margin = with(density) { area.rect.left.toDp().value })
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    val card = (draggedArea ?: savedArea()).rect
+                    val widthPx = card.width.coerceAtLeast(1f)
                     val swipePx = with(density) { SWIPE_DISTANCE.toPx() }
-                    val deckPadding = Modifier
-                        .padding(horizontal = DECK_SIDE_PADDING)
-                        .padding(top = 12.dp, bottom = PEEK * 2)
+                    val deckPadding = with(density) {
+                        Modifier.padding(
+                            start = card.left.toDp(),
+                            end = maxOf(roomWidth - card.right, 0f).toDp(),
+                            top = card.top.toDp(),
+                            bottom = maxOf(roomHeight - card.bottom, 0f).toDp()
+                        )
+                    }
                     // See-through over the camera, as one layer so cards
                     // stacked behind don't darken where they overlap. The layer
                     // takes in the room around the deck, where the cards
@@ -501,16 +574,38 @@ fun CueCardsView(
                         }
                     )
 
+                    // The card on top, without the ones waiting beside and behind it.
+                    with(density) {
+                        Box(
+                            modifier = Modifier
+                                .offset { IntOffset(card.left.roundToInt(), card.top.roundToInt()) }
+                                .size(card.width.coerceAtLeast(0f).toDp(), card.height.coerceAtLeast(0f).toDp())
+                                .walkthroughSpot(WalkthroughSpot.TOP_CARD, walkthrough)
+                        )
+                    }
+
                     // Where the camera focused. Cards keep turning while it records.
                     if (camera != null) CameraControls(session = camera, onControl = {})
+
+                    if (showingRuler) {
+                        MarginsRuler(
+                            area = savedArea(),
+                            dragged = draggedArea,
+                            onDragged = { draggedArea = it },
+                            isDark = isDark,
+                            onChange = { area, edge -> saveMargin(edge, area) }
+                        )
+                    }
                 }
 
+                val dotsAlpha by animateFloatAsState(if (showingRuler) 0f else 1f, controlsFade(), label = "rulerFade")
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         // Up over the cards peeking out, clear of the top one.
                         .overlapAbove(PEEK * 2 - DOTS_GAP)
-                        .padding(bottom = readerBottomPadding()),
+                        .padding(bottom = readerBottomPadding())
+                        .alpha(dotsAlpha),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // Part of the deck, so they stay with it, above the
@@ -558,7 +653,9 @@ fun CueCardsView(
                             isOn = followsVoice,
                             isDark = isDark,
                             camera = showingCamera,
-                            modifier = Modifier.padding(horizontal = 32.dp)
+                            modifier = Modifier
+                                .padding(horizontal = 32.dp)
+                                .walkthroughSpot(WalkthroughSpot.VOICE_CONTROL, walkthrough)
                         ) {
                             AnalyticsEvents.logButtonClick(
                                 if (followsVoice) "cards_follow_voice_off" else "cards_follow_voice_on",
@@ -585,13 +682,27 @@ fun CueCardsView(
             }
         }
 
+        WalkthroughTips(
+            catalog = WalkthroughCatalog(HelpPage.CARDS, WalkthroughGuide.cards()),
+            walkthrough = walkthrough,
+            available = !showingSettings && !showingRuler && !followsVoice && !cameraRecording
+        )
+
         CameraSheets(camera)
         if (showingSettings) {
-            ReaderSettingsSheet(mode = ScriptMode.CARDS) {
-                showingSettings = false
-                // Opening it stopped Voice Control, and there's no Play here to
-                // carry on with.
-                if (followsVoice && !voice.isListening) startListening()
+            CompositionLocalProvider(
+                LocalMarginsAdjuster provides MarginsAdjuster(ScriptMode.CARDS) {
+                    // Voice Control carries on once the ruler is closed.
+                    showingSettings = false
+                    showingRuler = true
+                }
+            ) {
+                ReaderSettingsSheet(mode = ScriptMode.CARDS, walkthrough = walkthrough) {
+                    showingSettings = false
+                    // Opening it stopped Voice Control, and there's no Play here to
+                    // carry on with.
+                    if (followsVoice && !voice.isActive) startListening()
+                }
             }
         }
     }
@@ -729,10 +840,10 @@ private fun CardFace(
             for (block in blocks) {
                 when (block) {
                     is CardBlock.Text -> Text(
-                        text = remember(block, settings.cards.cueColor, fontSize, isDark) {
+                        text = remember(block, CurrentTheme.theme, fontSize, isDark) {
                             block.runs.annotated(
                                 primary = AppColors.textPrimary(isDark),
-                                cue = settings.cards.cueColor.color(isDark),
+                                cue = AppColors.cue(isDark),
                                 cueFontSize = (fontSize * 0.82f).sp
                             )
                         },
@@ -756,9 +867,8 @@ private fun CardFace(
 
 private val CARD_PADDING = 24.dp
 
-/** A card's fill: white on the light page, a lifted grey on the dark one. */
-internal fun cardBackground(isDark: Boolean): Color =
-    if (isDark) Color(0xFF1C1C1C) else Color.White
+/** A card's fill: the theme's, lifted off the page. */
+internal fun cardBackground(isDark: Boolean): Color = AppColors.card(isDark)
 
 /** One card of the deck, without its words: a quiet edge, and a soft shadow off the camera. */
 private fun Modifier.cardBack(isDark: Boolean, camera: Boolean): Modifier {
@@ -773,36 +883,48 @@ private fun Modifier.cardBack(isDark: Boolean, camera: Boolean): Modifier {
 
 @Composable
 private fun FinishedCard(isDark: Boolean, camera: Boolean, modifier: Modifier = Modifier, onStartOver: () -> Unit) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().cardBack(isDark, camera)) {
+        // Where the margins leave a short card, only the title and Start Over.
+        val isShort = maxHeight < 260.dp
+        FinishedText(isDark = isDark, isShort = isShort, onStartOver = onStartOver)
+    }
+}
+
+@Composable
+private fun FinishedText(isDark: Boolean, isShort: Boolean, onStartOver: () -> Unit) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .cardBack(isDark, camera)
-            .padding(24.dp),
+            .padding(horizontal = 24.dp, vertical = if (isShort) 8.dp else 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
-        Icon(
-            imageVector = Icons.Filled.CheckCircle,
-            contentDescription = null,
-            tint = AppColors.green(isDark),
-            modifier = Modifier.size(44.dp)
-        )
+        if (!isShort) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = null,
+                tint = AppColors.green(isDark),
+                modifier = Modifier.size(44.dp)
+            )
+        }
         Text(
             text = stringResource(R.string.all_cards_done),
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
             color = AppColors.textPrimary(isDark)
         )
-        Text(
-            text = stringResource(R.string.swipe_right_back),
-            fontSize = 15.sp,
-            color = AppColors.textSecondary(isDark),
-            textAlign = TextAlign.Center
-        )
+        if (!isShort) {
+            Text(
+                text = stringResource(R.string.swipe_right_back),
+                fontSize = 15.sp,
+                color = AppColors.textSecondary(isDark),
+                textAlign = TextAlign.Center
+            )
+        }
         val onFill = if (isDark) Color.Black else Color.White
         Row(
             modifier = Modifier
-                .padding(top = 8.dp)
+                .padding(top = if (isShort) 0.dp else 8.dp)
                 .heightIn(min = 48.dp)
                 .clip(Capsule)
                 .background(AppColors.textPrimary(isDark))

@@ -80,7 +80,7 @@ fun ContentView(
             onGetStarted = {
                 scope.launch {
                     onboarding.markWelcomeSeen()
-                    settingsService.addSampleTextIfEmpty()
+                    settingsService.completeWelcome()
                 }
             }
         )
@@ -129,6 +129,7 @@ private fun LibraryAndEditor(settingsService: SettingsService, notifications: Re
             settingsService = settingsService,
             notifications = notifications,
             takeCounts = takeCounts,
+            isEditorOpen = showingEditor,
             onOpenEditor = { setEditor(true) }
         )
 

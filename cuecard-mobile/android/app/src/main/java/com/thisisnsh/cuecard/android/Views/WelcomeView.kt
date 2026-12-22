@@ -1,5 +1,9 @@
 package com.thisisnsh.cuecard.android.views
 
+import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.foundation.rememberScrollState
+
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,12 +63,15 @@ fun WelcomeView(onGetStarted: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Hero section
+            // Hero section. Scrolls only where it doesn't fit: a small phone, or large text.
             Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 32.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
             ) {
                 Image(
                     painter = painterResource(id = R.mipmap.ic_launcher),
@@ -94,13 +101,11 @@ fun WelcomeView(onGetStarted: () -> Unit) {
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
-
             // Get started section
             Column(
                 modifier = Modifier
                     .padding(horizontal = 32.dp)
-                    .padding(bottom = 48.dp),
+                    .padding(top = 16.dp, bottom = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {

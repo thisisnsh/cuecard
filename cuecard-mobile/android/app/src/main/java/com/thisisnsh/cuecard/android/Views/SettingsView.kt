@@ -87,7 +87,7 @@ import com.thisisnsh.cuecard.android.AppLinks
 import com.thisisnsh.cuecard.android.BuildConfig
 import com.thisisnsh.cuecard.android.LocalIsDarkTheme
 import com.thisisnsh.cuecard.android.models.AppColors
-import com.thisisnsh.cuecard.android.models.CueColor
+import com.thisisnsh.cuecard.android.models.CardSplit
 import com.thisisnsh.cuecard.android.models.ScriptMode
 import com.thisisnsh.cuecard.android.models.RemoteNotification
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,6 +112,9 @@ import com.thisisnsh.cuecard.android.services.TeleprompterSettings
 import com.thisisnsh.cuecard.android.services.TeleprompterTextAlignment
 import com.thisisnsh.cuecard.android.services.ThemePreference
 import kotlinx.coroutines.launch
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.filled.Close
 
 // MARK: - Settings
 
@@ -129,10 +132,14 @@ private const val SETTINGS_SCREEN = "settings"
 fun SettingsView(
     settingsService: SettingsService,
     notifications: RemoteNotificationService,
+    /** Lets the screen that opened Settings replay its tips. */
+    walkthrough: Walkthrough? = null,
     onDismiss: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
     val scope = rememberCoroutineScope()
+    var showingHelp by remember { mutableStateOf(false) }
+    BackHandler(enabled = showingHelp) { showingHelp = false }
 
     val settings by settingsService.settings.collectAsState()
     val payload by notifications.payload.collectAsState()
@@ -146,10 +153,26 @@ fun SettingsView(
         scope.launch { settingsService.update(change) }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     SettingsScreen(
         screen = SETTINGS_SCREEN,
         title = stringResource(R.string.settings),
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        trailing = {
+            TipsAndHelp(
+                walkthrough = walkthrough,
+                isDark = isDark,
+                onTips = {
+                    AnalyticsEvents.logButtonClick("settings_tips", SETTINGS_SCREEN)
+                    walkthrough?.requestReplay()
+                    onDismiss()
+                },
+                onHelp = {
+                    AnalyticsEvents.logButtonClick("open_help", SETTINGS_SCREEN)
+                    showingHelp = true
+                }
+            )
+        }
     ) {
         // A notice from the worker, if there's one meant for Settings.
         settingsNotification?.let { notification ->
@@ -162,26 +185,15 @@ fun SettingsView(
             }
         }
 
+        SettingsSection(title = stringResource(R.string.appearance), isDark = isDark) {
+            ThemeRow(screen = SETTINGS_SCREEN, isDark = isDark)
+        }
+
         TeleprompterSection(settings = settings, isDark = isDark, update = ::update)
         CardsSection(settings = settings, isDark = isDark, update = ::update)
         AudioSection(screen = SETTINGS_SCREEN, isDark = isDark)
         LanguageSection(screen = SETTINGS_SCREEN, isDark = isDark)
         AboutSection(screen = SETTINGS_SCREEN, isDark = isDark)
-
-        SettingsSection(isDark = isDark) {
-            MenuPickerRow(
-                label = stringResource(R.string.theme),
-                detail = stringResource(R.string.theme_detail),
-                options = ThemePreference.entries,
-                selected = settings.themePreference,
-                optionLabel = { it.displayName },
-                isDark = isDark,
-                onSelect = { theme ->
-                    AnalyticsEvents.logButtonClick("settings_theme", SETTINGS_SCREEN)
-                    update { it.copy(themePreference = theme) }
-                }
-            )
-        }
 
         ResetSection(settingsService = settingsService, settings = settings, screen = SETTINGS_SCREEN, isDark = isDark)
 
@@ -204,6 +216,49 @@ fun SettingsView(
                         .padding(horizontal = 20.dp, vertical = 12.dp)
                 )
             }
+        }
+    }
+    HelpOverlay(page = HelpPage.SETTINGS, visible = showingHelp, onDismiss = { showingHelp = false })
+    }
+}
+
+/**
+ * Tips and Help, at the right of the header. Tips replays the tips of the
+ * screen Settings was opened from, and only that screen's.
+ */
+@Composable
+private fun TipsAndHelp(walkthrough: Walkthrough?, isDark: Boolean, onTips: () -> Unit, onHelp: () -> Unit) {
+    Row(
+        modifier = Modifier.padding(end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (walkthrough != null) {
+            Text(
+                text = stringResource(R.string.tips),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.textPrimary(isDark),
+                modifier = Modifier
+                    .height(36.dp)
+                    .clip(CircleShape)
+                    .background(AppColors.card(isDark))
+                    .clickableWithoutRipple(onTips)
+                    .padding(horizontal = 14.dp)
+                    .wrapContentHeight(Alignment.CenterVertically)
+            )
+        }
+        val help = stringResource(R.string.help)
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(AppColors.card(isDark))
+                .clickableWithoutRipple(onHelp)
+                .semantics { contentDescription = help },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("?", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = AppColors.textPrimary(isDark))
         }
     }
 }
@@ -298,12 +353,7 @@ private fun TeleprompterSection(
             onSelect = { ratio -> logged("settings_floating_layout") { it.copy(overlayAspectRatio = ratio) } }
         )
 
-        CueColorPicker(
-            detail = stringResource(R.string.cue_color_detail),
-            selected = settings.cueColor,
-            isDark = isDark,
-            onSelect = { color -> logged("settings_cue_color") { it.copy(cueColor = color) } }
-        )
+        MarginsRow(mode = ScriptMode.TELEPROMPTER, screen = screen, isDark = isDark)
 
         ToggleRow(
             label = stringResource(R.string.reading_guide_line),
@@ -607,7 +657,7 @@ private fun PercentSliderRow(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReaderSettingsSheet(mode: ScriptMode, onDismiss: () -> Unit) {
+internal fun ReaderSettingsSheet(mode: ScriptMode, walkthrough: Walkthrough? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
     val scope = rememberCoroutineScope()
@@ -621,8 +671,14 @@ internal fun ReaderSettingsSheet(mode: ScriptMode, onDismiss: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { AnalyticsEvents.logScreenView(screen) }
+    var showingHelp by remember { mutableStateOf(false) }
+    if (showingHelp) {
+        FullScreenDialog(onDismiss = { showingHelp = false }) {
+            HelpView(page = HelpPage.SETTINGS, onDismiss = { showingHelp = false })
+        }
+    }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppColors.background(isDark)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppColors.sheet(isDark)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -630,18 +686,39 @@ internal fun ReaderSettingsSheet(mode: ScriptMode, onDismiss: () -> Unit) {
                 .imePadding()
                 .padding(bottom = 32.dp)
         ) {
-            Text(
-                text = stringResource(if (isCards) R.string.cards else R.string.teleprompter),
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.textPrimary(isDark),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            // The title on the left, with Tips and Help across from it.
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.settings),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppColors.textPrimary(isDark),
+                    modifier = Modifier.weight(1f)
+                )
+                TipsAndHelp(
+                    walkthrough = walkthrough,
+                    isDark = isDark,
+                    onTips = {
+                        AnalyticsEvents.logButtonClick("settings_tips", screen)
+                        walkthrough?.requestReplay()
+                        onDismiss()
+                    },
+                    onHelp = {
+                        AnalyticsEvents.logButtonClick("open_help", screen)
+                        showingHelp = true
+                    }
+                )
+            }
             if (isCards) {
                 CardsSection(settings = settings, isDark = isDark, update = ::update, screen = screen, showsTitle = false)
             } else {
                 TeleprompterSection(settings = settings, isDark = isDark, update = ::update, screen = screen, showsTitle = false)
+            }
+            SettingsSection(isDark = isDark) {
+                ThemeRow(screen = screen, isDark = isDark)
             }
         }
     }
@@ -683,12 +760,7 @@ private fun CardsSection(
             onSelect = { size -> updateCards("settings_cards_editor_text_size") { it.copy(editorFontSize = size) } }
         )
 
-        CueColorPicker(
-            detail = stringResource(R.string.cards_cue_color_detail),
-            selected = settings.cards.cueColor,
-            isDark = isDark,
-            onSelect = { color -> updateCards("settings_cards_cue_color") { it.copy(cueColor = color) } }
-        )
+        MarginsRow(mode = ScriptMode.CARDS, screen = screen, isDark = isDark)
 
         ToggleRow(
             label = stringResource(R.string.show_timer),
@@ -698,12 +770,14 @@ private fun CardsSection(
             onChange = { isOn -> updateCards("settings_cards_show_timer") { it.copy(showsTimer = isOn) } }
         )
 
-        ToggleRow(
-            label = stringResource(R.string.paragraphs_become_cards),
-            detail = stringResource(R.string.paragraphs_become_cards_detail),
-            isOn = settings.cards.splitsParagraphs,
+        MenuPickerRow(
+            label = stringResource(R.string.start_a_new_card),
+            detail = stringResource(R.string.start_a_new_card_detail),
+            options = CardSplit.entries,
+            selected = settings.cards.split,
+            optionLabel = { it.displayName },
             isDark = isDark,
-            onChange = { isOn -> updateCards("settings_cards_split_paragraphs") { it.copy(splitsParagraphs = isOn) } }
+            onSelect = { split -> updateCards("settings_cards_split") { it.copy(split = split) } }
         )
 
         NumberRow(
@@ -734,6 +808,11 @@ internal fun SettingsScreen(
     screen: String,
     title: String,
     onDismiss: () -> Unit,
+    /**
+     * Buttons at the right of the header in place of Done. With them, the
+     * screen is closed by a button at the left.
+     */
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -744,7 +823,7 @@ internal fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = AppColors.background(isDark),
+        containerColor = AppColors.sheet(isDark),
         topBar = {
             TopAppBar(
                 title = {
@@ -755,21 +834,42 @@ internal fun SettingsScreen(
                         color = AppColors.textPrimary(isDark)
                     )
                 },
+                navigationIcon = {
+                    if (trailing != null) {
+                        val close = stringResource(R.string.close)
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clickableWithoutRipple {
+                                    AnalyticsEvents.logButtonClick("done", screen)
+                                    onDismiss()
+                                }
+                                .semantics { contentDescription = close },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = null, tint = AppColors.textPrimary(isDark))
+                        }
+                    }
+                },
                 actions = {
-                    Text(
-                        text = stringResource(R.string.done),
-                        fontSize = 17.sp,
-                        color = AppColors.blue(isDark),
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .clickableWithoutRipple {
-                                AnalyticsEvents.logButtonClick("done", screen)
-                                onDismiss()
-                            }
-                    )
+                    if (trailing != null) {
+                        trailing()
+                    } else {
+                        Text(
+                            text = stringResource(R.string.done),
+                            fontSize = 17.sp,
+                            color = AppColors.blue(isDark),
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .clickableWithoutRipple {
+                                    AnalyticsEvents.logButtonClick("done", screen)
+                                    onDismiss()
+                                }
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AppColors.background(isDark)
+                    containerColor = AppColors.sheet(isDark)
                 )
             )
         }
@@ -1100,69 +1200,6 @@ internal fun ToggleRow(
     }
 }
 
-/** A row of the app's colors to pick one from. */
-@Composable
-internal fun ColorSwatchRow(title: String, selected: CueColor, isDark: Boolean, onSelect: (CueColor) -> Unit) {
-    Column(
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = title,
-            fontSize = 17.sp,
-            color = AppColors.textPrimary(isDark)
-        )
-
-        val colorLabels = CueColor.entries.associateWith { stringResource(R.string.labeled_value, title, it.displayName) }
-        fun colorLabel(option: CueColor) = colorLabels.getValue(option)
-
-        Row(
-            modifier = Modifier.padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            CueColor.entries.forEach { option ->
-                val isSelected = option == selected
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clickableWithoutRipple { onSelect(option) }
-                        .semantics {
-                            contentDescription = colorLabel(option)
-                            this.selected = isSelected
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .border(
-                                width = if (isSelected) 2.dp else 0.dp,
-                                color = if (isSelected) AppColors.textPrimary(isDark) else Color.Transparent,
-                                shape = CircleShape
-                            )
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(option.color(isDark)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = null,
-                                tint = AppColors.background(isDark),
-                                modifier = Modifier.size(12.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /**
  * A setting picked from a menu, with the current choice in grey at the trailing
  * edge — the parallel to a SwiftUI menu picker.
@@ -1270,21 +1307,6 @@ private fun SizePresetPicker(
         selected = value,
         optionLabel = { size -> presets.find { it.value == size }?.label ?: customLabels.getValue(size) },
         isDark = isDark,
-        onSelect = onSelect
-    )
-}
-
-/** The cue color, from a menu of the app's colors, each with a dot of it: a row as tall as the others. */
-@Composable
-private fun CueColorPicker(detail: String, selected: CueColor, isDark: Boolean, onSelect: (CueColor) -> Unit) {
-    MenuPickerRow(
-        label = stringResource(R.string.cue_color),
-        detail = detail,
-        options = CueColor.entries,
-        selected = selected,
-        optionLabel = { it.displayName },
-        isDark = isDark,
-        optionColor = { it.color(isDark) },
         onSelect = onSelect
     )
 }

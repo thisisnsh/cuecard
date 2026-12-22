@@ -1,5 +1,24 @@
 package com.thisisnsh.cuecard.android.views
 
+import com.thisisnsh.cuecard.android.models.CardSplit
+import com.thisisnsh.cuecard.android.models.CardSplitting
+import com.thisisnsh.cuecard.android.models.CurrentTheme
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.filled.DragHandle
+import com.thisisnsh.cuecard.android.models.annotated
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -113,7 +132,7 @@ import com.thisisnsh.cuecard.android.LocalIsDarkTheme
 import com.thisisnsh.cuecard.android.R
 import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.models.CueCards
-import com.thisisnsh.cuecard.android.models.CueColor
+import com.thisisnsh.cuecard.android.models.TimerStage
 import com.thisisnsh.cuecard.android.models.EmphasisStyle
 import com.thisisnsh.cuecard.android.models.ScriptMode
 import com.thisisnsh.cuecard.android.models.TeleprompterParser
@@ -186,7 +205,6 @@ fun HomeView(
     val draftIds by settingsService.draftIds.collectAsState()
 
     var showingSettings by remember { mutableStateOf(false) }
-    var showingHelp by remember { mutableStateOf(false) }
     var showingTeleprompter by remember { mutableStateOf(false) }
     var showingCards by remember { mutableStateOf(false) }
     var showingVersions by remember { mutableStateOf(false) }
@@ -208,6 +226,9 @@ fun HomeView(
     /** Asks before the picked cards are removed. */
     var confirmingCardRemoval by remember { mutableStateOf(false) }
     val editorController = remember { CueEditorController() }
+    val walkthrough = rememberWalkthrough()
+    /** Cards moved, newest last, to put back while nothing has been written since. */
+    var cardMoves by remember { mutableStateOf(emptyList<CardMove>()) }
 
     val hasNotes = notes.trim().isNotEmpty()
     val isCardsMode = settings.scriptMode == ScriptMode.CARDS
@@ -245,7 +266,10 @@ fun HomeView(
     }
 
     // Another script, or the other mode, isn't the deck being picked from.
-    LaunchedEffect(currentNoteId, isCardsMode) { isSelectingCards = false }
+    LaunchedEffect(currentNoteId, isCardsMode) {
+        isSelectingCards = false
+        cardMoves = emptyList()
+    }
     // Not as picking starts: a card held to start it is picked already.
     LaunchedEffect(isSelectingCards) {
         if (!isSelectingCards) selectedCards = emptySet()
@@ -419,10 +443,9 @@ fun HomeView(
 
     BackHandler(
         enabled = showingSettings || showingVersions || showingTeleprompter || showingCards ||
-            showingTimer || showingHelp || showingTakes || isEditorFocused || isSelectingCards
+            showingTimer || showingTakes || isEditorFocused || isSelectingCards
     ) {
         when {
-            showingHelp -> showingHelp = false
             showingTakes -> showingTakes = false
             showingTeleprompter -> showingTeleprompter = false
             showingCards -> showingCards = false
@@ -505,6 +528,7 @@ fun HomeView(
                                 modifier = Modifier
                                     .padding(horizontal = 8.dp)
                                     .size(HEADER_SYMBOL_SIZE)
+                                    .walkthroughSpot(WalkthroughSpot.OPTIONS, walkthrough)
                                     .clickableWithoutRipple {
                                         AnalyticsEvents.logButtonClick("editor_menu", HOME_SCREEN)
                                         showingMenu = true
@@ -548,6 +572,22 @@ fun HomeView(
                                         }
                                     )
                                 }
+                                // Puts the last card moved back, while nothing has been written since.
+                                val lastMove = cardMoves.lastOrNull()
+                                if (isCardsMode && suggestionMarks == null && !isSelectingCards &&
+                                    lastMove != null && lastMove.after == notes
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.undo_move)) },
+                                        onClick = {
+                                            showingMenu = false
+                                            AnalyticsEvents.logButtonClick("undo_move_card", HOME_SCREEN)
+                                            isEditorFocused = false
+                                            cardMoves = cardMoves.dropLast(1)
+                                            saveNotes(lastMove.before)
+                                        }
+                                    )
+                                }
                                 if (hasVersionHistory) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.version_history)) },
@@ -567,23 +607,16 @@ fun HomeView(
                             contentDescription = stringResource(R.string.settings),
                             tint = AppColors.textPrimary(isDark),
                             modifier = Modifier
-                                .padding(horizontal = 8.dp)
+                                .padding(start = 8.dp, end = 16.dp)
                                 .size(HEADER_SYMBOL_SIZE)
+                                .walkthroughSpot(WalkthroughSpot.SETTINGS, walkthrough)
+                                .walkthroughSpot(WalkthroughSpot.REPLAY_TIPS, walkthrough)
                                 .clickableWithoutRipple {
                                     AnalyticsEvents.logButtonClick("settings", HOME_SCREEN)
                                     isEditorFocused = false
                                     showingSettings = true
                                 }
                         )
-
-                        HelpButton(
-                            page = HelpPage.writing(settings.scriptMode),
-                            isDark = isDark,
-                            modifier = Modifier.padding(end = 4.dp)
-                        ) {
-                            isEditorFocused = false
-                            showingHelp = true
-                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = AppColors.background(isDark)
@@ -604,12 +637,14 @@ fun HomeView(
                         isFocused = isEditorFocused,
                         onFocusChange = { isEditorFocused = it },
                         controller = editorController,
-                        cueColor = settings.cards.cueColor,
+                        cueColor = AppColors.cue(isDark),
                         isDark = isDark,
                         fontSize = settings.cards.editorFontSize.sp,
                         cardLimit = CueCards.CHARACTER_LIMIT,
                         bottomInset = bottomInset,
-                        splitsParagraphs = settings.cards.splitsParagraphs,
+                        split = settings.cards.split,
+                        onMoveWritten = { before, after -> cardMoves = cardMoves + CardMove(before, after) },
+                        walkthrough = walkthrough,
                         isSelecting = isSelectingCards,
                         onSelectingChange = { isSelectingCards = it },
                         selection = selectedCards,
@@ -625,11 +660,12 @@ fun HomeView(
                         isFocused = isEditorFocused,
                         onFocusChange = { isEditorFocused = it },
                         controller = editorController,
-                        cueColor = settings.cueColor,
+                        cueColor = AppColors.cue(isDark),
                         isDark = isDark,
                         fontSize = settings.editorFontSize.sp,
                         bottomOverlayHeight = bottomInset,
-                        suggestionMarks = suggestionMarks
+                        suggestionMarks = suggestionMarks,
+                        modifier = Modifier.walkthroughSpot(WalkthroughSpot.SCRIPT, walkthrough)
                     )
                 }
 
@@ -668,6 +704,13 @@ fun HomeView(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .imePadding()
+                            .walkthroughSpot(WalkthroughSpot.CUE_BUTTON, walkthrough),
+                        onAddCard = if (isCardsMode) {
+                            {
+                                AnalyticsEvents.logButtonClick("split_card", HOME_SCREEN)
+                                editorController.splitCard()
+                            }
+                        } else null
                     )
                 } else if (!isSelectingCards) {
                     // Picking cards, the editor's own buttons take their place.
@@ -697,17 +740,21 @@ fun HomeView(
                                 val timer: @Composable () -> Unit = {
                                     // Gone while the mode's timer is turned off in Settings.
                                     if (settings.activeShowsTimer) {
-                                        TimerButton(settings = settings, isDark = isDark) {
-                                            AnalyticsEvents.logButtonClick("set_timer", HOME_SCREEN)
-                                            isEditorFocused = false
-                                            showingTimer = true
+                                        Box(modifier = Modifier.walkthroughSpot(WalkthroughSpot.TIMER, walkthrough)) {
+                                            TimerButton(settings = settings, isDark = isDark) {
+                                                AnalyticsEvents.logButtonClick("set_timer", HOME_SCREEN)
+                                                isEditorFocused = false
+                                                showingTimer = true
+                                            }
                                         }
                                     }
                                 }
                                 // Suggestions AI on the left, with the timer beside
                                 // Play; without it, the timer has the left to itself.
                                 if (showsSuggestions) {
-                                    SuggestionsButton(isOn = review.isActive, isDark = isDark, onClick = ::toggleSuggestions)
+                                    Box(modifier = Modifier.walkthroughSpot(WalkthroughSpot.SUGGESTIONS, walkthrough)) {
+                                        SuggestionsButton(isOn = review.isActive, isDark = isDark, onClick = ::toggleSuggestions)
+                                    }
                                 } else {
                                     timer()
                                 }
@@ -719,7 +766,7 @@ fun HomeView(
                                     enter = fadeIn() + scaleIn(),
                                     exit = fadeOut() + scaleOut()
                                 ) {
-                                    TakesButton(count = takes.size, isDark = isDark) {
+                                    TakesButton(count = takes.size, isDark = isDark, modifier = Modifier.walkthroughSpot(WalkthroughSpot.TAKES, walkthrough)) {
                                         AnalyticsEvents.logButtonClick("takes", HOME_SCREEN)
                                         isEditorFocused = false
                                         showingTakes = true
@@ -728,7 +775,7 @@ fun HomeView(
 
                                 if (showsSuggestions) timer()
 
-                                StartButton(isCardsMode = isCardsMode, isEnabled = canStart, isDark = isDark) {
+                                StartButton(isCardsMode = isCardsMode, isEnabled = canStart, isDark = isDark, modifier = Modifier.walkthroughSpot(WalkthroughSpot.PLAY, walkthrough)) {
                                     isEditorFocused = false
                                     if (isCardsMode) {
                                         AnalyticsEvents.logButtonClick("start_cards", HOME_SCREEN)
@@ -743,6 +790,7 @@ fun HomeView(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(CONTROLS_ROW_HEIGHT)
+                                        .walkthroughSpot(WalkthroughSpot.SAMPLE_TEXT, walkthrough)
                                         .glassed(Capsule, isDark)
                                         .clickableWithoutRipple {
                                             AnalyticsEvents.logButtonClick("add_sample_text", HOME_SCREEN)
@@ -762,6 +810,7 @@ fun HomeView(
                         }
 
                         StatusFooter(
+                            modifier = Modifier.walkthroughSpot(WalkthroughSpot.STATUS, walkthrough),
                             note = currentNote,
                             isCardsMode = isCardsMode,
                             isUnsaved = hasUnsavedChanges,
@@ -808,6 +857,7 @@ fun HomeView(
             SettingsView(
                 settingsService = settingsService,
                 notifications = notifications,
+                walkthrough = walkthrough,
                 onDismiss = { showingSettings = false }
             )
         }
@@ -878,10 +928,24 @@ fun HomeView(
             )
         }
 
-        HelpOverlay(
-            page = HelpPage.writing(settings.scriptMode),
-            visible = showingHelp,
-            onDismiss = { showingHelp = false }
+        WalkthroughTips(
+            catalog = WalkthroughCatalog(
+                HelpPage.writing(settings.scriptMode),
+                WalkthroughGuide.editor(
+                    WalkthroughGuide.Editor(
+                        mode = settings.scriptMode,
+                        hasText = hasNotes,
+                        hasCardHandle = isCardsMode && CueCards.editableCards(notes).size > 1,
+                        showsSuggestions = hasNotes && showsSuggestions,
+                        hasTakes = hasNotes && showsTakes,
+                        showsTimer = settings.activeShowsTimer
+                    )
+                )
+            ),
+            walkthrough = walkthrough,
+            available = !showingSettings && !showingVersions && !showingTeleprompter && !showingCards &&
+                !showingTimer && !showingTakes && !isSelectingCards && suggestionMarks == null,
+            isWriting = isEditorFocused
         )
     }
 
@@ -894,7 +958,7 @@ fun HomeView(
     }
     // After a suggestions review, or Help AI once Help has closed.
     val aiFeedback = AIFeedback.pending
-    if (aiFeedback != null && voiceFeedback == null && !showingHelp) {
+    if (aiFeedback != null && voiceFeedback == null) {
         AIFeedbackSheet(experience = aiFeedback, isDark = isDark, onDismiss = { AIFeedback.pending = null })
     }
 
@@ -1022,7 +1086,8 @@ private fun StatusFooter(
     version: Int?,
     isDark: Boolean,
     onRename: () -> Unit,
-    onVersions: () -> Unit
+    onVersions: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val title = note?.title ?: stringResource(if (isCardsMode) R.string.new_deck else R.string.new_script)
     // Kept short, so the version beside it always has room.
@@ -1039,7 +1104,7 @@ private fun StatusFooter(
     val color = AppColors.textSecondary(isDark)
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .height(STATUS_HEIGHT)
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1108,7 +1173,7 @@ private fun TimerButton(settings: TeleprompterSettings, isDark: Boolean, onClick
             imageVector = Icons.Filled.Timer,
             contentDescription = null,
             tint = if (duration > 0) {
-                settings.activeTimerStyle.normalColor.color(isDark)
+                AppColors.timer(TimerStage.NORMAL, isDark)
             } else {
                 AppColors.textSecondary(isDark)
             },
@@ -1126,11 +1191,11 @@ private fun TimerButton(settings: TeleprompterSettings, isDark: Boolean, onClick
 
 /** Play, for the teleprompter and for a deck alike. */
 @Composable
-private fun StartButton(isCardsMode: Boolean, isEnabled: Boolean, isDark: Boolean, onClick: () -> Unit) {
+private fun StartButton(isCardsMode: Boolean, isEnabled: Boolean, isDark: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val onGreen = if (isDark) Color.Black else Color.White
     val label = stringResource(if (isCardsMode) R.string.open_cards else R.string.start_teleprompter)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(CONTROLS_ROW_HEIGHT)
             .alpha(if (isEnabled) 1f else 0.4f)
             .glassed(CircleShape, isDark, tint = AppColors.green(isDark))
@@ -1158,7 +1223,7 @@ fun NotesEditorView(
     isFocused: Boolean,
     onFocusChange: (Boolean) -> Unit,
     controller: CueEditorController,
-    cueColor: CueColor,
+    cueColor: Color,
     isDark: Boolean,
     fontSize: TextUnit,
     bottomOverlayHeight: Dp,
@@ -1175,7 +1240,7 @@ fun NotesEditorView(
             // Set on the editor's own font and insets, so the first line sits
             // exactly where the caret waiting in front of it does.
             Text(
-                text = stringResource(R.string.editor_placeholder),
+                text = stringResource(R.string.script_placeholder),
                 fontSize = fontSize,
                 fontWeight = FontWeight.Medium,
                 color = AppColors.textSecondary(isDark).copy(alpha = 0.6f),
@@ -1208,6 +1273,9 @@ private val CARDS_TOP_FADE = 20.dp
 /** A card being written, kept by an identity of its own while its text changes. */
 private data class EditableCard(val id: Long, val text: String)
 
+/** The deck before and after cards were moved. */
+private data class CardMove(val before: String, val after: String)
+
 /**
  * Cards mode's editor: every card its own page, written on separately, with a
  * button below the last one to start another. A swipe removes a card.
@@ -1223,15 +1291,15 @@ fun CardsEditorView(
     isFocused: Boolean,
     onFocusChange: (Boolean) -> Unit,
     controller: CueEditorController,
-    cueColor: CueColor,
+    cueColor: Color,
     isDark: Boolean,
     fontSize: TextUnit,
     /** The characters a card holds before the rest is marked. */
     cardLimit: Int,
     /** Room kept clear below the last card for what floats over the list. */
     bottomInset: Dp,
-    /** A blank line, typed or pasted, starts a new card. */
-    splitsParagraphs: Boolean,
+    /** What starts a new card as it's typed or pasted. */
+    split: CardSplit,
     /**
      * Cards are being picked, to remove them together. A tap picks a card
      * instead of writing in it.
@@ -1248,6 +1316,9 @@ fun CardsEditorView(
      * can't be changed meanwhile, other than by taking one.
      */
     suggestionMarks: SuggestionMarks? = null,
+    /** The deck before and after cards were moved, so the move can be undone. */
+    onMoveWritten: (before: String, after: String) -> Unit = { _, _ -> },
+    walkthrough: Walkthrough? = null,
     modifier: Modifier = Modifier
 ) {
     val isReviewing = suggestionMarks != null
@@ -1266,6 +1337,8 @@ fun CardsEditorView(
      */
     var writtenText by remember { mutableStateOf(text) }
     var focusedCard by remember { mutableStateOf<Long?>(null) }
+    /** Where the caret starts in a card made by a split, by card. */
+    val carets = remember { mutableStateMapOf<Long, Int>() }
 
     LaunchedEffect(text) {
         if (text != writtenText) {
@@ -1368,35 +1441,177 @@ fun CardsEditorView(
         onSelectingChange(false)
     }
 
+    /** Write in a card, from a place in its text, and bring it into view. */
+    fun focus(id: Long, at: Int) {
+        carets[id] = maxOf(at, 0)
+        focusedCard = id
+        val index = cards.indexOfFirst { it.id == id }
+        if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+    }
+
     /**
      * A card's new text. A [separator] pasted or typed in starts a new card
-     * there and then, not only once the script is opened again. So does a
-     * blank line, when paragraphs are cards.
+     * there and then, not only once the script is opened again. So does
+     * whatever was chosen to start one.
      */
     fun change(id: Long, newText: String) {
         val position = cards.indexOfFirst { it.id == id }
         if (position == -1 || cards[position].text == newText) return
-        var pieces = CueCards.editableCards(
-            if (splitsParagraphs) CueCards.separatingParagraphs(newText) else newText
-        )
-        if (splitsParagraphs && pieces.size > 1) {
+        val old = CueCards.normalizingLineBreaks(cards[position].text)
+        val new = CueCards.normalizingLineBreaks(newText)
+        var pieces = CardSplitting.pieces(new, CardSplitting.breaks(new, old, split))
+        if (split != CardSplit.MANUAL && pieces.size > 1) {
             // No empty cards from blank lines at the start; one at the end is
-            // the next card, which return twice begins.
-            pieces = pieces.dropLast(1).filter { it.isNotBlank() } + pieces.last()
+            // the next card, which return begins.
+            pieces = pieces.dropLast(1).filter { !it.isBlank } + pieces.last()
         }
         if (pieces.size <= 1) {
             cards = cards.toMutableList().also { it[position] = it[position].copy(text = newText) }
             writeScript()
             return
         }
-        val added = editable(pieces.drop(1))
+        val added = editable(pieces.drop(1).map { it.text })
         cards = cards.toMutableList().also {
-            it[position] = it[position].copy(text = pieces.first())
+            it[position] = it[position].copy(text = pieces.first().text)
             it.addAll(position + 1, added)
         }
         writeScript()
-        // Writing goes on in the last of them, where the caret was.
-        focusedCard = added.last().id
+        // Writing goes on where the caret was: after what was added.
+        val end = CardSplitting.editedSpan(old, new).end
+        val written = pieces.indexOfLast { it.span.start <= end }.takeIf { it >= 0 } ?: (pieces.size - 1)
+        if (written > 0) {
+            focus(added[written - 1].id, minOf(end - pieces[written].span.start, pieces[written].span.length))
+        }
+    }
+
+    /**
+     * Cut a card in two at `location`, and go on in the second. With nothing
+     * after the caret that's an empty card, and with nothing before it, the
+     * empty one goes ahead of this one.
+     */
+    fun splitCard(id: Long, location: Int) {
+        val index = cards.indexOfFirst { it.id == id }
+        if (index == -1) return
+        val (before, after) = CardSplitting.splitting(cards[index].text, location)
+        when {
+            // It's an empty card already.
+            before.isBlank() && after.isBlank() -> return
+            after.isBlank() -> {
+                val next = cards.getOrNull(index + 1)
+                if (next != null && next.text.isBlank()) {
+                    focus(next.id, 0)
+                    return
+                }
+                val card = EditableCard(nextId++, "")
+                cards = cards.toMutableList().also { it.add(index + 1, card) }
+                writeScript()
+                focus(card.id, 0)
+            }
+            before.isBlank() -> {
+                val card = EditableCard(nextId++, "")
+                cards = cards.toMutableList().also { it.add(index, card) }
+                writeScript()
+                focus(card.id, 0)
+            }
+            else -> {
+                val card = EditableCard(nextId++, after)
+                cards = cards.toMutableList().also {
+                    it[index] = it[index].copy(text = before)
+                    it.add(index + 1, card)
+                }
+                writeScript()
+                focus(card.id, 0)
+            }
+        }
+    }
+
+    // MARK: Moving cards
+
+    /** There's somewhere to move a card to, and nothing else going on. */
+    val canReorder = cards.size > 1 && !isSelecting && !isReviewing
+    var draggedId by remember { mutableStateOf<Long?>(null) }
+    /** Where the moving card's summary is, from the top of the list. */
+    var dragTop by remember { mutableFloatStateOf(0f) }
+    var orderBeforeMove by remember { mutableStateOf<List<Long>>(emptyList()) }
+    var lastSwap by remember { mutableLongStateOf(0L) }
+    var summaryHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+
+    /** Keep the order the cards are in now, to be undone. */
+    fun writeMove() {
+        val before = text
+        writeScript()
+        val after = CueCards.script(cards.map { it.text })
+        if (after != before) onMoveWritten(before, after)
+    }
+
+    fun beginMove(id: Long, top: Float) {
+        AnalyticsEvents.logButtonClick("move_card", "home")
+        focusedCard = null
+        orderBeforeMove = cards.map { it.id }
+        draggedId = id
+        dragTop = top
+    }
+
+    /** Swap the moving card with a neighbour once its middle has passed theirs. */
+    fun settleMove() {
+        val id = draggedId ?: return
+        val now = System.currentTimeMillis()
+        // A moment between swaps, so one drag doesn't flick it past several.
+        if (now - lastSwap < 120) return
+        val index = cards.indexOfFirst { it.id == id }
+        if (index == -1) return
+        val items = listState.layoutInfo.visibleItemsInfo
+        val middle = dragTop + summaryHeight / 2f
+        val above = items.firstOrNull { it.key == cards.getOrNull(index - 1)?.id }
+        val below = items.firstOrNull { it.key == cards.getOrNull(index + 1)?.id }
+        val target = when {
+            above != null && middle < above.offset + above.size / 2f -> index - 1
+            below != null && middle > below.offset + below.size / 2f -> index + 1
+            else -> return
+        }
+        cards = cards.toMutableList().also { it.add(target, it.removeAt(index)) }
+        lastSwap = now
+    }
+
+    fun endMove() {
+        if (draggedId != null && cards.map { it.id } != orderBeforeMove) writeMove()
+        draggedId = null
+    }
+
+    /** One place up or down, for TalkBack. */
+    fun moveCard(id: Long, by: Int) {
+        val index = cards.indexOfFirst { it.id == id }
+        if (index == -1 || index + by !in cards.indices) return
+        AnalyticsEvents.logButtonClick("move_card_accessibility", "home")
+        cards = cards.toMutableList().also { it.add(index + by, it.removeAt(index)) }
+        writeMove()
+    }
+
+    // Near the top or bottom, the list scrolls on under the moving card.
+    LaunchedEffect(draggedId) {
+        if (draggedId == null) return@LaunchedEffect
+        val zone = with(density) { 70.dp.toPx() }
+        val speed = with(density) { 700.dp.toPx() }
+        val covered = with(density) { (bottomInset + 16.dp).toPx() }
+        var last = withFrameNanos { it }
+        while (draggedId != null) {
+            val frame = withFrameNanos { it }
+            val seconds = (frame - last) / 1e9f
+            last = frame
+            val height = listState.layoutInfo.viewportSize.height.toFloat()
+            val bottom = height - covered
+            val distance = when {
+                dragTop < zone -> -speed * seconds * (1 - (dragTop / zone).coerceIn(0f, 1f))
+                dragTop + summaryHeight > bottom - zone ->
+                    speed * seconds * ((dragTop + summaryHeight - (bottom - zone)) / zone).coerceIn(0f, 1f)
+                else -> 0f
+            }
+            if (distance != 0f) {
+                listState.scrollBy(distance)
+                settleMove()
+            }
+        }
     }
 
     if (confirmingRemoval) {
@@ -1473,6 +1688,8 @@ fun CardsEditorView(
                             }
                         },
                         onTextChange = { newText -> change(card.id, newText) },
+                        onSplit = { location -> splitCard(card.id, location) },
+                        initialCaret = carets[card.id],
                         controller = controller,
                         cueColor = cueColor,
                         isDark = isDark,
@@ -1490,7 +1707,23 @@ fun CardsEditorView(
                         suggestionMarks = suggestionMarks?.let { marks ->
                             val start = cardStarts.getOrElse(index) { 0 }
                             marks.within(start, start + card.text.length)
-                        }
+                        },
+                        canReorder = canReorder,
+                        isMoving = draggedId == card.id,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < cards.size - 1,
+                        onMoveBy = { by -> moveCard(card.id, by) },
+                        onMoveStart = { handleTop ->
+                            val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == card.id }
+                            beginMove(card.id, (item?.offset ?: 0) + handleTop)
+                        },
+                        onMoveDrag = { delta ->
+                            dragTop += delta
+                            settleMove()
+                        },
+                        onMoveEnd = ::endMove,
+                        walkthrough = walkthrough.takeIf { index == 0 },
+                        modifier = Modifier.walkthroughSpot(WalkthroughSpot.CARD, walkthrough.takeIf { index == 0 })
                     )
                 }
             }
@@ -1526,7 +1759,7 @@ fun CardsEditorView(
                         imageVector = Icons.Filled.Add,
                         contentDescription = null,
                         tint = AppColors.textPrimary(isDark),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.walkthroughSpot(WalkthroughSpot.NEW_CARD, walkthrough).size(16.dp)
                     )
                     Text(
                         text = stringResource(R.string.create_new_card),
@@ -1536,6 +1769,22 @@ fun CardsEditorView(
                     )
                 }
             }
+        }
+
+        // The card being moved, following the finger.
+        val moving = cards.firstOrNull { it.id == draggedId }
+        if (moving != null) {
+            DraggedCard(
+                card = moving,
+                number = cards.indexOf(moving) + 1,
+                cueColor = cueColor,
+                isDark = isDark,
+                fontSize = fontSize,
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .offset { IntOffset(0, dragTop.roundToInt()) }
+                    .onSizeChanged { summaryHeight = it.height }
+            )
         }
 
         // Done and Select All, in place of the editor's own controls.
@@ -1602,8 +1851,10 @@ private fun CardEditorRow(
     isFocused: Boolean,
     onFocusChange: (Boolean) -> Unit,
     onTextChange: (String) -> Unit,
+    onSplit: (Int) -> Unit,
+    initialCaret: Int?,
     controller: CueEditorController,
-    cueColor: CueColor,
+    cueColor: Color,
     isDark: Boolean,
     fontSize: TextUnit,
     cardLimit: Int,
@@ -1613,9 +1864,24 @@ private fun CardEditorRow(
     /** Holding the card starts picking cards, with this one picked. */
     canPick: Boolean,
     onPick: () -> Unit,
-    suggestionMarks: SuggestionMarks? = null
+    suggestionMarks: SuggestionMarks? = null,
+    /** The handle shows, to drag the card somewhere else. */
+    canReorder: Boolean = false,
+    /** It's being moved: only a faint place for it is left here. */
+    isMoving: Boolean = false,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false,
+    onMoveBy: (Int) -> Unit = {},
+    /** The handle was taken hold of, this far down the card. */
+    onMoveStart: (Float) -> Unit = {},
+    onMoveDrag: (Float) -> Unit = {},
+    onMoveEnd: () -> Unit = {},
+    walkthrough: Walkthrough? = null,
+    modifier: Modifier = Modifier
 ) {
     val measure = remember(card.text, cardLimit) { CueCards.measure(card.text, cardLimit) }
+    val moveUp = stringResource(R.string.move_up)
+    val moveDown = stringResource(R.string.move_down)
     val selectLabel = stringResource(R.string.select)
     val deselectLabel = stringResource(R.string.deselect)
     val isOver = measure.overflow != null
@@ -1631,6 +1897,7 @@ private fun CardEditorRow(
         }
     }
 
+    Box(modifier = modifier.alpha(if (isMoving) 0.3f else 1f)) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1663,8 +1930,12 @@ private fun CardEditorRow(
                             true
                         }
                     )
-                } else if (canPick) {
-                    customActions = listOf(CustomAccessibilityAction(selectLabel) { onPick(); true })
+                } else {
+                    customActions = buildList {
+                        if (canPick) add(CustomAccessibilityAction(selectLabel) { onPick(); true })
+                        if (canReorder && canMoveUp) add(CustomAccessibilityAction(moveUp) { onMoveBy(-1); true })
+                        if (canReorder && canMoveDown) add(CustomAccessibilityAction(moveDown) { onMoveBy(1); true })
+                    }
                 }
             }
             .padding(18.dp),
@@ -1697,7 +1968,9 @@ private fun CardEditorRow(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = FontFamily.Monospace,
-                    color = if (isOver) AppColors.red(isDark) else secondary
+                    color = if (isOver) AppColors.red(isDark) else secondary,
+                    // Clear of the handle.
+                    modifier = Modifier.padding(end = if (canReorder) 26.dp else 0.dp)
                 )
             }
         }
@@ -1708,7 +1981,7 @@ private fun CardEditorRow(
                 // next thought, since by then it's clear what a card is.
                 Text(
                     text = if (number == 1) {
-                        stringResource(R.string.first_card_placeholder)
+                        stringResource(R.string.first_card_hint)
                     } else {
                         stringResource(R.string.next_card_placeholder)
                     },
@@ -1732,7 +2005,9 @@ private fun CardEditorRow(
                     fontSize = fontSize,
                     cardLimit = cardLimit,
                     growsWithText = true,
-                    suggestionMarks = suggestionMarks
+                    suggestionMarks = suggestionMarks,
+                    initialCaret = initialCaret,
+                    onSplitAtCaret = onSplit
                 )
             }
             // While picking, a tap anywhere on the card picks it.
@@ -1744,6 +2019,116 @@ private fun CardEditorRow(
                 )
             }
         }
+    }
+
+    if (canReorder) {
+        CardHandle(
+            isDark = isDark,
+            onStart = onMoveStart,
+            onDrag = onMoveDrag,
+            onEnd = onMoveEnd,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 2.dp, end = 6.dp)
+                .walkthroughSpot(WalkthroughSpot.CARD_HANDLE, walkthrough)
+        )
+    }
+    }
+}
+
+/** The ≡ at a card's top right, to drag it somewhere else in the deck. */
+@Composable
+private fun CardHandle(
+    isDark: Boolean,
+    onStart: (Float) -> Unit,
+    onDrag: (Float) -> Unit,
+    onEnd: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val start by rememberUpdatedState(onStart)
+    val drag by rememberUpdatedState(onDrag)
+    val end by rememberUpdatedState(onEnd)
+    var top by remember { mutableFloatStateOf(0f) }
+    Box(
+        modifier = modifier
+            .size(44.dp)
+            .onGloballyPositioned { top = it.positionInParent().y }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { offset -> start(top + offset.y - 30.dp.toPx()) },
+                    onDragEnd = { end() },
+                    onDragCancel = { end() }
+                ) { change, amount ->
+                    change.consume()
+                    drag(amount.y)
+                }
+            }
+            // TalkBack moves it with the card's own Move Up and Move Down.
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.DragHandle,
+            contentDescription = null,
+            tint = AppColors.textSecondary(isDark),
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/** The first lines of a card, as it looks while it's being moved. */
+@Composable
+private fun DraggedCard(
+    card: EditableCard,
+    number: Int,
+    cueColor: Color,
+    isDark: Boolean,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(CARD_EDITOR_CORNER_RADIUS)
+    val secondary = AppColors.textSecondary(isDark)
+    val summary = remember(card.text, cueColor, isDark, fontSize, CurrentTheme.theme) {
+        CueCards.runs(card.text.trim()).annotated(
+            primary = AppColors.textPrimary(isDark),
+            cue = cueColor,
+            cueFontSize = fontSize
+        )
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(12.dp, shape)
+            .clip(shape)
+            .background(cardBackground(isDark))
+            .border(0.7.dp, secondary.copy(alpha = 0.35f), shape)
+            .padding(18.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.card_number, number),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = secondary
+            )
+            Text(
+                text = summary,
+                fontSize = fontSize,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.heightIn(min = with(LocalDensity.current) { (fontSize * 2.6f).toDp() })
+            )
+        }
+        Icon(
+            imageVector = Icons.Filled.DragHandle,
+            contentDescription = null,
+            tint = secondary,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 10.dp, y = (-10).dp)
+                .size(20.dp)
+        )
     }
 }
 

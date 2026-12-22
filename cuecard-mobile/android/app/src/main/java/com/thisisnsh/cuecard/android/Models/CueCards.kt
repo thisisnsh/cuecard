@@ -241,7 +241,7 @@ object CueCards {
         return runs
     }
 
-    private fun normalizingLineBreaks(text: String): String =
+    internal fun normalizingLineBreaks(text: String): String =
         text.replace("\r\n", "\n").replace("\r", "\n")
 }
 

@@ -94,7 +94,7 @@ import androidx.compose.ui.unit.sp
 import com.thisisnsh.cuecard.android.R
 import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.models.CueCards
-import com.thisisnsh.cuecard.android.models.CueColor
+import com.thisisnsh.cuecard.android.models.CurrentTheme
 import com.thisisnsh.cuecard.android.models.CueFontFamily
 import com.thisisnsh.cuecard.android.models.Emphasis
 import com.thisisnsh.cuecard.android.models.EmphasisStyle
@@ -146,6 +146,7 @@ class CueEditorController {
     internal var onInsertAnchor: (() -> Unit)? = null
     internal var onToggleStyle: ((EmphasisStyle) -> Unit)? = null
     internal var onInsertImages: ((List<String>) -> Unit)? = null
+    internal var onSplitCard: (() -> Unit)? = null
 
     /** Images are on their way in, and a spinner shows on the line they'll go on. */
     var isAddingImages by mutableStateOf(false)
@@ -164,6 +165,11 @@ class CueEditorController {
     /** Drop a new `[cue]` at the caret with its text selected to type over. */
     fun insertCue() {
         onInsertCue?.invoke()
+    }
+
+    /** Cut the card being written in two at the caret. */
+    fun splitCard() {
+        onSplitCard?.invoke()
     }
 
     /** Drop an `[anchor]` at the caret, for the teleprompter to jump to. */
@@ -196,7 +202,7 @@ fun CueTextEditor(
     isFocused: Boolean,
     onFocusChange: (Boolean) -> Unit,
     controller: CueEditorController,
-    cueColor: CueColor,
+    cueColor: Color,
     isDark: Boolean,
     /** The text size the script is set in, from Settings. */
     fontSize: TextUnit,
@@ -211,9 +217,15 @@ fun CueTextEditor(
      * Suggestions being reviewed, shown in the text. Nothing can be typed
      * meanwhile: a tap on one offers Accept and Reject.
      */
-    suggestionMarks: SuggestionMarks? = null
+    suggestionMarks: SuggestionMarks? = null,
+    /** Where the caret starts, for a card just made by a split. */
+    initialCaret: Int? = null,
+    /** In a card, cuts it in two at the caret, from the cue bar's + Card. */
+    onSplitAtCaret: ((Int) -> Unit)? = null
 ) {
-    var value by remember { mutableStateOf(TextFieldValue(text)) }
+    var value by remember {
+        mutableStateOf(TextFieldValue(text, TextRange((initialCaret ?: 0).coerceIn(0, text.length))))
+    }
     /**
      * The last text this editor handed out. The script is saved as it's typed and
      * comes back through the store a moment later, so what arrives is usually one
@@ -303,6 +315,7 @@ fun CueTextEditor(
     // typed in.
     if (isFocused || controller.onInsertCue == null) {
         bindController(controller, { value }, ::apply, isFocused, onFocusChange) { value = it }
+        controller.onSplitCard = onSplitAtCaret?.let { split -> { split(value.selection.min) } }
     }
 
     val isWide = remember(value.text) { value.text.hasWideScript }
@@ -343,6 +356,7 @@ fun CueTextEditor(
     val baseStyle = TextStyle(
         fontSize = fontSize,
         fontWeight = FontWeight.Medium,
+        fontFamily = CurrentTheme.fontFamily,
         color = AppColors.textPrimary(isDark),
         lineHeight = if (isWide) WideScript.lineHeight(fontSize.value).sp else TextUnit.Unspecified
     )
@@ -570,14 +584,14 @@ internal fun insertingImages(value: TextFieldValue, names: List<String>): TextFi
  */
 private fun highlighted(
     text: String,
-    cueColor: CueColor,
+    cueColor: Color,
     isDark: Boolean,
     fontSize: TextUnit,
     cardLimit: Int?,
     images: List<EditorImage>,
     density: Density
 ): AnnotatedString {
-    val tagColor = cueColor.color(isDark)
+    val tagColor = cueColor
     val secondary = AppColors.textSecondary(isDark)
     val cues = TeleprompterParser.cueMatches(text)
     val emphases = RichText.emphases(text, skipping = cues.map { it.range })
@@ -966,7 +980,9 @@ fun CueBar(
     onAddImage: () -> Unit,
     onFormat: (EmphasisStyle) -> Unit,
     onDismissKeyboard: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** In a deck, cuts the card in two at the caret. Null leaves the button out. */
+    onAddCard: (() -> Unit)? = null
 ) {
     Row(
         modifier = modifier
@@ -987,8 +1003,8 @@ fun CueBar(
         // shorten when they have to.
         FirstThatFits(
             modifier = Modifier.weight(1f),
-            full = { CueBarButtons(isDark, short = false, onAddCue, onAddAnchor, onAddImage, onFormat) },
-            short = { CueBarButtons(isDark, short = true, onAddCue, onAddAnchor, onAddImage, onFormat) }
+            full = { CueBarButtons(isDark, short = false, onAddCue, onAddAnchor, onAddCard, onAddImage, onFormat) },
+            short = { CueBarButtons(isDark, short = true, onAddCue, onAddAnchor, onAddCard, onAddImage, onFormat) }
         )
 
         Box(
@@ -1014,6 +1030,7 @@ private fun CueBarButtons(
     short: Boolean,
     onAddCue: () -> Unit,
     onAddAnchor: (() -> Unit)?,
+    onAddCard: (() -> Unit)?,
     onAddImage: () -> Unit,
     onFormat: (EmphasisStyle) -> Unit
 ) {
@@ -1027,6 +1044,10 @@ private fun CueBarButtons(
             AddButton(
                 stringResource(R.string.add_anchor), stringResource(R.string.anchor_short), short, isDark, onAddAnchor
             )
+        }
+
+        if (onAddCard != null) {
+            AddButton(stringResource(R.string.add_card), stringResource(R.string.card_short), short, isDark, onAddCard)
         }
 
         // Bold and italic, sharing one capsule.
@@ -1182,7 +1203,7 @@ private fun suggested(
     script: String,
     styled: AnnotatedString,
     marks: SuggestionMarks,
-    cueColor: CueColor,
+    cueColor: Color,
     isDark: Boolean,
     fontSize: TextUnit
 ): SuggestedText {
@@ -1209,7 +1230,7 @@ private fun suggested(
                     pop()
                 }
                 ScriptSuggestion.Kind.CUE -> {
-                    pushStyle(cueStyle.copy(color = cueColor.color(isDark)))
+                    pushStyle(cueStyle.copy(color = cueColor))
                     append(suggestion.replacement)
                     pop()
                 }

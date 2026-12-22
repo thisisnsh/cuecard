@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
@@ -53,22 +54,32 @@ internal fun FollowVoiceButton(
 ) {
     val label = stringResource(if (isOn) R.string.stop_voice_control else R.string.start_voice_control)
     val problem = (status as? VoiceFollower.Status.Unavailable)?.reason?.takeIf { isOn }
+    /** The language it's waiting on, once it has been asked to listen. */
+    val downloading = (status as? VoiceFollower.Status.Downloading)?.language?.takeIf { isOn }
+        ?.let { stringResource(R.string.voice_downloading, it) }
+    val note = problem ?: downloading
     Row(
         modifier = modifier
             .clickableWithoutRipple(onToggle)
             .semantics {
                 contentDescription = label
-                if (problem != null) stateDescription = problem
+                if (note != null) stateDescription = note
             }
             .readerControlSurface(Capsule, isDark, camera)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FollowVoiceIcon(hasProblem = problem != null, isOn = isOn, isListening = status == VoiceFollower.Status.Listening, isDark = isDark)
+        FollowVoiceIcon(
+            hasProblem = problem != null,
+            isOn = isOn,
+            isListening = status == VoiceFollower.Status.Listening,
+            isDownloading = downloading != null,
+            isDark = isDark
+        )
         // One line, however long the reason: it trails off rather than wrapping.
         Text(
-            text = problem ?: label,
+            text = note ?: label,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = AppColors.textPrimary(isDark),
@@ -76,7 +87,7 @@ internal fun FollowVoiceButton(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {}
         )
-        if (problem != null) {
+        if (note != null) {
             Icon(
                 imageVector = Icons.Filled.Close,
                 contentDescription = null,
@@ -89,19 +100,24 @@ internal fun FollowVoiceButton(
 
 /** A microphone in turning colors to start, and a waveform that pulses for as long as it's listening. */
 @Composable
-private fun FollowVoiceIcon(hasProblem: Boolean, isOn: Boolean, isListening: Boolean, isDark: Boolean) {
+private fun FollowVoiceIcon(hasProblem: Boolean, isOn: Boolean, isListening: Boolean, isDownloading: Boolean, isDark: Boolean) {
     val size = Modifier.size(16.dp)
     when {
         hasProblem -> Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = AppColors.textPrimary(isDark), modifier = size)
         !isOn -> Icon(Icons.Filled.Mic, contentDescription = null, tint = AppColors.purple(isDark), modifier = size.aiColors(isDark))
-        isListening -> {
+        isDownloading || isListening -> {
             val pulse by rememberInfiniteTransition(label = "voicePulse").animateFloat(
                 initialValue = 1f,
                 targetValue = 0.35f,
                 animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
                 label = "voicePulseAlpha"
             )
-            Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = AppColors.purple(isDark), modifier = size.alpha(pulse))
+            Icon(
+                if (isDownloading) Icons.Filled.Download else Icons.Filled.GraphicEq,
+                contentDescription = null,
+                tint = AppColors.purple(isDark),
+                modifier = size.alpha(pulse)
+            )
         }
         else -> Icon(Icons.Filled.MicOff, contentDescription = null, tint = AppColors.purple(isDark), modifier = size)
     }
