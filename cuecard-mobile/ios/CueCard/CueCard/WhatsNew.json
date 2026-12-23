@@ -1,9 +1,11 @@
 {
-  "1.20.0": {
+  "1.21.0": {
     "features": [
-        "Added tips to help you find your way around each screen.",
-        "Choose a built-in theme or create your own with custom colors and new font options.",
-        "Voice Control can now download support for more languages on iOS 26 and later."
+        "Import scripts from PDF and Word files.",
+        "Share text and files to CueCard from other apps.",
+        "Undo while you type, or after deleting a script.",
+        "Search results now show the matching words.",
+        "Watch your video right after you record it."
     ]
   }
 }

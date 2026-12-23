@@ -119,6 +119,36 @@
         }
       }
     },
+    "Import scripts from PDF and Word files." : {
+      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa guiones desde archivos PDF y Word."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importez des scripts depuis des fichiers PDF et Word."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importe roteiros de arquivos PDF e Word."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортируйте сценарии из файлов PDF и Word."
+          }
+        }
+      }
+    },
     "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling. Tap Start Now to skip the rest of it." : {
       "localizations" : {
         "es" : {
@@ -371,6 +401,36 @@
         }
       }
     },
+    "Search results now show the matching words." : {
+      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los resultados de búsqueda ahora muestran las palabras encontradas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les résultats de recherche affichent désormais les mots trouvés."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os resultados da busca agora mostram as palavras encontradas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В результатах поиска теперь видны найденные слова."
+          }
+        }
+      }
+    },
     "Select text or open a file in another app, tap Share, then CueCard, then Add. If CueCard isn't there, tap More. It becomes a script the next time you open CueCard." : {
       "localizations" : {
         "es" : {
@@ -395,6 +455,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выделите текст или откройте файл в другом приложении, коснитесь «Поделиться», затем CueCard и «Добавить». Если CueCard там нет, коснитесь «Ещё». Сценарий появится, когда вы в следующий раз откроете CueCard."
+          }
+        }
+      }
+    },
+    "Share text and files to CueCard from other apps." : {
+      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte texto y archivos con CueCard desde otras apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partagez du texte et des fichiers vers CueCard depuis d’autres apps."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhe textos e arquivos com o CueCard a partir de outros apps."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправляйте текст и файлы в CueCard из других приложений."
           }
         }
       }
@@ -623,6 +713,36 @@
         }
       }
     },
+    "Undo while you type, or after deleting a script." : {
+      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshaz cambios mientras escribes o después de eliminar un guion."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulez pendant la saisie, ou après avoir supprimé un script."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfaça enquanto digita ou depois de apagar um roteiro."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменяйте действия при наборе или после удаления сценария."
+          }
+        }
+      }
+    },
     "Until you choose a storage folder, scripts are kept only in CueCard, and removing the app deletes them for good. In your library, tap the gear, then Storage Folder, to keep each script there as a text file, and pick one in iCloud Drive to keep them there too. To change it or stop, tap Storage Folder again. If you stop, the files already in it stay." : {
       "localizations" : {
         "es" : {
@@ -675,6 +795,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Смотреть"
+          }
+        }
+      }
+    },
+    "Watch your video right after you record it." : {
+      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mira tu vídeo justo después de grabarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regardez votre vidéo juste après l’avoir enregistrée."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assista ao seu vídeo logo depois de gravar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смотрите видео сразу после записи."
           }
         }
       }
@@ -2286,36 +2436,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавить в коллекцию"
-          }
-        }
-      }
-    },
-    "Added tips to help you find your way around each screen." : {
-      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se añadieron consejos para ayudarte a orientarte en cada pantalla."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajout d’astuces pour vous aider à vous repérer sur chaque écran."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicionamos dicas para ajudar você a se orientar em cada tela."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавлены подсказки, которые помогут сориентироваться на каждом экране."
           }
         }
       }
@@ -4344,36 +4464,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Посмотрите: %@"
-          }
-        }
-      }
-    },
-    "Choose a built-in theme or create your own with custom colors and new font options." : {
-      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige un tema incluido o crea el tuyo con colores personalizados y nuevas opciones de fuente."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez un thème intégré ou créez le vôtre avec des couleurs personnalisées et de nouvelles options de police."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha um tema incluído ou crie o seu com cores personalizadas e novas opções de fonte."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите готовую тему или создайте свою, используя собственные цвета и новые шрифты."
           }
         }
       }
@@ -20389,36 +20479,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голосовое управление"
-          }
-        }
-      }
-    },
-    "Voice Control can now download support for more languages on iOS 26 and later." : {
-      "comment" : "What's New for 1.20.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A partir de iOS 26, Control por voz puede descargar paquetes de idiomas adicionales."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À partir d’iOS 26, le contrôle vocal peut télécharger des packs de langues supplémentaires."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No iOS 26 e em versões posteriores, o Controle por voz pode baixar pacotes de idiomas adicionais."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Начиная с iOS 26 функция «Голосовое управление» может загружать дополнительные языковые пакеты."
           }
         }
       }
