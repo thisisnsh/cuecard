@@ -334,6 +334,26 @@ final class CueTextView: UITextView {
         setContentOffsetY(contentOffset.y)
     }
 
+    /// Bring a suggestion into the middle of what nothing is covering. In a
+    /// card, the list it sits in does it.
+    func showSuggestion(_ id: ScriptSuggestion.ID) {
+        guard isScrollEnabled else { return }
+        var place: NSRange?
+        textStorage.enumerateAttribute(.cueSuggestion, in: NSRange(location: 0, length: textStorage.length)) { value, range, stop in
+            guard value as? String == id.uuidString else { return }
+            place = range
+            stop.pointee = true
+        }
+        guard let place, let start = position(from: beginningOfDocument, offset: place.location) else { return }
+        let rect = caretRect(for: start)
+        guard rect.midY.isFinite else { return }
+        let visible = bounds.height - adjustedContentInset.top - adjustedContentInset.bottom
+        let lowest = -adjustedContentInset.top
+        let highest = max(lowest, contentSize.height + adjustedContentInset.bottom - bounds.height)
+        let target = min(max(rect.midY - visible / 2 - adjustedContentInset.top, lowest), highest)
+        setContentOffset(CGPoint(x: 0, y: target), animated: !UIAccessibility.isReduceMotionEnabled)
+    }
+
     /// Scroll to `y`, clamped to the ends of the text.
     func setContentOffsetY(_ y: CGFloat) {
         let lowest = -adjustedContentInset.top
@@ -358,9 +378,19 @@ final class CueEditorController: ObservableObject {
         coordinator?.insertNewCue()
     }
 
+    /// Drop a cue that's already written at the caret.
+    func insertCue(_ text: String) {
+        coordinator?.insertTag(TeleprompterParser.cueTag(text: text))
+    }
+
     /// Drop an `[anchor]` at the caret, for the teleprompter to jump to.
     func insertAnchor() {
-        coordinator?.insertAnchor()
+        coordinator?.insertTag(TeleprompterParser.anchorTag)
+    }
+
+    /// Take back the last thing written.
+    func undo() {
+        coordinator?.undo()
     }
 
     /// Cut the card being written in two at the caret.
@@ -464,9 +494,6 @@ struct CueTextEditor: UIViewRepresentable {
         longPress.delegate = context.coordinator
         textView.addGestureRecognizer(longPress)
         context.coordinator.cardLongPress = longPress
-        let menu = UIEditMenuInteraction(delegate: context.coordinator)
-        textView.addInteraction(menu)
-        context.coordinator.suggestionMenu = menu
         context.coordinator.textView = textView
         textView.backgroundColor = .clear
         textView.textContainer.lineFragmentPadding = 0
@@ -511,7 +538,6 @@ struct CueTextEditor: UIViewRepresentable {
         // No selecting either, so a tap only ever picks a suggestion.
         if textView.isSelectable == isReviewing { textView.isSelectable = !isReviewing }
         context.coordinator.suggestionTap?.isEnabled = isReviewing
-        if !isReviewing, wasReviewing { context.coordinator.suggestionMenu?.dismissMenu() }
 
         let styleChanged = context.coordinator.appliedColorScheme != colorScheme
             || context.coordinator.appliedTheme != theme
@@ -530,6 +556,9 @@ struct CueTextEditor: UIViewRepresentable {
             if !(isReviewing && Self.splice(textView.textStorage, from: script, to: text)) {
                 textView.attributedText = ScriptImageAttachment.editorText(for: text, maxHeight: imageMaxHeight)
             }
+            // What was typed before no longer lines up with the text.
+            textView.undoManager?.removeAllActions(withTarget: context.coordinator)
+            textView.undoManager?.removeAllActions(withTarget: textView)
             applyHighlighting(to: textView)
             textView.layOutWholeText()
         } else if styleChanged {
@@ -538,6 +567,9 @@ struct CueTextEditor: UIViewRepresentable {
         }
         if isReviewing || wasReviewing, script != text || styleChanged {
             textView.setContentOffsetY(scrollY)
+        }
+        if let focused = suggestionMarks?.focused, context.coordinator.appliedFocus != focused {
+            textView.showSuggestion(focused)
         }
         context.coordinator.appliedColorScheme = colorScheme
         context.coordinator.appliedTheme = theme
@@ -729,9 +761,11 @@ struct CueTextEditor: UIViewRepresentable {
         // until its bracket lands. Cues are set smaller and narrower than the
         // script, so they never read as part of it.
         for match in cues {
-            // The tag syntax stays visible — and editable — but recedes.
+            // A tint behind the whole cue. The tag syntax stays visible — and
+            // editable — but recedes into it.
             storage.addAttributes([
-                .foregroundColor: tagColor.withAlphaComponent(0.45),
+                .foregroundColor: tagColor.withAlphaComponent(0.35),
+                .backgroundColor: tagColor.withAlphaComponent(0.12),
                 .font: UIFont.cue(ofSize: fontSize * 0.85, weight: .medium)
             ], range: match.range)
 
@@ -781,7 +815,7 @@ struct CueTextEditor: UIViewRepresentable {
         let palette = theme.shown(in: colorScheme)
         let base = baseAttributes(theme: theme, colorScheme: colorScheme, fontSize: fontSize,
                                   isWide: textView.text.hasWideScript)
-        let tint = isDarkMode ? AppColors.UIColors.Dark.purple : AppColors.UIColors.Light.purple
+        let tint = palette.accent.uiColor
         let green = isDarkMode ? AppColors.UIColors.Dark.green : AppColors.UIColors.Light.green
         let red = isDarkMode ? AppColors.UIColors.Dark.red : AppColors.UIColors.Light.red
         let secondary = palette.secondaryText.uiColor
@@ -911,8 +945,7 @@ struct CueTextEditor: UIViewRepresentable {
 
     // MARK: - Coordinator
 
-    class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate, UIEditMenuInteractionDelegate,
-                       UITextPasteDelegate {
+    class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate, UITextPasteDelegate {
         var parent: CueTextEditor
         weak var textView: CueTextView?
         var appliedColorScheme: ColorScheme?
@@ -923,7 +956,6 @@ struct CueTextEditor: UIViewRepresentable {
         var appliedFocus: ScriptSuggestion.ID?
         weak var suggestionTap: UITapGestureRecognizer?
         weak var cardLongPress: UILongPressGestureRecognizer?
-        weak var suggestionMenu: UIEditMenuInteraction?
 
         init(parent: CueTextEditor) {
             self.parent = parent
@@ -1001,13 +1033,13 @@ struct CueTextEditor: UIViewRepresentable {
             }
         }
 
-        /// Write an anchor in at the caret, with the caret left after it.
-        func insertAnchor() {
+        /// Write a tag in at the caret, with the caret left after it.
+        func insertTag(_ tag: String) {
             guard let textView else { return }
             settleKeyboard(in: textView)
 
             let location = tagLocation(in: textView)
-            let insertion = (textView.text as NSString).spacedInsertion(of: TeleprompterParser.anchorTag, at: location)
+            let insertion = (textView.text as NSString).spacedInsertion(of: tag, at: location)
 
             replace(
                 NSRange(location: location, length: 0),
@@ -1081,6 +1113,14 @@ struct CueTextEditor: UIViewRepresentable {
             textView.inputDelegate?.textWillChange(textView)
             // Being told can change the text too, so both are held to what's there.
             let range = clamp(range, toLength: textView.textStorage.length)
+            // In line with the typing the text view undoes itself.
+            let old = textView.textStorage.attributedSubstring(from: range)
+            let oldSelection = textView.selectedRange
+            let new = NSRange(location: range.location, length: replacement.length)
+            textView.undoManager?.registerUndo(withTarget: self) { [weak textView] coordinator in
+                guard let textView else { return }
+                coordinator.replace(new, with: old, selecting: oldSelection, in: textView)
+            }
             textView.textStorage.replaceCharacters(in: range, with: replacement)
             textView.selectedRange = clamp(selection, toLength: textView.textStorage.length)
             parent.applyHighlighting(to: textView)
@@ -1089,6 +1129,12 @@ struct CueTextEditor: UIViewRepresentable {
             parent.text = ScriptImageAttachment.script(from: textView.textStorage)
             (textView as? CueTextView)?.layOutWholeText()
             (textView as? CueTextView)?.scrollCaretIntoView()
+        }
+
+        func undo() {
+            guard let textView, textView.undoManager?.canUndo == true else { return }
+            settleKeyboard(in: textView)
+            textView.undoManager?.undo()
         }
 
         func textViewDidChange(_ textView: UITextView) {
@@ -1176,18 +1222,12 @@ struct CueTextEditor: UIViewRepresentable {
 
         // MARK: Suggestions
 
-        /// A tap on a suggestion while they're open offers Accept and Reject
-        /// right above it. A tap anywhere else puts that away.
+        /// A tap on a suggestion while they're open picks it, to accept or
+        /// reject below.
         @objc func tapped(_ gesture: UITapGestureRecognizer) {
-            guard let textView, let marks = parent.suggestionMarks else { return }
-            let point = gesture.location(in: textView)
-            guard let id = suggestion(at: point, in: textView) else {
-                suggestionMenu?.dismissMenu()
-                return
-            }
+            guard let textView, let marks = parent.suggestionMarks,
+                  let id = suggestion(at: gesture.location(in: textView), in: textView) else { return }
             marks.onFocus(id)
-            suggestionMenu?.presentEditMenu(with: UIEditMenuConfiguration(identifier: id.uuidString as NSString,
-                                                                          sourcePoint: point))
         }
 
         /// The suggestion drawn right where `point` is, if there is one.
@@ -1209,42 +1249,6 @@ struct CueTextEditor: UIViewRepresentable {
             guard let start = textView.position(from: textView.beginningOfDocument, offset: range.location),
                   let end = textView.position(from: start, offset: range.length) else { return nil }
             return textView.textRange(from: start, to: end)
-        }
-
-        private func suggestionID(of configuration: UIEditMenuConfiguration) -> ScriptSuggestion.ID? {
-            (configuration.identifier as? NSString).flatMap { UUID(uuidString: $0 as String) }
-        }
-
-        func editMenuInteraction(_ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration,
-                                 suggestedActions: [UIMenuElement]) -> UIMenu? {
-            guard let id = suggestionID(of: configuration) else { return nil }
-            let accept = UIAction(title: String(localized: "Accept"), image: UIImage(systemName: "checkmark")) { [weak self] _ in
-                self?.parent.suggestionMarks?.onAccept(id)
-            }
-            let reject = UIAction(title: String(localized: "Reject"), image: UIImage(systemName: "xmark")) { [weak self] _ in
-                self?.parent.suggestionMarks?.onReject(id)
-            }
-            return UIMenu(children: [accept, reject])
-        }
-
-        /// Above the whole suggestion, not just where it was tapped.
-        func editMenuInteraction(_ interaction: UIEditMenuInteraction,
-                                 targetRectFor configuration: UIEditMenuConfiguration) -> CGRect {
-            guard let textView, let id = suggestionID(of: configuration)?.uuidString else { return .null }
-            let storage = textView.textStorage
-            var rect = CGRect.null
-            storage.enumerateAttribute(.cueSuggestion, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
-                guard value as? String == id, let textRange = textRange(range, in: textView) else { return }
-                rect = rect.union(textView.firstRect(for: textRange))
-            }
-            return rect
-        }
-
-        func editMenuInteraction(_ interaction: UIEditMenuInteraction,
-                                 willDismissMenuFor configuration: UIEditMenuConfiguration,
-                                 animator: any UIEditMenuInteractionAnimating) {
-            guard let id = suggestionID(of: configuration) else { return }
-            parent.suggestionMarks?.onUnfocus(id)
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
@@ -1439,11 +1443,9 @@ struct CueTextEditor: UIViewRepresentable {
 struct SuggestionMarks {
     /// Each with its range in this editor's script.
     var suggestions: [ScriptSuggestion]
-    /// The one tapped on, with Accept and Reject showing above it.
+    /// The one shown below, to accept or reject.
     var focused: ScriptSuggestion.ID?
     var onFocus: (ScriptSuggestion.ID) -> Void
-    /// Accept and Reject were put away from over this one.
-    var onUnfocus: (ScriptSuggestion.ID) -> Void
     var onAccept: (ScriptSuggestion.ID) -> Void
     var onReject: (ScriptSuggestion.ID) -> Void
 }
@@ -1581,34 +1583,43 @@ private extension NSTextAttachment {
 
 // MARK: - Cue bar
 
-/// The strip above the keyboard while a script is being written: buttons to drop
-/// a cue, an anchor or a new card in at the caret, a group to bold, italicize or add an
-/// image, and one to get the keyboard out of the way.
+/// The strip above the keyboard while a script is being written: cues used
+/// often, ready to drop in at the caret, and below them the tools to write one
+/// of your own, mark a place or start a card, add a photo, and set words in bold
+/// or italics.
 struct CueBar: View {
     /// The bar's height. The editor keeps this much room clear at the bottom so
     /// the line being typed never hides behind it.
-    static let height: CGFloat = 60
+    static let height: CGFloat = 104
 
     let colorScheme: ColorScheme
     var onAddCue: () -> Void
+    var onAddReadyCue: (String) -> Void
     /// Nil where anchors aren't used, which leaves the button out.
     var onAddAnchor: (() -> Void)?
     /// Starts a new card at the caret. Nil outside cards.
     var onAddCard: (() -> Void)?
     var onAddImage: () -> Void
     var onFormat: (EmphasisStyle) -> Void
-    var onDismissKeyboard: () -> Void
-    let walkthrough: Walkthrough
+
+    private static let readyCues = [
+        String(localized: "pause", comment: "A cue, a reminder in a script: stop for a moment"),
+        String(localized: "smile", comment: "A cue, a reminder in a script"),
+        String(localized: "slow down", comment: "A cue, a reminder in a script: speak slower"),
+        String(localized: "look at the lens", comment: "A cue, a reminder in a script: look into the camera"),
+        String(localized: "breathe", comment: "A cue, a reminder in a script"),
+        String(localized: "louder", comment: "A cue, a reminder in a script: speak louder")
+    ]
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            buttons(showsLabels: true)
-            buttons(showsLabels: false)
+        VStack(spacing: 4) {
+            readyCues
+            tools
         }
         .buttonStyle(.plain)
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .padding(.horizontal, 12)
         .frame(height: Self.height)
+        .frame(maxWidth: .infinity)
         .background(AppColors.background(for: colorScheme))
         .background(alignment: .top) {
             LinearGradient(colors: [.clear, AppColors.background(for: colorScheme)],
@@ -1617,76 +1628,63 @@ struct CueBar: View {
                 .offset(y: -CueTextEditor.edgeFade)
                 .allowsHitTesting(false)
         }
+        // Two rows of a set height, over the keyboard.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    private func buttons(showsLabels: Bool) -> some View {
-        HStack(spacing: 8) {
-            addButton("Cue", systemImage: "text.bubble", accessibilityLabel: "Add Cue",
-                      showsLabel: showsLabels, action: onAddCue)
-                .walkthroughSpot(.cueButton, in: walkthrough)
-
-            if let onAddAnchor {
-                addButton("Anchor", systemImage: "bookmark", accessibilityLabel: "Add Anchor",
-                          showsLabel: showsLabels, action: onAddAnchor)
-            }
-
-            if let onAddCard {
-                addButton("Card", systemImage: "rectangle.stack.badge.plus", accessibilityLabel: "Add Card",
-                          showsLabel: showsLabels, action: onAddCard)
-            }
-
-            HStack(spacing: 0) {
-                formatButton("bold", label: "Bold") { onFormat(.bold) }
-                formatButton("italic", label: "Italic") { onFormat(.italic) }
-                formatButton("photo", label: "Add Image", action: onAddImage)
-            }
-            .glassedEffect(in: Capsule())
-
-            Spacer(minLength: 0)
-
-            Button(action: onDismissKeyboard) {
-                Image(systemName: "keyboard.chevron.compact.down")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
-                    .glassedEffect(in: Circle())
-            }
-            .accessibilityLabel("Hide keyboard")
-        }
-    }
-
-    /// "+ Cue" or "+ Anchor", or just the symbol where the words won't fit.
-    private func addButton(_ title: LocalizedStringKey, systemImage: String, accessibilityLabel: LocalizedStringKey,
-                           showsLabel: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Group {
-                if showsLabel {
-                    HStack(spacing: 3) {
-                        Image(systemName: "plus")
-                            .font(.theme(.caption).weight(.bold))
-                        Text(title)
+    private var readyCues: some View {
+        let cue = CurrentTheme.shared.palette(for: colorScheme).cue.color
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Self.readyCues, id: \.self) { text in
+                    Button { onAddReadyCue(text) } label: {
+                        Text(verbatim: text)
+                            .font(.system(.subheadline, weight: .semibold).width(.condensed))
+                            .foregroundStyle(cue)
+                            .padding(.horizontal, 12)
+                            .frame(height: 32)
+                            .background(cue.opacity(0.12), in: Capsule())
+                            .padding(.vertical, 5)
+                            .contentShape(Rectangle())
                     }
-                    .font(.theme(.subheadline).weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .fixedSize()
-                } else {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 18, weight: .semibold))
-                        .frame(width: 40)
+                    .accessibilityLabel("Add Cue: \(text)")
                 }
             }
-            .frame(minHeight: 44)
-            .glassedEffect(in: Capsule())
+            .padding(.horizontal, 16)
         }
-        .accessibilityLabel(accessibilityLabel)
+        .scrollEdgeFade(axis: .horizontal, length: 16, insetContent: false)
     }
 
-    private func formatButton(_ systemImage: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .semibold))
-                .frame(width: 40, height: 44)
-                .contentShape(Rectangle())
+    private var tools: some View {
+        HStack(spacing: 0) {
+            tool("My Cue", systemImage: "text.bubble", action: onAddCue)
+            if let onAddAnchor {
+                tool("Anchor", systemImage: "bookmark", action: onAddAnchor)
+            }
+            if let onAddCard {
+                tool("Split Card", systemImage: "rectangle.split.1x2", action: onAddCard)
+            }
+            tool("Photo", systemImage: "photo", action: onAddImage)
+            tool("Bold", systemImage: "bold") { onFormat(.bold) }
+            tool("Italic", systemImage: "italic") { onFormat(.italic) }
         }
-        .accessibilityLabel(label)
+        .padding(.horizontal, 8)
+    }
+
+    private func tool(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 17, weight: .medium))
+                    .frame(height: 22)
+                Text(title)
+                    .font(.theme(.caption2))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(Rectangle())
+        }
     }
 }

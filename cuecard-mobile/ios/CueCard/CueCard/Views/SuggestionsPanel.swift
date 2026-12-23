@@ -1,150 +1,140 @@
 import SwiftUI
 
-/// The button that asks the on-device model for suggestions on the script,
-/// filled while they're showing. Tapped again, it puts them away.
-struct SuggestionsButton: View {
-    let colorScheme: ColorScheme
-    var isOn = false
-    let action: () -> Void
+/// Suggestions AI under the script it's reading: what it's doing, then each
+/// suggestion in turn, with why, to use or skip. The suggestions themselves
+/// show in the script.
+struct SuggestionsPanel: View {
+    @ObservedObject var review: ScriptReview
+    let onAccept: (ScriptSuggestion.ID) -> Void
+    let onClose: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// The one picked, or the first while none is.
+    private var index: Int? {
+        guard !review.suggestions.isEmpty else { return nil }
+        return review.suggestions.firstIndex { $0.id == review.focusedID } ?? 0
+    }
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(isOn ? (colorScheme == .dark ? Color.black : Color.white)
-                                      : AppColors.purple(for: colorScheme))
-                .frame(width: 52, height: 52)
-                .background { if isOn { Circle().fill(AppColors.purple(for: colorScheme)) } }
-                .glassedEffect(in: Circle())
-                .contentShape(Circle())
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            if let index {
+                suggestion(review.suggestions[index])
+                HStack(spacing: 12) {
+                    Button {
+                        decide(at: index) { review.reject($0) }
+                    } label: {
+                        Text("Skip").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    Button {
+                        decide(at: index, onAccept)
+                    } label: {
+                        Text("Use It")
+                            .foregroundStyle(AppColors.onAccent(for: colorScheme))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .controlSize(.large)
+                .font(.theme(.headline))
+                Text("Made on this iPhone by Apple Intelligence. Check before you use it.")
+                    .font(.theme(.caption))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+            } else if !review.isRunning {
+                Text("This script reads well as it is.")
+                    .font(.theme(.subheadline))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isOn ? "Turn Off Suggestions AI" : "Suggestions AI")
-        .accessibilityHint(isOn ? "" : "Suggests fixes, cues, line breaks and emphasis for your script, on this iPhone")
+        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassedEffect(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .animation(.easeInOut(duration: 0.2), value: review.suggestions.count)
+        .animation(.easeInOut(duration: 0.2), value: review.isRunning)
+        // The script shows the one that's shown here.
+        .onChange(of: index.map { review.suggestions[$0].id }, initial: true) { _, id in
+            if review.focusedID != id { review.focusedID = id }
+        }
     }
-}
 
-/// A slow ring of Apple Intelligence's colors around a round button, so
-/// what it does stands out from the buttons beside it. Still where motion
-/// is reduced.
-private struct AIGlow: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isTurning = false
-
-    func body(content: Content) -> some View {
-        let ring = AngularGradient.appleIntelligence(for: colorScheme)
-        content
-            .background {
-                Circle()
-                    .stroke(ring, lineWidth: 5)
-                    .blur(radius: 7)
-                    .opacity(colorScheme == .dark ? 0.8 : 0.6)
-                    .rotationEffect(.degrees(isTurning ? 360 : 0))
-            }
-            .overlay {
-                Circle()
-                    .strokeBorder(ring, lineWidth: 1.5)
-                    .rotationEffect(.degrees(isTurning ? 360 : 0))
-                    .allowsHitTesting(false)
-            }
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 6).repeatForever(autoreverses: false)) {
-                    isTurning = true
+    private var header: some View {
+        HStack(spacing: 8) {
+            Group {
+                if let index {
+                    Text("Suggestion \(index + 1) of \(review.suggestions.count)")
+                } else if review.isRunning {
+                    Text("Reading Your Script…")
+                } else {
+                    Text("Nothing to Change")
                 }
             }
-    }
-}
-
-/// Apple Intelligence's colors turning slowly within a symbol, which itself
-/// stays put. Still where motion is reduced.
-private struct AIColors: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isTurning = false
-
-    func body(content: Content) -> some View {
-        content
-            .hidden()
-            .overlay {
-                Circle()
-                    .fill(AngularGradient.appleIntelligence(for: colorScheme))
-                    // Past the symbol's corners, whichever way it's turned.
-                    .scaleEffect(2)
-                    .rotationEffect(.degrees(isTurning ? 360 : 0))
-                    // Only the turning repeats, not a move made meanwhile.
-                    .animation(reduceMotion ? nil : .linear(duration: 4).repeatForever(autoreverses: false),
-                               value: isTurning)
+            .font(.theme(.headline))
+            if review.isRunning { ProgressView() }
+            Spacer(minLength: 0)
+            if let index, review.suggestions.count > 1 {
+                step("chevron.left", label: "Previous Suggestion", to: index - 1)
+                step("chevron.right", label: "Next Suggestion", to: index + 1)
             }
-            .mask { content }
-            .onAppear { isTurning = !reduceMotion }
-    }
-}
-
-private extension AngularGradient {
-    /// Apple Intelligence's colors, ending where they began.
-    static func appleIntelligence(for colorScheme: ColorScheme) -> AngularGradient {
-        AngularGradient(colors: [AppColors.purple(for: colorScheme), AppColors.pink(for: colorScheme), .orange,
-                                 AppColors.blue(for: colorScheme), AppColors.purple(for: colorScheme)],
-                        center: .center)
-    }
-}
-
-extension View {
-    /// Draw a symbol in Apple Intelligence's colors, slowly turning.
-    func aiColors() -> some View {
-        modifier(AIColors())
-    }
-
-    /// Mark a round button as Apple Intelligence's.
-    func aiGlow() -> some View {
-        modifier(AIGlow())
-    }
-}
-
-/// What Suggestions AI is doing, floating centered over the home controls
-/// like Voice Control's over the teleprompter's: reading the script, then
-/// what to do with what it found, until that's had a moment to sink in. The suggestions themselves are in the script, each
-/// accepted or rejected with a tap on it.
-struct SuggestionsStatus: View {
-    @ObservedObject var review: ScriptReview
-    let colorScheme: ColorScheme
-
-    var body: some View {
-        // One line, however long it runs in a language: it shrinks a
-        // little, then trails off, rather than wrapping.
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .symbolEffect(.variableColor.iterative, isActive: review.isRunning)
-            label
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Turn Off Suggestions AI")
         }
-        .font(.theme(.footnote).weight(.semibold))
-        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .glassedEffect(in: Capsule())
-        .padding(.horizontal, 24)
+        .buttonStyle(.plain)
+        .fontWeight(.semibold)
+    }
+
+    private func step(_ systemImage: String, label: LocalizedStringKey, to index: Int) -> some View {
+        Button {
+            AnalyticsEvents.logButtonClick("suggestion_step", screen: "home")
+            review.focusedID = review.suggestions[index].id
+        } label: {
+            Image(systemName: systemImage)
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .disabled(!review.suggestions.indices.contains(index))
+        .opacity(review.suggestions.indices.contains(index) ? 1 : 0.35)
+        .accessibilityLabel(label)
+    }
+
+    private func suggestion(_ suggestion: ScriptSuggestion) -> some View {
+        let change = suggestion.replacement.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(suggestion.kind.reason)
+                .font(.theme(.subheadline))
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+            Text(verbatim: change.isEmpty ? suggestion.original : change)
+                .font(.theme(.body).weight(.medium))
+                .lineLimit(3)
+        }
         .accessibilityElement(children: .combine)
-        .animation(.easeInOut(duration: 0.2), value: review.isRunning)
-        .animation(.easeInOut(duration: 0.2), value: review.suggestions.count)
     }
 
-    private var icon: String {
-        if review.isRunning { return "sparkles" }
-        return review.suggestions.isEmpty ? "checkmark.circle" : "hand.tap"
+    /// Use or skip the one shown, and go on to the one after it.
+    private func decide(at index: Int, _ action: (ScriptSuggestion.ID) -> Void) {
+        action(review.suggestions[index].id)
+        if !review.suggestions.isEmpty {
+            review.focusedID = review.suggestions[min(index, review.suggestions.count - 1)].id
+        }
     }
+}
 
-    @ViewBuilder
-    private var label: some View {
-        if review.isRunning {
-            Text("Suggesting changes")
-        } else if !review.suggestions.isEmpty {
-            Text("Tap the suggestion to accept/reject")
-        } else {
-            Text("No suggestions")
+private extension ScriptSuggestion.Kind {
+    /// Why it's suggested.
+    var reason: LocalizedStringKey {
+        switch self {
+        case .spelling: "Fixes a typing mistake"
+        case .missingWords: "Adds words that are missing"
+        case .rewrite: "Easier to say out loud"
+        case .cue: "A reminder for how to say it"
+        case .anchor: "A place to jump to as you read"
+        case .lineBreak: "A place to take a breath"
+        case .bold, .italic: "Worth stressing"
         }
     }
 }

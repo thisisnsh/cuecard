@@ -3,12 +3,14 @@ import SwiftUI
 
 // MARK: - Settings row
 
-/// The theme in use, leading to where it's picked. On every page of Settings
-/// but the camera's and the microphone's, and in the timer.
+/// The theme in use, leading to where it's picked: in Settings, in a reader's
+/// Text and Display, and in the timer.
 struct ThemeRow: View {
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.colorScheme) private var colorScheme
     let screen: String
+    /// With a symbol, as the Settings tab's other rows have.
+    var showsIcon = false
 
     var body: some View {
         let palette = CurrentTheme.shared.palette(for: colorScheme)
@@ -17,12 +19,17 @@ struct ThemeRow: View {
                 .onAppear { AnalyticsEvents.logButtonClick("settings_theme", screen: screen) }
         } label: {
             HStack(spacing: 8) {
-                SettingLabel("Theme", detail: "Light or dark, colors and font.", wraps: true)
-                    .foregroundStyle(palette.text.color, palette.secondaryText.color)
+                Group {
+                    if showsIcon {
+                        Label("Theme", systemImage: "paintpalette")
+                    } else {
+                        Text("Theme")
+                    }
+                }
+                .foregroundStyle(palette.text.color)
                 Spacer(minLength: 0)
                 Text(verbatim: settingsService.settings.theme.name)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(palette.secondaryText.color)
                     .lineLimit(1)
             }
             .contentShape(Rectangle())
@@ -59,17 +66,14 @@ struct ThemeView: View {
             }
 
             Section {
-                HStack {
-                    SettingLabel("Appearance", detail: "Light, dark, or match your iPhone.", wraps: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Picker("Appearance", selection: $settingsService.settings.themePreference.loggingClicks("theme_appearance", screen: Self.screen)) {
-                        ForEach(ThemePreference.allCases, id: \.self) { preference in
-                            Text(preference.displayName).tag(preference)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
+                Picker("Appearance", selection: $settingsService.settings.themePreference.loggingClicks("theme_appearance", screen: Self.screen)) {
+                    Text("Match iPhone").tag(ThemePreference.system)
+                    Text("Light").tag(ThemePreference.light)
+                    Text("Dark").tag(ThemePreference.dark)
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .bareRow()
             }
 
             Section("Themes") {

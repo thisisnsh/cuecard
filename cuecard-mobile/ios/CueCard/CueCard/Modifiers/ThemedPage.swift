@@ -42,6 +42,13 @@ extension View {
         modifier(ThemedNavigationTitle(title: title))
     }
 
+    /// The large title at the top of a tab, in the theme's font and color.
+    func themedLargeTitle(_ title: LocalizedStringKey) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.large)
+            .background { LargeTitleStyle() }
+    }
+
     /// The theme's font for all text below that doesn't set its own. Put on
     /// the root of each window: a window of its own doesn't inherit it.
     func themedFont() -> some View {
@@ -95,6 +102,7 @@ private struct ThemedSheet: ViewModifier {
         content
             .environment(\.themeSurface, surface)
             .themedFont()
+            .tint(AppColors.accent(for: colorScheme))
             .presentationBackground(surface.background(for: colorScheme))
     }
 }
@@ -126,3 +134,46 @@ private struct ThemedFont: ViewModifier {
     }
 }
 
+/// Sets the navigation bar's titles in the theme, which SwiftUI has no way
+/// to. On the bar this page is in, so a new theme shows right away.
+private struct LargeTitleStyle: UIViewControllerRepresentable {
+    // Read here, so a theme or font picked elsewhere updates it.
+    @EnvironmentObject private var settingsService: SettingsService
+    @Environment(\.colorScheme) private var colorScheme
+
+    func makeUIViewController(context: Context) -> StyleController { StyleController() }
+
+    func updateUIViewController(_ controller: StyleController, context: Context) {
+        let theme = settingsService.settings.theme
+        controller.style(font: theme.font, color: theme.shown(in: colorScheme).text.uiColor)
+    }
+
+    final class StyleController: UIViewController {
+        private var large: [NSAttributedString.Key: Any] = [:]
+        private var small: [NSAttributedString.Key: Any] = [:]
+
+        func style(font: ThemeFont, color: UIColor) {
+            large = [.font: UIFontMetrics(forTextStyle: .largeTitle)
+                        .scaledFont(for: font.uiFont(ofSize: 34, weight: .bold), maximumPointSize: 52),
+                     .foregroundColor: color]
+            small = [.font: font.uiFont(ofSize: 17, weight: .semibold), .foregroundColor: color]
+            apply()
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            apply()
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            apply()
+        }
+
+        private func apply() {
+            guard let bar = navigationController?.navigationBar, !large.isEmpty else { return }
+            bar.largeTitleTextAttributes = large
+            bar.titleTextAttributes = small
+        }
+    }
+}

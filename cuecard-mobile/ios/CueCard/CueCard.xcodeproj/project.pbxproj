@@ -20,10 +20,8 @@
 		003 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 103 /* WelcomeView.swift */; };
 		080 /* CardSplitting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180 /* CardSplitting.swift */; };
 		081 /* ReaderArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181 /* ReaderArea.swift */; };
-		085 /* WalkthroughGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185 /* WalkthroughGuide.swift */; };
 		082 /* CardReorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 182 /* CardReorder.swift */; };
 		083 /* MarginsRuler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183 /* MarginsRuler.swift */; };
-		084 /* WalkthroughView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 184 /* WalkthroughView.swift */; };
 		004 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104 /* HomeView.swift */; };
 		007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 201 /* Assets.xcassets */; };
 		008 /* SettingsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108 /* SettingsService.swift */; };
@@ -42,7 +40,6 @@
 		025 /* RemoteNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119 /* RemoteNotificationService.swift */; };
 		026 /* NotificationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120 /* NotificationViews.swift */; };
 		027 /* WhatsNewService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 121 /* WhatsNewService.swift */; };
-		086 /* WalkthroughProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 186 /* WalkthroughProgress.swift */; };
 		028 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122 /* WhatsNewView.swift */; };
 		029 /* WhatsNew.json in Resources */ = {isa = PBXBuildFile; fileRef = 202 /* WhatsNew.json */; };
 		032 /* CueCardWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 502 /* CueCardWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -94,6 +91,10 @@
 		7A4E50000000000000000001 /* TakeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E50000000000000000002 /* TakeStore.swift */; };
 		7A4E50000000000000000003 /* TakesLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E50000000000000000004 /* TakesLibrary.swift */; };
 		7A4E50000000000000000005 /* TakesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4E50000000000000000006 /* TakesView.swift */; };
+		7A9C7326B663DF5525633BB5 /* SettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9C7326B663DF5525633BB6 /* SettingsTab.swift */; };
+		7A67DEE7C4A05C62BCAA5CE5 /* TakesTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A67DEE7C4A05C62BCAA5CE6 /* TakesTab.swift */; };
+		7A198DEFBC53F825B01BBA65 /* ReaderPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A198DEFBC53F825B01BBA66 /* ReaderPanel.swift */; };
+		7AD3D8E3B57F8A2B7205C1C5 /* ReaderLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD3D8E3B57F8A2B7205C1C6 /* ReaderLauncher.swift */; };
 		7A4E50000000000000000007 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 7A4E50000000000000000008 /* InfoPlist.xcstrings */; };
 		A1A000000000000000000001 /* ScriptSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A000000000000000000002 /* ScriptSuggestions.swift */; };
 		A1A000000000000000000003 /* SuggestionsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A000000000000000000004 /* SuggestionsPanel.swift */; };
@@ -176,10 +177,8 @@
 		103 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		180 /* CardSplitting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSplitting.swift; sourceTree = "<group>"; };
 		181 /* ReaderArea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderArea.swift; sourceTree = "<group>"; };
-		185 /* WalkthroughGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkthroughGuide.swift; sourceTree = "<group>"; };
 		182 /* CardReorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardReorder.swift; sourceTree = "<group>"; };
 		183 /* MarginsRuler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginsRuler.swift; sourceTree = "<group>"; };
-		184 /* WalkthroughView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkthroughView.swift; sourceTree = "<group>"; };
 		104 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		107 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		108 /* SettingsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsService.swift; sourceTree = "<group>"; };
@@ -196,7 +195,6 @@
 		119 /* RemoteNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteNotificationService.swift; sourceTree = "<group>"; };
 		120 /* NotificationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationViews.swift; sourceTree = "<group>"; };
 		121 /* WhatsNewService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewService.swift; sourceTree = "<group>"; };
-		186 /* WalkthroughProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkthroughProgress.swift; sourceTree = "<group>"; };
 		122 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		125 /* TeleprompterPlaybackIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeleprompterPlaybackIntents.swift; sourceTree = "<group>"; };
 		126 /* TeleprompterRemoteCommand+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TeleprompterRemoteCommand+App.swift"; sourceTree = "<group>"; };
@@ -239,6 +237,10 @@
 		7A4E50000000000000000002 /* TakeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakeStore.swift; sourceTree = "<group>"; };
 		7A4E50000000000000000004 /* TakesLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakesLibrary.swift; sourceTree = "<group>"; };
 		7A4E50000000000000000006 /* TakesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakesView.swift; sourceTree = "<group>"; };
+		7A9C7326B663DF5525633BB6 /* SettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTab.swift; sourceTree = "<group>"; };
+		7A67DEE7C4A05C62BCAA5CE6 /* TakesTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakesTab.swift; sourceTree = "<group>"; };
+		7A198DEFBC53F825B01BBA66 /* ReaderPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderPanel.swift; sourceTree = "<group>"; };
+		7AD3D8E3B57F8A2B7205C1C6 /* ReaderLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderLauncher.swift; sourceTree = "<group>"; };
 		7A4E50000000000000000008 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A1A000000000000000000002 /* ScriptSuggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptSuggestions.swift; sourceTree = "<group>"; };
 		A1A000000000000000000004 /* SuggestionsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionsPanel.swift; sourceTree = "<group>"; };
@@ -336,10 +338,13 @@
 				103 /* WelcomeView.swift */,
 				104 /* HomeView.swift */,
 				183 /* MarginsRuler.swift */,
-				184 /* WalkthroughView.swift */,
 				182 /* CardReorder.swift */,
 				5A7ED0000000000000000008 /* NoteVersionsView.swift */,
 				7A4E50000000000000000006 /* TakesView.swift */,
+				7A9C7326B663DF5525633BB6 /* SettingsTab.swift */,
+				7A67DEE7C4A05C62BCAA5CE6 /* TakesTab.swift */,
+				7A198DEFBC53F825B01BBA66 /* ReaderPanel.swift */,
+				7AD3D8E3B57F8A2B7205C1C6 /* ReaderLauncher.swift */,
 				117 /* CueEditor.swift */,
 				109 /* SettingsView.swift */,
 				110 /* TeleprompterView.swift */,
@@ -377,7 +382,6 @@
 				128 /* DeviceModel.swift */,
 				119 /* RemoteNotificationService.swift */,
 				121 /* WhatsNewService.swift */,
-				186 /* WalkthroughProgress.swift */,
 				A1A000000000000000000006 /* VoiceFollower.swift */,
 				A1A000000000000000000002 /* ScriptSuggestions.swift */,
 			);
@@ -393,7 +397,6 @@
 				143 /* CueCardRun.swift */,
 				135 /* CueCards.swift */,
 				181 /* ReaderArea.swift */,
-				185 /* WalkthroughGuide.swift */,
 				180 /* CardSplitting.swift */,
 				B1C400000000000000000001 /* RichText.swift */,
 				111 /* TeleprompterParser.swift */,
@@ -664,10 +667,8 @@
 				003 /* WelcomeView.swift in Sources */,
 				080 /* CardSplitting.swift in Sources */,
 				081 /* ReaderArea.swift in Sources */,
-				085 /* WalkthroughGuide.swift in Sources */,
 				082 /* CardReorder.swift in Sources */,
 				083 /* MarginsRuler.swift in Sources */,
-				084 /* WalkthroughView.swift in Sources */,
 				004 /* HomeView.swift in Sources */,
 				008 /* SettingsService.swift in Sources */,
 				5A7ED0000000000000000001 /* NoteStore.swift in Sources */,
@@ -678,6 +679,10 @@
 				7A4E50000000000000000001 /* TakeStore.swift in Sources */,
 				7A4E50000000000000000003 /* TakesLibrary.swift in Sources */,
 				7A4E50000000000000000005 /* TakesView.swift in Sources */,
+				7A9C7326B663DF5525633BB5 /* SettingsTab.swift in Sources */,
+				7A67DEE7C4A05C62BCAA5CE5 /* TakesTab.swift in Sources */,
+				7A198DEFBC53F825B01BBA65 /* ReaderPanel.swift in Sources */,
+				7AD3D8E3B57F8A2B7205C1C5 /* ReaderLauncher.swift in Sources */,
 				5A7ED0000000000000000007 /* NoteVersionsView.swift in Sources */,
 				019 /* ReviewPromptService.swift in Sources */,
 				013 /* SettingsView.swift in Sources */,
@@ -693,7 +698,6 @@
 				025 /* RemoteNotificationService.swift in Sources */,
 				026 /* NotificationViews.swift in Sources */,
 				027 /* WhatsNewService.swift in Sources */,
-				086 /* WalkthroughProgress.swift in Sources */,
 				028 /* WhatsNewView.swift in Sources */,
 				078 /* HelpView.swift in Sources */,
 				037 /* TeleprompterPlaybackIntents.swift in Sources */,

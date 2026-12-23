@@ -239,6 +239,15 @@ enum TeleprompterParser {
         return result as String
     }
 
+    /// The text with its cues taken out, leaving only the words read aloud.
+    static func removingCues(from text: String) -> String {
+        let result = NSMutableString(string: text)
+        for match in cueMatches(in: text).reversed() {
+            result.replaceCharacters(in: match.range, with: "")
+        }
+        return result as String
+    }
+
     /// Every anchor tag in the text, in order. One written inside a cue
     /// belongs to the cue's text.
     static func anchorRanges(in text: String) -> [NSRange] {

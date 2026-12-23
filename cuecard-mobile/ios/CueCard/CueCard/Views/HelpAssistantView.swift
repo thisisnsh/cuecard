@@ -96,7 +96,7 @@ struct HelpAssistantView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .foregroundStyle(AppColors.purple(for: colorScheme))
+                    .foregroundStyle(AppColors.accent(for: colorScheme))
                 Text("Help AI")
                     .font(.theme(.headline))
                     .foregroundStyle(AppColors.textPrimary(for: colorScheme))
@@ -129,7 +129,7 @@ struct HelpAssistantView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "sparkles")
                     .font(.theme(.footnote).weight(.semibold))
-                    .foregroundStyle(AppColors.purple(for: colorScheme))
+                    .foregroundStyle(AppColors.accent(for: colorScheme))
                 if exchange.answer.isEmpty && exchange.isAnswering {
                     ProgressView()
                         .controlSize(.small)
@@ -199,9 +199,9 @@ struct HelpAssistantView: View {
             } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(colorScheme == .dark ? .black : .white)
+                    .foregroundStyle(AppColors.onAccent(for: colorScheme))
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(AppColors.purple(for: colorScheme)))
+                    .background(Circle().fill(AppColors.accent(for: colorScheme)))
             }
             .buttonStyle(.plain)
             .disabled(!canAsk)

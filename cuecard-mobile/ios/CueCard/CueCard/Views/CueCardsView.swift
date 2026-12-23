@@ -10,6 +10,8 @@ struct CueCardsView: View {
     /// The saved note the deck came from, so the watch can match it to its
     /// own copy.
     let deckID: UUID?
+    /// Opens with the camera on, ready to record.
+    var startsRecording = false
 
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.dismiss) private var dismiss
@@ -18,6 +20,8 @@ struct CueCardsView: View {
     private var colorScheme: ColorScheme { showingCamera ? .dark : deviceColorScheme }
     @ObservedObject private var session = CueCardsSession.shared
     @State private var hasOpenedDeck = false
+    /// When the last card was turned over.
+    @State private var finishedAt: Date?
     @State private var dragOffset: CGFloat = 0
     /// Two fingers are zooming the camera, which mustn't turn the card.
     @State private var isPinchingCamera = false
@@ -26,7 +30,6 @@ struct CueCardsView: View {
     @State private var showingCamera = false
     /// The deck's Settings are open, half height over it.
     @State private var showingSettings = false
-    @State private var walkthrough = Walkthrough()
     /// The ruler is open, to set the margins.
     @State private var showingRuler = false
     /// The margins while one is being dragged.
@@ -38,9 +41,9 @@ struct CueCardsView: View {
     /// their words. The watch and the Lock Screen turn with them.
     @StateObject private var voice = VoiceFollower(mode: .cards)
     /// Voice Control is on for this deck. Off every time a deck opens: it's
-    /// turned on with its capsule below the cards.
+    /// turned on in the panel below the cards.
     @State private var followsVoice = false
-    /// Records sound alone, from the recording options at the top.
+    /// Records sound alone, once Audio is chosen in place of Video.
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false
@@ -61,23 +64,23 @@ struct CueCardsView: View {
     private static let deckAnimation = Animation.spring(response: 0.4, dampingFraction: 0.84)
     /// How far below the top card each card behind it peeks out.
     private static let peek: CGFloat = 14
-    /// Between the top card and the dots, which sit over the cards behind it.
-    private static let dotsGap: CGFloat = 9
 
     private var progress: String {
         session.isFinished ? String(localized: "Done")
-            : String(localized: "\(session.index + 1) of \(session.cards.count)", comment: "Card number out of the deck's total")
+            : String(localized: "Card \(session.index + 1) of \(session.cards.count)")
     }
 
     private var animation: Animation? { reduceMotion ? nil : Self.deckAnimation }
 
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: scriptID,
-                            showingSettings: $showingSettings, settingsPage: .reader(.cards),
-                            settingsColorScheme: deviceColorScheme, walkthrough: walkthrough,
+                            showingSettings: $showingSettings, readerMode: .cards,
+                            settingsColorScheme: deviceColorScheme,
                             isAdjustingMargins: showingRuler,
                             onAdjustMargins: openRuler,
-                            isRecording: $cameraRecording) {
+                            isRecording: $cameraRecording,
+                            onRecordAgain: { withAnimation(animation) { session.restart() } },
+                            onFinish: close) {
             GeometryReader { geometry in
                 ZStack {
                     AppColors.background(for: colorScheme)
@@ -96,16 +99,6 @@ struct CueCardsView: View {
                                 .padding(.trailing, max(room.size.width - card.maxX, 0))
                                 .padding(.top, card.minY)
                                 .padding(.bottom, max(room.size.height - card.maxY, 0))
-                                .overlay(alignment: .topLeading) {
-                                    // The card on top, without the ones waiting
-                                    // beside and behind it.
-                                    Color.clear
-                                        .frame(width: max(card.width, 0), height: max(card.height, 0))
-                                        .walkthroughSpot(.topCard, in: walkthrough)
-                                        .offset(x: card.minX, y: card.minY)
-                                        .allowsHitTesting(false)
-                                        .accessibilityHidden(true)
-                                }
                                 .overlay {
                                     if showingRuler {
                                         MarginsRuler(area: savedArea(in: room.size), dragged: $draggedArea,
@@ -122,11 +115,6 @@ struct CueCardsView: View {
                         .fullScreenCameraGestures(isPinching: $isPinchingCamera, isEnabled: !session.isFinished && !showingRuler)
 
                         VStack(spacing: 0) {
-                            // Part of the deck, so they stay with it, above
-                            // the recording time and any note.
-                            pageDots
-                                .padding(.bottom, RecorderControls.stackSpacing)
-
                             // Any note, then the recording time.
                             if showingMic {
                                 AudioRecorderStatus(recorder: audio)
@@ -137,14 +125,19 @@ struct CueCardsView: View {
                                     .transition(.opacity)
                             }
 
-                            FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "cards")
-                                .walkthroughSpot(.voiceControl, in: walkthrough)
-                                .padding(.horizontal, 32)
+                            if session.isFinished && !isRecordMode {
+                                finishedButtons
+                                    .padding(.horizontal, 20)
+                                    .transition(.opacity)
+                            } else {
+                                panel
+                                    .padding(.horizontal, 16)
+                            }
 
                             // The microphone's controls, at the bottom.
                             if showingMic {
                                 AudioRecorderBar(recorder: audio, scriptID: scriptID, mode: .cards,
-                                                 settingsColorScheme: deviceColorScheme, walkthrough: walkthrough)
+                                                 settingsColorScheme: deviceColorScheme)
                                     .padding(.top, RecorderControls.stackSpacing)
                                     .transition(.opacity)
                             }
@@ -154,12 +147,20 @@ struct CueCardsView: View {
                                 CameraButtonRow()
                                     .padding(.top, RecorderControls.stackSpacing)
                             }
+
+                            if isRecordMode {
+                                RecordingKindPicker(isVideo: recordsVideo, screen: "cards")
+                                    .padding(.top, RecorderControls.stackSpacing)
+                                    .fadedOut(cameraRecording || audio.isRecording)
+                            }
                         }
                         .frame(maxWidth: .infinity)
                         .fadedOut(showingRuler)
+                        .overlay {
+                            if showingRuler { MarginsHint(colorScheme: colorScheme) }
+                        }
                         .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
-                        // Up over the cards peeking out, clear of the top one.
-                        .padding(.top, Self.dotsGap - Self.peek * 2)
+                        .padding(.top, 10)
                     }
                     // The deck makes room for the recording time and any note
                     // smoothly.
@@ -169,11 +170,10 @@ struct CueCardsView: View {
             }
             .cameraArea()
             // The same row as the teleprompter's, not a navigation bar.
-            .walkthroughTips(tips, in: walkthrough, available: !showingSettings && !showingRuler && !cameraRecording,
-                             allowsAutomatic: !showingCamera && !showingMic && !followsVoice)
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
         .environment(\.colorScheme, colorScheme)
+        .tint(AppColors.accent(for: colorScheme))
         .onAppear {
             Analytics.logEvent(AnalyticsEventScreenView, parameters: [
                 AnalyticsParameterScreenName: "cards",
@@ -183,7 +183,10 @@ struct CueCardsView: View {
             hasOpenedDeck = true
             // A video recorded from now until the deck closes is a take of it,
             // counted once the deck below is open.
-            defer { TakeStore.shared.begin(scriptID: scriptID) }
+            defer {
+                TakeStore.shared.begin(scriptID: scriptID)
+                if startsRecording { showingCamera = true }
+            }
             guard let cards else { return }
             session.start(cards: cards, title: title, deckID: deckID,
                           showOnLockScreen: settings.cards.showOnLockScreen)
@@ -216,6 +219,9 @@ struct CueCardsView: View {
                 voice.stop()
             }
         }
+        .onChange(of: session.isFinished) { _, finished in
+            finishedAt = finished ? Date() : nil
+        }
         .onChange(of: showingSettings) { _, showing in
             if !showing { listenAgain() }
         }
@@ -234,50 +240,37 @@ struct CueCardsView: View {
     private var header: some View {
         ReaderHeader(
             colorScheme: colorScheme,
-            showingMic: showingMic,
             showingCamera: showingCamera,
-            isRecordingAudio: audio.isRecording,
-            buttonsHidden: cameraRecording || showingRuler,
-            showsTimer: settings.cards.showsTimer,
+            buttonsHidden: cameraRecording || audio.isRecording || showingRuler,
+            showsTimer: settings.cards.showsTimer && !showingRuler,
             onClose: {
                 AnalyticsEvents.logButtonClick("cards_close", screen: "cards")
-                finishFollowingVoice()
-                session.end()
-                TakeStore.shared.end()
-                dismiss()
+                close()
             },
-            onMic: {
-                AnalyticsEvents.logButtonClick(showingMic ? "cards_audio_close" : "cards_audio", screen: "cards")
-                // The deck makes room for the recorder smoothly.
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                    if !showingMic { showingCamera = false }
-                    showingMic.toggle()
-                }
-            },
-            onCamera: {
-                AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
-                // The deck makes room for the camera's buttons smoothly.
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                    if !showingCamera { showingMic = false }
-                    showingCamera.toggle()
-                }
-            },
-            onSettings: {
+            onDisplay: {
                 AnalyticsEvents.logButtonClick("cards_settings", screen: "cards")
                 // Voice Control stops listening, so no card turns while its
                 // settings change.
                 if voice.isActive { voice.stop() }
                 showingSettings = true
-            },
-            walkthrough: walkthrough
+            }
         ) {
+            // The clock stops with the last card.
             TimelineView(.periodic(from: session.startedAt, by: 1)) { context in
-                timerText(at: context.date)
+                timerText(at: finishedAt ?? context.date)
             }
         }
-        .overlay(alignment: .trailing) {
+        .overlay {
             if showingRuler {
-                MarginsDoneButton(colorScheme: colorScheme, showingCamera: showingCamera) {
+                MarginsBar(title: "Card Area", colorScheme: colorScheme, showingCamera: showingCamera) {
+                    AnalyticsEvents.logButtonClick("cards_margins_reset", screen: "cards")
+                    let standard = TeleprompterSettings.default.cards
+                    withAnimation(controlsFade) {
+                        settingsService.settings.cards.margin = standard.margin
+                        settingsService.settings.cards.topMargin = standard.topMargin
+                        settingsService.settings.cards.bottomMargin = standard.bottomMargin
+                    }
+                } onDone: {
                     AnalyticsEvents.logButtonClick("cards_margins_done", screen: "cards")
                     closeRuler()
                 }
@@ -286,8 +279,103 @@ struct CueCardsView: View {
         }
     }
 
-    private var tips: WalkthroughCatalog {
-        WalkthroughCatalog(page: .cards, steps: WalkthroughGuide.cards())
+    private func close() {
+        finishFollowingVoice()
+        session.end()
+        TakeStore.shared.end()
+        dismiss()
+    }
+
+    // MARK: - Recording
+
+    /// Opened to record: the camera or the microphone is on.
+    private var isRecordMode: Bool { showingCamera || showingMic }
+
+    private var recordsVideo: Binding<Bool> {
+        Binding { showingCamera } set: { video in
+            // The deck makes room for the other recorder smoothly.
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                showingMic = !video
+                showingCamera = video
+            }
+        }
+    }
+
+    // MARK: - Panel
+
+    /// What turns the cards, where the deck is, and the buttons to turn them.
+    private var panel: some View {
+        VStack(spacing: 12) {
+            if !cameraRecording && !audio.isRecording {
+                PacePicker(steady: "Swipe", followsVoice: $followsVoice, screen: "cards")
+                if followsVoice {
+                    VoiceStatusRow(voice: voice, screen: "cards")
+                }
+            }
+            HStack(spacing: 12) {
+                turnButton("chevron.left", label: "Previous Card", isProminent: false, isEnabled: session.index > 0) {
+                    session.previous()
+                    Analytics.logEvent("cards_previous", parameters: ["source": "button"])
+                }
+                pageDots
+                    .frame(maxWidth: .infinity)
+                turnButton("chevron.right", label: "Next Card", isProminent: true, isEnabled: !session.isFinished) {
+                    session.next()
+                    Analytics.logEvent("cards_next", parameters: ["source": "button"])
+                }
+            }
+        }
+        .readerPanel(camera: showingCamera)
+        .animation(controlsFade, value: followsVoice)
+    }
+
+    private func turnButton(_ systemImage: String, label: LocalizedStringKey, isProminent: Bool, isEnabled: Bool,
+                            action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(animation) { action() }
+        } label: {
+            Image(systemName: systemImage)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(isProminent ? AppColors.onAccent(for: colorScheme) : AppColors.textPrimary(for: colorScheme))
+                .frame(width: 68, height: 52)
+                .background(isProminent ? AppColors.accent(for: colorScheme)
+                            : AppColors.textSecondary(for: colorScheme).opacity(0.16), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.4)
+        .accessibilityLabel(label)
+    }
+
+    /// Once the deck is done, what's next.
+    private var finishedButtons: some View {
+        VStack(spacing: 12) {
+            PrimaryButton("Done") {
+                AnalyticsEvents.logButtonClick("cards_finished_done", screen: "cards")
+                close()
+            }
+            HStack(spacing: 12) {
+                Button {
+                    AnalyticsEvents.logButtonClick("cards_last_card", screen: "cards")
+                    withAnimation(animation) { session.previous() }
+                } label: {
+                    Label("Last Card", systemImage: "chevron.left").frame(maxWidth: .infinity)
+                }
+                Button {
+                    AnalyticsEvents.logButtonClick("restart_cards", screen: "cards")
+                    withAnimation(animation) { session.restart() }
+                } label: {
+                    Label("Start Over", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity)
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .font(.theme(.headline))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: 480)
     }
 
     // MARK: - Margins
@@ -346,14 +434,15 @@ struct CueCardsView: View {
 
     // MARK: - Deck
 
-    /// Which card is on top, over the bottom of the stack.
+    /// Which card is on top.
     private var pageDots: some View {
-        PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            // Glass, or the camera's quiet surface over it, like the deck's
-            // other controls.
-            .readerControlSurface(in: Capsule(), camera: showingCamera)
+        VStack(spacing: 8) {
+            PageDots(count: session.cards.count, index: session.index, colorScheme: colorScheme)
+            Text(progress)
+                .font(.theme(.caption))
+                .monospacedDigit()
+                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+        }
             // VoiceOver takes the swipe that turns a card, so it turns them
             // here instead, with a swipe up or down.
             .accessibilityElement(children: .ignore)
@@ -533,49 +622,41 @@ struct CueCardsView: View {
         return pinchedSwipe == swipe.startLocation
     }
 
-    /// With less to say on a card kept small by its margins.
+    /// What the last card gives way to: the deck is done, and how long it took.
     private var finishedCard: some View {
-        ViewThatFits(in: .vertical) {
-            finishedText(isShort: false)
-            finishedText(isShort: true)
+        VStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 52))
+                .foregroundStyle(AppColors.accent(for: colorScheme))
+                .accessibilityHidden(true)
+            Text("That's All \(session.cards.count) Cards")
+                .font(.theme(.title2).bold())
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+            if let finishedAt {
+                timeTaken(until: finishedAt)
+                    .font(.theme(.subheadline))
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+            }
         }
-        .padding(.horizontal, 24)
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.6)
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(CueCardBack(colorScheme: colorScheme, camera: showingCamera))
     }
 
-    private func finishedText(isShort: Bool) -> some View {
-        VStack(spacing: 12) {
-            if !isShort {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(AppColors.green(for: colorScheme))
-            }
-            Text("All cards done")
-                .font(.theme(.title3).weight(.semibold))
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-            if !isShort {
-                Text("Swipe right to bring the last card back, or start over.")
-                    .font(.theme(.subheadline))
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                    .multilineTextAlignment(.center)
-            }
-            Button {
-                AnalyticsEvents.logButtonClick("restart_cards", screen: "cards")
-                withAnimation(animation) { session.restart() }
-            } label: {
-                Label("Start Over", systemImage: "arrow.counterclockwise")
-                    .font(.theme(.subheadline).weight(.semibold))
-                    .lineLimit(1)
-                    .foregroundStyle(AppColors.background(for: colorScheme))
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 48)
-                    .background(Capsule().fill(AppColors.textPrimary(for: colorScheme)))
-            }
-            .buttonStyle(.plain)
-            .padding(.top, isShort ? 0 : 8)
-        }
-        .padding(.vertical, isShort ? 8 : 24)
+    private func timeTaken(until end: Date) -> Text {
+        let taken = max(Int(end.timeIntervalSince(session.startedAt)), 0)
+        let time = Self.spelledOut(taken)
+        guard session.timerDuration > 0, taken != session.timerDuration else { return Text("You took \(time).") }
+        let difference = Self.spelledOut(abs(session.timerDuration - taken))
+        return taken < session.timerDuration
+            ? Text("You took \(time), with \(difference) to spare.")
+            : Text("You took \(time), \(difference) over.")
+    }
+
+    private static func spelledOut(_ seconds: Int) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
     }
 
     // MARK: - Voice Control
@@ -670,7 +751,7 @@ private struct PageDots: View {
     let index: Int
     let colorScheme: ColorScheme
 
-    private static let maxVisible = 9
+    private static let maxVisible = 7
     private static let size: CGFloat = 7
 
     var body: some View {
