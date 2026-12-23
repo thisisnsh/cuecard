@@ -23,6 +23,13 @@ struct LibraryView: View {
     @State private var showingWatchCards = false
     /// Counts the times something shared from another app was found waiting.
     @State private var sharedArrivals = 0
+    /// The app went to the background since it was last opened.
+    @State private var wasInBackground = false
+    @AppStorage(LibraryStorageWarning.shrunkKey) private var warningShrunk = false
+    @AppStorage(LibraryStorageWarning.opensKey) private var opensSinceShrunk = 0
+
+    /// The launch's open is counted once, however often this appears.
+    private static var hasCountedLaunch = false
 
     /// The screens open over the top of the library, kept as they change.
     /// Not scene storage, which is let go of when the app is quit.
@@ -56,15 +63,24 @@ struct LibraryView: View {
             takeCounts.reload()
             showCardsOpenedOnWatch()
             lookForShared()
+            if !Self.hasCountedLaunch {
+                Self.hasCountedLaunch = true
+                countOpen()
+            }
         }
         .onChange(of: cardsSession.sessionID) {
             showCardsOpenedOnWatch()
         }
         .onChange(of: scenePhase) {
+            if scenePhase == .background { wasInBackground = true }
             guard scenePhase == .active else { return }
             takeCounts.reload()
             showCardsOpenedOnWatch()
             lookForShared()
+            if wasInBackground {
+                wasInBackground = false
+                countOpen()
+            }
         }
         // Back from the editor, there may be new takes or a new note.
         .onChange(of: path) {
@@ -106,6 +122,26 @@ struct LibraryView: View {
         showingWatchCards = true
     }
 
+    /// A warning about having no storage folder that was shrunk is shown in
+    /// full again the fifth time the app is opened.
+    private func countOpen() {
+        guard warningShrunk, !settingsService.hasNotesFolder else { return }
+        opensSinceShrunk += 1
+        if opensSinceShrunk >= LibraryStorageWarning.opensBeforeExpanding {
+            warningShrunk = false
+            opensSinceShrunk = 0
+        }
+    }
+
+}
+
+/// When the warning that scripts aren't backed up, shrunk to a line by Not
+/// Now, is shown in full again.
+enum LibraryStorageWarning {
+    // Named from when Not Now put it away altogether.
+    static let shrunkKey = "library_collection_tip_dismissed"
+    static let opensKey = "library_opens_since_folder_tip_dismissed"
+    static let opensBeforeExpanding = 5
 }
 
 // MARK: - Sorting
@@ -182,6 +218,8 @@ private struct LibraryList: View {
     @AppStorage("library_mode") private var mode: ScriptMode = .teleprompter
     /// The collection chosen, or empty for All.
     @AppStorage("library_collection") private var chosenCollection = ""
+    @AppStorage(LibraryStorageWarning.shrunkKey) private var warningShrunk = false
+    @AppStorage(LibraryStorageWarning.opensKey) private var opensSinceShrunk = 0
 
     @State private var query = ""
     @FocusState private var isSearching: Bool
@@ -316,10 +354,16 @@ private struct LibraryList: View {
             if showsStorageWarning {
                 LibraryStorageBanner(
                     isUnreachable: settingsService.hasNotesFolder,
+                    isShrunk: warningShrunk && !settingsService.hasNotesFolder,
                     colorScheme: colorScheme,
                     onChoose: {
                         AnalyticsEvents.logButtonClick("choose_notes_folder_banner", screen: Self.screen)
                         pick(.folder)
+                    },
+                    onNotNow: {
+                        AnalyticsEvents.logButtonClick("dismiss_folder_tip", screen: Self.screen)
+                        opensSinceShrunk = 0
+                        withAnimation { warningShrunk = true }
                     }
                 )
                 .walkthroughSpot(.storageTip, in: walkthrough)
@@ -363,6 +407,10 @@ private struct LibraryList: View {
         .animation(.easeInOut(duration: 0.2), value: mode)
         .animation(.easeInOut(duration: 0.2), value: collection)
         .animation(.easeInOut(duration: 0.2), value: showsStorageWarning)
+        // Unlinked later, it starts out in full.
+        .onChange(of: settingsService.hasNotesFolder) { _, hasFolder in
+            if hasFolder { warningShrunk = false }
+        }
         .animation(.easeInOut(duration: 0.25), value: settingsService.recentlyDeleted)
         .safeAreaInset(edge: .top, spacing: 0) {
             // Out of the list, so they stay in reach and run edge to edge.
@@ -417,7 +465,8 @@ private struct LibraryList: View {
 
     // MARK: Pieces
 
-    /// Always shown while there's no storage folder, or it can't be reached.
+    /// Always shown while there's no storage folder, or it can't be reached,
+    /// if only as a line.
     private var showsStorageWarning: Bool {
         !settingsService.hasNotesFolder || settingsService.notesFolderName == nil
     }
@@ -1847,20 +1896,58 @@ private struct CollectionPicker: View {
 // MARK: - Storage
 
 /// Says plainly that scripts are lost with the app until there's a storage
-/// folder, and offers to choose one. It can't be put away. With a folder that
-/// can't be reached, says that.
+/// folder, and offers to choose one. Not Now shrinks it to a line, but it
+/// can't be put away. With a folder that can't be reached, says that.
 /// Drawn like a row of the list: no card, the yellow dot of what isn't
 /// kept safe yet, and a line below.
 private struct LibraryStorageBanner: View {
     /// There's a folder, but it can't be reached.
     let isUnreachable: Bool
+    /// On one line, after Not Now.
+    let isShrunk: Bool
     let colorScheme: ColorScheme
     let onChoose: () -> Void
+    let onNotNow: () -> Void
 
     var body: some View {
+        Group {
+            if isShrunk {
+                line
+            } else {
+                full
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .bottom) { LibraryHairline(colorScheme: colorScheme) }
+    }
+
+    private var line: some View {
+        Button(action: onChoose) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(AppColors.yellow(for: colorScheme))
+                    .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
+                Text("Not Backed Up")
+                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                Spacer(minLength: 8)
+                Text("Choose Folder")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppColors.yellow(for: colorScheme))
+            }
+            .font(.theme(.subheadline))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+    }
+
+    private var full: some View {
         let yellow = AppColors.yellow(for: colorScheme)
         let secondary = AppColors.textSecondary(for: colorScheme)
-        VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Circle()
                     .fill(yellow)
@@ -1880,17 +1967,23 @@ private struct LibraryStorageBanner: View {
                 .foregroundStyle(secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Button(action: onChoose) {
-                Text(isUnreachable ? "Choose Folder Again" : "Choose Folder")
-                    .foregroundStyle(yellow)
+            HStack(spacing: 20) {
+                Button(action: onChoose) {
+                    Text(isUnreachable ? "Choose Folder Again" : "Choose Folder")
+                        .foregroundStyle(yellow)
+                }
+                if !isUnreachable {
+                    Button(action: onNotNow) {
+                        Text("Not Now")
+                            .foregroundStyle(secondary)
+                    }
+                }
             }
             .font(.theme(.subheadline).weight(.semibold))
             .buttonStyle(.borderless)
             .padding(.top, 4)
         }
         .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { LibraryHairline(colorScheme: colorScheme) }
     }
 }
 
