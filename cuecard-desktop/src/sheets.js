@@ -5,17 +5,19 @@
 
 import { icon } from './icons.js';
 import * as notes from './notes.js';
-import { CUE_COLORS, colorName, formatDuration } from './parser.js';
+import { formatDuration } from './parser.js';
 import {
   COUNTDOWN_RANGE,
-  DEFAULT_TIMER_STYLE,
+  currentTheme,
   modeKey,
   onSettingsChange,
   setSetting,
   settings,
   timerDuration,
+  timerStageColor,
   timerStyle,
 } from './settings.js';
+import { openThemeSheet } from './theme-sheet.js';
 import { track, trackClick, trackScreen } from './tauri.js';
 import * as ui from './ui.js';
 import { aiAvailability, aiContextSize, aiReady, askModel } from './native.js';
@@ -109,8 +111,8 @@ export function createWheel(el, { range, get, set, pad = 2, label }) {
 // =============================================================================
 
 /**
- * The timer for the mode being written in: how long it runs, when it warns,
- * the countdown before it, and the colours it turns.
+ * The timer for the mode being written in: how long it runs, when it warns
+ * and the countdown before it. The colors it turns are the theme's.
  */
 export function openTimerSheet(mode) {
   const isTeleprompter = mode === 'teleprompter';
@@ -163,8 +165,17 @@ export function openTimerSheet(mode) {
       </section>
 
       <section class="group">
-        <h3 class="group-title">Timer Colors</h3>
-        <div class="cells" data-role="colors"></div>
+        <div class="cells">
+          <button class="cell is-action" data-role="theme">
+            <span class="cell-label">
+              <span class="cell-title">Theme</span>
+              <span class="cell-sub">Light or dark, colors and font.</span>
+            </span>
+            <span class="cell-value" data-role="theme-name"></span>
+            <span class="cell-accessory">${icon('chevronRight', 14)}</span>
+          </button>
+        </div>
+        <p class="group-footer">The timer's colors are part of your theme.</p>
       </section>
     </div>`;
 
@@ -222,26 +233,11 @@ export function openTimerSheet(mode) {
     }));
   }
 
-  function stage(title, seconds, color) {
+  function stage(title, seconds, at) {
     return `
       <div class="timer-stage">
-        <span class="timer-stage-time" style="color: var(--color-${color})">${formatDuration(seconds)}</span>
+        <span class="timer-stage-time" style="color: ${timerStageColor(at)}">${formatDuration(seconds)}</span>
         <span class="timer-stage-label">${title}</span>
-      </div>`;
-  }
-
-  function swatchRow(title, name) {
-    const selected = style()[name];
-    return `
-      <div class="cell">
-        <span class="cell-title">${title}</span>
-        <div class="swatches is-small" data-color-key="${name}">
-          ${CUE_COLORS.map((color) => `
-            <button class="swatch${color === selected ? ' is-selected' : ''}" data-color="${color}"
-              style="background: var(--color-${color})" aria-label="${title}: ${colorName(color)}" title="${colorName(color)}">
-              ${icon('check', 11, 2.6)}
-            </button>`).join('')}
-        </div>
       </div>`;
   }
 
@@ -250,11 +246,11 @@ export function openTimerSheet(mode) {
     const s = style();
 
     $('[data-role="preview"]').innerHTML = d === 0
-      ? stage('Counts Up', 0, s.normalColor)
+      ? stage('Counts Up', 0, 'normal')
       : [
-          stage('Start', d, s.normalColor),
-          s.warningSeconds > 0 ? stage('Warning', s.warningSeconds, s.warningColor) : '',
-          stage('Overtime', 0, s.overtimeColor),
+          stage('Start', d, 'normal'),
+          s.warningSeconds > 0 ? stage('Warning', s.warningSeconds, 'warning') : '',
+          stage('Overtime', 0, 'overtime'),
         ].join('');
 
     $('[data-row="warning"]').hidden = d <= 1;
@@ -265,32 +261,12 @@ export function openTimerSheet(mode) {
     $('[data-role="footer"]').textContent = footer.join(' ');
     $('[data-role="footer"]').hidden = !footer.length;
 
-    const defaults = { ...DEFAULT_TIMER_STYLE, warningSeconds: s.warningSeconds };
-    const isDefault = JSON.stringify(s) === JSON.stringify(defaults);
-    $('[data-role="colors"]').innerHTML = [
-      isTeleprompter && settings.countdownSeconds > 0 ? swatchRow('Countdown', 'countdownColor') : '',
-      swatchRow('Normal', 'normalColor'),
-      d > 0 && s.warningSeconds > 0 ? swatchRow('Warning', 'warningColor') : '',
-      d > 0 ? swatchRow('Overtime', 'overtimeColor') : '',
-      isDefault ? '' : '<button class="cell is-action" data-role="reset-colors"><span class="cell-title is-tinted">Reset Timer Colors</span></button>',
-    ].join('');
+    $('[data-role="theme-name"]').textContent = currentTheme().name;
 
     wheels.forEach((wheel) => wheel.render());
   }
 
-  sheet.body.addEventListener('click', (event) => {
-    const swatch = event.target.closest('.swatch');
-    if (swatch) {
-      const name = swatch.closest('[data-color-key]').dataset.colorKey;
-      trackClick(`timer_color_${name.replace('Color', '')}`, 'timer');
-      void setStyle({ [name]: swatch.dataset.color });
-      return;
-    }
-    if (event.target.closest('[data-role="reset-colors"]')) {
-      trackClick('reset_timer_colors', 'timer');
-      void setStyle({ ...DEFAULT_TIMER_STYLE, warningSeconds: style().warningSeconds });
-    }
-  });
+  $('[data-role="theme"]').addEventListener('click', () => openThemeSheet({ from: 'timer' }));
 
   const unsubscribe = onSettingsChange(render);
   render();
@@ -565,8 +541,10 @@ export function helpSections({ isMac }) {
         topic('Bold and Italic', `Select words and click B or I at the bottom left, or press ${mod}B or ${mod}I. Or type *bold* or _italic_.`),
         topic('Add Anchors', 'Anchors mark spots in your script, like [anchor]. Type one or click the anchor button at the bottom left. In the teleprompter, the buttons at the far left and right jump to the anchor before or after.'),
         topic('Add Images', 'Click the photo button at the bottom left of the editor, or paste or drag a picture in. It goes in as [image …] on a line of its own, with the picture beside it, and shows in full in the teleprompter and on cards.'),
-        topic('Add Cards', `Each box in the editor is one card. Click Create New Card, or press ${mod}Return in a card, to add another. Backspace in an empty card removes it.`),
-        topic('Split a Card', 'Type or paste [separator] in a card and it splits into two right there. Turn on Paragraphs Become Cards under Cards in Settings, and a blank line starts a new card too: press Return twice at the end of a card to begin the next one.'),
+        topic('Add Cards', 'Each box in the editor is one card. Click Create New Card at the end to add one after the last. Backspace in an empty card removes it.'),
+        topic('Split a Card', `Click the + Card button at the bottom left, or press ${mod}Return, and what's after the cursor becomes a new card. Typing or pasting [separator] splits a card there too.`),
+        topic('Start a New Card as You Type', 'Set Start a New Card under Cards in Settings to After New Line or After Blank Line, and pressing Return, or Return twice, starts the next card. Pasted text splits the same way. Cards you already have stay as they are.'),
+        topic('Reorder Cards', 'Drag the handle at the top right of a card up or down to move it, or click the handle and press ↑ or ↓. To put it back, open ••• and choose Undo Move.'),
         topic('Remove Several Cards', 'In cards mode, press and hold a card to select it, or open ••• at the top and choose Select Cards. Click the others to remove, or Select All, then click the trash button at the top. In the card you are writing in, a press is for its text.'),
         topic('Keep Cards Short', 'Each card shows how many characters it has. Past 280 the count turns red, as the card is getting long to read at a glance.'),
         ...(isMac ? [topic('Get Suggestions', 'Click the sparkles button beside the timer for Suggestions AI: fixes, cues, line breaks and emphasis for your script, each accepted or rejected.')] : []),
@@ -579,6 +557,7 @@ export function helpSections({ isMac }) {
       icon: 'library',
       topics: [
         topic('Open a Script', 'Your library is in the sidebar, with every script and deck you saved. Click one to write in it. Switch between Teleprompter and Cards at the top.'),
+        topic('Try the Samples', 'A new library starts with a script and a deck to try: Try the Teleprompter and Try Cue Cards. Read them, change them or delete them like any other.'),
         topic('Save Your Work', `When there are changes to save, the title bar says Unsaved and Save appears at the top. Click it, or press ${mod}S. To keep your changes as a separate script, open ••• and choose Save as New. A new script you haven't saved shows in the library as a draft.`),
         topic('Rename, Duplicate or Delete', 'In your library, right-click a script, or hover it and click •••. In the editor, click the title to rename it.'),
         topic('Organize in Collections', 'In your library, click + after your collections. Click a collection to show only its scripts, or All to show every one. To add a script to one, right-click it and choose Add to Collection. A script you start or import goes in the collection you are in. Right-click a collection to rename or delete it. Choose Sort By in the library\'s ••• menu to change the order.'),
@@ -595,11 +574,14 @@ export function helpSections({ isMac }) {
     {
       id: 'settings',
       title: 'Settings & Timer',
-      summary: 'Text size, colors and the timer',
+      summary: 'Themes, text size, tips and the timer',
       icon: 'gear',
       topics: [
-        topic('Change Text Size and Colors', `Click the gear, or press ${mod},. Text sizes and cue color are under Teleprompter and Cards, and each keeps its own. Show Advanced Settings to type in any size.`),
-        topic('Set a Timer', 'Click the timer beside Play at the bottom of the editor to set how long you have, when it warns you, and the colors it turns. Teleprompter and Cards each keep their own.'),
+        topic('Change Text Size', `Click the gear, or press ${mod},. Text sizes are under Teleprompter and Cards, and each keeps its own. Show Advanced Settings to type in any size.`),
+        topic('Pick a Theme', 'Click Theme at the top of Settings. Choose one of the six themes, and Light, Dark or System for when it is light or dark. A theme sets the font and the colors of the page, the cards, cues and the timer.'),
+        topic('Make Your Own Theme', "In Theme, click New Theme. It starts as a copy of the one you're using: name it, pick a font, and set its colors for Light and for Dark. CueCard warns of a color that's hard to read. Click Edit beside a theme of yours to change it, or the trash button to delete it."),
+        topic('See Tips Again', 'Each screen shows tips about its buttons the first time you open it. To see them again, open Settings from that screen and click Tips at the top.'),
+        topic('Set a Timer', 'Click the timer beside Play at the bottom of the editor to set how long you have and when it warns you. Its colors come from your theme. Teleprompter and Cards each keep their own.'),
         topic('Count Down Before Scrolling', "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling."),
         topic('Hide the Timer', 'Turn off Show Timer under Teleprompter or Cards in Settings to hide the timer while you read, and its button in the editor. Play still shows the countdown.'),
       ],
@@ -610,26 +592,27 @@ export function helpSections({ isMac }) {
       summary: 'Scrolling, anchors, mirroring and the reading line',
       icon: 'teleprompter',
       topics: [
-        topic('Play and Pause', 'Click Play or press Space. The buttons fade while the script scrolls so they stay out of the way. Move the pointer to show them again. The recording buttons stay up, and so does Stop Voice Control. Press R to start over.'),
+        topic('Play and Pause', 'Click Play or press Space. The buttons fade while the script scrolls so they stay out of the way. Move the pointer to show them again. Stop Voice Control stays up. Press R to start over.'),
         topic('Scroll by Hand', 'Scroll the script to go back or skip ahead, or press ↑ and ↓ to move a line. It keeps scrolling from where you leave it.'),
         topic('Change Speed', 'Scroll Speed in Settings sets how many lines pass each minute.'),
         topic('Jump Between Anchors', 'Press ← and →, or click the buttons at the far left and right, to jump to the anchor before or after. The top and the end of the script count as anchors too.'),
         topic('Keep Your Place', 'The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in Settings to hide it.'),
         topic('Align the Text', 'Set Text Alignment under Teleprompter in Settings to Left, Center or Right. Images stay centered.'),
         topic('Fade the Text', 'Text Visibility under Teleprompter in Settings sets how strongly your script shows, down to 10%. The background, the camera and the reading guide stay as they are.'),
-        topic('Set the Margins', 'Drag the green pointer at the top left of the script to move both side margins at once, so the script stays centered. It hides while the script plays, while Voice Control is on and while you record.'),
+        topic('Set the Margins', 'In the teleprompter, click the gear and then Margins. Drag the handles on the outline: the top and bottom keep the reading line between them, and the sides move together, so the script stays centered. Click Done when it suits you.'),
         topic('Follow Your Voice', 'Click Start Voice Control above Play. The script moves as you read it aloud, keeping the line you are on at the reading line, and the timer starts with your first words. Click Pause or press Space to stop listening for a moment, and again to carry on. Scroll by hand and it carries on from there. Click Stop Voice Control to turn it off.'),
         topic('Mirror', "Turn on Flip Horizontally or Flip Vertically under Teleprompter in Settings to flip the text for a teleprompter's glass. Both are off by default."),
-        topic('Know When Time Is Running Out', 'The timer changes color when you are near the end and again once you are over time. Pick the colors in the timer.'),
+        topic('Know When Time Is Running Out', "The timer changes color when you are near the end and again once you are over time. The colors are your theme's."),
       ],
     },
     {
       id: 'cards',
       title: 'Cards',
-      summary: 'Turning cards and the timer',
+      summary: 'Turning cards, margins and the timer',
       icon: 'cards',
       topics: [
         topic('Turn Cards', 'Drag a card left for the next one and right to go back, press → and ←, or swipe sideways with two fingers on the trackpad. The dots below the cards show which card you are on; click one to turn to its card. After the last card, click Start Over to read the deck again.'),
+        topic('Set the Margins', 'With a deck open, click the gear and then Margins. Drag the handles on the outline to make the card bigger or smaller, then click Done.'),
         topic('Count Up Without a Timer', 'The time at the top counts down your cards timer. With no timer set, it counts up from when you opened the deck.'),
         topic('Turn Cards With Your Voice', 'Click Start Voice Control below your cards, each time a deck opens, and read them aloud. Each card turns once you have said its last words, or after a pause on the last word or two. Turn a card any time, and Voice Control listens from the card you are on. Click Stop Voice Control to turn it off.'),
       ],
@@ -640,8 +623,8 @@ export function helpSections({ isMac }) {
       summary: 'Recording video or audio while you read',
       icon: 'camera',
       topics: [
-        topic('Record a Video', 'Click the camera at the top of the teleprompter or cards. Your camera shows behind the script; click the red button at the bottom to record and again to stop. Pause and carry on in the same take. The buttons at the top step aside while the camera records.'),
-        topic('Record Audio Only', 'Click the microphone at the top of the teleprompter or cards, then the red button at the bottom. The time shows above the buttons, and how loud you are beside Stop.'),
+        topic('Record a Video', 'Click ••• at the top of the teleprompter or cards and choose Record Video. Your camera shows behind the script; click the red button at the bottom to record and again to stop. Pause and carry on in the same take. The buttons at the top step aside while the camera records.'),
+        topic('Record Audio Only', 'Click ••• at the top of the teleprompter or cards and choose Record Audio, then click the red button at the bottom. The time shows above the buttons, and how loud you are beside Stop.'),
         topic('Record as You Play', 'With Play Starts Recording on, Play starts the take in the teleprompter and Pause pauses it, and the record button plays the script. Turn it off in the camera\'s gear menu, or under Recording in Settings.'),
         topic('Choose a Camera or Microphone', "Click the gear beside the red button to pick the camera, the microphone, the video quality, or the audio quality: Standard, High or Lossless. They're also under Recording in Settings."),
         topic('See Through the Camera', 'Camera Visibility under Recording in Settings sets how strongly the picture shows behind the script.'),

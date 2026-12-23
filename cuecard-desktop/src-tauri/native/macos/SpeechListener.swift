@@ -269,7 +269,7 @@ final class SpeechListener {
     /// against the script's words. Among those, the reader's own way of
     /// speaking comes first, from the Mac's languages, then its region.
     private static func recognizer(for text: String) -> SFSpeechRecognizer? {
-        let language = NLLanguageRecognizer.dominantLanguage(for: text).map { Locale.Language(identifier: $0.rawValue) }
+        let language = language(of: text).map { Locale.Language(identifier: $0.rawValue) }
             ?? Locale.current.language
         let script = writing(of: language)
         let preferred = Locale.preferredLanguages.map { Locale.Language(identifier: $0) }
@@ -292,6 +292,17 @@ final class SpeechListener {
             }
         }
         return nil
+    }
+
+    /// The language a script is mostly written in. Apple's detection takes
+    /// Persian for Arabic, so Arabic that uses more of Persian's own letters
+    /// than of Arabic's counts as Persian.
+    private static func language(of text: String) -> NLLanguage? {
+        let language = NLLanguageRecognizer.dominantLanguage(for: text)
+        guard language == .arabic else { return language }
+        let persian = text.unicodeScalars.filter { "پچژگکی".unicodeScalars.contains($0) }.count
+        let arabic = text.unicodeScalars.filter { "يكة".unicodeScalars.contains($0) }.count
+        return persian > arabic ? .persian : .arabic
     }
 
     /// A language and the script it's written in, such as "zh-Hant".

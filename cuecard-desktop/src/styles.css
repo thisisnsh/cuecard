@@ -1415,13 +1415,19 @@ a {
 }
 
 /* Lines arrive and leave through a fade: behind the header at the top, and
-   over the controls at the bottom. Masked, not painted, so the camera or
-   whatever is behind the window stays clear. */
+   over the controls at the bottom, or past the top and bottom margins.
+   Masked, not painted, so the camera or whatever is behind the window stays
+   clear. */
 .prompter-window {
+  --fade-mask: linear-gradient(to bottom,
+    transparent var(--fade-top-clear, 0px),
+    #000 var(--fade-top-solid, var(--toolbar-height)),
+    #000 calc(100% - var(--fade-bottom-solid, 96px)),
+    transparent calc(100% - var(--fade-bottom-clear, 0px)));
   position: absolute;
   inset: 0;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--toolbar-height), #000 calc(100% - var(--fade-bottom, 96px)), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--toolbar-height), #000 calc(100% - var(--fade-bottom, 96px)), transparent 100%);
+  -webkit-mask-image: var(--fade-mask);
+  mask-image: var(--fade-mask);
 }
 
 .prompter-scroll {
@@ -1629,13 +1635,11 @@ a {
 /* Cards: one at a time --------------------------------------------------- */
 
 /* The gap above, then room below for the dots, which reach past the cards. */
+/* The card on top goes where its margins put it (see `placeStack`). */
 .deck-stage {
+  position: relative;
   flex: 1;
   min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px var(--gutter) 49px;
   cursor: grab;
   touch-action: pan-y;
 }
@@ -1647,11 +1651,7 @@ a {
 .deck-stack {
   /* Goes see-through with the window, but never all the way: there's a card. */
   --card-opacity: calc(0.12 + 0.88 * var(--bg-opacity));
-  position: relative;
-  width: 100%;
-  max-width: 760px;
-  height: 100%;
-  max-height: 520px;
+  position: absolute;
 }
 
 .prompter.has-camera .deck-stack {
@@ -2142,7 +2142,7 @@ a {
 }
 
 :root.theme-light .segment.is-selected {
-  background: #fff;
+  background: var(--surface-2);
 }
 
 .swatches {
@@ -3496,91 +3496,10 @@ a {
   right: var(--script-margin, 30px);
 }
 
-/* A faint rule down the script's left edge, with a pointer at its top. */
-.margin-line {
-  position: absolute;
-  top: var(--toolbar-height);
-  bottom: var(--fade-bottom, 96px);
-  width: 0;
-  z-index: 3;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-}
-
-.margin-line.is-hidden {
-  opacity: 0;
-}
-
-.margin-line.is-hidden .margin-handle {
-  pointer-events: none;
-}
-
-.margin-rule {
-  position: absolute;
-  top: 18px;
-  bottom: 0;
-  left: -0.5px;
-  width: 1px;
-  background: rgba(var(--text-primary-rgb), 0.15);
-}
-
-.margin-handle {
-  position: absolute;
-  top: 2px;
-  left: -13px;
-  width: 26px;
-  height: 20px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 2px;
-  border-radius: 6px;
-  color: var(--color-green);
-  pointer-events: auto;
-  cursor: ew-resize;
-  opacity: 0.85;
-}
-
-.margin-handle:hover,
-.prompter.is-dragging-margin .margin-handle {
-  opacity: 1;
-  background: var(--hover);
-}
-
-/* The microphone and the camera, on one surface. */
-.record-switch {
-  display: flex;
-  height: 30px;
-  border-radius: 15px;
-  background: var(--glass-bg);
-  background-image: var(--glass-sheen);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 0.7px solid var(--glass-stroke);
-}
-
-.record-switch-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  border-radius: 15px;
-  color: var(--text-primary);
-}
-
-.record-switch-btn:hover {
-  background: var(--hover);
-}
-
-.record-switch-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-/* Recording sound: in red, and not to be switched until it's stopped. */
-.record-switch-btn.is-recording {
+/* Recording sound, Recording Options is red, and has nothing to switch to
+   until it's stopped. */
+.prompter-bar .glass-btn.is-recording {
   color: var(--color-red);
-  opacity: 1;
 }
 
 /* The camera's picture behind everything, the script over it. */
@@ -3962,4 +3881,586 @@ a {
   width: auto;
   max-width: 220px;
   padding: 5px 8px;
+}
+
+/* =============================================================================
+   Themes
+   ========================================================================== */
+
+/* Cues keep a narrow font of their own, whatever the theme's, so they stand
+   out from the words read aloud. */
+:root {
+  --font-cue: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+}
+
+.slides-notes .cue,
+.prompter-text .cue,
+.deck-card-text .cue,
+.theme-preview-cue {
+  font-family: var(--font-cue);
+  font-stretch: condensed;
+}
+
+.cell-value {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.cell-value.is-tinted {
+  color: var(--tint);
+}
+
+.cell-value + .cell-accessory {
+  margin-left: -6px;
+}
+
+.cell-sub.is-warning {
+  color: var(--timer-warning, var(--color-orange));
+  font-weight: 500;
+}
+
+/* A theme's page, card and sheet, with a line of script and the timer. */
+.theme-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 0.7px solid;
+}
+
+.theme-preview-line {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.theme-preview-cue {
+  margin-left: 4px;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.theme-preview-timer {
+  align-self: center;
+  display: flex;
+  gap: 18px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The editor's preview stays in view while the colors are picked. */
+.theme-editor-preview {
+  position: sticky;
+  top: -16px;
+  z-index: 2;
+  margin: -16px -18px 16px;
+  padding: 16px 32px 12px;
+  background: var(--sheet-bg, var(--color-bg));
+  border-bottom: 1px solid var(--separator);
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 14px;
+  padding: 14px;
+}
+
+.theme-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.theme-tile:hover {
+  background: var(--hover);
+}
+
+.theme-tile-name {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.theme-tile.is-selected .theme-tile-name {
+  color: var(--tint);
+  font-weight: 600;
+}
+
+/* Light and dark side by side. */
+.theme-swatch {
+  position: relative;
+  flex: none;
+  display: flex;
+  width: 104px;
+  height: 58px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 0.7px solid var(--separator);
+}
+
+.theme-row .theme-swatch {
+  width: 64px;
+  height: 36px;
+  border-radius: 7px;
+}
+
+.theme-swatch.is-selected {
+  box-shadow: 0 0 0 2px var(--tint);
+  border-color: transparent;
+}
+
+.theme-swatch-side {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.theme-swatch-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 5px;
+}
+
+.theme-swatch-aa {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.theme-row .theme-swatch-aa {
+  font-size: 10px;
+}
+
+.theme-swatch-cue {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.theme-swatch-check {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--tint);
+}
+
+.theme-swatch.is-selected .theme-swatch-check {
+  display: flex;
+}
+
+.theme-row .theme-swatch-check {
+  width: 13px;
+  height: 13px;
+}
+
+.theme-row {
+  gap: 8px;
+}
+
+.theme-row-use {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.theme-row-use .cell-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-row.is-selected .theme-row-use .cell-title {
+  color: var(--tint);
+  font-weight: 600;
+}
+
+.theme-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.theme-font-name {
+  font-size: 14px;
+}
+
+.theme-font-check {
+  display: inline-flex;
+  color: var(--tint);
+}
+
+.theme-side-picker {
+  display: flex;
+  justify-content: center;
+}
+
+.theme-color-row {
+  cursor: pointer;
+}
+
+.color-well {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 0.7px solid var(--separator);
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+}
+
+.color-well::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.color-well::-webkit-color-swatch {
+  border: none;
+  border-radius: 5px;
+}
+
+/* =============================================================================
+   Settings: Tips and Help beside Done
+   ========================================================================== */
+
+.sheet-side.is-trailing {
+  gap: 6px;
+}
+
+.sheet-pill {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 13px;
+  font-size: 12px;
+  background: var(--hover);
+}
+
+.sheet-pill:hover,
+.sheet-help:hover {
+  background: var(--separator);
+}
+
+.sheet-help {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--hover);
+}
+
+.sheet-pill[hidden],
+.sheet-help[hidden] {
+  display: none;
+}
+
+/* =============================================================================
+   Cards: moving them by their handles
+   ========================================================================== */
+
+.card-handle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: -6px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: grab;
+  touch-action: none;
+}
+
+.card-handle:hover,
+.card-handle:focus-visible {
+  color: var(--text-primary);
+  background: var(--hover);
+}
+
+.can-reorder .card-handle {
+  display: inline-flex;
+}
+
+.card-box.is-moving {
+  position: relative;
+  z-index: 5;
+  border-color: var(--glass-stroke);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  background: var(--surface-2);
+  transition: box-shadow 0.15s ease;
+}
+
+.is-moving-card,
+.is-moving-card * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.is-moving-card .card-box:not(.is-moving) {
+  transition: transform 0.18s ease;
+}
+
+/* =============================================================================
+   The margins ruler
+   ========================================================================== */
+
+.margins-ruler {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.margins-ruler.is-in {
+  opacity: 1;
+}
+
+.margins-outline {
+  position: absolute;
+  border: 1.5px dashed var(--tint);
+  border-radius: 10px;
+  background: rgba(var(--text-primary-rgb), 0.04);
+  pointer-events: none;
+}
+
+.margins-handle {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  touch-action: none;
+}
+
+.margins-handle.is-top,
+.margins-handle.is-bottom {
+  cursor: ns-resize;
+}
+
+.margins-handle.is-left,
+.margins-handle.is-right {
+  cursor: ew-resize;
+}
+
+.margins-handle span {
+  display: block;
+  border-radius: 3px;
+  background: var(--tint);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease;
+}
+
+.margins-handle.is-top span,
+.margins-handle.is-bottom span {
+  width: 30px;
+  height: 6px;
+}
+
+.margins-handle.is-left span,
+.margins-handle.is-right span {
+  width: 6px;
+  height: 30px;
+}
+
+.margins-handle:hover span,
+.margins-handle:focus-visible span {
+  transform: scale(1.15);
+}
+
+.margins-ruler.is-dragging,
+.margins-ruler.is-dragging * {
+  user-select: none;
+}
+
+.margins-done {
+  position: absolute;
+  top: calc((var(--toolbar-height) - 30px) / 2);
+  right: 12px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--tint);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* While the ruler is up, the reader's buttons step aside. */
+.prompter.is-adjusting-margins .prompter-bar,
+.prompter.is-adjusting-margins .reader-dock,
+.prompter.is-adjusting-margins .reading-guide,
+.prompter.is-adjusting-margins .deck-dots {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.prompter.is-adjusting-margins .prompter-scroll {
+  overflow: hidden;
+}
+
+/* =============================================================================
+   Tips
+   ========================================================================== */
+
+.tip {
+  position: absolute;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  background: var(--sheet-bg, var(--color-bg));
+  border: 0.7px solid var(--glass-stroke);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+  animation: tip-in 0.2s ease;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.tip[hidden] {
+  display: none;
+}
+
+.tip-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: inherit;
+  border: inherit;
+  transform: rotate(45deg);
+}
+
+.tip.points-up .tip-arrow {
+  top: -7.5px;
+  border-right: none;
+  border-bottom: none;
+}
+
+.tip.points-down .tip-arrow {
+  bottom: -7.5px;
+  border-left: none;
+  border-top: none;
+}
+
+.tip-arrow[hidden] {
+  display: none;
+}
+
+.tip-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: var(--hover);
+}
+
+.tip-close:hover {
+  color: var(--text-primary);
+}
+
+.tip-title {
+  margin: 0;
+  padding-right: 26px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tip-body {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tip-detail,
+.tip-settings {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.tip-settings {
+  color: var(--text-secondary);
+}
+
+.tip-footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.tip-count {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.tip-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--tint);
+}
+
+.tip-step:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.tip-step:disabled {
+  color: var(--text-secondary);
+  opacity: 0.4;
+  cursor: default;
 }

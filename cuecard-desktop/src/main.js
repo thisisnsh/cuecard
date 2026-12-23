@@ -19,7 +19,10 @@ import {
   VIEWER_SIZE_RANGE,
   AUDIO_QUALITIES,
   VIDEO_RESOLUTIONS,
+  CARD_SPLITS,
+  CARD_SPLIT_NAMES,
   canResetSettings,
+  currentTheme,
   showsTimer,
   clamp,
   hadStoredTimer,
@@ -38,6 +41,8 @@ import { createPrompter } from './prompter.js';
 import { createCardsViewer } from './cards.js';
 import { createLibrary } from './library.js';
 import { openHelpSheet, openTimerSheet, openVersionsSheet } from './sheets.js';
+import { openThemeSheet } from './theme-sheet.js';
+import { createTips } from './tips.js';
 import * as ui from './ui.js';
 import * as notices from './notifications.js';
 import { addImage, removeUnusedImages, retryMissing, setImageFallback } from './images.js';
@@ -48,9 +53,7 @@ import { askForAIFeedback } from './ai-feedback.js';
 import { draftTakesId, openTakesSheet } from './takes.js';
 import { QUALITY_NAMES, RESOLUTION_NAMES, mediaDevices } from './recording.js';
 import {
-  CUE_COLORS,
   cards as cardsOf,
-  colorName,
   formatDuration,
   imageNames,
   limitedTitle,
@@ -73,7 +76,7 @@ const LINKS = {
 const PLACEHOLDERS = {
   teleprompter:
     'Write your script here…\n\nType [ to add a cue — a note to yourself like “[smile and pause]” that you read but never say out loud. Write *bold* or _italic_ for emphasis.',
-  cards: 'Write your first card…\n\nType [ to add a cue like “[pause]”.',
+  cards: 'Your first thought, short enough to read at a glance.\n\nPut reminders in brackets, like [pause].',
 };
 
 const app = {
@@ -97,6 +100,15 @@ let prompter;
 let cardsViewer;
 let library;
 let suggestions;
+let tips;
+
+/** Cards moved in the deck being written, last at the end, each with the
+ *  deck's script before and after, for Undo Move. */
+let cardMoves = [];
+
+/** The screen Settings was opened from, whose tips Tips replays and whose
+ *  margins Margins sets. */
+let settingsOrigin = 'home';
 
 const mode = () => notes.state.mode;
 const kindName = (m = mode()) => (m === 'cards' ? 'deck' : 'script');
@@ -137,11 +149,17 @@ async function boot() {
     },
     onImages: insertImages,
     onMarkClick: (id) => suggestions?.focus(id),
-    splitsParagraphs: () => settings.cardsSplitsParagraphs,
+    split: () => settings.cardsSplit,
     onSelectionChange: renderCardSelection,
     // Something to pick, and nothing else going on.
     canSelect: () => notes.hasScript() && !suggestions?.isActive(),
     onLongPress: () => T.trackClick('select_cards_long_press', 'home'),
+    canReorder: () => !suggestions?.isActive(),
+    onMoveStart: () => T.trackClick('move_card', 'home'),
+    onMove: (before, after) => {
+      cardMoves.push({ before, after });
+      renderControls();
+    },
   });
   cardEditor.setPlaceholder(PLACEHOLDERS.cards);
 
@@ -165,7 +183,10 @@ async function boot() {
     },
     onFocus: (start, end) => (mode() === 'cards' ? cardEditor : editor).select(start, end),
     onFinished: (metrics) => askForAIFeedback({ kind: 'suggestions', metrics }),
-    onChange: () => renderControls(),
+    onChange: () => {
+      cardEditor.renderReorder();
+      renderControls();
+    },
   });
 
   const takesId = (m) => notes.draft(m).noteId || draftTakesId(m);
@@ -175,6 +196,7 @@ async function boot() {
     onSettings: openSettingsAt,
     scriptId: () => takesId('teleprompter'),
     onVoiceSession: (metrics) => askForAIFeedback({ kind: 'voice', metrics }),
+    onRulerChange: (open) => onRulerChange('teleprompter', open),
   });
   cardsViewer = createCardsViewer($('screen-cards'), {
     onClose: onViewerClosed,
@@ -182,6 +204,12 @@ async function boot() {
     onSettings: openSettingsAt,
     scriptId: () => takesId('cards'),
     onVoiceSession: (metrics) => askForAIFeedback({ kind: 'voice', metrics }),
+    onRulerChange: (open) => onRulerChange('cards', open),
+  });
+
+  tips = createTips($('app'), {
+    isCovered: () => Boolean(document.querySelector('.sheet-layer, .alert-layer, .menu-layer'))
+      || prompter.isRulerOpen() || cardsViewer.isRulerOpen(),
   });
 
   library = createLibrary(
@@ -220,6 +248,7 @@ async function boot() {
 
   renderAll();
   editor.reset();
+  tips.visit('home', homeTips);
 
   await initSlides();
   listenToBackend();
@@ -252,10 +281,28 @@ function seedTimerFromTimeTags(seconds) {
   void setSetting('timerSeconds', seconds % 60, { track: false, force: true });
 }
 
-/** Put each mode's draft in its editor, after it changed from outside them. */
+/** Put each mode's draft in its editor, after it changed from outside them.
+ *  Moves made in another deck can't be undone in this one. */
 function syncEditors() {
   editor.setText(notes.draft('teleprompter').text);
+  if (cardEditor.getText() !== notes.draft('cards').text) cardMoves = [];
   cardEditor.setText(notes.draft('cards').text);
+}
+
+/** Undo Move: the last card moved goes back, while nothing has been written
+ *  since. */
+const undoableMove = () => {
+  const move = cardMoves[cardMoves.length - 1];
+  return move && move.after === notes.draft('cards').text ? move : null;
+};
+
+function undoMove() {
+  const move = undoableMove();
+  if (!move) return;
+  T.trackClick('undo_move_card', 'home');
+  cardMoves.pop();
+  notes.setDraft(move.before, { mode: 'cards', immediate: true });
+  cardEditor.setText(move.before);
 }
 
 /** The editor the format buttons work in: the script's, or the card being written. */
@@ -321,7 +368,7 @@ function releaseDraftTakes(m = mode()) {
  * Returns false if the reader decided to stay.
  */
 async function confirmLeavingScript(m = mode()) {
-  if (!notes.hasUnsavedChanges(m)) return true;
+  if (!notes.hasUnsavedChanges(m) || notes.isDraftUntouchedSample(m)) return true;
 
   const note = notes.currentNote(m);
   const result = await ui.showAlert({
@@ -501,6 +548,10 @@ async function switchMode(m) {
   if (m === 'slides') return selectSource('slides');
   await notes.setMode(m);
   selectSource('script');
+  // Cards has tips of its own: its handles and Create New Card.
+  tips.leave('home');
+  tips.visit('home', homeTips);
+  return undefined;
 }
 
 function openVersions(id = notes.currentNote()?.id) {
@@ -947,6 +998,8 @@ function start({ play = false } = {}) {
     if (!cardsViewer.open({ text: notes.draft('cards').text })) return undefined;
     $('screen-home').hidden = true;
     T.trackScreen('cards');
+    tips.leave('home');
+    tips.visit('cards', cardsTips);
     return undefined;
   }
 
@@ -958,13 +1011,281 @@ function openPrompter(script, play) {
   prompter.open(script);
   T.trackScreen('teleprompter');
   T.track('timer_action', { action: 'open' });
+  tips.leave('home');
+  // Not while it's already scrolling: there's a talk on.
   if (play) prompter.togglePlay();
+  else tips.visit('teleprompter', teleprompterTips);
 }
 
 function onViewerClosed() {
+  tips.leave('teleprompter');
+  tips.leave('cards');
   $('screen-home').hidden = false;
   T.trackScreen('home');
   renderAll();
+  tips.visit('home', homeTips);
+}
+
+/** The ruler over a reader came up or went: tips wait for it. */
+function onRulerChange(reader, open) {
+  if (open) tips.close();
+}
+
+// =============================================================================
+// TIPS
+// =============================================================================
+
+/** The last tip on every screen. */
+const REPLAY_TIP = {
+  spot: 'replayTips',
+  title: 'Replay Tips',
+  detail: "Open Settings and click Tips to see this screen's tips again.",
+  target: () => null,
+};
+
+/** Shown where it can be seen: the sidebar may be closed. */
+const shown = (id) => {
+  const el = $(id);
+  return el && !el.hidden && el.offsetParent ? el : null;
+};
+
+/** The library and the editor beside it, for the mode chosen. Each tip is
+ *  for something on screen now; the rest wait for a visit they're there. */
+function homeTips() {
+  const isCards = mode() === 'cards';
+  const isScript = app.source === 'script';
+  const hasText = notes.hasScript();
+  const steps = [
+    {
+      spot: 'modeMenu',
+      title: 'Teleprompter, Cards or Slides',
+      detail: 'Choose what to write and read. Teleprompter scrolls your whole script. Cards shows it one card at a time. Slides reads your presentation\'s notes.',
+      target: () => shown('mode-switch'),
+    },
+  ];
+  if (notes.state.saved.length) {
+    steps.push({
+      spot: 'scripts',
+      title: 'Your Scripts',
+      detail: 'Click one to write or read it. Right-click it to rename, duplicate or delete it, or to add it to a collection.',
+      target: () => shown('library-list'),
+      isContent: true,
+    });
+  }
+  steps.push(
+    { spot: 'search', title: 'Find a Script', detail: 'Finds scripts by their title, or by any words in them.', target: () => shown('library-search') },
+    {
+      spot: 'newScript',
+      title: 'Start Writing',
+      detail: 'Click + to start a new script, or a new deck when Cards is chosen.',
+      target: () => shown('btn-new-script'),
+    },
+  );
+  if (!isScript) return [...steps, REPLAY_TIP];
+
+  if (isCards) {
+    steps.push({
+      spot: 'card',
+      title: 'Write Your Cards',
+      detail: "Each box is one card. Keep one thought on each, so it's easy to read at a glance.",
+      settings: ['Editor Text Size'],
+      target: () => cardEditor.firstCard(),
+      isContent: true,
+    });
+    if (cardEditor.cardCount() > 1 && !suggestions?.isActive()) {
+      steps.push({
+        spot: 'cardHandle',
+        title: 'Reorder Cards',
+        detail: 'Drag this handle to move a card. To put it back, click ••• and then Undo Move.',
+        target: () => cardEditor.firstHandle(),
+      });
+    }
+    steps.push({
+      spot: 'newCard',
+      title: 'Create New Card',
+      detail: 'Adds a card after the last one. A new line can start one as you type, too.',
+      settings: ['Start a New Card'],
+      target: () => cardEditor.addButton(),
+    });
+  } else {
+    steps.push({
+      spot: 'script',
+      title: 'Write Your Script',
+      detail: "Click to write, or paste your words in. Anything in brackets, like [pause], is a cue: a reminder in color that you don't read out.",
+      settings: ['Editor Text Size'],
+      target: () => $('editor'),
+      isContent: true,
+    });
+  }
+  steps.push({
+    spot: 'cueButton',
+    title: 'Writing Tools',
+    detail: isCards
+      ? 'Add a cue, split a card where you\'re writing, make words bold or italic, or add a picture.'
+      : 'Add a cue, an anchor to jump to while you read, make words bold or italic, or add a picture.',
+    target: () => shown('format-bar'),
+  });
+  if (shown('btn-suggest')) {
+    steps.push({
+      spot: 'suggestions',
+      title: 'Suggestions AI',
+      detail: 'Suggests fixes, cues and line breaks right in your words. Click one to accept or reject it.',
+      target: () => shown('btn-suggest'),
+    });
+  }
+  if (hasText) {
+    steps.push(
+      {
+        spot: 'timer',
+        title: 'Timer',
+        detail: isCards
+          ? 'Set how long you have and when it warns you. With no time set, it counts up.'
+          : 'Set how long you have, when it warns you, and a countdown before the script starts.',
+        settings: ['Show Timer'],
+        target: () => shown('btn-set-timer'),
+      },
+      {
+        spot: 'play',
+        title: 'Start Reading',
+        detail: isCards
+          ? 'Opens your cards, one at a time. Press the arrow keys to turn them, or let your voice do it.'
+          : 'Opens the teleprompter, where your script scrolls as you read. You can record yourself there.',
+        target: () => shown('btn-play'),
+      },
+    );
+  } else {
+    steps.push({
+      spot: 'sampleText',
+      title: 'Add Sample Text',
+      detail: 'Puts in an example to try. Once there are words here, the buttons to time and read them take its place.',
+      target: () => shown('btn-sample'),
+    });
+  }
+  steps.push(
+    {
+      spot: 'status',
+      title: 'Title and Saving',
+      detail: 'Click Save to keep your changes as a version. Click the title to rename it, or the version to go back.',
+      target: () => shown('title-main'),
+    },
+    {
+      spot: 'options',
+      title: 'More Options',
+      detail: isCards
+        ? 'Save your deck, or save it as a new one. Select Cards lets you pick several to remove together. Your takes are here too.'
+        : 'Save your script, or save it as a new one. Older versions and your takes are here too.',
+      target: () => shown('btn-menu'),
+    },
+    {
+      spot: 'settings',
+      title: 'Settings',
+      detail: isCards
+        ? 'Theme, text size, the timer, and when a new card starts. Recording and the window are here too.'
+        : 'Theme, text size, scroll speed, the timer, and mirroring. Recording and the window are here too.',
+      target: () => shown('btn-settings'),
+    },
+    REPLAY_TIP,
+  );
+  return steps;
+}
+
+function teleprompterTips() {
+  const spots = prompter.spots();
+  const steps = [
+    {
+      spot: 'readingArea',
+      title: 'Your Script',
+      detail: 'Scroll it to go back or skip ahead. Click it to hide the buttons, or to bring them back.',
+      settings: ['Viewer Text Size', 'Margins'],
+      target: () => prompter.spots().readingArea,
+      isContent: true,
+    },
+  ];
+  if (spots.readingGuide) {
+    steps.push({
+      spot: 'readingGuide',
+      title: 'Reading Guide',
+      detail: 'Read at this line. Drag its pointer up or down to where it suits your eyes.',
+      settings: ['Reading Guide Line'],
+      target: () => prompter.spots().readingGuide,
+    });
+  }
+  steps.push({
+    spot: 'playback',
+    title: 'Play and Start Over',
+    detail: 'Starts the script scrolling. The arrow beside it starts over from the top. The buttons fade while you read, and moving the mouse brings them back.',
+    settings: ['Scroll Speed'],
+    target: () => prompter.spots().playback,
+  });
+  if (spots.anchors) {
+    steps.push({
+      spot: 'anchors',
+      title: 'Jump Between Anchors',
+      detail: 'The buttons at either side go to the next anchor in your script, or back to the one before.',
+      target: () => prompter.spots().anchors,
+    });
+  }
+  if (spots.voiceControl) {
+    steps.push({
+      spot: 'voiceControl',
+      title: 'Voice Control',
+      detail: 'The script follows your voice, so it keeps your pace and waits when you stop. Your voice never leaves this computer.',
+      target: () => prompter.spots().voiceControl,
+    });
+  }
+  steps.push(
+    {
+      spot: 'options',
+      title: 'Recording Options',
+      detail: 'Record video with the camera behind your words, or just your voice.',
+      target: () => prompter.spots().options,
+    },
+    {
+      spot: 'settings',
+      title: 'Settings',
+      detail: 'Text size, theme, scroll speed, alignment, the reading guide and margins. Flip your script for teleprompter glass.',
+      target: () => prompter.spots().settings,
+    },
+    REPLAY_TIP,
+  );
+  return steps;
+}
+
+function cardsTips() {
+  const steps = [
+    {
+      spot: 'topCard',
+      title: 'Turn Cards',
+      detail: 'Press → for the next card and ← to go back, or swipe with two fingers. The dots show where you are.',
+      settings: ['Viewer Text Size', 'Margins'],
+      target: () => cardsViewer.spots().topCard,
+      isContent: true,
+    },
+  ];
+  if (cardsViewer.spots().voiceControl) {
+    steps.push({
+      spot: 'voiceControl',
+      title: 'Voice Control',
+      detail: "Each card turns once you've read it aloud. Your voice never leaves this computer.",
+      target: () => cardsViewer.spots().voiceControl,
+    });
+  }
+  steps.push(
+    {
+      spot: 'options',
+      title: 'Recording Options',
+      detail: 'Record video with the camera behind your words, or just your voice.',
+      target: () => cardsViewer.spots().options,
+    },
+    {
+      spot: 'settings',
+      title: 'Settings',
+      detail: 'Text size, theme, margins and the timer.',
+      target: () => cardsViewer.spots().settings,
+    },
+    REPLAY_TIP,
+  );
+  return steps;
 }
 
 // =============================================================================
@@ -1134,9 +1455,11 @@ function renderControls() {
   $('btn-play').setAttribute('aria-label', playLabel);
   $('btn-play').title = `${playLabel} (${ui.formatShortcut('mod+enter')})`;
 
-  // The format buttons are for writing.
+  // The format buttons are for writing. Anchors are for jumping through the
+  // teleprompter; a deck splits a card at the caret instead.
   $('format-bar').hidden = !isScript;
   $('format-bar').querySelector('[data-format="anchor"]').hidden = isCards;
+  $('format-bar').querySelector('[data-format="card"]').hidden = !isCards;
 
   // Nothing written yet means nothing to time, so the pill offers the one thing
   // that helps: something to read.
@@ -1310,6 +1633,9 @@ function openMenu() {
       { label: 'Rename…', icon: 'pencil', disabled: !note, onSelect: () => note && renameScript(note.id) },
       { label: isCards ? 'Create New Card' : 'Add Anchor', icon: isCards ? 'plus' : 'anchor', onSelect: () => (isCards ? cardEditor.addCard() : insertFormat('anchor')) },
       ...(isCards ? [{ label: 'Select Cards', icon: 'checklist', disabled: !notes.hasScript(), onSelect: startSelectingCards }] : []),
+      ...(isCards && undoableMove() && !suggestions.isActive() && !cardEditor.isSelecting()
+        ? [{ label: 'Undo Move', icon: 'undo', onSelect: undoMove }]
+        : []),
       { label: 'Add Image…', icon: 'photo', onSelect: pickImages },
       { label: 'Takes', icon: 'takes', onSelect: () => openTakesSheet({ scriptId: notes.draft().noteId || draftTakesId(mode()) }) },
       { divider: true },
@@ -1332,7 +1658,6 @@ function openMenu() {
     items.push({ label: `Update to ${app.update.version}`, icon: 'update', onSelect: runUpdate });
   }
   items.push(
-    { label: 'Help', icon: 'help', onSelect: () => openHelp('home') },
     { label: 'Keyboard Shortcuts', icon: 'keyboard', onSelect: () => openShortcuts() },
     { divider: true },
     { label: 'Visit Website', icon: 'globe', onSelect: () => T.openUrl(LINKS.site) },
@@ -1347,6 +1672,12 @@ function insertFormat(kind) {
   if (app.source !== 'script') return;
   const target = activeEditor();
   if (!target) return;
+  if (kind === 'card') {
+    if (mode() !== 'cards') return;
+    T.trackClick('split_card', 'home');
+    cardEditor.splitCard();
+    return;
+  }
   if (kind !== 'image') T.trackClick(kind === 'cue' ? 'insert_cue' : kind === 'anchor' ? 'insert_anchor' : `format_${kind}`, 'home');
   if (kind === 'image') {
     void pickImages();
@@ -1372,7 +1703,11 @@ function openSettingsAt(group, onClose) {
   requestAnimationFrame(() => $(`settings-${group}`)?.scrollIntoView({ block: 'start' }));
 }
 
+/** The screen showing under Settings. */
+const currentScreen = () => (prompter.isOpen() ? 'teleprompter' : cardsViewer.isOpen() ? 'cards' : 'home');
+
 function openSettings(page = 'settings', onClose = null) {
+  settingsOrigin = currentScreen();
   syncSettings();
   void fillDeviceChoices();
   renderNotices();
@@ -1399,6 +1734,8 @@ function showSettingsPage(page) {
   $('page-settings').hidden = isShortcuts;
   $('page-shortcuts').hidden = !isShortcuts;
   $('sheet-title').textContent = isShortcuts ? 'Keyboard Shortcuts' : 'Settings';
+  $('btn-tips').hidden = isShortcuts;
+  $('btn-help').hidden = isShortcuts;
   $('sheet-settings').querySelector('.sheet-body')?.scrollTo(0, 0);
 }
 
@@ -1406,21 +1743,6 @@ function showSettingsPage(page) {
 const PERCENT_SLIDERS = [['text-visibility', 'textVisibility'], ['camera-visibility', 'cameraVisibility']];
 
 function buildSettingsControls() {
-  document.querySelectorAll('[data-swatches]').forEach((host) => {
-    const key = host.dataset.swatches;
-    host.innerHTML = CUE_COLORS.map(
-      (name) => `
-        <button class="swatch" data-color="${name}" style="background: var(--color-${name})"
-          aria-label="Cue color: ${colorName(name)}" title="${colorName(name)}">
-          ${icon('check', 11, 2.6)}
-        </button>`
-    ).join('');
-    host.addEventListener('click', (event) => {
-      const swatch = event.target.closest('.swatch');
-      if (swatch) void setSetting(key, swatch.dataset.color);
-    });
-  });
-
   document.querySelectorAll('[data-size]').forEach((host) => {
     const key = host.dataset.size;
     const presets = key.toLowerCase().includes('editor') ? EDITOR_SIZE_PRESETS : VIEWER_SIZE_PRESETS;
@@ -1479,6 +1801,40 @@ function buildSettingsControls() {
     T.trackClick('all_takes', 'settings');
     openTakesSheet();
   });
+
+  const split = $('select-card-split');
+  split.innerHTML = CARD_SPLITS.map((value) => `<option value="${value}">${CARD_SPLIT_NAMES[value]}</option>`).join('');
+  split.addEventListener('change', () => setSetting('cardsSplit', split.value));
+
+  $('btn-theme').addEventListener('click', () => openThemeSheet({ from: 'settings' }));
+
+  // Margins are set over the reader itself. Away from it there's nothing to
+  // measure, so the row says where to go instead.
+  document.querySelectorAll('[data-margins]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const reader = row.dataset.margins;
+      if (settingsOrigin !== reader) return;
+      T.trackClick(reader === 'cards' ? 'settings_cards_margins' : 'settings_margins', 'settings');
+      closeSettingsSheet?.();
+      requestAnimationFrame(() => (reader === 'cards' ? cardsViewer : prompter).openRuler());
+    });
+  });
+}
+
+/** The Margins rows: a way to the ruler from the reader they're for. */
+function syncMarginRows() {
+  document.querySelectorAll('[data-margins]').forEach((row) => {
+    const isCards = row.dataset.margins === 'cards';
+    const here = settingsOrigin === row.dataset.margins;
+    row.disabled = !here;
+    row.classList.toggle('is-action', here);
+    row.querySelector('.cell-accessory').hidden = !here;
+    row.querySelector('[data-role="margins-detail"]').textContent = here
+      ? isCards ? 'Set how much of the window cards use.' : 'Set how much of the window the script uses.'
+      : isCards
+        ? 'Open a deck, then its settings, to set how much of the window cards use.'
+        : 'Open the teleprompter, then its settings, to set how much of the window it uses.';
+  });
 }
 
 /** The cameras and microphones to choose from, by name once they've been allowed. */
@@ -1503,11 +1859,6 @@ function syncSettings() {
   $('opacity-value').textContent = `${settings.opacity}%`;
   $('toggle-invisible').checked = settings.invisible;
 
-  document.querySelectorAll('[data-swatches]').forEach((host) => {
-    host.querySelectorAll('.swatch').forEach((el) => {
-      el.classList.toggle('is-selected', el.dataset.color === settings[host.dataset.swatches]);
-    });
-  });
   document.querySelectorAll('[data-size]').forEach((host) => {
     host.querySelectorAll('.segment').forEach((el) => {
       el.classList.toggle('is-selected', Number(el.dataset.value) === settings[host.dataset.size]);
@@ -1520,7 +1871,9 @@ function syncSettings() {
   document.querySelectorAll('[data-number]').forEach((input) => {
     if (document.activeElement !== input) input.value = String(settings[input.dataset.number]);
   });
-  selectSegment('seg-theme', settings.theme);
+  $('theme-name').textContent = currentTheme().name;
+  $('select-card-split').value = settings.cardsSplit;
+  syncMarginRows();
   selectSegment('seg-alignment', settings.textAlignment);
   selectSegment('seg-resolution', String(settings.videoResolution));
   selectSegment('seg-audio-quality', settings.audioQuality);
@@ -1553,18 +1906,27 @@ function selectSegment(id, value) {
   });
 }
 
+/** The theme's font changes how long each line is. */
+const THEME_KEYS = ['theme', 'themeId', 'customThemes'];
 const PROMPTER_KEYS = new Set([
-  'fontSize', 'cueColor', 'textAlignment', 'mirrorsText', 'flipsTextVertically', 'showsReadingGuide',
-  'timerStyle', 'timerMinutes', 'timerSeconds', 'showsTimer', 'scriptMargin', 'textVisibility', 'cameraVisibility', '*',
+  'fontSize', 'textAlignment', 'mirrorsText', 'flipsTextVertically', 'showsReadingGuide',
+  'timerStyle', 'timerMinutes', 'timerSeconds', 'showsTimer', 'scriptMargin', 'scriptTopMargin', 'scriptBottomMargin',
+  'textVisibility', 'cameraVisibility', ...THEME_KEYS, '*',
 ]);
 const CARDS_KEYS = new Set([
-  'cardsFontSize', 'cardsCueColor', 'cardsTimerStyle', 'cardsTimerMinutes', 'cardsTimerSeconds', 'cardsShowsTimer',
-  'cameraVisibility', '*',
+  'cardsFontSize', 'cardsTimerStyle', 'cardsTimerMinutes', 'cardsTimerSeconds', 'cardsShowsTimer',
+  'cardsMargin', 'cardsTopMargin', 'cardsBottomMargin', 'cameraVisibility', ...THEME_KEYS, '*',
 ]);
 
 function onSettingChanged(key) {
-  if (PROMPTER_KEYS.has(key)) prompter.restyle();
-  if (CARDS_KEYS.has(key)) cardsViewer.restyle();
+  // A ruler keeps the reader as it is while its edges are dragged.
+  if (PROMPTER_KEYS.has(key) && !prompter.isRulerOpen()) prompter.restyle();
+  if (CARDS_KEYS.has(key) && !cardsViewer.isRulerOpen()) cardsViewer.restyle();
+  // The script editor's lines are set in the theme's font.
+  if (THEME_KEYS.includes(key)) {
+    editor.repaint();
+    cardEditor.repaint();
+  }
   renderControls();
   if (!$('sheet-settings').hidden) syncSettings();
 }
@@ -1587,7 +1949,7 @@ const SHORTCUTS_LOCAL = [
   ['New script or deck', 'mod+n'],
   ['Bold', 'mod+b'],
   ['Italic', 'mod+i'],
-  ['New card', 'mod+enter', 'in a card'],
+  ['New card at the caret', 'mod+enter', 'in a card'],
   ['Teleprompter, Cards or Slides', ['mod+1', 'mod+2', 'mod+3']],
   ['Search the library', 'mod+f'],
   ['Start', 'mod+enter'],
@@ -1740,6 +2102,7 @@ function wireHome() {
     if (button) insertFormat(button.dataset.format);
   });
   $('format-bar').querySelector('[data-format="bold"]').title = `Bold (${ui.formatShortcut('mod+b')})`;
+  $('format-bar').querySelector('[data-format="card"]').title = `Add Card: a new card at the caret (${ui.formatShortcut('mod+enter')})`;
   $('format-bar').querySelector('[data-format="italic"]').title = `Italic (${ui.formatShortcut('mod+i')})`;
 }
 
@@ -1756,10 +2119,6 @@ function wireSettingsSheet() {
   speed.addEventListener('blur', () => commitNumberField(speed, 'linesPerMinute', LPM_RANGE));
   speed.addEventListener('keydown', (e) => e.key === 'Enter' && speed.blur());
 
-  $('seg-theme').addEventListener('click', (event) => {
-    const segment = event.target.closest('.segment');
-    if (segment) void setSetting('theme', segment.dataset.value);
-  });
   $('seg-alignment').addEventListener('click', (event) => {
     const segment = event.target.closest('.segment');
     if (segment) void setSetting('textAlignment', segment.dataset.value);
@@ -1775,7 +2134,16 @@ function wireSettingsSheet() {
   opacity.addEventListener('change', () => T.trackSetting('opacity', opacity.value));
 
   $('btn-update').addEventListener('click', runUpdate);
-  $('btn-help').addEventListener('click', () => openHelp('settings'));
+  $('btn-help').addEventListener('click', () => openHelp(settingsOrigin === 'home' ? 'settings' : settingsOrigin));
+  // Tips shows the tips of the screen whose gear opened Settings, and only
+  // that screen's: each screen keeps its own.
+  $('btn-tips').addEventListener('click', () => {
+    T.trackClick('settings_tips', 'settings');
+    const origin = settingsOrigin;
+    closeSettingsSheet?.();
+    const catalogs = { home: homeTips, teleprompter: teleprompterTips, cards: cardsTips };
+    tips.replay(origin, catalogs[origin]);
+  });
   $('btn-rate').addEventListener('click', () => {
     T.trackClick('rate_app', 'settings');
     void T.openUrl(LINKS.source);

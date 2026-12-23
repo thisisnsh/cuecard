@@ -3,12 +3,12 @@
  * does not. Each one is stored under its own key, applied the moment it
  * changes, and read back by whoever needs it.
  *
- * Teleprompter and Cards each keep their own text sizes, cue colour and timer,
- * as they do on the phone.
+ * Teleprompter and Cards each keep their own text sizes and timer, as they do
+ * on the phone. The theme, its colors and font, is the whole app's.
  */
 
 import { getStored, setStored, setInvisible, trackSetting } from './tauri.js';
-import { CUE_COLORS, DEFAULT_CUE_COLOR } from './parser.js';
+import { BUILT_IN_THEMES, CLASSIC, applyTheme as paintTheme, sanitizeTheme } from './themes.js';
 
 /** The script as it scrolls, or a card as it's read. */
 export const VIEWER_SIZE_PRESETS = [
@@ -41,6 +41,13 @@ export const OPACITY_RANGE = [5, 100];
 export const TEXT_ALIGNMENTS = ['left', 'center', 'right'];
 /** How far the script sits in from each side of the teleprompter, in pixels. */
 export const SCRIPT_MARGIN_RANGE = [24, 400];
+/** How far a card being read sits in from each side of the window, in pixels.
+ *  The least is the room it always had. */
+export const CARDS_MARGIN_RANGE = [20, 400];
+/** What starts a new card as a deck is typed or pasted: only where the writer
+ *  adds one, after a new line, or after a blank line. */
+export const CARD_SPLITS = ['manual', 'newLine', 'blankLine'];
+export const CARD_SPLIT_NAMES = { manual: 'Manually', newLine: 'After New Line', blankLine: 'After Blank Line' };
 /** How strongly the teleprompter's script shows. Never less than this, so it
  *  can't disappear. */
 export const TEXT_VISIBILITY_RANGE = [0.1, 1];
@@ -50,26 +57,23 @@ export const VIDEO_RESOLUTIONS = [720, 1080, 2160];
 export const AUDIO_QUALITIES = ['standard', 'high', 'lossless'];
 
 /**
- * How a set timer is coloured: one colour while there's time, another from
- * `warningSeconds` left, and a third from zero on into overtime. With no timer
- * set it counts up in the normal colour, and the teleprompter's countdown
- * counts down in another.
+ * When a set timer changes color: one while there's time, another from
+ * `warningSeconds` left, and a third from zero on into overtime. The colors
+ * are the theme's. With no timer set it counts up in the normal one.
  */
-export const DEFAULT_TIMER_STYLE = Object.freeze({
-  warningSeconds: 10,
-  normalColor: 'green',
-  warningColor: 'yellow',
-  overtimeColor: 'red',
-  countdownColor: 'pink',
-});
+export const DEFAULT_TIMER_STYLE = Object.freeze({ warningSeconds: 10 });
 
 export const DEFAULTS = {
   opacity: 100,
   invisible: true,
+  // Which side of the theme shows: light, dark, or whichever the computer is.
   theme: 'system',
+  // The theme in use, by ID. One that's gone is Default.
+  themeId: CLASSIC.id,
+  // The themes the user made, in the order they were made.
+  customThemes: [],
 
   // Teleprompter
-  cueColor: DEFAULT_CUE_COLOR,
   // No timer until one is set: a run nobody has given a length counts up from
   // zero rather than down from a length it was never asked for.
   timerMinutes: 0,
@@ -88,20 +92,28 @@ export const DEFAULTS = {
   // The timer shows while the script is read, and its button in the editor.
   showsTimer: true,
   scriptMargin: 40,
+  // How far the script stops short of the top and the bottom of the room it
+  // has, as shares of that room's height.
+  scriptTopMargin: 0,
+  scriptBottomMargin: 0,
   // How strongly the script shows, from 0.1 to 1. Only ever the script.
   textVisibility: 1,
 
   // Cards
-  cardsCueColor: DEFAULT_CUE_COLOR,
   cardsTimerMinutes: 0,
   cardsTimerSeconds: 0,
   cardsTimerStyle: DEFAULT_TIMER_STYLE,
   cardsFontSize: 28,
   cardsEditorFontSize: 16,
   cardsShowsTimer: true,
-  // A blank line in a card, typed or pasted, starts a new card there. Off
-  // unless turned on: a card can hold paragraphs of its own.
-  cardsSplitsParagraphs: false,
+  // What starts a new card as one is typed or pasted. Nothing does unless it's
+  // chosen: a card can hold lines and paragraphs of its own.
+  cardsSplit: 'manual',
+  // How far a card being read sits in from each side, and down from the top
+  // and up from the bottom of the room there is for it, as shares of its height.
+  cardsMargin: CARDS_MARGIN_RANGE[0],
+  cardsTopMargin: 0,
+  cardsBottomMargin: 0,
 
   // Recording, for both modes. An empty camera or microphone is the system's own.
   cameraId: '',
@@ -118,7 +130,8 @@ const KEYS = {
   opacity: 'settings_opacity',
   invisible: 'settings_ghost_mode',
   theme: 'settings_theme',
-  cueColor: 'settings_cue_color',
+  themeId: 'settings_theme_id',
+  customThemes: 'settings_custom_themes',
   timerMinutes: 'settings_timer_minutes',
   timerSeconds: 'settings_timer_seconds',
   timerStyle: 'settings_timer_style',
@@ -131,7 +144,6 @@ const KEYS = {
   mirrorsText: 'settings_flip_horizontal',
   flipsTextVertically: 'settings_flip_vertical',
   textAlignment: 'settings_text_alignment',
-  cardsCueColor: 'settings_cards_cue_color',
   cardsTimerMinutes: 'settings_cards_timer_minutes',
   cardsTimerSeconds: 'settings_cards_timer_seconds',
   cardsTimerStyle: 'settings_cards_timer_style',
@@ -140,7 +152,12 @@ const KEYS = {
   showsTimer: 'settings_shows_timer',
   cardsShowsTimer: 'settings_cards_shows_timer',
   scriptMargin: 'settings_script_margin',
-  cardsSplitsParagraphs: 'settings_cards_splits_paragraphs',
+  scriptTopMargin: 'settings_script_top_margin',
+  scriptBottomMargin: 'settings_script_bottom_margin',
+  cardsSplit: 'settings_cards_split',
+  cardsMargin: 'settings_cards_margin',
+  cardsTopMargin: 'settings_cards_top_margin',
+  cardsBottomMargin: 'settings_cards_bottom_margin',
   textVisibility: 'settings_text_visibility',
   cameraId: 'settings_camera_id',
   microphoneId: 'settings_microphone_id',
@@ -150,8 +167,12 @@ const KEYS = {
   audioQuality: 'settings_audio_quality',
 };
 
-/** The settings Reset to Defaults leaves alone: where things are, not how they look. */
-const NOT_RESET = new Set(['readingGuidePosition', 'scriptMargin', 'cameraId', 'microphoneId']);
+/** The settings Reset to Defaults leaves alone: where things are, not how they
+ *  look, and the themes the user made. */
+const NOT_RESET = new Set([
+  'readingGuidePosition', 'scriptMargin', 'scriptTopMargin', 'scriptBottomMargin',
+  'cardsMargin', 'cardsTopMargin', 'cardsBottomMargin', 'cameraId', 'microphoneId', 'customThemes',
+]);
 
 /** The live settings. Read freely; change only through `setSetting`. */
 export const settings = { ...DEFAULTS };
@@ -185,13 +206,44 @@ export const timerStyle = (mode = 'teleprompter') => modeSetting(mode, 'timerSty
 /** Whether a mode's timer shows as it's read, and its button in the editor. */
 export const showsTimer = (mode = 'teleprompter') => modeSetting(mode, 'showsTimer');
 
-/** The colour for `remaining` seconds left of `duration`. Untimed counts up in
- *  the normal colour. */
-export function timerColor(style, remaining, duration) {
-  if (duration <= 0) return style.normalColor;
-  if (remaining <= 0) return style.overtimeColor;
-  if (remaining <= style.warningSeconds) return style.warningColor;
-  return style.normalColor;
+/** How far along a timer is, with `remaining` seconds left of `duration`:
+ *  `normal`, `warning` or `overtime`. Untimed counts up in the normal one. */
+export function timerStage(style, remaining, duration) {
+  if (duration <= 0) return 'normal';
+  if (remaining <= 0) return 'overtime';
+  if (remaining <= style.warningSeconds) return 'warning';
+  return 'normal';
+}
+
+/** The theme's color for a stage, for `style.color`. */
+export const timerStageColor = (stage) => `var(--timer-${stage})`;
+
+// =============================================================================
+// THEMES
+// =============================================================================
+
+/** Every theme: the ones that come with the app, then the user's own. */
+export const allThemes = () => [...BUILT_IN_THEMES, ...settings.customThemes];
+
+/** The theme in use. */
+export const currentTheme = () => allThemes().find((theme) => theme.id === settings.themeId) || CLASSIC;
+
+/** Whether the theme's dark side shows. */
+export const showsDark = () => settings.theme === 'dark' || (settings.theme === 'system' && !prefersLight());
+
+/** Keep a theme the user made, or the changes to it, and use it. */
+export async function keepTheme(theme) {
+  const themes = [...settings.customThemes];
+  const index = themes.findIndex((t) => t.id === theme.id);
+  if (index >= 0) themes[index] = theme;
+  else themes.push(theme);
+  await setSetting('customThemes', themes, { track: false });
+  await setSetting('themeId', theme.id, { track: false });
+}
+
+export async function removeTheme(id) {
+  if (settings.themeId === id) await setSetting('themeId', CLASSIC.id, { track: false });
+  await setSetting('customThemes', settings.customThemes.filter((t) => t.id !== id), { track: false });
 }
 
 // =============================================================================
@@ -200,24 +252,23 @@ export function timerColor(style, remaining, duration) {
 
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 
+/** Older styles carried the colors too, which are the theme's now. */
 function sanitizeTimerStyle(value) {
   if (!value || typeof value !== 'object') return DEFAULT_TIMER_STYLE;
-  const color = (name) => (CUE_COLORS.includes(value[name]) ? value[name] : DEFAULT_TIMER_STYLE[name]);
   return {
     warningSeconds: isNumber(value.warningSeconds) ? clamp(Math.round(value.warningSeconds), [0, 3599]) : 10,
-    normalColor: color('normalColor'),
-    warningColor: color('warningColor'),
-    overtimeColor: color('overtimeColor'),
-    countdownColor: color('countdownColor'),
   };
 }
+
+const share = (v) => (isNumber(v) ? clamp(v, [0, 1]) : undefined);
 
 const VALIDATORS = {
   opacity: (v) => (isNumber(v) ? clamp(v, OPACITY_RANGE) : undefined),
   invisible: (v) => (typeof v === 'boolean' ? v : undefined),
   theme: (v) => (['system', 'light', 'dark'].includes(v) ? v : undefined),
-  cueColor: (v) => (CUE_COLORS.includes(v) ? v : undefined),
-  cardsCueColor: (v) => (CUE_COLORS.includes(v) ? v : undefined),
+  themeId: (v) => (typeof v === 'string' && v ? v : undefined),
+  // Themes that can't be read aren't worth every other setting.
+  customThemes: (v) => (Array.isArray(v) ? v.map(sanitizeTheme).filter(Boolean) : undefined),
   timerMinutes: (v) => (isNumber(v) ? clamp(v, [0, 59]) : undefined),
   timerSeconds: (v) => (isNumber(v) ? clamp(v, [0, 59]) : undefined),
   cardsTimerMinutes: (v) => (isNumber(v) ? clamp(v, [0, 59]) : undefined),
@@ -238,7 +289,12 @@ const VALIDATORS = {
   showsTimer: (v) => (typeof v === 'boolean' ? v : undefined),
   cardsShowsTimer: (v) => (typeof v === 'boolean' ? v : undefined),
   scriptMargin: (v) => (isNumber(v) ? clamp(v, SCRIPT_MARGIN_RANGE) : undefined),
-  cardsSplitsParagraphs: (v) => (typeof v === 'boolean' ? v : undefined),
+  scriptTopMargin: share,
+  scriptBottomMargin: share,
+  cardsSplit: (v) => (CARD_SPLITS.includes(v) ? v : undefined),
+  cardsMargin: (v) => (isNumber(v) ? clamp(v, CARDS_MARGIN_RANGE) : undefined),
+  cardsTopMargin: share,
+  cardsBottomMargin: share,
   textVisibility: (v) => (isNumber(v) ? clamp(v, TEXT_VISIBILITY_RANGE) : undefined),
   cameraId: (v) => (typeof v === 'string' ? v : undefined),
   microphoneId: (v) => (typeof v === 'string' ? v : undefined),
@@ -264,6 +320,14 @@ export async function loadSettings() {
 
 /** Settings written by older versions, brought up to what they are now. */
 async function migrateLegacy() {
+  // A blank line was the only thing that could start a card.
+  if (!CARD_SPLITS.includes(await getStored(KEYS.cardsSplit))) {
+    if ((await getStored('settings_cards_splits_paragraphs')) === true) {
+      settings.cardsSplit = 'blankLine';
+      await setStored(KEYS.cardsSplit, 'blankLine');
+    }
+  }
+
   // Text size used to be Small, Medium or Large.
   if (!isNumber(await getStored(KEYS.fontSize))) {
     const preset = await getStored('settings_font_size_preset');
@@ -335,16 +399,12 @@ function apply(key) {
   const root = document.documentElement.style;
   switch (key) {
     case 'theme':
+    case 'themeId':
+    case 'customThemes':
       applyTheme();
       break;
     case 'opacity':
       root.setProperty('--bg-opacity', settings.opacity / 100);
-      break;
-    case 'cueColor':
-      root.setProperty('--cue-teleprompter', `var(--color-${settings.cueColor})`);
-      break;
-    case 'cardsCueColor':
-      root.setProperty('--cue-cards', `var(--color-${settings.cardsCueColor})`);
       break;
     case 'editorFontSize':
       root.setProperty('--editor-size-teleprompter', `${settings.editorFontSize}px`);
@@ -361,15 +421,16 @@ function apply(key) {
 }
 
 function applyAll() {
-  ['theme', 'opacity', 'cueColor', 'cardsCueColor', 'editorFontSize', 'cardsEditorFontSize', 'invisible'].forEach(apply);
+  ['theme', 'opacity', 'editorFontSize', 'cardsEditorFontSize', 'invisible'].forEach(apply);
 }
 
 function applyTheme() {
   const root = document.documentElement;
-  const dark = settings.theme === 'dark' || (settings.theme === 'system' && !prefersLight());
+  const dark = showsDark();
   root.classList.toggle('theme-light', !dark);
   root.classList.toggle('theme-dark', dark);
   root.style.colorScheme = dark ? 'dark' : 'light';
+  paintTheme(currentTheme(), dark);
 }
 
 const prefersLight = () => window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
@@ -377,6 +438,9 @@ const prefersLight = () => window.matchMedia?.('(prefers-color-scheme: light)').
 /** Follow the system when the system is what we are following. */
 export function watchSystemTheme() {
   window.matchMedia?.('(prefers-color-scheme: light)').addEventListener('change', () => {
-    if (settings.theme === 'system') applyTheme();
+    if (settings.theme === 'system') {
+      applyTheme();
+      listeners.forEach((fn) => fn('theme', settings.theme));
+    }
   });
 }

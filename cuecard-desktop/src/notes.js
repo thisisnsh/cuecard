@@ -26,8 +26,60 @@ const KEY_LEGACY_CURRENT = 'current_note_id';
 const KEY_MIGRATED_TIME = 'migrated_time_tags';
 const KEY_MIGRATED_BARE_CUES = 'migrated_bare_cues';
 
-/** What Add Sample Text writes, word for word as the phone app writes it. */
+const KEY_STARTED = 'library_started';
+
+/**
+ * What a new library starts with, and Add Sample Text writes: a script that
+ * teaches the teleprompter by having the reader use it, and a deck about cards.
+ * The deck's separators are written as the cards editor writes them, so
+ * opening it changes nothing.
+ */
 export const SAMPLE_TEXT = {
+  teleprompter: `Hi. Read this out loud, just like you would on camera.
+
+[smile]
+
+Keep your eyes near the top of the window. The words come to *you*.
+
+[pause]
+
+Too fast? Click the gear and set your own _speed_.
+
+Lost your place? Scroll the script back.
+
+[anchor]
+
+CueCard floats over every app, and it's left out of screen shares and recordings.
+
+Or open the three-dot menu and choose *Record Video*. You'll see yourself behind these words, and they won't be in your video.
+
+[look at the lens]
+
+[anchor]
+
+Words in color are cues. They're reminders for you, so *don't read them out*.
+
+[slow down]
+
+That's it. Now write your *own*.`,
+  cards: `One thought per card. Press → for the next one. [smile]
+[separator]
+Glance down, look up, and say it *your* way.
+[separator]
+Words in color are cues. You don't read them out. [pause]
+[separator]
+Turn on _Voice Control_ and each card turns once you've read it aloud.
+[separator]
+Sharing your screen? Your cards stay _invisible_ to it.
+[separator]
+That's it. Now make your *own*.`,
+};
+
+/** What the samples are called in a new library. */
+const SAMPLE_TITLES = { teleprompter: 'Try the Teleprompter', cards: 'Try Cue Cards' };
+
+/** The samples earlier versions wrote, which are as much the app's as these. */
+const LEGACY_SAMPLES = {
   teleprompter: `Welcome everyone.
 
 I'm excited to be here today to talk about CueCard.
@@ -59,6 +111,8 @@ Press → for the next card, and ← to go back. [pause]
 [separator]
 Thank you! [smile and wave]`,
 };
+
+const isSampleText = (text, mode) => text === SAMPLE_TEXT[mode] || text === LEGACY_SAMPLES[mode];
 
 const emptyDraft = (collection = null) => ({ text: '', noteId: null, collection });
 
@@ -220,11 +274,13 @@ export async function loadNotes({ seedTimer } = {}) {
     for (const mode of MODES) state.drafts[mode] = { ...emptyDraft(), ...(drafts[mode] || {}) };
   }
 
+  const isNewInstall = !drafts && !state.saved.length && !(await getStored(KEY_LEGACY_DRAFT));
   await migrateNotes();
   if (!drafts) await migrateLegacyDraft();
   await migrateIds();
   await migrateTimeTags(seedTimer);
   await migrateBareCues();
+  await startLibrary(isNewInstall);
 
   // A draft can't point at a note that's gone.
   for (const mode of MODES) {
@@ -233,6 +289,33 @@ export async function loadNotes({ seedTimer } = {}) {
     if (d.collection && !hasCollection(d.collection)) d.collection = null;
   }
   changed();
+}
+
+/**
+ * A library with nothing in it, on a new install, starts with a script and a
+ * deck to try, each open in its mode. They're saved, so a new script can be
+ * started without being asked about one never written. Only ever once.
+ */
+async function startLibrary(isNewInstall) {
+  if (await getStored(KEY_STARTED)) return;
+  await setStored(KEY_STARTED, true);
+  if (!isNewInstall) return;
+  const stamp = now();
+  for (const mode of ['cards', 'teleprompter']) {
+    const note = {
+      id: newId(),
+      title: SAMPLE_TITLES[mode],
+      content: SAMPLE_TEXT[mode],
+      mode,
+      collection: null,
+      createdAt: stamp,
+      updatedAt: stamp,
+    };
+    state.saved.unshift(note);
+    recordVersion(note);
+    state.drafts[mode] = { text: note.content, noteId: note.id, collection: null };
+  }
+  await Promise.all([persistSaved(), persistVersions(), persistDrafts()]);
 }
 
 /**
@@ -417,6 +500,11 @@ export async function openNote(id) {
 export function addSampleText(mode = state.mode) {
   setDraft(SAMPLE_TEXT[mode], { mode, immediate: true });
 }
+
+/** The draft is the sample just as it was put in, so there's nothing of the
+ *  writer's to lose with it. */
+export const isDraftUntouchedSample = (mode = state.mode) =>
+  !draft(mode).noteId && isSampleText(draft(mode).text, mode);
 
 // =============================================================================
 // SAVING, AND EVERY VERSION OF IT

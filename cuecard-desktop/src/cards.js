@@ -8,10 +8,13 @@
  *
  * With Voice Control on, the cards turn themselves as the reader's voice
  * reaches the next one; the camera or the microphone can record a take.
+ *
+ * The card on top is as big as its margins leave it. They're set with a ruler
+ * over the deck, opened from Settings.
  */
 
 import { cards as cardsOf, formatTime, wordCount } from './parser.js';
-import { settings, timerColor, timerDuration, timerStyle } from './settings.js';
+import { CARDS_MARGIN_RANGE, setSetting, settings, timerDuration, timerStage, timerStageColor, timerStyle } from './settings.js';
 import { cardHtml } from './ui.js';
 import { hydrateImages } from './images.js';
 import { icon } from './icons.js';
@@ -20,6 +23,7 @@ import { canFollowVoice } from './native.js';
 import { createVoiceFollower, finishVoiceSession, renderFollowSwitch, spokenDeck, trackFollowSwitch } from './voice.js';
 import { createReaderRecording } from './recording.js';
 import { readerBar, readerBarHtml } from './reader-bar.js';
+import { areaRect, bottomShare, createRuler, readerArea, topShare } from './ruler.js';
 
 /** Words a card can still have unheard when the reader pauses, and be done. */
 const WORDS_LEFT_TO_TURN = 2;
@@ -39,11 +43,21 @@ const PEEK = 14;
 /** The room round a card's words (see `.deck-face`). */
 const FACE_PADDING = 24;
 
+/** The room above the stack, and below it for the dots. */
+const STACK_TOP = 12;
+const STACK_BOTTOM = 49;
+
+/** The widest the side margins go: a card keeps at least 40% of the width. */
+const MARGIN_SHARE = 0.3;
+
 /** The most dots shown: a long deck shows the ones around the card on top. */
 const MAX_DOTS = 9;
 
-/** @param onSettings Opens Settings at a group of them, and calls back once they're closed. */
-export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scriptId, onVoiceSession } = {}) {
+/**
+ * @param onSettings Opens Settings at a group of them, and calls back once they're closed.
+ * @param onRulerChange The margins ruler opened or closed.
+ */
+export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scriptId, onVoiceSession, onRulerChange } = {}) {
   root.innerHTML = `
     ${readerBarHtml()}
 
@@ -101,6 +115,10 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     /** Where the voice reached in the deck's words, and the card it showed. */
     voicePlace: null,
     endOfCardTurn: null,
+    /** The margins ruler, while it's open, and the margins as an edge of it
+     *  is dragged. */
+    ruler: null,
+    draggedArea: null,
   };
 
   const voice = createVoiceFollower({
@@ -216,6 +234,97 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     }
   }
 
+  // =============================================================================
+  // MARGINS
+  // =============================================================================
+
+  /** Where the card on top goes, with the margins as saved. It keeps at least
+   *  40% of the width, and room for three lines. */
+  function savedArea() {
+    const width = el.stage.clientWidth;
+    const height = el.stage.clientHeight;
+    const lowest = CARDS_MARGIN_RANGE[0];
+    const highest = Math.max(lowest, Math.min(CARDS_MARGIN_RANGE[1], width * MARGIN_SHARE));
+    return readerArea({
+      bounds: {
+        x: lowest,
+        y: STACK_TOP,
+        width: Math.max(width - 2 * lowest, 0),
+        // The cards behind it peek out below, and the dots under them.
+        height: Math.max(height - STACK_TOP - STACK_BOTTOM, 0),
+      },
+      minimum: {
+        width: Math.max(width - 2 * highest, 0),
+        height: Math.ceil(settings.cardsFontSize * 1.32 * 3) + FACE_PADDING * 2,
+      },
+      side: settings.cardsMargin - lowest,
+      topShare: settings.cardsTopMargin,
+      bottomShare: settings.cardsBottomMargin,
+    });
+  }
+
+  /** The stack where the margins put it. */
+  function placeStack() {
+    const rect = areaRect(deck.draggedArea || savedArea());
+    Object.assign(el.stack.style, {
+      left: `${rect.x}px`,
+      top: `${rect.y}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+    });
+  }
+
+  /** Keep the margin of the edge that was moved. */
+  function saveMargin(moved, edge) {
+    if (edge === 'top') void setSetting('cardsTopMargin', topShare(moved), { track: false });
+    else if (edge === 'bottom') void setSetting('cardsBottomMargin', bottomShare(moved), { track: false });
+    else void setSetting('cardsMargin', Math.round(areaRect(moved).x), { track: false });
+  }
+
+  /** Where the stage sits in the reader, for the ruler over both. */
+  function stageOrigin() {
+    const outer = root.getBoundingClientRect();
+    const inner = el.stage.getBoundingClientRect();
+    return { x: inner.left - outer.left, y: inner.top - outer.top };
+  }
+
+  /** The ruler over the deck, from Settings. Nothing turns until Done. */
+  function openRuler() {
+    if (!deck.open || deck.ruler) return;
+    holdStill();
+    root.classList.add('is-adjusting-margins');
+    deck.ruler = createRuler(root, {
+      screen: 'cards',
+      area: savedArea,
+      origin: stageOrigin,
+      onDrag: (dragged) => {
+        deck.draggedArea = dragged;
+        placeStack();
+      },
+      onChange: (moved, edge) => {
+        saveMargin(moved, edge);
+        placeStack();
+      },
+      onDone: () => {
+        trackClick('cards_margins_done', 'cards');
+        closeRuler();
+      },
+    });
+    onRulerChange?.(true);
+  }
+
+  function closeRuler() {
+    if (!deck.ruler) return;
+    deck.ruler.remove();
+    deck.ruler = null;
+    deck.draggedArea = null;
+    root.classList.remove('is-adjusting-margins');
+    placeStack();
+    onRulerChange?.(false);
+    // Opening Settings stopped Voice Control.
+    carryOn();
+  }
+
   /** A card too long for the window shrinks to fit rather than being cut off. */
   function fit({ face, text }) {
     let size = settings.cardsFontSize;
@@ -231,10 +340,16 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
   /** The window was sized, or the stack made room for the recorder. */
   const resized = new ResizeObserver(() => {
     if (!deck.open) return;
+    placeStack();
+    deck.ruler?.render();
+  });
+  resized.observe(el.stage);
+  const refit = new ResizeObserver(() => {
+    if (!deck.open) return;
     deck.pieces.forEach(fit);
     place();
   });
-  resized.observe(el.stack);
+  refit.observe(el.stack);
 
   /** A dot a card. A long deck shows the dots around the card on top, the ones
    *  at either edge shrunk to say there are more. A click turns to its card. */
@@ -273,7 +388,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
   // =============================================================================
 
   el.stage.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || event.target.closest('button')) return;
+    if (event.button !== 0 || event.target.closest('button') || deck.ruler) return;
     deck.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now(), moving: false };
   });
 
@@ -315,7 +430,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     const elapsed = Math.floor((performance.now() - deck.openedAt) / 1000);
     const remaining = duration - elapsed;
     el.timer.textContent = formatTime(duration > 0 ? remaining : elapsed);
-    el.timer.style.color = `var(--color-${timerColor(style, remaining, duration)})`;
+    el.timer.style.color = timerStageColor(timerStage(style, remaining, duration));
   }
 
   function go(by, source = 'tap') {
@@ -411,7 +526,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
   }
 
   function carryOn() {
-    if (deck.open && deck.follows && !voice.isActive) listen();
+    if (deck.open && deck.follows && !voice.isActive && !deck.ruler) listen();
   }
 
   function openSettings(group) {
@@ -446,7 +561,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
 
   // Two fingers sideways on a trackpad turn the card, once per swipe.
   el.stage.addEventListener('wheel', (event) => {
-    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    if (deck.ruler || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
     event.preventDefault();
     if (deck.swipeTimer === 'locked') return;
     deck.swipe += event.deltaX;
@@ -468,7 +583,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
   }, { passive: false });
 
   function onKeyDown(event) {
-    if (!deck.open) return;
+    if (!deck.open || deck.ruler) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (document.querySelector('.alert-layer, .sheet-layer')) return;
     const key = event.key;
@@ -511,6 +626,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     renderTimerVisibility();
     renderFollow();
     root.hidden = false;
+    placeStack();
     document.addEventListener('keydown', onKeyDown, true);
     track('cards_started', { card_count: deck.cards.length, word_count: wordCount(text), timer_duration: timerDuration('cards') });
     requestAnimationFrame(() => render());
@@ -521,6 +637,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
 
   function close() {
     if (!deck.open) return;
+    closeRuler();
     track('cards_closed', {
       elapsed_time: Math.floor((performance.now() - deck.openedAt) / 1000),
       cards_seen: Math.min(deck.index + 1, deck.cards.length),
@@ -555,8 +672,21 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
       updateTimer();
     },
     isOpen: () => deck.open,
+    openRuler,
+    closeRuler,
+    isRulerOpen: () => Boolean(deck.ruler),
+
+    /** For tips: the places on this screen they point at. */
+    spots: () => ({
+      topCard: deck.pieces.get(deck.index)?.back || el.stack,
+      voiceControl: canFollowVoice() ? el.follow : null,
+      options: recording.buttons,
+      settings: header.settings,
+    }),
+
     restyle: () => {
       if (!deck.open) return;
+      placeStack();
       clearPieces();
       render();
       renderTimerVisibility();

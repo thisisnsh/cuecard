@@ -8,7 +8,9 @@
  *
  * As on the phone, the reading line can be moved with the guide in the margin,
  * `[anchor]`s are jumped between with the buttons at either end, and the text
- * can be flipped for a teleprompter's glass.
+ * can be flipped for a teleprompter's glass. The margins are set with a ruler
+ * over the script, opened from Settings: the sides keep the words in from the
+ * edges, and the top and bottom keep the reading line between them.
  *
  * With Voice Control on, the reader's voice moves the script instead of the
  * clock: the line being said is brought to the reading line, and the timer
@@ -22,7 +24,7 @@
  */
 
 import { formatTime, wordCount } from './parser.js';
-import { SCRIPT_MARGIN_RANGE, clamp, setSetting, settings, timerColor, timerDuration, timerStyle } from './settings.js';
+import { SCRIPT_MARGIN_RANGE, clamp, setSetting, settings, timerDuration, timerStage, timerStageColor, timerStyle } from './settings.js';
 import { scriptHtml } from './ui.js';
 import { hydrateImages } from './images.js';
 import { icon } from './icons.js';
@@ -31,6 +33,7 @@ import { canFollowVoice } from './native.js';
 import { createVoiceFollower, finishVoiceSession, renderFollowSwitch, trackFollowSwitch } from './voice.js';
 import { createReaderRecording } from './recording.js';
 import { readerBar, readerBarHtml } from './reader-bar.js';
+import { areaRect, bottomShare, createRuler, readerArea, topShare } from './ruler.js';
 
 /** Where the line being read sits with the guide turned off: just above centre. */
 const DEFAULT_READING_LINE = 0.45;
@@ -44,19 +47,26 @@ const ANCHOR_SLACK = 0.25;
 /** How quickly the script eases to the line the voice reached, per second. */
 const FOLLOW_EASING = 7;
 
-/** The least room between the header and the line being read. The margin
- *  line's pointer sits in it. */
+/** The least room between the header and the line being read. */
 const TOP_CLEARANCE = 28;
 
-/** The widest the margins go: the script keeps at least 40% of the width. */
+/** The widest the side margins go: the script keeps at least 40% of the width. */
 const MARGIN_SHARE = 0.3;
+
+/** Between a margin's edge and the reading line nearest it. */
+const MARGIN_GAP = 4;
+
+/** How far the script fades out past a top or bottom margin that's taken it
+ *  clear of the header or the controls. */
+const MARGIN_FADE = 20;
 
 /**
  * @param scriptId Whose takes are recorded here.
  * @param onSettings Opens Settings at a group of them.
  * @param onVoiceSession Called with a Voice Control session worth asking about.
+ * @param onRulerChange The margins ruler opened or closed.
  */
-export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, onSettings, scriptId, onVoiceSession } = {}) {
+export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, onSettings, scriptId, onVoiceSession, onRulerChange } = {}) {
   root.innerHTML = `
     ${readerBarHtml()}
 
@@ -66,12 +76,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
         <div class="reading-guide-rule"></div>
         <button class="reading-guide-handle" aria-label="Reading Guide" title="Drag to move the reading line">
           <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M2 1.5 10.5 8 2 14.5Z" fill="currentColor"/></svg>
-        </button>
-      </div>
-      <div class="margin-line">
-        <div class="margin-rule"></div>
-        <button class="margin-handle" aria-label="Margins" title="Drag to set the margins">
-          <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1.5 1.5h11L7 10.5Z" fill="currentColor"/></svg>
         </button>
       </div>
     </div>
@@ -111,8 +115,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     restart: root.querySelector('[data-role="restart"]'),
     prevAnchor: root.querySelector('[data-role="prev-anchor"]'),
     nextAnchor: root.querySelector('[data-role="next-anchor"]'),
-    margin: root.querySelector('.margin-line'),
-    marginHandle: root.querySelector('.margin-handle'),
     dock: root.querySelector('.reader-dock'),
     followRow: root.querySelector('.follow-row'),
     follow: root.querySelector('[data-role="follow"]'),
@@ -146,7 +148,10 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     /** The reading line's distance from the top of the stage, in pixels. */
     readingTop: 0,
     dragging: null,
-    marginDrag: null,
+    /** The margins ruler, while it's open, and the margins as an edge of it
+     *  is dragged. */
+    ruler: null,
+    draggedArea: null,
     /** Voice Control is moving the script, rather than the clock. */
     follows: false,
     /** The line the voice reached, and the line on the reading line as the
@@ -184,7 +189,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       pause: () => pause(),
       isPlaying: () => run.playing || run.countingDown,
     },
-    onChange: () => renderMargin(),
     onSettings: () => openSettings('recording'),
   });
   header.trailing.prepend(recording.buttons);
@@ -232,68 +236,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
   // MARGINS
   // =============================================================================
 
-  /** The margins for this width: never so wide the script gets narrow. */
-  function marginFor(value, width = el.stage.clientWidth) {
-    const highest = Math.max(SCRIPT_MARGIN_RANGE[0], Math.min(SCRIPT_MARGIN_RANGE[1], width * MARGIN_SHARE));
-    return clamp(value, [SCRIPT_MARGIN_RANGE[0], highest]);
-  }
-
-  function applyMargin(value = settings.scriptMargin) {
-    const margin = Math.round(marginFor(value));
-    el.text.style.paddingLeft = `${margin}px`;
-    el.text.style.paddingRight = `${margin}px`;
-    root.style.setProperty('--script-margin', `${margin}px`);
-    el.margin.style.left = `${margin}px`;
-  }
-
-  /** Out of the way while the script is read, followed or recorded. */
-  function renderMargin() {
-    const busy = run.playing || run.countingDown || run.follows || recording.isRecording();
-    el.margin.classList.toggle('is-hidden', busy);
-  }
-
-  el.marginHandle.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    el.marginHandle.setPointerCapture(event.pointerId);
-    run.marginDrag = { startX: event.clientX, start: marginFor(settings.scriptMargin), value: null };
-    root.classList.add('is-dragging-margin');
-  });
-
-  el.marginHandle.addEventListener('pointermove', (event) => {
-    if (!run.marginDrag) return;
-    run.marginDrag.value = marginFor(run.marginDrag.start + event.clientX - run.marginDrag.startX);
-    applyMargin(run.marginDrag.value);
-  });
-
-  const endMarginDrag = () => {
-    if (!run.marginDrag) return;
-    const { value } = run.marginDrag;
-    run.marginDrag = null;
-    root.classList.remove('is-dragging-margin');
-    if (value === null) return;
-    trackClick('margin_drag', 'teleprompter');
-    void setSetting('scriptMargin', Math.round(value), { track: false });
-    layout();
-  };
-  el.marginHandle.addEventListener('pointerup', endMarginDrag);
-  el.marginHandle.addEventListener('pointercancel', endMarginDrag);
-
-  el.marginHandle.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    event.stopPropagation();
-    const by = event.key === 'ArrowRight' ? 8 : -8;
-    void setSetting('scriptMargin', Math.round(marginFor(marginFor(settings.scriptMargin) + by)), { track: false });
-    applyMargin();
-    layout();
-  });
-
-  function applyFlip() {
-    const x = settings.mirrorsText ? -1 : 1;
-    const y = settings.flipsTextVertically ? -1 : 1;
-    el.scroll.style.transform = x === 1 && y === 1 ? '' : `scale(${x}, ${y})`;
-  }
-
   /** How tall the header is, over the top of the script. */
   const headerHeight = () => header.bar.offsetHeight;
 
@@ -304,21 +246,139 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     return Math.round(canFollow() ? clamp(room * 0.3, [96, 150]) : clamp(room * 0.2, [56, 96]));
   }
 
-  /** The highest and lowest the reading line goes: clear of the header and of
-   *  the bottom fade. */
+  /** Where the script shows, with the margins as saved: in the room between
+   *  the header and the controls. The sides keep at least 40% of the width,
+   *  and the top and bottom, three lines. */
+  function savedArea() {
+    const width = el.stage.clientWidth;
+    const height = el.stage.clientHeight;
+    const lowest = SCRIPT_MARGIN_RANGE[0];
+    const highest = Math.max(lowest, Math.min(SCRIPT_MARGIN_RANGE[1], width * MARGIN_SHARE));
+    const top = headerHeight();
+    return readerArea({
+      bounds: { x: lowest, y: top, width: Math.max(width - 2 * lowest, 0), height: Math.max(height - top - bottomFade(), 0) },
+      minimum: { width: Math.max(width - 2 * highest, 0), height: Math.ceil(lineHeight() * 3) + 8 },
+      side: settings.scriptMargin - lowest,
+      topShare: settings.scriptTopMargin,
+      bottomShare: settings.scriptBottomMargin,
+    });
+  }
+
+  /** The same, with an edge being dragged where it is now. */
+  const area = () => run.draggedArea || savedArea();
+
+  /** The script in from the sides, and fading out past the top and bottom
+   *  margins: behind the header and the controls, as far as a margin hasn't
+   *  taken it clear of them. */
+  function applyMargin() {
+    const current = area();
+    const rect = areaRect(current);
+    const margin = Math.round(rect.x);
+    el.text.style.paddingLeft = `${margin}px`;
+    el.text.style.paddingRight = `${margin}px`;
+    root.style.setProperty('--script-margin', `${margin}px`);
+
+    const head = headerHeight();
+    const room = bottomFade();
+    const topFade = Math.max(head - current.top, MARGIN_FADE);
+    const bottomFadeHeight = Math.max(room - current.bottom, MARGIN_FADE);
+    // From the top of the window: clear, then the script at full strength.
+    root.style.setProperty('--fade-top-clear', `${Math.round(head + current.top - topFade)}px`);
+    root.style.setProperty('--fade-top-solid', `${Math.round(head + current.top)}px`);
+    // From the bottom of it: the same, the other way up.
+    root.style.setProperty('--fade-bottom-solid', `${Math.round(room + current.bottom)}px`);
+    root.style.setProperty('--fade-bottom-clear', `${Math.round(room + current.bottom - bottomFadeHeight)}px`);
+  }
+
+  /** Keep the margin of the edge that was moved. The others stay as they're
+   *  saved, even where this window has no room for them. */
+  function saveMargin(moved, edge) {
+    if (edge === 'top') void setSetting('scriptTopMargin', topShare(moved), { track: false });
+    else if (edge === 'bottom') void setSetting('scriptBottomMargin', bottomShare(moved), { track: false });
+    else void setSetting('scriptMargin', Math.round(areaRect(moved).x), { track: false });
+  }
+
+  /** The ruler over the script, from Settings. The buttons step aside, and
+   *  nothing under it moves until Done. */
+  function openRuler() {
+    if (!run.open || run.ruler) return;
+    holdStill();
+    root.classList.add('is-adjusting-margins');
+    run.ruler = createRuler(root, {
+      screen: 'teleprompter',
+      area: savedArea,
+      onDrag: (dragged) => {
+        run.draggedArea = dragged;
+        applyMargin();
+        layout();
+      },
+      onChange: (moved, edge) => {
+        saveMargin(moved, edge);
+        applyMargin();
+        layout();
+      },
+      onDone: () => {
+        trackClick('teleprompter_margins_done', 'teleprompter');
+        closeRuler();
+      },
+    });
+    onRulerChange?.(true);
+  }
+
+  function closeRuler() {
+    if (!run.ruler) return;
+    run.ruler.remove();
+    run.ruler = null;
+    run.draggedArea = null;
+    root.classList.remove('is-adjusting-margins');
+    applyMargin();
+    layout();
+    showControls();
+    onRulerChange?.(false);
+  }
+
+  function applyFlip() {
+    const x = settings.mirrorsText ? -1 : 1;
+    const y = settings.flipsTextVertically ? -1 : 1;
+    el.scroll.style.transform = x === 1 && y === 1 ? '' : `scale(${x}, ${y})`;
+  }
+
+  /**
+   * The highest and lowest the reading line goes: clear of the header and of
+   * the bottom fade, and between the top and bottom margins. Measured down
+   * the script, as the reading line is: flipped upside down, that's up from
+   * the bottom of the window.
+   */
   function readingBounds() {
-    const top = headerHeight() + TOP_CLEARANCE;
-    const bottom = el.stage.clientHeight - bottomFade() - lineHeight() - 70;
+    const height = el.stage.clientHeight;
+    const rect = areaRect(area());
+    const clearTop = headerHeight() + TOP_CLEARANCE;
+    const clearBottom = height - bottomFade() - lineHeight() - 70;
+    let top;
+    let bottom;
+    if (settings.flipsTextVertically) {
+      top = Math.max(clearTop, height - (rect.y + rect.height) + MARGIN_GAP);
+      bottom = Math.min(clearBottom, height - rect.y - lineHeight());
+    } else {
+      top = Math.max(clearTop, rect.y + MARGIN_GAP);
+      bottom = Math.min(clearBottom, rect.y + rect.height - lineHeight());
+    }
     return [top, Math.max(bottom, top)];
   }
 
-  /** Where the line being read starts, from the top of the window. */
+  /** Where the line being read starts, from the top of the script. With the
+   *  guide off, just above the middle of the room the margins leave. */
   function readingTop() {
-    if (!settings.showsReadingGuide) {
-      const top = headerHeight();
-      return Math.round(top + (el.stage.clientHeight - top) * DEFAULT_READING_LINE);
-    }
     const [min, max] = readingBounds();
+    if (!settings.showsReadingGuide) {
+      const height = el.stage.clientHeight;
+      const current = area();
+      const rect = areaRect(current);
+      const fade = Math.max(bottomFade() - current.bottom, MARGIN_FADE);
+      const start = settings.flipsTextVertically ? height - (rect.y + rect.height) - fade : rect.y;
+      const end = settings.flipsTextVertically ? height - rect.y : rect.y + rect.height + fade;
+      return Math.round(clamp(start + (end - start) * DEFAULT_READING_LINE, [min, max]));
+    }
     return Math.round(min + (max - min) * settings.readingGuidePosition);
   }
 
@@ -327,7 +387,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
   function layout() {
     const height = el.stage.clientHeight;
     run.readingTop = readingTop();
-    root.style.setProperty('--fade-bottom', `${bottomFade()}px`);
     el.text.style.paddingTop = `${run.readingTop}px`;
     el.text.style.paddingBottom = `${Math.max(height - run.readingTop, 0)}px`;
     measure();
@@ -473,14 +532,14 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
 
     if (run.countingDown) {
       el.timer.textContent = formatTime(run.countdownValue);
-      el.timer.style.color = `var(--color-${style.countdownColor})`;
+      el.timer.style.color = timerStageColor('normal');
       return;
     }
 
     const elapsed = Math.floor(run.elapsed);
     const remaining = duration - elapsed;
     el.timer.textContent = formatTime(duration > 0 ? remaining : elapsed);
-    el.timer.style.color = `var(--color-${timerColor(style, remaining, duration)})`;
+    el.timer.style.color = timerStageColor(timerStage(style, remaining, duration));
   }
 
   let lastAnchorCheck = 0;
@@ -521,7 +580,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     run.elapsedAtStart = run.elapsed;
     run.startedAt = performance.now();
     updateTransport();
-    renderMargin();
     renderFollow();
     scheduleIdle();
   }
@@ -561,7 +619,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     const wants = settings.countdownSeconds > 0 && !run.hasStarted && run.source === 'script';
     if (wants) startCountdown();
     else beginPlaying();
-    renderMargin();
     recording.readerPlayed();
     onPlayStateChange?.(true);
   }
@@ -572,7 +629,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       stopCountdown();
       updateTransport();
       updateTimer();
-      renderMargin();
       recording.readerPaused();
       onPlayStateChange?.(false);
       return;
@@ -581,7 +637,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     track('teleprompter_pause');
     run.playing = false;
     updateTransport();
-    renderMargin();
     renderFollow();
     showControls();
     recording.readerPaused();
@@ -615,7 +670,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     run.programmaticTop = el.scroll.scrollTop;
     updateTransport();
     updateTimer();
-    renderMargin();
     renderFollow();
     showControls();
     recording.readerPaused();
@@ -634,7 +688,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     el.play.classList.toggle('is-counting', run.countingDown);
     if (run.countingDown) {
       el.countdown.textContent = String(run.countdownValue);
-      el.countdown.style.color = `var(--color-${timerStyle('teleprompter').countdownColor})`;
+      el.countdown.style.color = timerStageColor('normal');
     }
     el.play.setAttribute('aria-label', run.countingDown ? `Starting in ${run.countdownValue}, Pause` : running ? 'Pause' : 'Play');
     el.play.title = running ? 'Pause (Space)' : 'Play (Space)';
@@ -832,7 +886,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       run.follows = false;
     }
     updateTransport();
-    renderMargin();
     renderFollow();
     showControls();
   }
@@ -942,7 +995,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
   el.nextAnchor.addEventListener('click', () => jumpToAnchor(true));
 
   function onKeyDown(event) {
-    if (!run.open) return;
+    if (!run.open || run.ruler) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (document.querySelector('.alert-layer, .sheet-layer')) return;
     if (event.target === el.handle && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return;
@@ -971,6 +1024,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     if (!run.open) return;
     applyMargin();
     layout();
+    run.ruler?.render();
   };
   window.addEventListener('resize', onResize);
 
@@ -1010,7 +1064,6 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       run.programmaticTop = el.scroll.scrollTop;
       updateTimer();
       updateTransport();
-      renderMargin();
       renderFollow();
       el.scroll.focus({ preventScroll: true });
     });
@@ -1020,6 +1073,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
 
   function close() {
     if (!run.open) return;
+    closeRuler();
     track('teleprompter_closed', { elapsed_time: Math.floor(run.elapsed) });
     finishFollowing();
     run.follows = false;
@@ -1048,6 +1102,30 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     isOpen: () => run.open,
     isPlaying: () => run.playing,
     source: () => run.source,
+    openRuler,
+    closeRuler,
+    isRulerOpen: () => Boolean(run.ruler),
+
+    /** For tips: the places on this screen they point at. */
+    spots: () => ({
+      // The line being read, across the room the margins leave.
+      readingArea: {
+        getBoundingClientRect: () => {
+          const box = el.stage.getBoundingClientRect();
+          const rect = areaRect(area());
+          const center = run.readingTop + lineHeight() / 2;
+          const shown = settings.flipsTextVertically ? el.stage.clientHeight - center : center;
+          return new DOMRect(box.left + rect.x, box.top + shown - lineHeight() / 2, rect.width, lineHeight());
+        },
+      },
+      readingGuide: settings.showsReadingGuide && !el.guide.hidden ? el.handle : null,
+      playback: el.play,
+      anchors: run.hasAnchors ? el.nextAnchor : null,
+      voiceControl: canFollow() ? el.follow : null,
+      options: recording.buttons,
+      settings: header.settings,
+    }),
+    hasAnchors: () => run.hasAnchors,
 
     /** Replace the script mid-run — a new slide, or a changed setting. */
     setText(text, { fromSlide = false, title, subtitle } = {}) {

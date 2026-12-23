@@ -353,8 +353,10 @@ export function presentSheet({ title, className = '', onClose, doneLabel = 'Done
 
   const titleEl = sheet.querySelector('.sheet-title');
   const back = sheet.querySelector('[data-role="back"]');
+  const done = sheet.querySelector('[data-role="done"]');
   const body = sheet.querySelector('.sheet-body');
   let backHandler = null;
+  let doneHandler = null;
 
   const api = {
     sheet,
@@ -368,11 +370,18 @@ export function presentSheet({ title, className = '', onClose, doneLabel = 'Done
       back.hidden = !label;
       back.querySelector('span').textContent = label || '';
     },
+    /** Name the trailing button, and give it something else to do than close
+     *  the sheet — Save, on a page of its own. Null puts Done back. */
+    setDone(label, handler = null, { disabled = false } = {}) {
+      doneHandler = handler;
+      done.textContent = label || doneLabel;
+      done.disabled = disabled;
+    },
     close: () => close(),
   };
 
   back.addEventListener('click', () => backHandler?.());
-  sheet.querySelector('[data-role="done"]').addEventListener('click', () => close());
+  done.addEventListener('click', () => (doneHandler ? doneHandler() : close()));
 
   api.setTitle(title);
   const close = openSheet(sheet, {

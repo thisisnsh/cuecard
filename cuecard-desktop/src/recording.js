@@ -1,7 +1,7 @@
 /**
  * Recording takes while reading, as on the iPhone: the camera's picture
- * behind the script, or the microphone alone, from the buttons at the top
- * of the teleprompter and of cards. Both have the same controls, at the bottom
+ * behind the script, or the microphone alone, from Recording Options at the
+ * top of the teleprompter and of cards. Both have the same controls, at the bottom
  * of the reader, with the recording time and any message above them.
  *
  * The window records with its own camera and microphone. What it records goes
@@ -232,13 +232,15 @@ function createPcmRecorder(stream, context, onData) {
 export function createReaderRecording({ root, mode, scriptId, reader = null, onChange, onSettings }) {
   const screen = mode === 'cards' ? 'cards' : 'teleprompter';
 
-  const buttons = document.createElement('div');
-  buttons.className = 'record-switch';
-  buttons.innerHTML = `
-    <button class="record-switch-btn" data-role="mic" aria-label="Record Audio" title="Record Audio">${icon('mic', 16)}</button>
-    <button class="record-switch-btn" data-role="camera" aria-label="Record Video" title="Record Video">${icon('camera', 16)}</button>`;
-  const micButton = buttons.querySelector('[data-role="mic"]');
-  const cameraButton = buttons.querySelector('[data-role="camera"]');
+  // Recording Options, in the reader's top bar: the camera, or the
+  // microphone alone, from one menu.
+  const buttons = document.createElement('button');
+  buttons.className = 'glass-btn';
+  buttons.dataset.role = 'options';
+  buttons.setAttribute('aria-label', 'Recording Options');
+  buttons.setAttribute('aria-haspopup', 'menu');
+  buttons.title = 'Recording Options';
+  buttons.innerHTML = icon('ellipsisPlain', 16);
 
   const layer = document.createElement('div');
   layer.className = 'camera-layer';
@@ -598,17 +600,10 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     const paused = isPaused();
     const isCamera = state.panel === 'camera';
 
-    // The header steps aside while the camera records.
+    // The header steps aside while the camera records. Recording sound, the
+    // menu is red, and has nothing to switch to until it's stopped.
     root.classList.toggle('is-filming', recording && isCamera);
-    micButton.innerHTML = icon(state.panel === 'audio' ? 'micFill' : 'mic', 16);
-    cameraButton.innerHTML = icon(isCamera ? 'cameraFill' : 'camera', 16);
-    micButton.classList.toggle('is-recording', recording && !isCamera);
-    micButton.disabled = recording;
-    cameraButton.disabled = recording;
-    micButton.setAttribute('aria-label', state.panel === 'audio' ? 'Close Audio Recorder' : 'Record Audio');
-    micButton.title = micButton.getAttribute('aria-label');
-    cameraButton.setAttribute('aria-label', isCamera ? 'Close Camera' : 'Record Video');
-    cameraButton.title = cameraButton.getAttribute('aria-label');
+    buttons.classList.toggle('is-recording', recording && !isCamera);
 
     barEl.settings.hidden = recording;
     barEl.takes.hidden = recording;
@@ -685,14 +680,33 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   // BUTTONS
   // ---------------------------------------------------------------------------
 
-  micButton.addEventListener('click', () => {
-    T.trackClick(state.panel === 'audio' ? `${screen}_audio_close` : `${screen}_audio`, screen);
-    void setPanel(state.panel === 'audio' ? null : 'audio');
-  });
-  cameraButton.addEventListener('click', () => {
-    T.trackClick(state.panel === 'camera' ? `${screen}_camera_close` : `${screen}_camera`, screen);
-    void setPanel(state.panel === 'camera' ? null : 'camera');
-  });
+  function openOptions() {
+    T.trackClick(`${screen}_recording_options`, screen);
+    const isCamera = state.panel === 'camera';
+    const isAudio = state.panel === 'audio';
+    const recordingAudio = isRecording() && isAudio;
+    ui.showMenu(buttons, [
+      {
+        label: isCamera ? 'Close Camera' : 'Record Video',
+        icon: isCamera ? 'cameraFill' : 'camera',
+        disabled: recordingAudio,
+        onSelect: () => {
+          T.trackClick(isCamera ? `${screen}_camera_close` : `${screen}_camera`, screen);
+          void setPanel(isCamera ? null : 'camera');
+        },
+      },
+      {
+        label: isAudio ? 'Close Audio Recorder' : 'Record Audio',
+        icon: isAudio ? 'micFill' : 'mic',
+        disabled: recordingAudio,
+        onSelect: () => {
+          T.trackClick(isAudio ? `${screen}_audio_close` : `${screen}_audio`, screen);
+          void setPanel(isAudio ? null : 'audio');
+        },
+      },
+    ]);
+  }
+  buttons.addEventListener('click', openOptions);
   barEl.settings.addEventListener('click', () => void openSettingsMenu());
   barEl.takes.addEventListener('click', () => {
     T.trackClick(state.panel === 'camera' ? 'camera_takes' : 'audio_takes', screen);
@@ -732,7 +746,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   navigator.mediaDevices?.addEventListener?.('devicechange', onDeviceChange);
 
   return {
-    /** The microphone and camera buttons, for the reader's top bar. */
+    /** Recording Options, for the reader's top bar. */
     buttons,
     /** The message and recording time, and the controls, for its bottom. */
     status,

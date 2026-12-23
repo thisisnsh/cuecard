@@ -137,6 +137,9 @@
               <button class="format-btn" data-format="anchor" title="Add Anchor" aria-label="Add Anchor">
                 <span data-icon="anchor" data-icon-size="16"></span>
               </button>
+              <button class="format-btn" data-format="card" aria-label="Add Card">
+                <span data-icon="cardPlus" data-icon-size="16"></span>
+              </button>
               <button class="format-btn" data-format="image" title="Add Image" aria-label="Add Image">
                 <span data-icon="photo" data-icon-size="16"></span>
               </button>
@@ -179,6 +182,9 @@
         <div class="sheet-side"></div>
         <h2 class="sheet-title" id="sheet-title">Settings</h2>
         <div class="sheet-side is-trailing">
+          <button class="pill-btn sheet-pill" id="btn-tips" title="Show this screen's tips again">Tips</button>
+          <button class="icon-btn sheet-help" id="btn-help" data-icon="question" data-icon-size="15" aria-label="Help"
+            title="Help: how CueCard works, and a way to reach us"></button>
           <button class="text-btn is-strong" id="btn-sheet-done">Done</button>
         </div>
       </header>
@@ -199,6 +205,20 @@
                 </span>
                 <button class="tinted-btn" id="btn-update">Update</button>
               </div>
+            </div>
+          </section>
+
+          <section class="group" id="settings-appearance">
+            <h3 class="group-title">Appearance</h3>
+            <div class="cells">
+              <button class="cell is-action" id="btn-theme">
+                <span class="cell-label">
+                  <span class="cell-title">Theme</span>
+                  <span class="cell-sub">Light or dark, colors and font.</span>
+                </span>
+                <span class="cell-value is-tinted" id="theme-name"></span>
+                <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
+              </button>
             </div>
           </section>
 
@@ -252,21 +272,21 @@
               </div>
               <div class="cell">
                 <span class="cell-label">
-                  <span class="cell-title">Cue Color</span>
-                  <span class="cell-sub">Cues in your script.</span>
-                </span>
-                <div class="swatches is-small" data-swatches="cueColor"></div>
-              </div>
-              <div class="cell">
-                <span class="cell-label">
                   <span class="cell-title">Reading Guide Line</span>
-                  <span class="cell-sub">Marks the line to read.</span>
+                  <span class="cell-sub">A line to read at. Drag it to move it.</span>
                 </span>
                 <label class="switch">
                   <input type="checkbox" data-toggle="showsReadingGuide">
                   <span class="switch-track"></span>
                 </label>
               </div>
+              <button class="cell is-action" data-margins="teleprompter">
+                <span class="cell-label">
+                  <span class="cell-title">Margins</span>
+                  <span class="cell-sub" data-role="margins-detail"></span>
+                </span>
+                <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
+              </button>
               <div class="cell">
                 <span class="cell-label">
                   <span class="cell-title">Flip Horizontally</span>
@@ -317,13 +337,13 @@
                 </span>
                 <div class="segmented is-sizes" data-size="cardsEditorFontSize" role="group" aria-label="Cards editor text size"></div>
               </div>
-              <div class="cell">
+              <button class="cell is-action" data-margins="cards">
                 <span class="cell-label">
-                  <span class="cell-title">Cue Color</span>
-                  <span class="cell-sub">Cues on your cards.</span>
+                  <span class="cell-title">Margins</span>
+                  <span class="cell-sub" data-role="margins-detail"></span>
                 </span>
-                <div class="swatches is-small" data-swatches="cardsCueColor"></div>
-              </div>
+                <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
+              </button>
               <div class="cell">
                 <span class="cell-label">
                   <span class="cell-title">Show Timer</span>
@@ -336,13 +356,10 @@
               </div>
               <div class="cell">
                 <span class="cell-label">
-                  <span class="cell-title">Paragraphs Become Cards</span>
-                  <span class="cell-sub">A blank line in a card starts a new card.</span>
+                  <span class="cell-title">Start a New Card</span>
+                  <span class="cell-sub">As you type or paste. Cards you already have don't change.</span>
                 </span>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="cardsSplitsParagraphs">
-                  <span class="switch-track"></span>
-                </label>
+                <select class="select-field" id="select-card-split" aria-label="Start a New Card"></select>
               </div>
             </div>
           </section>
@@ -471,29 +488,6 @@
 
           <section class="group">
             <div class="cells">
-              <div class="cell">
-                <span class="cell-label">
-                  <span class="cell-title">Theme</span>
-                  <span class="cell-sub">Light, dark, or match your computer.</span>
-                </span>
-                <div class="segmented" id="seg-theme" role="group" aria-label="Theme">
-                  <button class="segment" data-value="system">System</button>
-                  <button class="segment" data-value="light">Light</button>
-                  <button class="segment" data-value="dark">Dark</button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="group">
-            <div class="cells">
-              <button class="cell is-action" id="btn-help">
-                <span class="cell-label">
-                  <span class="cell-title">Help</span>
-                  <span class="cell-sub">How CueCard works, and a way to reach us.</span>
-                </span>
-                <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
-              </button>
               <button class="cell is-action" id="btn-rate">
                 <span class="cell-label">
                   <span class="cell-title">Star on GitHub</span>

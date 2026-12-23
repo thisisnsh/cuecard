@@ -1,7 +1,7 @@
 /**
  * The row at the top of the teleprompter and of cards, the same in both, as on
- * the phone: Close and the timer on the left, and on the right the microphone
- * and the camera, the shortcuts and Settings. What's being read is named in
+ * the phone: Close and the timer on the left, and on the right Recording
+ * Options, the shortcuts and Settings. What's being read is named in
  * the middle.
  *
  * Everything but the timer fades while the script is read, or the camera
