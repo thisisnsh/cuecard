@@ -1,10 +1,9 @@
 {
-  "2.0.0": {
+  "1.20.0": {
     "features": [
-        "Your scripts, takes and settings each have their own tab.",
-        "Everything you write now saves by itself.",
-        "Watch and tag a take right after you record it.",
-        "Read, record or float a script straight from the list."
+        "Added tips to help you find your way around each screen.",
+        "Choose a built-in theme or create your own with custom colors and new font options.",
+        "Voice Control can now download support for more languages on iOS 26 and later."
     ]
   }
 }

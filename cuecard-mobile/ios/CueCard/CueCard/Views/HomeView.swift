@@ -1,24 +1,34 @@
 import SwiftUI
+import StoreKit
 import PhotosUI
 import FirebaseAnalytics
 import FirebaseCrashlytics
 
-/// The editor, opened from the library on one script: written in its mode and
-/// saved as it's written, then read, floated or recorded from here.
+/// The editor, opened from the library on one script: written in its mode,
+/// played from here, and saved back to the library.
 struct HomeView: View {
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.colorScheme) var colorScheme
-    @Environment(\.dismiss) private var dismiss
-    @State private var launcher = ReaderLauncher()
-    /// The title as it's typed. It becomes the script's once typing ends.
-    @State private var title = ""
-    @FocusState private var isTitleFocused: Bool
+    @State private var showingSettings = false
+    @State private var walkthrough = Walkthrough()
+    @State private var showingTeleprompter = false
+    @State private var showingCards = false
+    /// The cards showing were opened from the watch, not from the editor.
+    @State private var cardsOpenedOnWatch = false
     @State private var showingTimer = false
     @State private var showingVersions = false
     @State private var showingTakes = false
-    @State private var noteToCollect: SavedNote?
+    @State private var showingSaveDialog = false
+    @State private var saveNoteTitle = ""
+    @State private var showingSaveAsNew = false
+    @State private var saveAsNewTitle = ""
+    @State private var showingRename = false
+    @State private var renameTitle = ""
     @State private var showingImagePicker = false
     @State private var pickedImages: [PhotosPickerItem] = []
+    /// Brief confirmation after the Save action, in the status at the bottom.
+    @State private var showsSaved = false
+    @State private var savedTask: Task<Void, Never>?
     @State private var errorMessage: String?
     @State private var isEditorFocused = false
     @StateObject private var editorController = CueEditorController()
@@ -26,509 +36,407 @@ struct HomeView: View {
     @StateObject private var review = ScriptReview()
     /// Why Suggestions can't help yet, once its button has been tapped.
     @State private var suggestionsUnavailable: String?
-    /// A review of suggestions to ask the writer about.
-    @State private var finishedReview: SuggestionsMetrics?
     /// Measured so every line stays clear of the controls, including larger text.
-    @State private var bottomControlsHeight: CGFloat = 80
-    /// Cards are being picked to duplicate or remove together.
+    @State private var bottomControlsHeight: CGFloat = 128
+    /// Cards are being picked to remove together.
     @State private var isSelectingCards = false
     @State private var selectedCards: Set<UUID> = []
+    @State private var confirmingCardRemoval = false
     /// Cards moved, last at the end, to undo from the options.
     @State private var cardMoves: [CardMove] = []
+    /// The strip at the bottom edge, home indicator and all, where the
+    /// script's status sits below the controls.
+    @State private var bottomEdgeHeight: CGFloat = 0
+    /// A use of an AI feature to ask the reader about.
+    @State private var aiExperience: AIExperience?
+    /// What Suggestions AI is doing shows over the controls; how to take a
+    /// suggestion only for a few seconds.
+    @State private var showsSuggestionsStatus = true
     @ObservedObject private var watch = WatchSessionService.shared
+    @ObservedObject private var cardsSession = CueCardsSession.shared
     @StateObject private var takes = TakesLibrary()
+    @Namespace private var takesTransition
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
 
-    private static let screen = "home"
-
-    private var mode: ScriptMode { settingsService.settings.scriptMode }
-    private var isCardsMode: Bool { mode == .cards }
+    /// How far the editor reaches up under the top bar: to its middle, so the
+    /// script fades out from there down, as gently as it does at the bottom.
+    private static let editorTopOverlap: CGFloat = 22
+    /// The most characters of the title the status line shows.
+    private static let footerTitleLimit = 20
 
     private var hasNotes: Bool {
         !settingsService.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private var isWriting: Bool { isEditorFocused || isTitleFocused }
+    private var isCardsMode: Bool { settingsService.settings.scriptMode == .cards }
 
-    private var hasTakes: Bool {
-        !takes.takes.isEmpty || (takes.hasSessions && (takes.status == .notDetermined || takes.status == .limited))
+    /// The open note has older versions to go back to.
+    private var hasVersionHistory: Bool {
+        guard let id = settingsService.currentNoteId else { return false }
+        return (settingsService.versionCounts[id] ?? 1) > 1
     }
 
-    /// Suggestions from Apple's on-device model. Not shown where this iPhone
-    /// has no model to ask.
+    /// The script's title, or what it is while it has none, at the start of
+    /// the status at the bottom edge. A saved one opens to be renamed.
+    @ViewBuilder
+    private var titleControl: some View {
+        let mode = settingsService.settings.scriptMode
+        let note = settingsService.currentNote
+        let title = note?.title
+            ?? (mode == .cards ? String(localized: "New Deck") : String(localized: "New Script"))
+        // Kept short, so the version beside it always has room.
+        let shown = title.count > Self.footerTitleLimit
+            ? title.prefix(Self.footerTitleLimit).trimmingCharacters(in: .whitespaces) + "…"
+            : title
+        let label = Text(verbatim: shown)
+            .lineLimit(1)
+            .truncationMode(.tail)
+
+        if let note {
+            Button {
+                AnalyticsEvents.logButtonClick("rename_note", screen: "home")
+                isEditorFocused = false
+                renameTitle = note.title
+                showingRename = true
+            } label: {
+                label
+                    .frame(minHeight: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityHint(String(localized: "Renames the script"))
+        } else {
+            label
+        }
+    }
+
+    private func showCardsOpenedOnWatch() {
+        guard scenePhase == .active, !cardsSession.cards.isEmpty, !showingCards,
+              !showingTeleprompter, !showingSettings,
+              !showingTimer, !showingTakes else { return }
+        cardsOpenedOnWatch = true
+        showingCards = true
+    }
+
+    /// Ask for a review once the teleprompter has closed and the user is back on a
+    /// calm screen. The delay lets the full-screen dismissal finish first, so the
+    /// system alert doesn't land on top of an animating view.
+    private func requestReviewIfEarned() {
+        guard ReviewPromptService.shared.shouldRequestReview else { return }
+
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            ReviewPromptService.shared.logReviewRequested()
+            requestReview()
+        }
+    }
+
+    /// The timer's length, or that none is set, with its clock drawn in the
+    /// color it starts in. Opens the timer sheet. Gone while the mode's timer
+    /// is turned off in Settings.
+    @ViewBuilder
+    private var timerControl: some View {
+        if hasNotes && settingsService.settings.activeShowsTimer {
+            let settings = settingsService.settings
+            let duration = settings.activeTimerMinutes * 60 + settings.activeTimerSeconds
+            Button {
+                AnalyticsEvents.logButtonClick("set_timer", screen: "home")
+                isEditorFocused = false
+                showingTimer = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "timer")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(duration > 0
+                            ? settings.theme.shown(in: colorScheme).timer.color
+                            : AppColors.textSecondary(for: colorScheme))
+                    Text(duration > 0 ? TimerSheet.format(duration) : String(localized: "No Timer"))
+                        .font(.theme(.subheadline).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 52)
+                .fixedSize(horizontal: true, vertical: false)
+                .glassedEffect(in: Capsule())
+                .shadow(color: Color.black.opacity(0.1), radius: 10)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(duration > 0 ? "Timer, \(TimerSheet.format(duration))" : "Timer, not set")
+            .walkthroughSpot(.timer, in: walkthrough)
+        } else if !hasNotes {
+            Button(action: {
+                AnalyticsEvents.logButtonClick("add_sample_text", screen: "home")
+                settingsService.addSampleText()
+            }) {
+                Text("Add Sample Text")
+                    .font(.theme(.subheadline).weight(.semibold))
+                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .glassedEffect(in: Capsule())
+            }
+            .walkthroughSpot(.sampleText, in: walkthrough)
+        }
+    }
+
+    /// Back from the teleprompter: anything recorded while it was open is a
+    /// take now. After Voice Control, the reader is asked how it went —
+    /// in place of the review prompt, so it's one question at a time.
+    private func teleprompterDidClose() {
+        takes.reload()
+        if let metrics = VoiceFeedback.shared.pending {
+            VoiceFeedback.shared.pending = nil
+            aiExperience = .voice(metrics)
+        } else {
+            requestReviewIfEarned()
+        }
+    }
+
+    /// Back from the cards: anything recorded is a take now. After Follow
+    /// Me AI, the reader is asked how it went.
+    private func cardsDidClose() {
+        takes.reload()
+        if let metrics = VoiceFeedback.shared.pending {
+            VoiceFeedback.shared.pending = nil
+            aiExperience = .voice(metrics)
+        }
+    }
+
+    /// Suggestions from Apple's on-device model, for a script being written for
+    /// the teleprompter. Not shown where this iPhone has no model to ask.
     private var showsSuggestions: Bool {
         hasNotes && OnDeviceModelAvailability.current != .unsupported
     }
 
-    var body: some View {
-        handlingSuggestions(home)
-            .sheet(isPresented: Binding(
-                get: { finishedReview != nil },
-                set: { if !$0 { finishedReview = nil } }
-            )) {
-                if let finishedReview {
-                    AIFeedbackSheet(experience: .suggestions(finishedReview))
-                }
-            }
-            // Anything recorded while a reader was open is a take now.
-            .readers(launcher, onClose: takes.reload)
-    }
-
-    // MARK: - Page
-
-    private var home: some View {
-        VStack(spacing: 0) {
-            pageHeader
-            editor
-        }
-        .background(AppColors.background(for: colorScheme).ignoresSafeArea())
-        .overlay(alignment: .bottom) {
-            // Picking cards, the editor's own buttons take their place.
-            if !isSelectingCards {
-                bottomControls
-                    .frame(maxWidth: 680)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        if !isWriting { bottomControlsHeight = height }
-                    }
-            }
-        }
-        .animation(.easeInOut(duration: 0.2), value: isWriting)
-        .animation(.easeInOut(duration: 0.2), value: isSelectingCards)
-        .onChange(of: isCardsMode) { isSelectingCards = false }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        // No bar background: the page runs up under it.
-        .toolbarBackground(.hidden, for: .navigationBar)
-        // Reading and recording take the tabs' place.
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar { toolbar }
-        .modifier(EditorSheets(editor: self))
-        .onChange(of: pickedImages) {
-            addPickedImages()
-        }
-        .onChange(of: isEditorFocused) {
-            // The writing has stopped: a version of its own.
-            if !isEditorFocused { save() }
-        }
-        .onChange(of: isTitleFocused) {
-            if !isTitleFocused { rename() }
-        }
-        .onChange(of: settingsService.currentNote?.title, initial: true) { showTitle() }
-        .onChange(of: scenePhase) {
-            if scenePhase == .active { takes.reload() }
-        }
-        .onChange(of: settingsService.currentScriptID) {
-            isSelectingCards = false
-            cardMoves = []
-            showTitle()
-            takes.load(scriptID: settingsService.currentScriptID)
-        }
-        .onAppear {
-            takes.load(scriptID: settingsService.currentScriptID)
-            Analytics.logEvent(AnalyticsEventScreenView, parameters: [
-                AnalyticsParameterScreenName: Self.screen,
-                AnalyticsParameterScreenClass: "HomeView"
-            ])
-        }
-        .task {
-            // A new script opens ready to write, once it has slid in.
-            guard !hasNotes, settingsService.currentNoteId == nil else { return }
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled, !hasNotes, launcher.isIdle else { return }
-            isEditorFocused = true
-        }
-        .onDisappear { settingsService.commitEditing() }
-    }
-
-    /// The title, written right on the page, and where the script is kept.
-    private var pageHeader: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            TextField(isCardsMode ? "New Cards" : "New Script", text: $title.limitedToTitle())
-                .font(.theme(.title).bold())
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                .focused($isTitleFocused)
-                .submitLabel(.done)
-                .disabled(isSelectingCards || review.isActive)
-                .accessibilityLabel("Title")
-            if !isWriting {
-                details
-                    .transition(.opacity)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 2)
-        .padding(.bottom, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// How many cards there are, the collection, whether it's saved, and
-    /// whether it's on the watch.
-    private var details: some View {
-        HStack(spacing: 10) {
-            if isCardsMode {
-                Text("\(CueCards.cards(in: settingsService.notes).count) cards", comment: "How many cards a deck has")
-            }
-            if let note = settingsService.currentNote {
-                if let collection = note.collection {
-                    Button {
-                        AnalyticsEvents.logButtonClick("collection_header", screen: Self.screen)
-                        noteToCollect = note
-                    } label: {
-                        Label(collection, systemImage: "folder")
-                            .labelStyle(.titleAndIcon)
-                            .lineLimit(1)
-                    }
-                }
-                Text(settingsService.hasUnsavedChanges ? "Saving…" : "Saved")
-                if watch.isWatchAppInstalled, settingsService.watchNoteIDs.contains(note.id) {
-                    Label("On Apple Watch", systemImage: "applewatch")
-                        .lineLimit(1)
-                }
-            }
-        }
-        .imageScale(.small)
-        .font(.theme(.footnote))
-        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-    }
-
     @ViewBuilder
-    private var editor: some View {
-        if isCardsMode {
-            CardsEditorView(
-                text: $settingsService.notes,
-                isFocused: $isEditorFocused,
-                controller: editorController,
-                theme: settingsService.settings.theme,
-                colorScheme: colorScheme,
-                fontSize: CGFloat(settingsService.settings.cards.editorFontSize),
-                cardLimit: settingsService.settings.cards.characterLimit,
-                bottomInset: isEditorFocused ? CueBar.height : bottomControlsHeight,
-                suggestionMarks: suggestionMarks,
-                split: settingsService.settings.cards.split,
-                moves: $cardMoves,
-                isSelecting: $isSelectingCards,
-                selection: $selectedCards
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private var suggestionsControl: some View {
+        let availability = OnDeviceModelAvailability.current
+        if showsSuggestions {
+            SuggestionsButton(colorScheme: colorScheme, isOn: review.isActive) {
+                if review.isActive {
+                    AnalyticsEvents.logButtonClick(review.isRunning ? "suggestions_stop" : "suggestions_done",
+                                                   screen: "home", parameters: ["left": review.suggestions.count])
+                    review.finish()
+                    return
+                }
+                AnalyticsEvents.logButtonClick("suggestions", screen: "home")
+                isEditorFocused = false
+                if case .unavailable(let reason) = availability {
+                    suggestionsUnavailable = reason
+                } else if isCardsMode {
+                    startDeckReview()
+                } else {
+                    review.start(script: settingsService.notes)
+                }
+            }
+            .walkthroughSpot(.suggestions, in: walkthrough)
+            .transition(.scale.combined(with: .opacity))
+        }
+    }
+
+    /// Review the deck as the cards editor writes it, so where each card
+    /// starts in the script is where the editor puts it. A deck written
+    /// some other way — imported, say — is brought to that form first;
+    /// its cards stay the same.
+    private func startDeckReview() {
+        let deck = CueCards.script(for: CueCards.editableCards(in: settingsService.notes))
+        if deck != settingsService.notes { settingsService.notes = deck }
+        review.start(script: deck, cardLimit: settingsService.settings.cards.characterLimit)
+    }
+
+    /// Put an accepted suggestion into the script. The editor makes the
+    /// same change in place, so it stays where it's scrolled to.
+    private func applySuggestion(_ edit: (range: NSRange, replacement: String)) {
+        settingsService.notes = (settingsService.notes as NSString)
+            .replacingCharacters(in: edit.range, with: edit.replacement)
+    }
+
+    /// The suggestions being reviewed, for the editor to show, and what a
+    /// tap on one does.
+    private var suggestionMarks: SuggestionMarks? {
+        guard review.isActive else { return nil }
+        return SuggestionMarks(
+            suggestions: review.suggestions,
+            focused: review.focusedID,
+            onFocus: { review.focusedID = $0 },
+            onUnfocus: { if review.focusedID == $0 { review.focusedID = nil } },
+            onAccept: { id in
+                if let edit = review.accept(id) { applySuggestion(edit) }
+            },
+            onReject: { review.reject($0) }
+        )
+    }
+
+    /// The videos recorded while the teleprompter or cards were open on the script. Once
+    /// it has been, and before Photos can be read, a button to go find them.
+    @ViewBuilder
+    private var takesControl: some View {
+        if hasTakes {
+            Button {
+                AnalyticsEvents.logButtonClick("takes", screen: "home")
+                isEditorFocused = false
+                showingTakes = true
+            } label: {
+                TakesIcon(count: takes.takes.count, colorScheme: colorScheme, transition: takesTransition)
+            }
+            .buttonStyle(.plain)
+            .walkthroughSpot(.takes, in: walkthrough)
+            .transition(.scale.combined(with: .opacity))
+        }
+    }
+
+    /// Save to the open note, or ask for a title if the script isn't one yet.
+    /// `button` says which of the save buttons was used.
+    private func save(from button: String) {
+        AnalyticsEvents.logButtonClick(button, screen: "home")
+        if settingsService.currentNoteId != nil {
+            if settingsService.saveChangesToCurrentNote() {
+                flashSaved()
+            } else {
+                errorMessage = String(localized: "Your note couldn't be saved. Try again.")
+            }
         } else {
-            NotesEditorView(
-                text: $settingsService.notes,
-                isFocused: $isEditorFocused,
-                controller: editorController,
-                theme: settingsService.settings.theme,
-                colorScheme: colorScheme,
-                fontSize: CGFloat(settingsService.settings.editorFontSize),
-                keyboardOverlayHeight: CueBar.height,
-                restingOverlayHeight: bottomControlsHeight,
-                suggestionMarks: suggestionMarks
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // The editor makes its own room for the keyboard, as scroll
-            // inset. SwiftUI's avoidance would resize it instead, and the
-            // gap it leaves behind on dismissal cuts the script off.
-            .ignoresSafeArea(.keyboard, edges: .bottom)
+            saveNoteTitle = ""
+            showingSaveDialog = true
         }
     }
 
-    // MARK: - Bottom
-
-    /// What floats over the bottom of the script: the cue bar while writing,
-    /// a suggestion while they're open, or the ways to read it.
-    @ViewBuilder
-    private var bottomControls: some View {
-        if isEditorFocused {
-            CueBar(
-                colorScheme: colorScheme,
-                onAddCue: insertCue,
-                onAddReadyCue: { text in
-                    AnalyticsEvents.logButtonClick("insert_ready_cue", screen: Self.screen)
-                    editorController.insertCue(text)
-                },
-                // Anchors are for jumping through the teleprompter;
-                // cards are turned one at a time.
-                onAddAnchor: isCardsMode ? nil : insertAnchor,
-                onAddCard: isCardsMode ? splitCard : nil,
-                onAddImage: {
-                    AnalyticsEvents.logButtonClick("insert_image", screen: Self.screen)
-                    showingImagePicker = true
-                },
-                onFormat: format
-            )
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if review.isActive {
-            SuggestionsPanel(review: review, onAccept: accept, onClose: closeSuggestions)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if !isTitleFocused {
-            readingControls
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .transition(.opacity)
+    private func flashSaved() {
+        showsSaved = true
+        savedTask?.cancel()
+        savedTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            showsSaved = false
         }
     }
 
-    /// Read and Float side by side, and Record on its own. Cards don't float,
-    /// so Read is the one that stands out there.
-    private var readingControls: some View {
-        HStack(spacing: 12) {
-            if isCardsMode {
-                Button { open(.read) } label: {
-                    Label("Read", systemImage: "play.fill")
-                        .foregroundStyle(AppColors.onAccent(for: colorScheme))
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(AppColors.accent(for: colorScheme), in: Capsule())
-                        .contentShape(Capsule())
-                }
-                Button { open(.record) } label: {
-                    recordLabel
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .glassedEffect(in: Capsule(), interactive: true)
-                        .contentShape(Capsule())
-                }
-            } else {
-                HStack(spacing: 0) {
-                    Button { open(.read) } label: {
-                        Label("Read", systemImage: "play.fill")
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .contentShape(Rectangle())
-                    }
-                    if ReaderLauncher.canFloat {
-                        Divider()
-                            .frame(height: 22)
-                        Button { open(.float) } label: {
-                            Label("Float", systemImage: "pip.enter")
-                                .frame(maxWidth: .infinity, minHeight: 52)
-                                .contentShape(Rectangle())
-                        }
-                    }
-                }
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                .glassedEffect(in: Capsule(), interactive: true)
-                Button { open(.record) } label: {
-                    recordLabel
-                        .foregroundStyle(AppColors.background(for: colorScheme))
-                        .padding(.horizontal, 22)
-                        .frame(minHeight: 52)
-                        .background(AppColors.textPrimary(for: colorScheme), in: Capsule())
-                        .contentShape(Capsule())
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .font(.theme(.headline))
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .disabled(!canRead)
-        .opacity(canRead ? 1 : 0.4)
-    }
-
-    private var recordLabel: some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(.red)
-                .frame(width: 12, height: 12)
-                .accessibilityHidden(true)
-            Text("Record")
-        }
-    }
-
-    private var canRead: Bool {
-        isCardsMode ? !CueCards.cards(in: settingsService.notes).isEmpty : hasNotes
-    }
-
-    /// Read what's written now, saved first.
-    private func open(_ start: ReaderLaunch.Start) {
-        let button = switch start {
-        case .read: isCardsMode ? "start_cards" : "start_teleprompter"
-        case .record: "start_recording"
-        case .float: "start_float"
-        }
-        AnalyticsEvents.logButtonClick(button, screen: Self.screen)
+    /// Keep what's written as a script of its own, named to start with after
+    /// the one open, which stays as it was last saved.
+    private func beginSaveAsNew() {
+        AnalyticsEvents.logButtonClick("save_as_new_menu", screen: "home")
         isEditorFocused = false
-        guard save(), let note = settingsService.currentNote else { return }
-        launcher.open(note, start)
+        saveAsNewTitle = settingsService.currentNote.map {
+            SavedNote.limitedTitle(String(localized: "\($0.title) Copy", comment: "Title of a duplicated script"))
+        } ?? ""
+        showingSaveAsNew = true
     }
 
-    // MARK: - Saving
-
-    @discardableResult
-    private func save() -> Bool {
-        let saved = settingsService.commitEditing()
-        if !saved { errorMessage = String(localized: "Your script couldn't be saved. Try again.") }
-        return saved
-    }
-
-    private func showTitle() {
-        guard !isTitleFocused else { return }
-        title = settingsService.currentNote?.title ?? ""
-    }
-
-    private func rename() {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty, trimmed != settingsService.currentNote?.title {
-            AnalyticsEvents.logButtonClick("rename_note", screen: Self.screen)
-            if !settingsService.titleCurrentNote(trimmed) {
-                errorMessage = String(localized: "The note couldn't be renamed. Try again.")
-            }
+    /// The script's title, whether it has changes to save, and the saved
+    /// one's version, in small text on one line at the bottom edge, below the
+    /// controls, so they don't move up for it. The title is cut short after
+    /// 20 characters. "Saved" for a moment after saving. The
+    /// title opens to be renamed, the version its history.
+    private var statusFooter: some View {
+        let isUnsaved = settingsService.hasUnsavedChanges
+        let state: String? = isUnsaved ? String(localized: "Unsaved")
+            : showsSaved ? String(localized: "Saved") : nil
+        let version = settingsService.currentNoteId.map {
+            String(localized: "Version \(settingsService.versionCounts[$0] ?? 1)")
         }
-        showTitle()
-    }
+        let details = [state, version].compactMap { $0 }.joined(separator: " · ")
 
-    // MARK: - Toolbar
-
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        // While cards are picked, the cards have their own.
-        if !isSelectingCards {
-            if isWriting {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    if isEditorFocused {
-                        Button {
-                            AnalyticsEvents.logButtonClick("undo_typing", screen: Self.screen)
-                            editorController.undo()
-                        } label: {
-                            Label("Undo", systemImage: "arrow.uturn.backward")
-                        }
-                    }
-                    Button("Done") {
-                        AnalyticsEvents.logButtonClick("hide_keyboard", screen: Self.screen)
-                        isEditorFocused = false
-                        isTitleFocused = false
-                    }
-                    .fontWeight(.semibold)
-                }
-            } else {
-                restingToolbar
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var restingToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            if hasTakes {
+        return HStack(spacing: 0) {
+            titleControl
+            if !details.isEmpty {
                 Button {
-                    AnalyticsEvents.logButtonClick("takes", screen: Self.screen)
-                    showingTakes = true
-                } label: {
-                    if takes.takes.isEmpty {
-                        Label("Takes", systemImage: "film.stack")
-                    } else {
-                        Text("\(takes.takes.count) Takes", comment: "How many videos were recorded with a script")
-                            .font(.theme(.subheadline).weight(.semibold))
-                    }
-                }
-            }
-            if showsSuggestions {
-                Button(action: toggleSuggestions) {
-                    Label(review.isActive ? "Turn Off Suggestions AI" : "Suggestions AI", systemImage: "sparkles")
-                }
-            }
-            Menu {
-                menuItems
-            } label: {
-                Label("Script Options", systemImage: "ellipsis")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var menuItems: some View {
-        if isCardsMode, hasNotes, !review.isActive {
-            Button {
-                AnalyticsEvents.logButtonClick("select_cards", screen: Self.screen)
-                isSelectingCards = true
-            } label: {
-                Label("Choose Cards", systemImage: "checkmark.circle")
-            }
-        }
-        undoMoveButton
-        Button {
-            AnalyticsEvents.logButtonClick("set_timer", screen: Self.screen)
-            showingTimer = true
-        } label: {
-            Text("Timer")
-            Text(timerValue)
-            Image(systemName: "timer")
-        }
-        if let note = settingsService.currentNote {
-            Button {
-                AnalyticsEvents.logButtonClick("add_to_collection_menu", screen: Self.screen)
-                noteToCollect = note
-            } label: {
-                Text("Collection")
-                if let collection = note.collection { Text(verbatim: collection) }
-                Image(systemName: "folder")
-            }
-            if watch.isWatchAppInstalled {
-                WatchNoteButton(note: note, screen: Self.screen)
-            }
-
-            Divider()
-
-            if let count = settingsService.versionCounts[note.id], count > 1 {
-                Button {
-                    AnalyticsEvents.logButtonClick("version_history_menu", screen: Self.screen)
-                    save()
+                    AnalyticsEvents.logButtonClick("version_history_footer", screen: "home")
+                    isEditorFocused = false
                     showingVersions = true
                 } label: {
-                    Text("Earlier Versions")
-                    Text(verbatim: "\(count - 1)")
-                    Image(systemName: "clock.arrow.circlepath")
+                    Text(verbatim: " · \(details)")
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(minHeight: 22)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .disabled(version == nil)
+                .accessibilityLabel(details)
+                .accessibilityHint(version == nil ? "" : String(localized: "Opens Version History"))
             }
-            Button {
-                AnalyticsEvents.logButtonClick("duplicate_note", screen: Self.screen)
-                show(settingsService.duplicateNote(id: note.id))
-            } label: {
-                Label("Duplicate", systemImage: "plus.square.on.square")
-            }
-            Button {
-                AnalyticsEvents.logButtonClick(isCardsMode ? "copy_as_script" : "copy_as_cards", screen: Self.screen)
-                show(settingsService.copyNoteToOtherMode(id: note.id))
-            } label: {
-                Label(isCardsMode ? "Copy as a Script" : "Copy as Cards",
-                      systemImage: isCardsMode ? ScriptMode.teleprompter.systemImage : ScriptMode.cards.systemImage)
-            }
-            .disabled(!canRead)
-            ScriptShareLink(title: note.title, content: settingsService.notes)
+        }
+        .font(.theme(.caption2))
+        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+        .walkthroughSpot(.status, in: walkthrough)
+        .padding(.horizontal, 24)
+        .frame(minHeight: 22)
+        .animation(.easeInOut(duration: 0.2), value: details)
+    }
 
-            Divider()
-
-            Button(role: .destructive) {
-                AnalyticsEvents.logButtonClick("delete_note", screen: Self.screen)
-                // The list it goes back to offers to undo it.
-                dismiss()
-                settingsService.deleteNote(id: note.id)
-            } label: {
-                Label("Delete", systemImage: "trash")
+    /// Save, at the top beside the settings, while there are changes to save.
+    @ToolbarContentBuilder
+    private var saveToolbarItem: some ToolbarContent {
+        // Picking cards, the button to remove them takes its place.
+        if settingsService.hasUnsavedChanges && !isSelectingCards {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    isEditorFocused = false
+                    save(from: "save_note_top")
+                } label: {
+                    Text("Save")
+                        .font(.theme(.subheadline).weight(.semibold))
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        .padding(.horizontal, 6)
+                        .frame(height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityHint("Saves your changes")
+            }
+            if #available(iOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
             }
         }
     }
 
-    private var timerValue: String {
-        let settings = settingsService.settings
-        let duration = settings.activeTimerMinutes * 60 + settings.activeTimerSeconds
-        return duration > 0 ? TimerSheet.format(duration) : String(localized: "No Limit")
+    /// Remove, on its own beside the options, while cards are being picked.
+    @ToolbarContentBuilder
+    private var removeCardsToolbarItem: some ToolbarContent {
+        if isSelectingCards {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    AnalyticsEvents.logButtonClick("remove_selected_cards_top", screen: "home")
+                    confirmingCardRemoval = true
+                } label: {
+                    Image(systemName: "trash")
+                        .headerSymbol()
+                        .foregroundStyle(AppColors.red(for: colorScheme))
+                        .frame(width: 34, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .disabled(selectedCards.isEmpty)
+                .opacity(selectedCards.isEmpty ? 0.4 : 1)
+                .accessibilityLabel("Remove Cards")
+            }
+            if #available(iOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            }
+        }
     }
 
-    /// Open a copy just made, in place of what it was made from.
-    private func show(_ copy: SavedNote?) {
-        if let copy {
-            settingsService.loadNote(copy)
-        } else {
-            errorMessage = String(localized: "The script couldn't be duplicated. Try again.")
-        }
+    /// Drop a `[cue]` in at the caret with its text selected, so the user can
+    /// type the cue over it without hunting for their place.
+    private func insertCue() {
+        AnalyticsEvents.logButtonClick("insert_cue", screen: "home")
+        editorController.insertCue()
+    }
+
+    /// Start a new card at the caret, with whatever was after it.
+    private func splitCard() {
+        AnalyticsEvents.logButtonClick("split_card", screen: "home")
+        editorController.splitCard()
     }
 
     /// Put the last card moved back, while nothing has been written since.
     @ViewBuilder
     private var undoMoveButton: some View {
-        if isCardsMode, !review.isActive, let move = cardMoves.last, move.after == settingsService.notes {
+        if isCardsMode, suggestionMarks == nil, !isSelectingCards,
+           let move = cardMoves.last, move.after == settingsService.notes {
             Button {
-                AnalyticsEvents.logButtonClick("undo_move_card", screen: Self.screen)
+                AnalyticsEvents.logButtonClick("undo_move_card", screen: "home")
+                isEditorFocused = false
                 cardMoves.removeLast()
                 settingsService.notes = move.before
             } label: {
@@ -537,30 +445,15 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - Writing
-
-    /// Drop a `[cue]` in at the caret with its text selected, so the user can
-    /// type the cue over it without hunting for their place.
-    private func insertCue() {
-        AnalyticsEvents.logButtonClick("insert_cue", screen: Self.screen)
-        editorController.insertCue()
-    }
-
-    /// Start a new card at the caret, with whatever was after it.
-    private func splitCard() {
-        AnalyticsEvents.logButtonClick("split_card", screen: Self.screen)
-        editorController.splitCard()
-    }
-
     /// Mark the caret's spot as an anchor the teleprompter can jump to.
     private func insertAnchor() {
-        AnalyticsEvents.logButtonClick("insert_anchor", screen: Self.screen)
+        AnalyticsEvents.logButtonClick("insert_anchor", screen: "home")
         editorController.insertAnchor()
     }
 
     /// Bold or italicize the selection, or the word at the caret.
     private func format(_ style: EmphasisStyle) {
-        AnalyticsEvents.logButtonClick(style == .bold ? "format_bold" : "format_italic", screen: Self.screen)
+        AnalyticsEvents.logButtonClick(style == .bold ? "format_bold" : "format_italic", screen: "home")
         editorController.toggle(style)
     }
 
@@ -584,58 +477,122 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - Suggestions
-
-    private func toggleSuggestions() {
-        if review.isActive {
-            closeSuggestions()
-            return
-        }
-        AnalyticsEvents.logButtonClick("suggestions", screen: Self.screen)
-        if case .unavailable(let reason) = OnDeviceModelAvailability.current {
-            suggestionsUnavailable = reason
-        } else if isCardsMode {
-            startDeckReview()
+    /// What floats over the bottom of the script: the cue bar while writing,
+    /// the timer and Play otherwise, with what Suggestions AI is doing above
+    /// them while it's on.
+    @ViewBuilder
+    private var bottomControls: some View {
+        if isEditorFocused {
+            CueBar(
+                colorScheme: colorScheme,
+                onAddCue: insertCue,
+                // Anchors are for jumping through the teleprompter;
+                // cards are turned one at a time.
+                onAddAnchor: isCardsMode ? nil : insertAnchor,
+                onAddCard: isCardsMode ? splitCard : nil,
+                onAddImage: {
+                    AnalyticsEvents.logButtonClick("insert_image", screen: "home")
+                    showingImagePicker = true
+                },
+                onFormat: format,
+                onDismissKeyboard: {
+                    AnalyticsEvents.logButtonClick("hide_keyboard", screen: "home")
+                    isEditorFocused = false
+                },
+                walkthrough: walkthrough
+            )
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {
-            review.start(script: settingsService.notes)
+            VStack(spacing: 10) {
+                if review.isActive && showsSuggestionsStatus {
+                    SuggestionsStatus(review: review, colorScheme: colorScheme)
+                        // Clear of the buttons' glass below.
+                        .padding(.bottom, 6)
+                        .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                }
+                if hasNotes && !showsSuggestions {
+                    // Without Suggestions AI, the timer has the left to itself,
+                    // and Takes and Play are on the right.
+                    HStack(spacing: 12) {
+                        timerControl
+                        Spacer(minLength: 0)
+                        takesControl
+                        startButton
+                    }
+                } else if hasNotes {
+                    // Suggestions AI on the left; Takes, the timer and Play on
+                    // the right, the timer beside Play. With no room for them
+                    // on one line, Takes stacks over the timer.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            suggestionsControl
+                            Spacer(minLength: 0)
+                            takesControl
+                            timerControl
+                            startButton
+                        }
+                        HStack(alignment: .bottom, spacing: 12) {
+                            suggestionsControl
+                            Spacer(minLength: 0)
+                            VStack(alignment: .trailing, spacing: 12) {
+                                takesControl
+                                timerControl
+                            }
+                            startButton
+                        }
+                    }
+                } else {
+                    timerControl
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            // Where there's no strip at the bottom edge for the status, room
+            // is left for it here.
+            .padding(.bottom, bottomEdgeHeight < 20 ? 30 : 12)
         }
     }
 
-    private func closeSuggestions() {
-        AnalyticsEvents.logButtonClick(review.isRunning ? "suggestions_stop" : "suggestions_done",
-                                       screen: Self.screen, parameters: ["left": review.suggestions.count])
-        review.finish()
+    private var hasTakes: Bool {
+        !takes.takes.isEmpty || (takes.hasSessions && (takes.status == .notDetermined || takes.status == .limited))
     }
 
-    /// Review the deck as the cards editor writes it, so where each card
-    /// starts in the script is where the editor puts it. A deck written
-    /// some other way — imported, say — is brought to that form first;
-    /// its cards stay the same.
-    private func startDeckReview() {
-        let deck = CueCards.script(for: CueCards.editableCards(in: settingsService.notes))
-        if deck != settingsService.notes { settingsService.notes = deck }
-        review.start(script: deck, cardLimit: settingsService.settings.cards.characterLimit)
+    private var startButton: some View {
+        Button {
+            isEditorFocused = false
+            if isCardsMode {
+                AnalyticsEvents.logButtonClick("start_cards", screen: "home")
+                cardsOpenedOnWatch = false
+                showingCards = true
+            } else {
+                AnalyticsEvents.logButtonClick("start_teleprompter", screen: "home")
+                showingTeleprompter = true
+            }
+        } label: {
+            Image(systemName: "play.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(colorScheme == .dark ? .black : .white)
+                .frame(width: 52, height: 52)
+                .background(Circle().fill(AppColors.green(for: colorScheme)))
+                .glassedEffect(in: Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isCardsMode ? CueCards.cards(in: settingsService.notes).isEmpty : !hasNotes)
+        .opacity(hasNotes ? 1 : 0.4)
+        .accessibilityLabel(isCardsMode ? "Open Cards" : "Start Teleprompter")
+        .walkthroughSpot(.play, in: walkthrough)
     }
 
-    /// Put an accepted suggestion into the script. The editor makes the
-    /// same change in place, so it stays where it's scrolled to.
-    private func accept(_ id: ScriptSuggestion.ID) {
-        guard let edit = review.accept(id) else { return }
-        settingsService.notes = (settingsService.notes as NSString)
-            .replacingCharacters(in: edit.range, with: edit.replacement)
-    }
-
-    /// The suggestions being reviewed, for the editor to show, and what a
-    /// tap on one does.
-    private var suggestionMarks: SuggestionMarks? {
-        guard review.isActive else { return nil }
-        return SuggestionMarks(
-            suggestions: review.suggestions,
-            focused: review.focusedID,
-            onFocus: { review.focusedID = $0 },
-            onAccept: accept,
-            onReject: { review.reject($0) }
-        )
+    var body: some View {
+        handlingSuggestions(home)
+            .sheet(isPresented: Binding(
+                get: { aiExperience != nil },
+                set: { if !$0 { aiExperience = nil } }
+            )) {
+                if let aiExperience {
+                    AIFeedbackSheet(experience: aiExperience)
+                }
+            }
     }
 
     /// What the suggestions need from the screen around them, kept apart from
@@ -651,67 +608,349 @@ struct HomeView: View {
             .onChange(of: isCardsMode) {
                 review.end()
             }
+            // Once the script's read, how to take a suggestion shows for a
+            // few seconds, then goes, so it isn't mistaken for something to
+            // tap. "No suggestions" stays until they're turned off.
+            .task(id: review.isActive && !review.isRunning) {
+                showsSuggestionsStatus = true
+                guard review.isActive, !review.isRunning, !review.suggestions.isEmpty else { return }
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: 0.25)) { showsSuggestionsStatus = false }
+            }
             // A review seen through: ask how it went.
             .onChange(of: review.finished) {
                 guard let finished = review.finished else { return }
                 review.finished = nil
-                save()
-                finishedReview = finished
+                aiExperience = .suggestions(finished)
             }
             .alert("Suggestions AI", isPresented: Binding(
                 get: { suggestionsUnavailable != nil || review.errorMessage != nil },
                 set: { if !$0 { suggestionsUnavailable = nil; review.errorMessage = nil } }
             )) {
                 Button("OK", role: .cancel) {
-                    AnalyticsEvents.logButtonClick("suggestions_alert_ok", screen: Self.screen)
+                    AnalyticsEvents.logButtonClick("suggestions_alert_ok", screen: "home")
                 }
             } message: {
                 Text(suggestionsUnavailable ?? review.errorMessage ?? "")
             }
     }
 
-    // MARK: - Sheets
+    private var home: some View {
+        ZStack {
+            // Background - matches TeleprompterView
+            AppColors.background(for: colorScheme)
+                .ignoresSafeArea()
 
-    /// What opens over the editor, kept apart from the rest of it, which is
-    /// already as much as the compiler takes at once.
-    private struct EditorSheets: ViewModifier {
+            Group {
+                if isCardsMode {
+                    CardsEditorView(
+                        text: $settingsService.notes,
+                        isFocused: $isEditorFocused,
+                        controller: editorController,
+                        theme: settingsService.settings.theme,
+                        colorScheme: colorScheme,
+                        fontSize: CGFloat(settingsService.settings.cards.editorFontSize),
+                        cardLimit: settingsService.settings.cards.characterLimit,
+                        bottomInset: isEditorFocused ? CueBar.height
+                            : bottomControlsHeight,
+                        topOverlap: Self.editorTopOverlap,
+                        suggestionMarks: suggestionMarks,
+                        split: settingsService.settings.cards.split,
+                        moves: $cardMoves,
+                        isSelecting: $isSelectingCards,
+                        selection: $selectedCards,
+                        confirmingRemoval: $confirmingCardRemoval,
+                        walkthrough: walkthrough
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    // Notes editor
+                    NotesEditorView(
+                        text: $settingsService.notes,
+                        isFocused: $isEditorFocused,
+                        controller: editorController,
+                        theme: settingsService.settings.theme,
+                        colorScheme: colorScheme,
+                        fontSize: CGFloat(settingsService.settings.editorFontSize),
+                        keyboardOverlayHeight: CueBar.height,
+                        restingOverlayHeight: bottomControlsHeight,
+                        topOverlap: Self.editorTopOverlap,
+                        suggestionMarks: suggestionMarks
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // The editor makes its own room for the keyboard, as scroll
+                    // inset. SwiftUI's avoidance would resize it instead, and the
+                    // gap it leaves behind on dismissal cuts the script off.
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    // Its first lines, as the whole of it fills the screen.
+                    .overlay(alignment: .top) {
+                        Color.clear
+                            .frame(height: 150)
+                            .walkthroughSpot(.script, in: walkthrough)
+                            .padding(.horizontal, 14)
+                            .padding(.top, 10)
+                            .allowsHitTesting(false)
+                    }
+                }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            // Picking cards, the editor's own buttons take their place.
+            if !isSelectingCards {
+                bottomControls
+                    .frame(maxWidth: 680)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        if !isEditorFocused { bottomControlsHeight = height }
+                    }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if !isEditorFocused && !isSelectingCards {
+                statusFooter
+                    .frame(height: max(bottomEdgeHeight, 24), alignment: .top)
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .transition(.opacity)
+            }
+        }
+        .background {
+            Color.clear
+                .ignoresSafeArea(.keyboard)
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { height in
+                    bottomEdgeHeight = height
+                }
+        }
+        .animation(.easeInOut(duration: 0.2), value: settingsService.hasUnsavedChanges)
+        .animation(.easeInOut(duration: 0.2), value: isEditorFocused)
+        .animation(.easeInOut(duration: 0.2), value: isSelectingCards)
+        .onChange(of: isCardsMode) { isSelectingCards = false }
+        .navigationBarTitleDisplayMode(.inline)
+        // No bar background: the script's fade shows through its lower half.
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar { toolbar }
+        .sheet(isPresented: $showingSettings) {
+            SettingsView(page: .editor(settingsService.settings.scriptMode), walkthrough: walkthrough)
+                // Passed on by hand here and below: opened from a menu, a sheet
+                // can come up without the editor's environment objects.
+                .environmentObject(settingsService)
+        }
+        .sheet(isPresented: $showingVersions) {
+            if let id = settingsService.currentNoteId {
+                NoteVersionsView(noteID: id)
+                    .environmentObject(settingsService)
+            }
+        }
+        .sheet(isPresented: $showingTimer) {
+            TimerSheet()
+                .environmentObject(settingsService)
+        }
+        .sheet(isPresented: $showingTakes) {
+            TakesView(library: takes)
+                .zoomsFromTakes(in: takesTransition)
+        }
+        .photosPicker(isPresented: $showingImagePicker, selection: $pickedImages,
+                      maxSelectionCount: 10, matching: .images)
+        .onChange(of: pickedImages) {
+            addPickedImages()
+        }
+        .modifier(EditorAlerts(editor: self))
+        .fullScreenCover(isPresented: $showingTeleprompter, onDismiss: teleprompterDidClose) {
+            TeleprompterView(content: TeleprompterParser.parseNotes(settingsService.notes))
+                // Passed on by hand: as an iPad app on a Mac, a full screen
+                // cover doesn't inherit environment objects.
+                .environmentObject(settingsService)
+        }
+        .fullScreenCover(isPresented: $showingCards, onDismiss: cardsDidClose) {
+            CueCardsView(cards: cardsOpenedOnWatch ? nil : CueCards.cards(in: settingsService.notes),
+                         title: cardsOpenedOnWatch ? cardsSession.title
+                            : settingsService.currentNote?.title ?? String(localized: "Cards"),
+                         deckID: cardsOpenedOnWatch ? cardsSession.deckID : settingsService.currentNoteId)
+                .environmentObject(settingsService)
+        }
+        // A deck opened from the watch comes up here too, if nothing else is.
+        .onChange(of: cardsSession.sessionID) {
+            showCardsOpenedOnWatch()
+        }
+        .onChange(of: scenePhase) {
+            showCardsOpenedOnWatch()
+            if scenePhase == .active { takes.reload() }
+        }
+        .onChange(of: settingsService.currentScriptID) {
+            isSelectingCards = false
+            cardMoves = []
+            takes.load(scriptID: settingsService.currentScriptID)
+        }
+        .onAppear {
+            takes.load(scriptID: settingsService.currentScriptID)
+            showCardsOpenedOnWatch()
+            Analytics.logEvent(AnalyticsEventScreenView, parameters: [
+                AnalyticsParameterScreenName: "home",
+                AnalyticsParameterScreenClass: "HomeView"
+            ])
+        }
+        .walkthroughTips(tips, in: walkthrough, available: canShowTips, isWriting: isEditorFocused)
+    }
+
+    /// Save, when there are changes, or Remove, while picking cards, then the
+    /// options and Settings.
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        saveToolbarItem
+        removeCardsToolbarItem
+
+        ToolbarItem(placement: .topBarTrailing) {
+            HeaderActions(colorScheme: colorScheme, menuLabel: "Script Options", walkthrough: walkthrough,
+                          onMenuTap: {
+                AnalyticsEvents.logButtonClick("editor_menu", screen: "home")
+            }, onSettings: {
+                AnalyticsEvents.logButtonClick("settings", screen: "home")
+                isEditorFocused = false
+                showingSettings = true
+            }) {
+                editorMenuItems
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var editorMenuItems: some View {
+        Button {
+            save(from: "save_note_menu")
+        } label: {
+            Label("Save", systemImage: "square.and.arrow.down")
+        }
+        .disabled(!settingsService.hasUnsavedChanges)
+        // With no saved script open, Save asks for a title already.
+        if settingsService.currentNoteId != nil {
+            Button(action: beginSaveAsNew) {
+                Label("Save as New", systemImage: "plus.square.on.square")
+            }
+            .disabled(!hasNotes)
+        }
+        if isCardsMode, hasNotes, suggestionMarks == nil {
+            Button {
+                AnalyticsEvents.logButtonClick("select_cards", screen: "home")
+                isEditorFocused = false
+                isSelectingCards = true
+            } label: {
+                Label("Select Cards", systemImage: "checkmark.circle")
+            }
+        }
+        undoMoveButton
+        if hasVersionHistory {
+            Button {
+                AnalyticsEvents.logButtonClick("version_history_menu", screen: "home")
+                isEditorFocused = false
+                showingVersions = true
+            } label: {
+                Label("Version History", systemImage: "clock.arrow.circlepath")
+            }
+        }
+        if watch.isWatchAppInstalled, let note = settingsService.currentNote {
+            let isOnWatch = settingsService.watchNoteIDs.contains(note.id)
+            Divider()
+            Button {
+                AnalyticsEvents.logButtonClick(isOnWatch ? "watch_remove_note" : "watch_add_note",
+                                               screen: "home")
+                settingsService.setOnWatch(!isOnWatch, noteID: note.id)
+            } label: {
+                Label(isOnWatch ? "Remove from Apple Watch" : "Keep on Apple Watch",
+                      systemImage: isOnWatch ? "applewatch.slash" : "applewatch")
+            }
+        }
+    }
+
+    private var canShowTips: Bool {
+        !showingSettings && !showingTeleprompter && !showingCards && !showingTimer
+            && !showingVersions && !showingTakes && !showingSaveDialog && !showingSaveAsNew
+            && !showingRename && !showingImagePicker && !isSelectingCards
+            && !review.isActive && suggestionsUnavailable == nil && review.errorMessage == nil
+            && aiExperience == nil && errorMessage == nil
+    }
+
+    private var tips: WalkthroughCatalog {
+        let mode = settingsService.settings.scriptMode
+        return WalkthroughCatalog(page: .writing(mode), steps: WalkthroughGuide.editor(.init(
+            mode: mode,
+            hasText: hasNotes,
+            hasCardHandle: isCardsMode && CueCards.editableCards(in: settingsService.notes).count > 1 && !review.isActive,
+            showsSuggestions: showsSuggestions,
+            hasTakes: hasNotes && hasTakes,
+            showsTimer: settingsService.settings.activeShowsTimer
+        )))
+    }
+
+    /// The editor's alerts, kept apart from the rest of it, which is already
+    /// as much as the compiler takes at once.
+    private struct EditorAlerts: ViewModifier {
         let editor: HomeView
 
         private var settingsService: SettingsService { editor.settingsService }
 
         func body(content: Content) -> some View {
             content
-                // Passed the settings by hand: opened from a menu, a sheet
-                // can come up without the editor's environment objects.
-                .sheet(isPresented: editor.$showingVersions) {
-                    if let id = settingsService.currentNoteId {
-                        NoteVersionsView(noteID: id)
-                            .environmentObject(settingsService)
-                    }
-                }
-                .sheet(isPresented: editor.$showingTimer) {
-                    TimerSheet()
-                        .environmentObject(settingsService)
-                }
-                .sheet(isPresented: editor.$showingTakes) {
-                    TakesView(library: editor.takes)
-                }
-                .sheet(item: editor.$noteToCollect) { note in
-                    CollectionPicker(noteID: note.id, screen: HomeView.screen)
-                        .environmentObject(settingsService)
-                }
-                .photosPicker(isPresented: editor.$showingImagePicker, selection: editor.$pickedImages,
-                              maxSelectionCount: 10, matching: .images)
                 .alert("Something Went Wrong", isPresented: Binding(
                     get: { editor.errorMessage != nil },
                     set: { if !$0 { editor.errorMessage = nil } }
                 )) {
                     Button("OK", role: .cancel) {
-                        AnalyticsEvents.logButtonClick("editor_error_ok", screen: HomeView.screen)
+                        AnalyticsEvents.logButtonClick("editor_error_ok", screen: "home")
                         editor.errorMessage = nil
                     }
                 } message: {
                     Text(editor.errorMessage ?? "")
+                }
+                .alert("Save Note", isPresented: editor.$showingSaveDialog) {
+                    TextField("Note title", text: editor.$saveNoteTitle.limitedToTitle())
+                    Button("Cancel", role: .cancel) {
+                        AnalyticsEvents.logButtonClick("save_dialog_cancel", screen: "home")
+                    }
+                    Button("Save") {
+                        AnalyticsEvents.logButtonClick("save_dialog_save", screen: "home")
+                        let title = editor.saveNoteTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !title.isEmpty {
+                            if settingsService.saveCurrentNote(title: title) {
+                                editor.flashSaved()
+                            } else {
+                                editor.errorMessage = String(localized: "Your note couldn't be saved. Try again.")
+                            }
+                        }
+                    }
+                } message: {
+                    Text("Enter a title for your note")
+                }
+                .alert("Save as New", isPresented: editor.$showingSaveAsNew) {
+                    TextField("Note title", text: editor.$saveAsNewTitle.limitedToTitle())
+                    Button("Cancel", role: .cancel) {
+                        AnalyticsEvents.logButtonClick("save_as_new_cancel", screen: "home")
+                    }
+                    Button("Save") {
+                        AnalyticsEvents.logButtonClick("save_as_new_save", screen: "home")
+                        let title = editor.saveAsNewTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !title.isEmpty {
+                            if settingsService.saveCurrentNoteAsNew(title: title) {
+                                editor.flashSaved()
+                            } else {
+                                editor.errorMessage = String(localized: "Your note couldn't be saved. Try again.")
+                            }
+                        }
+                    }
+                } message: {
+                    Text("Your changes go in a new script. “\(settingsService.currentNote?.title ?? "")” stays as it was last saved.")
+                }
+                .alert("Rename Script", isPresented: editor.$showingRename) {
+                    TextField("Title", text: editor.$renameTitle.limitedToTitle())
+                    Button("Cancel", role: .cancel) {
+                        AnalyticsEvents.logButtonClick("rename_dialog_cancel", screen: "home")
+                    }
+                    Button("Rename") {
+                        AnalyticsEvents.logButtonClick("rename_dialog_save", screen: "home")
+                        let title = editor.renameTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if let id = settingsService.currentNoteId, !title.isEmpty,
+                           !settingsService.updateNote(id: id, title: title) {
+                            editor.errorMessage = String(localized: "The note couldn't be renamed. Try again.")
+                        }
+                    }
                 }
         }
     }
@@ -729,10 +968,12 @@ struct NotesEditorView: View {
     var keyboardOverlayHeight: CGFloat = 0
     /// Room the home controls take at the bottom once the keyboard has gone.
     var restingOverlayHeight: CGFloat = 0
+    /// How far the editor reaches up under the top bar, for the fade to start there.
+    var topOverlap: CGFloat = 0
     /// Suggestions being reviewed, shown in the script.
     var suggestionMarks: SuggestionMarks?
 
-    private static let topFade = CueTextEditor.edgeFade / 2
+    private var topFade: CGFloat { CueTextEditor.edgeFade + topOverlap }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -745,7 +986,7 @@ struct NotesEditorView: View {
                     .font(theme.font.font(ofSize: fontSize))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme).opacity(0.6))
                     .padding(.horizontal, 20)
-                    .padding(.top, Self.topFade)
+                    .padding(.top, topFade)
                     .allowsHitTesting(false)
             }
 
@@ -758,15 +999,16 @@ struct NotesEditorView: View {
                 fontSize: fontSize,
                 keyboardOverlayHeight: keyboardOverlayHeight,
                 restingOverlayHeight: restingOverlayHeight,
-                topInset: Self.topFade,
+                topInset: topFade,
                 suggestionMarks: suggestionMarks
             )
             .padding(.horizontal, 4)
         }
         // Lines arrive and leave through a fade instead of being cut off against
-        // the title above and the controls below.
-        .scriptEdgeFade(for: colorScheme, top: Self.topFade,
+        // the toolbar above and the controls below.
+        .scriptEdgeFade(for: colorScheme, top: topFade,
                         bottom: isFocused ? Self.bottomFade : max(Self.bottomFade, restingOverlayHeight))
+        .padding(.top, -topOverlap)
     }
 
     /// The bottom fade reaches up past the floating controls, so a line is gone
@@ -796,6 +1038,8 @@ struct CardsEditorView: View {
     let cardLimit: Int
     /// Room kept clear below the last card for what floats over the list.
     let bottomInset: CGFloat
+    /// How far the list reaches up under the top bar, for the fade to start there.
+    var topOverlap: CGFloat = 0
     /// Suggestions being reviewed, shown in the cards they're on. The deck
     /// can't be changed meanwhile, other than by taking one.
     var suggestionMarks: SuggestionMarks?
@@ -803,11 +1047,13 @@ struct CardsEditorView: View {
     var split: CardSplit = .manual
     /// Where cards moved are kept, to be put back.
     @Binding var moves: [CardMove]
-    /// Cards are being picked, to duplicate or remove them together. A tap
-    /// picks a card instead of writing in it. A long press on a card starts
-    /// it too.
+    /// Cards are being picked, to remove them together. A tap picks a card
+    /// instead of writing in it. A long press on a card starts it too.
     @Binding var isSelecting: Bool
     @Binding var selection: Set<UUID>
+    /// Set by the Remove button in the top bar, to ask first.
+    @Binding var confirmingRemoval: Bool
+    let walkthrough: Walkthrough
 
     private var isReviewing: Bool { suggestionMarks != nil }
 
@@ -822,7 +1068,6 @@ struct CardsEditorView: View {
     }
 
     @State private var cards: [EditableCard] = []
-    @State private var confirmingRemoval = false
     /// The script last written from `cards`, so an edit made here isn't read
     /// back in as a whole new deck.
     @State private var writtenText: String?
@@ -839,7 +1084,7 @@ struct CardsEditorView: View {
     static let cornerRadius: CGFloat = 22
     private static let newCardButtonID = "new-card"
     /// The first card starts below the top fade, never inside it.
-    private static let topFade: CGFloat = 14
+    private static let topFade: CGFloat = 20
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -866,7 +1111,7 @@ struct CardsEditorView: View {
                     AnalyticsEvents.logButtonClick("insert_card", screen: "home")
                     addCard(scrollingWith: proxy)
                 } label: {
-                    Label("New Card", systemImage: "plus")
+                    Label("Create New Card", systemImage: "plus")
                         .font(.theme(.subheadline).weight(.semibold))
                         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                         .frame(maxWidth: .infinity)
@@ -881,6 +1126,7 @@ struct CardsEditorView: View {
                 .buttonStyle(.plain)
                 .disabled(isReviewing || isSelecting)
                 .opacity(isReviewing || isSelecting ? 0.4 : 1)
+                .walkthroughSpot(.newCard, in: walkthrough)
                 .id(Self.newCardButtonID)
                 .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                 .listRowSeparator(.hidden)
@@ -890,7 +1136,7 @@ struct CardsEditorView: View {
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .topScrollEdgeEffectHidden()
-            .contentMargins(.top, Self.topFade - 8, for: .scrollContent)
+            .contentMargins(.top, topOverlap + Self.topFade - 8, for: .scrollContent)
             .contentMargins(.bottom, (isSelecting ? max(bottomInset, Self.selectionBarRoom) : bottomInset) + 16,
                             for: .scrollContent)
             .onChange(of: revealedCard) {
@@ -908,8 +1154,9 @@ struct CardsEditorView: View {
         .clipped()
         // The bottom fade reaches up past what floats over the list, so a card
         // is gone before it passes behind the controls or the cue bar.
-        .scriptEdgeFade(for: colorScheme, top: Self.topFade,
+        .scriptEdgeFade(for: colorScheme, top: topOverlap + Self.topFade,
                         bottom: isSelecting ? max(bottomInset, Self.selectionBarRoom) : bottomInset)
+        .padding(.top, -topOverlap)
         .overlay {
             DraggedCard(reorder: reorder) { id in
                 if let index = cards.firstIndex(where: { $0.id == id }) {
@@ -924,8 +1171,6 @@ struct CardsEditorView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .toolbar { selectionToolbar }
-        .navigationBarBackButtonHidden(isSelecting)
         .confirmationDialog("Remove Selected Cards?", isPresented: $confirmingRemoval, titleVisibility: .visible) {
             Button("Remove Cards", role: .destructive) {
                 AnalyticsEvents.logButtonClick("remove_selected_cards", screen: "home",
@@ -954,13 +1199,6 @@ struct CardsEditorView: View {
             let hasFocus = focusedCard != nil
             if isFocused != hasFocus { isFocused = hasFocus }
         }
-        // The card a suggestion is on comes into view with it.
-        .onChange(of: suggestionMarks?.focused) { _, id in
-            guard let id, let index = cards.indices.first(where: { index in
-                marks(forCardAt: index)?.suggestions.contains { $0.id == id } == true
-            }) else { return }
-            revealedCard = cards[index].id
-        }
         .onChange(of: isFocused) {
             if !isFocused {
                 focusedCard = nil
@@ -971,81 +1209,51 @@ struct CardsEditorView: View {
     }
 
     /// Room the buttons for picking cards take at the bottom.
-    private static let selectionBarRoom: CGFloat = 52 + 12 + 12
+    private static let selectionBarRoom: CGFloat = 52 + 12 + 30
 
     private var allSelected: Bool {
         !cards.isEmpty && cards.allSatisfy { selection.contains($0.id) }
     }
 
-    /// While picking: Select All, how many are picked, and Done.
-    @ToolbarContentBuilder
-    private var selectionToolbar: some ToolbarContent {
-        if isSelecting {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(allSelected ? "Deselect All" : "Select All") {
-                    AnalyticsEvents.logButtonClick(allSelected ? "deselect_all_cards" : "select_all_cards", screen: "home")
-                    selection = allSelected ? [] : Set(cards.map(\.id))
-                }
-            }
-            ToolbarItem(placement: .principal) {
-                Text("\(selection.count) selected")
-                    .font(.theme(.headline))
-                    .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-            }
-            .sharedBackgroundHidden()
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Done") {
-                    AnalyticsEvents.logButtonClick("select_cards_done", screen: "home")
-                    isSelecting = false
-                }
-                .fontWeight(.semibold)
-            }
-        }
-    }
-
-    /// What to do with the picked cards, in place of the editor's own controls.
+    /// Done and Select All, in place of the editor's own controls. Remove is
+    /// in the top bar.
     private var selectionBar: some View {
         HStack(spacing: 12) {
-            selectionButton("Duplicate", systemImage: "plus.square.on.square",
-                            color: AppColors.textPrimary(for: colorScheme)) {
-                AnalyticsEvents.logButtonClick("duplicate_selected_cards", screen: "home",
-                                               parameters: ["count": "\(selection.count)"])
-                duplicateSelected()
+            Button {
+                AnalyticsEvents.logButtonClick("select_cards_done", screen: "home")
+                isSelecting = false
+            } label: {
+                selectionBarLabel(Text("Done"), color: AppColors.textPrimary(for: colorScheme))
             }
-            selectionButton("Remove", systemImage: "trash", color: AppColors.red(for: colorScheme)) {
-                AnalyticsEvents.logButtonClick("remove_selected_cards_bar", screen: "home")
-                confirmingRemoval = true
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 0)
+
+            Button {
+                AnalyticsEvents.logButtonClick(allSelected ? "deselect_all_cards" : "select_all_cards", screen: "home")
+                selection = allSelected ? [] : Set(cards.map(\.id))
+            } label: {
+                selectionBarLabel(allSelected ? Text("Deselect All") : Text("Select All"),
+                                  color: AppColors.textPrimary(for: colorScheme))
             }
+            .buttonStyle(.plain)
         }
-        .disabled(selection.isEmpty)
-        .opacity(selection.isEmpty ? 0.5 : 1)
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 30)
         .frame(maxWidth: 680)
     }
 
-    private func selectionButton(_ title: LocalizedStringKey, systemImage: String, color: Color,
-                                 action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.theme(.headline))
-                .foregroundStyle(color)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .glassedEffect(in: Capsule(), interactive: true)
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// Puts a copy of each picked card right after it.
-    private func duplicateSelected() {
-        withAnimation {
-            cards = cards.flatMap { card in
-                selection.contains(card.id) ? [card, EditableCard(text: card.text)] : [card]
-            }
-        }
-        writeScript()
-        isSelecting = false
+    private func selectionBarLabel(_ text: Text, color: Color) -> some View {
+        text
+            .font(.theme(.subheadline).weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 16)
+            .frame(height: 52)
+            .fixedSize(horizontal: true, vertical: false)
+            .glassedEffect(in: Capsule())
+            .shadow(color: Color.black.opacity(0.1), radius: 10)
+            .contentShape(Capsule())
     }
 
     private func toggleSelection(of id: UUID) {
@@ -1107,10 +1315,8 @@ struct CardsEditorView: View {
         let isSelected = isSelecting && selection.contains(card.id)
         let measure = CueCards.measure(card: card.text, limit: cardLimit)
         let isOver = measure.overflow != nil
-        let isActive = focusedCard == card.id
-        // The count shows on the card being written, and once one is getting
-        // close to full.
-        let showsCount = isActive || measure.length * 5 >= cardLimit * 4
+        // The count only shows once a card is getting close to full.
+        let showsCount = measure.length * 5 >= cardLimit * 4
         let secondary = AppColors.textSecondary(for: colorScheme)
         let isDragged = reorder.draggedID == card.id
 
@@ -1119,14 +1325,14 @@ struct CardsEditorView: View {
                 if isSelecting {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(isSelected ? AppColors.accent(for: colorScheme) : secondary)
+                        .foregroundStyle(isSelected ? AppColors.green(for: colorScheme) : secondary)
                         .accessibilityHidden(true)
                 }
                 Text("Card \(number)")
                     .foregroundStyle(secondary)
                 Spacer()
                 if showsCount {
-                    Text("\(measure.length) of \(cardLimit)", comment: "Characters on a card, out of how many fit")
+                    Text("\(measure.length)/\(cardLimit)")
                         .foregroundStyle(isOver ? AppColors.red(for: colorScheme) : secondary)
                         // Clear of the handle.
                         .padding(.trailing, canReorder ? 26 : 0)
@@ -1149,10 +1355,10 @@ struct CardsEditorView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-                .stroke(isSelected || isActive && !isOver ? AppColors.accent(for: colorScheme)
+                .stroke(isSelected ? AppColors.green(for: colorScheme)
                         : isOver ? AppColors.red(for: colorScheme).opacity(0.6)
                         : AppColors.textSecondary(for: colorScheme).opacity(0.2),
-                        lineWidth: isSelected || isActive ? 2 : isOver ? 1 : 0.7)
+                        lineWidth: isSelected ? 2 : isOver ? 1 : 0.7)
         )
         .contentShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         // A tap on the card around the text still starts writing in it,
@@ -1172,10 +1378,12 @@ struct CardsEditorView: View {
         .overlay(alignment: .topTrailing) {
             if canReorder {
                 CardHandle(cardID: card.id, reorder: reorder, color: secondary)
+                    .walkthroughSpot(.cardHandle, in: walkthrough)
                     .padding(.trailing, 6)
                     .padding(.top, 2)
             }
         }
+        .walkthroughSpot(.card, in: walkthrough)
         // Where the card will go, under the one following the finger.
         .opacity(isDragged ? 0.3 : 1)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
@@ -1339,7 +1547,7 @@ struct CardsEditorView: View {
         reorder.onEnded = {
             if cards.map(\.id) != orderBeforeMove { writeMove() }
         }
-        reorder.covered = (0, bottomInset)
+        reorder.covered = (topOverlap, bottomInset)
     }
 
     /// Keep the order the cards are in now, to be undone.

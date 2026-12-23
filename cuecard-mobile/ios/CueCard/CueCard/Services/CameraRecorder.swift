@@ -112,8 +112,6 @@ final class CameraRecorder: ObservableObject {
     private var pausedDuration: TimeInterval = 0
     @Published private(set) var isBusy = false
     @Published private(set) var startedAt: Date?
-    /// The take saved to Photos last, as Photos knows it.
-    @Published private(set) var savedTakeID: String?
     /// A finished take not yet in Photos.
     private var pendingURL: URL?
     /// A note over the camera: what just happened, until it fades, or how
@@ -385,17 +383,13 @@ final class CameraRecorder: ObservableObject {
             show(String(localized: "Your video is kept in CueCard. Allow Photos access in Settings to save it."), fadesAfter: 6)
             return
         }
-        var savedID: String?
         while let url = pendingURL {
             do {
                 let created = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? Date()
-                let asset = SavedAsset()
                 try await PHPhotoLibrary.shared().performChanges {
                     let request = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
                     request?.creationDate = created
-                    asset.id = request?.placeholderForCreatedAsset?.localIdentifier
                 }
-                savedID = asset.id
                 try? FileManager.default.removeItem(at: url)
                 let next = Self.leftoverTake()
                 pendingURL = next == url ? nil : next
@@ -405,7 +399,6 @@ final class CameraRecorder: ObservableObject {
             }
         }
         show(String(localized: "Video saved to Photos"))
-        savedTakeID = savedID
     }
 
     /// Shows `text` over the camera, in place of any note before it. One
@@ -1808,9 +1801,4 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         case unavailable
         var errorDescription: String? { String(localized: "Camera or microphone unavailable. Try again on a device with a camera.") }
     }
-}
-
-/// Carries a new video's ID out of the change that adds it to Photos.
-private final class SavedAsset: @unchecked Sendable {
-    var id: String?
 }

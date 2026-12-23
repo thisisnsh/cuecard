@@ -221,11 +221,6 @@ extension AppTheme {
     }
 }
 
-extension ThemePalette {
-    /// The timer's color, made easy to see wherever a button can be.
-    var accent: ThemeColor { timer.readable(on: background, also: sheet, card) }
-}
-
 // MARK: - The theme in use
 
 /// The theme the app is drawn in. Observed, so any view that takes a color
@@ -278,16 +273,6 @@ extension AppColors {
 
     static func textSecondary(for colorScheme: ColorScheme) -> Color {
         CurrentTheme.shared.palette(for: colorScheme).secondaryText.color
-    }
-
-    /// Buttons, tabs and whatever is chosen: the color the theme's timer runs in.
-    static func accent(for colorScheme: ColorScheme) -> Color {
-        CurrentTheme.shared.palette(for: colorScheme).accent.color
-    }
-
-    /// Text and symbols on a button filled with the accent.
-    static func onAccent(for colorScheme: ColorScheme) -> Color {
-        CurrentTheme.shared.palette(for: colorScheme).accent.isDark ? .white : .black
     }
 }
 

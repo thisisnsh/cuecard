@@ -800,8 +800,6 @@ class SettingsService: ObservableObject {
     private let shortTitlesKey = "cuecard_titles_limited_40"
     /// Set once the collections every library starts with have been made.
     private let defaultCollectionsKey = "cuecard_default_collections_added"
-    /// The scripts still named after their first words.
-    private let autoTitledKey = "cuecard_auto_titled_notes"
     private let noteStore = NoteStore()
     private let noteFolder = NoteFolder()
     private let noteVersions = NoteVersions()
@@ -812,28 +810,6 @@ class SettingsService: ObservableObject {
             CurrentTheme.shared.use(settings.theme)
         }
     }
-
-    /// Scripts named after their first words, until the user names them.
-    private var autoTitledIDs: Set<UUID> = [] {
-        didSet { userDefaults.set(autoTitledIDs.map(\.uuidString), forKey: autoTitledKey) }
-    }
-
-    /// Notes autosaved since the editor opened on them, as they were before.
-    /// Their versions and files follow once writing stops.
-    private var uncommitted: [UUID: SavedNote] = [:]
-    private var autosaveTask: Task<Void, Never>?
-
-    /// A note just deleted, kept whole until it can't be undone any more.
-    struct DeletedNote: Equatable {
-        let note: SavedNote
-        let wasOnWatch: Bool
-    }
-
-    /// The last note deleted, while Undo is offered.
-    @Published private(set) var recentlyDeleted: DeletedNote?
-    private var deletionTask: Task<Void, Never>?
-    /// How long Undo is offered for.
-    private static let undoSeconds: Double = 6
 
     /// Each mode keeps its own script, so switching modes never shows one
     /// written for the other.
@@ -846,14 +822,11 @@ class SettingsService: ObservableObject {
     }
 
     /// The script for the mode the editor is in. Kept in UserDefaults as it's
-    /// written, so it survives the app closing, and saved to its note a
-    /// moment after the writing pauses.
+    /// written, so it survives the app closing; it only goes into the saved
+    /// note when the user saves.
     var notes: String {
         get { notes(for: settings.scriptMode) }
-        set {
-            setNotes(newValue, for: settings.scriptMode)
-            scheduleAutosave()
-        }
+        set { setNotes(newValue, for: settings.scriptMode) }
     }
 
     func notes(for mode: ScriptMode) -> String {
@@ -1043,7 +1016,7 @@ Presenting? Your cards can show on your _Lock Screen_ and _Apple Watch_ too.
 That's it. Now make your *own*.
 """, comment: "Sample cards. Keep [separator], the brackets around each cue, and the * and _ around emphasized words; translate the words inside a cue's brackets and between the markers. Keep each card under 120 characters.")
 
-    static func sampleText(for mode: ScriptMode) -> String {
+    private static func sampleText(for mode: ScriptMode) -> String {
         mode == .cards ? sampleDeck : sampleScript
     }
 
@@ -1173,25 +1146,7 @@ That's it. Now make your *own*.
             self.watchNoteIDs = Set(strings.compactMap(UUID.init(uuidString:)))
         }
 
-        self.autoTitledIDs = Set((userDefaults.stringArray(forKey: autoTitledKey) ?? [])
-            .compactMap(UUID.init(uuidString:)))
-
         userDefaults.removeObject(forKey: retiredCuesKey)
-
-        // Drafts and unsaved changes, from before scripts saved themselves or
-        // from an app that was quit mid-word, go into their notes. What a
-        // note held before stays among its versions.
-        for mode in ScriptMode.allCases {
-            if isDraftUntouchedSample(in: mode) {
-                setNotes("", for: mode)
-            } else {
-                autosave(mode)
-            }
-            if let id = noteId(for: mode), let note = savedNotes.first(where: { $0.id == id }) {
-                versionCounts[id] = noteVersions.record(note, previous: uncommitted[id])
-            }
-        }
-        uncommitted = [:]
 
         if needsSave {
             saveSettings()
@@ -1244,11 +1199,8 @@ That's it. Now make your *own*.
     /// Leave the welcome screen behind: remember it was seen, and give a
     /// library with nothing in it a script and a deck to try.
     func completeWelcome() {
-        // The samples first, so the library is never shown empty.
-        defer {
-            hasSeenWelcome = true
-            userDefaults.set(true, forKey: hasSeenWelcomeKey)
-        }
+        hasSeenWelcome = true
+        userDefaults.set(true, forKey: hasSeenWelcomeKey)
 
         guard savedNotes.isEmpty,
               ScriptMode.allCases.allSatisfy({ !hasUnsavedChanges(in: $0) }) else { return }
@@ -1263,77 +1215,31 @@ That's it. Now make your *own*.
         if store(note) { setNoteId(note.id, for: mode) }
     }
 
-    // MARK: - Saving as it's written
-
-    /// Save what's being written once the typing pauses.
-    private func scheduleAutosave() {
-        autosaveTask?.cancel()
-        autosaveTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(700))
-            guard !Task.isCancelled, let self else { return }
-            self.autosave(self.settings.scriptMode)
-        }
+    /// Save current notes as a new note. Returns false if it couldn't be saved.
+    @discardableResult
+    func saveCurrentNote(title: String) -> Bool {
+        saveCurrentNote(title: title, collection: draftCollection(for: settings.scriptMode))
     }
 
-    /// Put what's written in `mode` in its note, making one for a new script
-    /// with something in it. Returns false if it couldn't be saved; it's still
-    /// kept as it is in the editor, and the next change tries again.
+    /// Save what's written as a note of its own, in the same collection as the
+    /// one open, which stays as it was last saved. The editor carries on in
+    /// the new one. Returns false if it couldn't be saved.
     @discardableResult
-    private func autosave(_ mode: ScriptMode) -> Bool {
-        guard hasUnsavedChanges(in: mode) else { return true }
-        let text = notes(for: mode)
-        if let id = noteId(for: mode), var note = savedNotes.first(where: { $0.id == id }) {
-            let original = note
-            note.content = text
-            note.updatedAt = Date()
-            if autoTitledIDs.contains(id) { note.title = Self.title(from: text, mode: mode) }
-            guard noteStore.save([note]) else { return false }
-            if uncommitted[id] == nil { uncommitted[id] = original }
-            if let index = savedNotes.firstIndex(where: { $0.id == id }) { savedNotes[index] = note }
-            return true
-        }
+    func saveCurrentNoteAsNew(title: String) -> Bool {
+        saveCurrentNote(title: title, collection: currentNote?.collection ?? draftCollection(for: settings.scriptMode))
+    }
+
+    private func saveCurrentNote(title: String, collection: String?) -> Bool {
+        let trimmedContent = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedContent.isEmpty else { return true }
+
+        let mode = settings.scriptMode
         let note = SavedNote(id: mode == .teleprompter ? teleprompterDraftId : cardsDraftId,
-                             title: Self.title(from: text, mode: mode), content: text, mode: mode,
-                             collection: draftCollection(for: mode))
-        guard noteStore.save([note]) else { return false }
-        savedNotes.insert(note, at: 0)
-        uncommitted[note.id] = note
-        autoTitledIDs.insert(note.id)
-        setNoteId(note.id, for: mode)
+                             title: title, content: notes, mode: mode, collection: collection)
+        guard store(note) else { return false }
+        currentNoteId = note.id
         startNewDraft(for: mode)
         return true
-    }
-
-    /// Save everything being written now, and keep it as a version and in the
-    /// notes folder. For when the writing stops: the keyboard put away, the
-    /// editor closed, or the app left. Returns false if it couldn't be saved.
-    @discardableResult
-    func commitEditing() -> Bool {
-        autosaveTask?.cancel()
-        autosaveTask = nil
-        let saved = ScriptMode.allCases.map(autosave).allSatisfy { $0 }
-        for (id, original) in uncommitted {
-            guard let note = savedNotes.first(where: { $0.id == id }) else { continue }
-            versionCounts[id] = noteVersions.record(note, previous: original)
-            noteFolder.write(note)
-        }
-        if !uncommitted.isEmpty {
-            uncommitted = [:]
-            noteFolder.arrange(savedNotes, collections: collections)
-        }
-        return saved
-    }
-
-    /// A name for a script from its first words, until the user gives it one.
-    private static func title(from text: String, mode: ScriptMode) -> String {
-        let line = LibraryText.plain(TeleprompterParser.removingCues(from: text))
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .first { !$0.isEmpty }
-        let title = line.map(SavedNote.shortenedTitle)?
-            .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ".,;:"))) ?? ""
-        guard title.isEmpty else { return title }
-        return mode == .cards ? String(localized: "New Cards") : String(localized: "New Script")
     }
 
     /// The mode's draft was saved or let go of. What's written next is a new
@@ -1355,35 +1261,33 @@ That's it. Now make your *own*.
         return collection.flatMap { name in collections.first { $0.caseInsensitiveCompare(name) == .orderedSame } }
     }
 
-    /// Name the script in the editor, saving it if it isn't yet, with
-    /// nothing in it but its name.
+    /// Update an existing saved note. Returns false if it couldn't be saved.
     @discardableResult
-    func titleCurrentNote(_ title: String) -> Bool {
-        commitEditing()
-        if let id = currentNoteId { return renameNote(id: id, to: title) }
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return true }
-        let mode = settings.scriptMode
-        let note = SavedNote(id: mode == .teleprompter ? teleprompterDraftId : cardsDraftId, title: title,
-                             content: notes, mode: mode, collection: draftCollection(for: mode))
-        guard store(note) else { return false }
-        setNoteId(note.id, for: mode)
-        startNewDraft(for: mode)
-        return true
+    func updateNote(id: UUID, title: String? = nil, content: String? = nil) -> Bool {
+        guard var note = savedNotes.first(where: { $0.id == id }) else { return false }
+        if let title = title {
+            note.title = SavedNote.limitedTitle(title)
+        }
+        if let content = content {
+            note.content = content
+        }
+        note.updatedAt = Date()
+        return store(note)
     }
 
-    /// Give a saved note a name of the user's own. Returns false if it
-    /// couldn't be saved.
+    /// Save current changes to the currently loaded note. Returns false if
+    /// they couldn't be saved.
     @discardableResult
-    func renameNote(id: UUID, to title: String) -> Bool {
-        commitEditing()
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, var note = savedNotes.first(where: { $0.id == id }) else { return false }
-        guard note.title != SavedNote.limitedTitle(title) else { return true }
-        note.title = SavedNote.limitedTitle(title)
-        guard store(note) else { return false }
-        autoTitledIDs.remove(id)
-        return true
+    func saveChangesToCurrentNote() -> Bool {
+        saveChanges(in: settings.scriptMode)
+    }
+
+    /// Save what's written in `mode` to the note open in it, whichever mode
+    /// the editor is in. False if there's no note or it couldn't be saved.
+    @discardableResult
+    func saveChanges(in mode: ScriptMode) -> Bool {
+        guard let id = noteId(for: mode) else { return false }
+        return updateNote(id: id, content: notes(for: mode))
     }
 
     /// A saved note's versions, oldest first.
@@ -1396,7 +1300,6 @@ That's it. Now make your *own*.
     /// Returns false if it couldn't be saved, leaving everything as it was.
     @discardableResult
     func restoreVersion(_ version: NoteVersion, of id: UUID) -> Bool {
-        commitEditing()
         guard var note = savedNotes.first(where: { $0.id == id }) else { return false }
         note.content = version.content
         note.updatedAt = Date()
@@ -1409,55 +1312,20 @@ That's it. Now make your *own*.
 
     /// Load a saved note into the editor, switching to the mode it was written in.
     func loadNote(_ note: SavedNote) {
-        commitEditing()
         settings.scriptMode = note.mode
-        guard noteId(for: note.mode) != note.id else { return }
-        // As it is now: committing may have just saved it.
-        let current = savedNotes.first { $0.id == note.id } ?? note
-        setNoteId(note.id, for: note.mode)
-        setNotes(current.content, for: note.mode)
+        notes = note.content
+        currentNoteId = note.id
         startNewDraft(for: note.mode)
     }
 
-    /// Take a note out of the library, to be deleted for good in a moment
-    /// unless it's undone.
-    func deleteNote(id: UUID) {
-        commitEditing()
-        finishDeleting()
-        guard let note = savedNotes.first(where: { $0.id == id }) else { return }
+    /// Delete a saved note. Returns false if its file in the notes folder
+    /// couldn't be deleted yet.
+    @discardableResult
+    func deleteNote(id: UUID) -> Bool {
+        let removed = noteFolder.remove([id])
         close([id])
-        for mode in ScriptMode.allCases where noteId(for: mode) == id { setNoteId(nil, for: mode) }
-        recentlyDeleted = DeletedNote(note: note, wasOnWatch: watchNoteIDs.contains(id))
-        savedNotes.removeAll { $0.id == id }
-        watchNoteIDs.remove(id)
-        deletionTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(Self.undoSeconds))
-            guard !Task.isCancelled else { return }
-            self?.finishDeleting()
-        }
-    }
-
-    /// Put the note just deleted back as it was.
-    func undoDelete() {
-        deletionTask?.cancel()
-        deletionTask = nil
-        guard let deleted = recentlyDeleted else { return }
-        recentlyDeleted = nil
-        savedNotes.insert(deleted.note, at: 0)
-        if deleted.wasOnWatch { watchNoteIDs.insert(deleted.note.id) }
-    }
-
-    /// Delete the note for good: its versions, its takes' details, and its
-    /// file in the notes folder. A file that can't be deleted now is tried
-    /// again on every sync, and the library says so.
-    func finishDeleting() {
-        deletionTask?.cancel()
-        deletionTask = nil
-        guard let deleted = recentlyDeleted else { return }
-        recentlyDeleted = nil
-        noteFolder.remove([deleted.note.id])
-        forget(deleted.note.id)
-        syncNotesFolder()
+        forget(id)
+        return removed
     }
 
     /// Take deleted notes out of the editor and close a deck read from one,
@@ -1476,8 +1344,6 @@ That's it. Now make your *own*.
         noteVersions.remove(id: id)
         TakeStore.shared.remove(scriptID: id)
         versionCounts[id] = nil
-        uncommitted[id] = nil
-        autoTitledIDs.remove(id)
         savedNotes.removeAll { $0.id == id }
         watchNoteIDs.remove(id)
         if teleprompterNoteId == id { teleprompterNoteId = nil }
@@ -1488,8 +1354,6 @@ That's it. Now make your *own*.
     /// false if some of those files couldn't be deleted yet.
     @discardableResult
     func deleteAllNotes() -> Bool {
-        autosaveTask?.cancel()
-        finishDeleting()
         let ids = Set(savedNotes.map(\.id))
         let removed = noteFolder.remove(ids)
         close(ids)
@@ -1499,8 +1363,6 @@ That's it. Now make your *own*.
             TakeStore.shared.remove(scriptID: id)
         }
         versionCounts = [:]
-        uncommitted = [:]
-        autoTitledIDs = []
         savedNotes = []
         watchNoteIDs = []
         teleprompterNoteId = nil
@@ -1545,9 +1407,6 @@ That's it. Now make your *own*.
     /// Take in what changed in the notes folder outside the app, and write
     /// out any notes it's missing.
     func syncNotesFolder() {
-        // The file of a note that can still be brought back would come in as
-        // a new one. The folder is looked at once it's gone for good.
-        guard recentlyDeleted == nil else { return }
         hasNotesFolder = noteFolder.isChosen
         notesFolderName = noteFolder.name
         notesFolderIsInICloud = noteFolder.isInICloud
@@ -1673,31 +1532,9 @@ That's it. Now make your *own*.
     /// couldn't be saved.
     @discardableResult
     func duplicateNote(id: UUID) -> SavedNote? {
-        commitEditing()
         guard let note = savedNotes.first(where: { $0.id == id }) else { return nil }
         let copy = SavedNote(title: String(localized: "\(note.title) Copy", comment: "Title of a duplicated script"),
                              content: note.content, mode: note.mode, collection: note.collection)
-        return store(copy) ? copy : nil
-    }
-
-    /// Save a copy of a script as cards, one for each paragraph, or of cards
-    /// as a script to scroll. Returns the copy, or nil if it couldn't be saved.
-    @discardableResult
-    func copyNoteToOtherMode(id: UUID) -> SavedNote? {
-        commitEditing()
-        guard let note = savedNotes.first(where: { $0.id == id }) else { return nil }
-        let content: String
-        if note.mode == .cards {
-            content = CueCards.cards(in: note.content).joined(separator: "\n\n")
-        } else {
-            let text = CueCards.normalizingLineBreaks(in: TeleprompterParser.removingAnchors(from: note.content))
-            let cards = CueCards.pieces(of: text, cutAt: CueCards.breaks(in: text, by: .blankLine))
-                .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-            content = CueCards.script(for: cards)
-        }
-        let copy = SavedNote(title: note.title, content: content,
-                             mode: note.mode == .cards ? .teleprompter : .cards, collection: note.collection)
         return store(copy) ? copy : nil
     }
 
@@ -1705,27 +1542,12 @@ That's it. Now make your *own*.
         mode == .cards ? cardsNoteId : teleprompterNoteId
     }
 
-    /// Start a new script in `mode`, saved into `collection` once there's
-    /// something in it.
-    func createNewNote(mode: ScriptMode, in collection: String? = nil, text: String = "") {
-        commitEditing()
+    /// Start a new script in `mode`, saved into `collection` once it's saved.
+    func createNewNote(mode: ScriptMode, in collection: String? = nil) {
         settings.scriptMode = mode
-        setNoteId(nil, for: mode)
-        setNotes(text, for: mode)
+        notes = ""
+        currentNoteId = nil
         startNewDraft(for: mode, in: collection)
-        autosave(mode)
-    }
-
-    /// Put the sample for `mode` in the library and open it, or open the one
-    /// that's there already.
-    func openSample(for mode: ScriptMode) {
-        if let note = savedNotes.first(where: { $0.mode == mode && Self.isSampleText($0.content, in: mode) }) {
-            loadNote(note)
-        } else {
-            commitEditing()
-            settings.scriptMode = mode
-            addSampleNote(for: mode)
-        }
     }
 
     /// Keep an imported file as a saved note in `collection`, leaving the editor
@@ -1733,7 +1555,6 @@ That's it. Now make your *own*.
     /// prompt the user for. A file split into cards is a deck. Returns the
     /// note, or nil if it couldn't be saved.
     func importNote(title: String, content: String, collection: String?) -> SavedNote? {
-        commitEditing()
         let mode: ScriptMode = CueCards.separatorRanges(in: content).isEmpty ? .teleprompter : .cards
         let note = SavedNote(title: title, content: content, mode: mode, collection: collection)
         return store(note) ? note : nil
@@ -1754,16 +1575,21 @@ That's it. Now make your *own*.
         }
     }
 
+    /// Add sample text to current note, written for the mode the editor is in.
+    func addSampleText() {
+        notes = Self.sampleText(for: settings.scriptMode)
+    }
+
     /// The draft in `mode` is the sample just as it was put in, so there's
     /// nothing of the user's to lose with it.
     func isDraftUntouchedSample(in mode: ScriptMode) -> Bool {
         noteId(for: mode) == nil && Self.isSampleText(notes(for: mode), in: mode)
     }
 
-    /// How many of the scripts are the user's own, beyond the samples the
+    /// The user has saved something of their own, beyond the samples the
     /// library starts with.
-    var ownNoteCount: Int {
-        savedNotes.filter { !Self.isSampleText($0.content, in: $0.mode) }.count
+    var hasSavedOwnNotes: Bool {
+        savedNotes.contains { !Self.isSampleText($0.content, in: $0.mode) }
     }
 
     private static func isSampleText(_ text: String, in mode: ScriptMode) -> Bool {
@@ -1801,11 +1627,6 @@ That's it. Now make your *own*.
 
     /// Clear all stored data
     func clearAllData() {
-        autosaveTask?.cancel()
-        deletionTask?.cancel()
-        recentlyDeleted = nil
-        uncommitted = [:]
-        autoTitledIDs = []
         settings = .default
         teleprompterNotes = ""
         cardsNotes = ""

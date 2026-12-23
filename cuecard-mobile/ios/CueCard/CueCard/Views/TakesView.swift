@@ -1,6 +1,5 @@
 import SwiftUI
 import AVKit
-import FirebaseAnalytics
 import Photos
 
 /// A take's picture, filled in once the library hands it over.
@@ -58,6 +57,28 @@ struct TakeArtwork: View {
             .frame(width: size.width, height: size.height)
             .accessibilityLabel("Audio")
         }
+    }
+}
+
+/// The button beside Play that opens the script's takes.
+struct TakesIcon: View {
+    let count: Int
+    let colorScheme: ColorScheme
+    /// The Takes list grows out of this button, and closes back into it.
+    let transition: Namespace.ID
+
+    var body: some View {
+        Image(systemName: "film.stack")
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+            .frame(width: 52, height: 52)
+            // The zoom's source sits inside the glass: its clip would cut off
+            // the glass's edge and shadow, which the buttons beside it keep.
+            .takesTransitionSource(in: transition)
+            .glassedEffect(in: Circle())
+            .accessibilityLabel(count == 0
+                                ? String(localized: "Takes")
+                                : String(localized: "\(count) Takes", comment: "How many videos were recorded with a script"))
     }
 }
 
@@ -278,8 +299,8 @@ struct TakesView: View {
                         .padding(.horizontal, 8)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(AppColors.accent(for: colorScheme))
-                .foregroundStyle(AppColors.onAccent(for: colorScheme))
+                .tint(AppColors.green(for: colorScheme))
+                .foregroundStyle(colorScheme == .dark ? .black : .white)
             }
         } else {
             message(title: "Find Your Takes",
@@ -354,7 +375,7 @@ struct TakesView: View {
 }
 
 /// A take's preview and editable details, kept as they're changed.
-struct TakePlayerView: View {
+private struct TakePlayerView: View {
     let take: Take
     @ObservedObject var library: TakesLibrary
     @Environment(\.dismiss) var dismiss
@@ -373,7 +394,7 @@ struct TakePlayerView: View {
         var id: Self { self }
     }
 
-    static let longestTag = 30
+    private static let longestTag = 30
 
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -586,7 +607,7 @@ struct TakePlayerView: View {
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.borderless)
-                .foregroundStyle(AppColors.accent(for: colorScheme))
+                .foregroundStyle(AppColors.blue(for: colorScheme))
                 .disabled(newTag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .opacity(newTag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)
                 .accessibilityLabel("Add a Tag")
@@ -771,7 +792,7 @@ private struct AlbumPicker: View {
                 if isIn {
                     Image(systemName: "checkmark")
                         .font(.theme(.body).weight(.semibold))
-                        .foregroundStyle(AppColors.accent(for: colorScheme))
+                        .foregroundStyle(AppColors.blue(for: colorScheme))
                 }
             }
             .contentShape(Rectangle())
@@ -794,10 +815,10 @@ private struct TagLabel: View {
         Text(tag)
             .font(.theme(.caption2).weight(.semibold))
             .lineLimit(1)
-            .foregroundStyle(AppColors.accent(for: colorScheme))
+            .foregroundStyle(AppColors.blue(for: colorScheme))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Capsule().fill(AppColors.accent(for: colorScheme).opacity(0.15)))
+            .background(Capsule().fill(AppColors.blue(for: colorScheme).opacity(0.15)))
     }
 }
 
@@ -810,7 +831,7 @@ private struct TagButton: View {
     let action: () -> Void
 
     var body: some View {
-        let color = isSuggestion ? AppColors.textSecondary(for: colorScheme) : AppColors.accent(for: colorScheme)
+        let color = isSuggestion ? AppColors.textSecondary(for: colorScheme) : AppColors.blue(for: colorScheme)
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(tag)
@@ -900,193 +921,31 @@ extension View {
     }
 }
 
-// MARK: - Just recorded
+// MARK: - Opening the Takes
 
-/// The take just saved: watch it, tag it, and record another or finish.
-struct TakeReview: View {
-    let take: Take
-    @ObservedObject var library: TakesLibrary
-    let onAgain: () -> Void
-    let onDone: () -> Void
+/// The stack on Home and the list opened from it share this, so the list
+/// grows out of the stack.
+private let takesTransitionID = "takes"
 
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var player = AVPlayer()
-    @State private var newTag = ""
-    @State private var isAddingTag = false
-
-    private static let screen = "take_review"
-    /// Offered until the script's takes have tags of their own.
-    private static let commonTags = [
-        String(localized: "Best One", comment: "A tag for a take"),
-        String(localized: "Good Opening", comment: "A tag for a take")
-    ]
-
-    private var current: Take { library.takes.first { $0.id == take.id } ?? take }
-
-    private var tags: [String] {
-        let own = library.details(of: take).tags
-        let others = (library.usedTags + Self.commonTags).filter { !own.containsIgnoringCase($0) }
-        return own + others.reduce(into: []) { if !$0.containsIgnoringCase($1) { $0.append($1) } }.prefix(4)
-    }
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 16) {
-                VideoPlayer(player: player)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                HStack(spacing: 8) {
-                    Label("Saved to Photos", systemImage: "checkmark")
-                        .font(.theme(.headline))
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                    FavoriteButton(take: current, library: library, size: 44, event: "favorite_take_review",
-                                   screen: Self.screen, colorScheme: colorScheme)
-                }
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(tags, id: \.self) { tag in
-                            FilterChip(title: tag, isSelected: library.details(of: take).tags.contains(tag)) { toggle(tag) }
-                        }
-                        FilterChip(title: String(localized: "Add a Tag"), systemImage: "plus", isSelected: false) {
-                            AnalyticsEvents.logButtonClick("review_new_tag", screen: Self.screen)
-                            newTag = ""
-                            isAddingTag = true
-                        }
-                    }
-                }
-                .scrollClipDisabled()
-
-                HStack(spacing: 12) {
-                    Button {
-                        AnalyticsEvents.logButtonClick("review_record_again", screen: Self.screen)
-                        onAgain()
-                        dismiss()
-                    } label: {
-                        Text("Record Again").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-                    .font(.theme(.headline))
-                    PrimaryButton("Done") {
-                        AnalyticsEvents.logButtonClick("review_done", screen: Self.screen)
-                        onDone()
-                        dismiss()
-                    }
-                }
-
-                Button("Delete This Take", role: .destructive) {
-                    AnalyticsEvents.logButtonClick("review_delete", screen: Self.screen)
-                    player.pause()
-                    // iOS asks before a video leaves Photos.
-                    Task { if await library.delete(take) { dismiss() } }
-                }
-                .font(.theme(.subheadline).weight(.semibold))
-                .foregroundStyle(AppColors.red(for: colorScheme))
-                .frame(minHeight: 44)
+extension View {
+    /// The 52-point button's circle, as the only shape a source takes.
+    @ViewBuilder
+    fileprivate func takesTransitionSource(in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18.0, *) {
+            matchedTransitionSource(id: takesTransitionID, in: namespace) { source in
+                source.clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             }
-            .padding(.horizontal, 20)
-            .themedNavigationTitle("Take \(take.number)")
-            .toolbar {
-                if let asset = take.asset {
-                    ToolbarItem(placement: .topBarTrailing) { VideoShareButton(asset: asset, screen: Self.screen) }
-                }
-            }
-            .alert("Add a Tag", isPresented: $isAddingTag) {
-                TextField("Tag", text: $newTag)
-                Button("Cancel", role: .cancel) {}
-                Button("Add") {
-                    let tag = String(newTag.trimmingCharacters(in: .whitespacesAndNewlines).prefix(TakePlayerView.longestTag))
-                    if !tag.isEmpty, !library.details(of: take).tags.containsIgnoringCase(tag) { toggle(tag) }
-                }
-            }
-        }
-        .themedSheet()
-        .task {
-            guard player.currentItem == nil, let item = await take.asset?.playerItem() else { return }
-            await Task.detached {
-                try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-            }.value
-            player.replaceCurrentItem(with: item)
-        }
-        .onDisappear { player.pause() }
-        .onAppear {
-            Analytics.logEvent(AnalyticsEventScreenView, parameters: [
-                AnalyticsParameterScreenName: Self.screen,
-                AnalyticsParameterScreenClass: "TakeReview"
-            ])
+        } else {
+            self
         }
     }
 
-    private func toggle(_ tag: String) {
-        AnalyticsEvents.logButtonClick("review_tag", screen: Self.screen)
-        var details = library.details(of: take)
-        if details.tags.contains(tag) { details.tags.removeAll { $0 == tag } } else { details.tags.append(tag) }
-        library.setDetails(details, of: take)
-    }
-}
-
-/// Shares a video out of Photos, which first has to hand over a copy of it.
-struct VideoShareButton: View {
-    let asset: PHAsset
-    let screen: String
-    @State private var isPreparing = false
-
-    var body: some View {
-        Button {
-            AnalyticsEvents.logButtonClick("share_video_take", screen: screen)
-            isPreparing = true
-            Task {
-                defer { isPreparing = false }
-                guard let url = await asset.exportedVideo() else { return }
-                Self.share(url)
-            }
-        } label: {
-            if isPreparing {
-                ProgressView()
-            } else {
-                Label("Share", systemImage: "square.and.arrow.up")
-            }
-        }
-        .disabled(isPreparing)
-    }
-
-    /// Over whatever is on screen, and the copy deleted once it's done with.
-    private static func share(_ url: URL) {
-        guard var top = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow)?
-            .rootViewController else { return }
-        while let presented = top.presentedViewController { top = presented }
-        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        controller.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: url) }
-        controller.popoverPresentationController?.sourceView = top.view
-        controller.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY,
-                                                                      width: 0, height: 0)
-        top.present(controller, animated: true)
-    }
-}
-
-private extension PHAsset {
-    /// A copy of the video, as it is in Photos with any edits.
-    func exportedVideo() async -> URL? {
-        let resources = PHAssetResource.assetResources(for: self)
-        guard let resource = resources.first(where: { $0.type == .fullSizeVideo }) ?? resources.first(where: { $0.type == .video })
-        else { return nil }
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension((resource.originalFilename as NSString).pathExtension)
-        let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = true
-        do {
-            try await PHAssetResourceManager.default().writeData(for: resource, toFile: url, options: options)
-            return url
-        } catch {
-            try? FileManager.default.removeItem(at: url)
-            return nil
+    @ViewBuilder
+    func zoomsFromTakes(in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18.0, *) {
+            navigationTransition(.zoom(sourceID: takesTransitionID, in: namespace))
+        } else {
+            self
         }
     }
 }

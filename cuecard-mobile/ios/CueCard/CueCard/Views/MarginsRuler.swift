@@ -29,7 +29,7 @@ struct MarginsRuler: View {
                 .accessibilityHidden(true)
 
             Rectangle()
-                .strokeBorder(AppColors.accent(for: colorScheme).opacity(0.7),
+                .strokeBorder(AppColors.green(for: colorScheme).opacity(0.7),
                               style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
                 .frame(width: rect.width, height: rect.height)
                 .offset(x: rect.minX, y: rect.minY)
@@ -53,7 +53,7 @@ struct MarginsRuler: View {
         }
 
         return Capsule()
-            .fill(AppColors.accent(for: colorScheme))
+            .fill(AppColors.green(for: colorScheme))
             .frame(width: isAcross ? Self.handleLength : 6, height: isAcross ? 6 : Self.handleLength)
             .frame(width: Self.touchSize, height: Self.touchSize)
             .contentShape(Rectangle())
@@ -105,64 +105,31 @@ struct MarginsRuler: View {
     }
 }
 
-/// The top of a reader while its ruler is open, in place of its own buttons:
-/// Reset, what's being set, and Done.
-struct MarginsBar: View {
-    let title: LocalizedStringKey
+/// Done, at the top right while the ruler is open, where the reader's own
+/// buttons are otherwise.
+struct MarginsDoneButton: View {
     let colorScheme: ColorScheme
     let showingCamera: Bool
-    let onReset: () -> Void
-    let onDone: () -> Void
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            button("Reset", action: onReset)
-            Spacer(minLength: 0)
-            Text(title)
-                .font(.theme(.headline))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
-            button("Done", action: onDone)
-        }
-        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .padding(.horizontal, 20)
-    }
-
-    private func button(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text("Done")
                 .font(.theme(.subheadline).weight(.semibold))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 .padding(.horizontal, 16)
-                .frame(height: readerButtonSize)
+                .frame(height: 44)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .readerControlSurface(in: Capsule(), camera: showingCamera)
-    }
-}
-
-/// What to do with the ruler, in the middle of what it outlines.
-struct MarginsHint: View {
-    let colorScheme: ColorScheme
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Text("Drag an Edge")
-                .font(.theme(.headline))
-                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-            Text("A narrow column near the top keeps your eyes close to the lens.")
-                .font(.theme(.footnote))
-                .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: 280)
-        .allowsHitTesting(false)
+        .padding(.horizontal, 20)
     }
 }
 
 /// Opens the ruler over the reader Settings came up from.
 struct MarginsAdjuster {
+    let mode: ScriptMode
     let open: () -> Void
 }
 

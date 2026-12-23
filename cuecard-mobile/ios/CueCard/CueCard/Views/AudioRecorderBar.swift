@@ -11,6 +11,8 @@ struct AudioRecorderBar: View {
     let mode: ScriptMode
     /// The appearance the app is in, for the sheets opened from here.
     let settingsColorScheme: ColorScheme
+    /// The reader's, so Tips in the recorder's Settings replays the reader's.
+    let walkthrough: Walkthrough
     @Environment(\.colorScheme) private var colorScheme
     @State private var showingSettings = false
     @State private var showingTakes = false
@@ -39,7 +41,7 @@ struct AudioRecorderBar: View {
         .recorderCapsule()
         .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
         .sheet(isPresented: $showingSettings) {
-            SettingsView(page: .audio(mode), appColorScheme: settingsColorScheme)
+            SettingsView(page: .audio(mode), walkthrough: walkthrough, appColorScheme: settingsColorScheme)
                 .presentationDetents([.medium, .large])
                 .environmentObject(SettingsService.shared)
         }
@@ -100,7 +102,7 @@ struct AudioRecorderBar: View {
     /// How loud the microphone is: a waveform that fills, not a button.
     private var level: some View {
         Image(systemName: "waveform", variableValue: recorder.isPaused ? 0 : recorder.level)
-            .foregroundStyle(AppColors.accent(for: colorScheme))
+            .foregroundStyle(AppColors.green(for: colorScheme))
             .frame(width: RecorderControls.buttonSize, height: RecorderControls.buttonSize)
             .accessibilityHidden(true)
     }

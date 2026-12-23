@@ -92,7 +92,7 @@ enum AIExperience {
     var question: LocalizedStringKey {
         switch self {
         case .suggestions: "How useful were these suggestions?"
-        case .voice: "Did the script keep up with your voice?"
+        case .voice: "How well did Voice Control keep up?"
         case .help: "How helpful were the answers?"
         }
     }
@@ -169,7 +169,7 @@ struct AIFeedbackSheet: View {
                         Image(systemName: star <= stars ? "star.fill" : "star")
                             .font(.system(size: 26, weight: .medium))
                             .foregroundStyle(star <= stars
-                                             ? AppColors.accent(for: colorScheme)
+                                             ? AppColors.yellow(for: colorScheme)
                                              : AppColors.textSecondary(for: colorScheme))
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
@@ -209,11 +209,11 @@ struct AIFeedbackSheet: View {
         Button(action: send) {
             Text("Send Rating")
                 .font(.theme(.subheadline).weight(.semibold))
-                .foregroundStyle(AppColors.onAccent(for: colorScheme))
+                .foregroundStyle(colorScheme == .dark ? .black : .white)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
-                .background(Capsule().fill(AppColors.accent(for: colorScheme)))
+                .background(Capsule().fill(AppColors.green(for: colorScheme)))
         }
         .buttonStyle(.plain)
         .disabled(stars == 0)

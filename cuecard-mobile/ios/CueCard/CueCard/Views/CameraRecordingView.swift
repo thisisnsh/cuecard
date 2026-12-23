@@ -13,19 +13,20 @@ import SwiftUI
 /// room it leaves with `CameraButtonRow`. The recording time and any note
 /// go in the reader's own stack of controls, as `CameraRecorderStatus`.
 ///
-/// The reader's Text and Display opens from here too, and the camera's own
-/// Settings from the gear in its row. A take is up to be looked at as soon as
-/// it's saved.
+/// The reader's Settings open from here too, so Show All Settings can show
+/// the camera's for the camera on screen. The camera's own open from the
+/// gear in its row.
 struct CameraRecordingView<Content: View>: View {
     @Binding var isPresented: Bool
     let scriptID: UUID?
     /// The reader's Settings are open.
     @Binding var showingSettings: Bool
-    /// Which reader it is.
-    let readerMode: ScriptMode
+    /// Which reader's Settings they are.
+    let settingsPage: SettingsPage
     /// The appearance the app is in. The reader turns dark over the camera,
     /// but its Settings stay like every other sheet.
     let settingsColorScheme: ColorScheme
+    let walkthrough: Walkthrough
     /// Opens the ruler for the reader's margins, in place of its Settings.
     let onAdjustMargins: () -> Void
     /// The ruler is open: the camera's buttons step aside, clear of its handles.
@@ -37,10 +38,9 @@ struct CameraRecordingView<Content: View>: View {
     /// A take is under way, paused or not: the reader hides its own buttons
     /// meanwhile.
     @Binding var isRecording: Bool
-    /// Record Again was chosen once a take was looked at.
-    let onRecordAgain: () -> Void
-    /// Done was chosen instead: the reader closes.
-    let onFinish: () -> Void
+    /// How far the camera's buttons have dropped, into the place of
+    /// the reader's own controls while those are hidden.
+    let controlsDrop: CGFloat
     @ViewBuilder let content: () -> Content
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,53 +50,45 @@ struct CameraRecordingView<Content: View>: View {
     /// The script's takes are open: the camera rests meanwhile, so a take
     /// plays without it listening.
     @State private var showingTakes = false
-    /// The take just saved, up to be looked at. The camera rests here too.
-    @State private var reviewedTake: ReviewedTake?
-    /// Done was chosen: the reader closes once the review has.
-    @State private var finishesNext = false
     @State private var previousIdleTimerDisabled = false
 
-    private var isResting: Bool { showingTakes || reviewedTake != nil }
-
     init(isPresented: Binding<Bool>, scriptID: UUID?,
-         showingSettings: Binding<Bool>, readerMode: ScriptMode, settingsColorScheme: ColorScheme,
+         showingSettings: Binding<Bool>, settingsPage: SettingsPage, settingsColorScheme: ColorScheme,
+         walkthrough: Walkthrough,
          isAdjustingMargins: Bool, onAdjustMargins: @escaping () -> Void,
          link: CameraLink? = nil,
          isRecording: Binding<Bool> = .constant(false),
+         controlsDrop: CGFloat = 0,
          onControl: @escaping (CameraLink.Control) -> Void = { _ in },
-         onRecordAgain: @escaping () -> Void = {}, onFinish: @escaping () -> Void = {},
          @ViewBuilder content: @escaping () -> Content) {
         _isPresented = isPresented
         self.scriptID = scriptID
         _showingSettings = showingSettings
-        self.readerMode = readerMode
+        self.settingsPage = settingsPage
         self.settingsColorScheme = settingsColorScheme
+        self.walkthrough = walkthrough
         self.isAdjustingMargins = isAdjustingMargins
         self.onAdjustMargins = onAdjustMargins
         self.link = link
         _isRecording = isRecording
+        self.controlsDrop = controlsDrop
         self.onControl = onControl
-        self.onRecordAgain = onRecordAgain
-        self.onFinish = onFinish
         self.content = content
     }
 
-    /// Shows the take just saved, where Photos can be read. Without that, the
-    /// note over the camera says it was saved.
-    private func review(takeID: String) {
-        guard isPresented, !isResting, !showingSettings, !recorder.isRecording, let scriptID else { return }
-        let library = TakesLibrary()
-        library.load(scriptID: scriptID)
-        guard let take = library.takes.first(where: { $0.id == takeID }) else { return }
-        reviewedTake = ReviewedTake(take: take, library: library)
-    }
-
-    private var marginsAdjuster: MarginsAdjuster {
-        MarginsAdjuster {
+    private var marginsAdjuster: MarginsAdjuster? {
+        guard case .reader(let mode) = settingsPage else { return nil }
+        return MarginsAdjuster(mode: mode) {
             // First, so the reader knows why its Settings closed.
             onAdjustMargins()
             showingSettings = false
         }
+    }
+
+    /// The camera's own Settings, for this reader.
+    private var cameraSettingsPage: SettingsPage {
+        if case .reader(let mode) = settingsPage { return .camera(mode) }
+        return .camera(.teleprompter)
     }
 
     var body: some View {
@@ -109,11 +101,13 @@ struct CameraRecordingView<Content: View>: View {
                 if isShown {
                     GeometryReader { geometry in
                         FullScreenCameraControls(recorder: recorder, camera: fullScreen, area: area,
+                                                 drop: controlsDrop,
                                                  origin: geometry.frame(in: .global).origin,
                                                  scriptID: scriptID, showingTakes: $showingTakes,
-                                                 showingSettings: showingSettings || reviewedTake != nil,
-                                                 settingsPage: .camera(readerMode),
+                                                 showingSettings: showingSettings,
+                                                 settingsPage: cameraSettingsPage,
                                                  settingsColorScheme: settingsColorScheme,
+                                                 walkthrough: walkthrough,
                                                  onControl: onControl)
                     }
                     .fadedOut(isAdjustingMargins)
@@ -124,23 +118,12 @@ struct CameraRecordingView<Content: View>: View {
             // Half height, over the reader and the live picture, so a change
             // shows as it's made.
             .sheet(isPresented: $showingSettings) {
-                DisplaySheet(mode: readerMode, camera: isPresented, appColorScheme: settingsColorScheme)
+                SettingsView(page: settingsPage, camera: isPresented ? recorder : nil,
+                             walkthrough: walkthrough, appColorScheme: settingsColorScheme)
+                    .presentationDetents([.medium, .large])
                     .environment(\.marginsAdjuster, marginsAdjuster)
                     // Passed on by hand: a reader's full screen cover may not.
                     .environmentObject(SettingsService.shared)
-            }
-            .sheet(item: $reviewedTake, onDismiss: {
-                if finishesNext {
-                    finishesNext = false
-                    onFinish()
-                }
-            }) { reviewed in
-                TakeReview(take: reviewed.take, library: reviewed.library, onAgain: onRecordAgain) { finishesNext = true }
-                    .environment(\.colorScheme, settingsColorScheme)
-                    .preferredColorScheme(settingsColorScheme)
-            }
-            .onChange(of: recorder.savedTakeID) { _, id in
-                if let id { review(takeID: id) }
             }
             .onChange(of: recorder.isRecording, initial: true) { _, recording in
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isRecording = recording }
@@ -164,24 +147,24 @@ struct CameraRecordingView<Content: View>: View {
                     UIApplication.shared.isIdleTimerDisabled = previousIdleTimerDisabled
                 }
             }
-            .onChange(of: isResting) { _, showing in
+            .onChange(of: showingTakes) { _, showing in
                 guard isPresented else { return }
                 if showing {
                     recorder.suspend()
                 } else {
                     Task {
-                        guard isPresented, !isResting else { return }
+                        guard isPresented, !showingTakes else { return }
                         await recorder.prepare(scriptID: scriptID)
                     }
                 }
             }
             .onChange(of: scenePhase) { _, phase in
-                guard isPresented, !isResting else { return }
+                guard isPresented, !showingTakes else { return }
                 if phase == .background {
                     recorder.suspend()
                 } else if phase == .active {
                     Task {
-                        guard isPresented, !isResting else { return }
+                        guard isPresented, !showingTakes else { return }
                         await recorder.prepare(scriptID: scriptID)
                     }
                 }
@@ -193,13 +176,6 @@ struct CameraRecordingView<Content: View>: View {
                 }
             }
     }
-}
-
-/// A take up to be looked at, with the library it's in.
-private struct ReviewedTake: Identifiable {
-    let take: Take
-    let library: TakesLibrary
-    var id: String { take.id }
 }
 
 /// Ties a reader's play and pause to the camera's recording. The reader
@@ -677,6 +653,8 @@ private struct FullScreenCameraControls: View {
     @ObservedObject var recorder: CameraRecorder
     let camera: FullScreenCamera
     let area: CameraArea
+    /// How far below their place the buttons are drawn.
+    let drop: CGFloat
     /// The space it's drawn in, in global coordinates.
     let origin: CGPoint
     /// Whose takes the Takes button shows; none without a script.
@@ -687,6 +665,8 @@ private struct FullScreenCameraControls: View {
     /// The camera's own Settings, opened from its gear.
     let settingsPage: SettingsPage
     let settingsColorScheme: ColorScheme
+    /// The reader's, so Tips in the camera's Settings replays the reader's.
+    let walkthrough: Walkthrough
     let onControl: (CameraLink.Control) -> Void
     @State private var showingCameraSettings = false
 
@@ -730,6 +710,7 @@ private struct FullScreenCameraControls: View {
                 }
                 .recorderCapsule()
                 .position(x: row.midX, y: row.midY)
+                .offset(y: drop)
                 // After the capsule and its place, so it grows and shrinks with
                 // the buttons coming and going rather than jumping ahead of them.
                 .animation(.easeInOut(duration: 0.2), value: recorder.isRecording)
@@ -759,7 +740,7 @@ private struct FullScreenCameraControls: View {
         // Over the live picture, so a change shows as it's made, in the
         // app's theme rather than the reader's dark over the camera.
         .sheet(isPresented: $showingCameraSettings) {
-            SettingsView(page: settingsPage, camera: recorder,
+            SettingsView(page: settingsPage, camera: recorder, walkthrough: walkthrough,
                          appColorScheme: settingsColorScheme)
                 .presentationDetents([.medium, .large])
                 .environmentObject(SettingsService.shared)

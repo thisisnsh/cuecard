@@ -93,7 +93,7 @@ struct NoteVersionsView: View {
                     }
                 }
             }
-            .themedNavigationTitle("Earlier Versions")
+            .themedNavigationTitle("Version History")
             .navigationDestination(for: Int.self) { number in
                 if let version = versions.first(where: { $0.number == number }) {
                     VersionDiffView(version: version,
@@ -144,10 +144,10 @@ struct NoteVersionsView: View {
                 if version.number == versions.last?.number {
                     Text("Current")
                         .font(.theme(.caption2).weight(.semibold))
-                        .foregroundStyle(AppColors.accent(for: colorScheme))
+                        .foregroundStyle(AppColors.green(for: colorScheme))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(AppColors.accent(for: colorScheme).opacity(0.15)))
+                        .background(Capsule().fill(AppColors.green(for: colorScheme).opacity(0.15)))
                 }
 
                 Spacer()
@@ -177,18 +177,20 @@ struct NoteVersionsView: View {
     }
 }
 
-/// What a version changed from the one before it, or all of it, with a way to
-/// bring it back.
+/// What a version changed, against the one before it or against the editor,
+/// with a way to bring it back.
 private struct VersionDiffView: View {
     let version: NoteVersion
     let previous: NoteVersion?
     let isCurrent: Bool
     let onRestore: () -> Void
+    @EnvironmentObject var settingsService: SettingsService
     @Environment(\.colorScheme) var colorScheme
     @State private var comparison = Comparison.previous
     @State private var expanded = Set<Int>()
+    @State private var confirmingRestore = false
 
-    enum Comparison: Hashable { case previous, whole }
+    enum Comparison: Hashable { case previous, editor }
 
     /// Unchanged lines kept on show either side of a change.
     private static let context = 2
@@ -207,7 +209,10 @@ private struct VersionDiffView: View {
     }
 
     private var lines: [LineDiff.Line] {
-        LineDiff.lines(from: previous?.content ?? "", to: version.content)
+        switch comparison {
+        case .previous: LineDiff.lines(from: previous?.content ?? "", to: version.content)
+        case .editor: LineDiff.lines(from: version.content, to: settingsService.notes)
+        }
     }
 
     private func items(for lines: [LineDiff.Line]) -> [Item] {
@@ -242,21 +247,19 @@ private struct VersionDiffView: View {
         let lines = lines
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Picker("Show", selection: $comparison.loggingClicks("version_compare", screen: "note_versions")) {
-                    Text("What Changed").tag(Comparison.previous)
-                    Text("Whole Script").tag(Comparison.whole)
+                Picker("Compare With", selection: $comparison.loggingClicks("version_compare", screen: "note_versions")) {
+                    if let previous {
+                        Text("Version \(previous.number)").tag(Comparison.previous)
+                    } else {
+                        Text("Nothing Before").tag(Comparison.previous)
+                    }
+                    Text("Current Edit").tag(Comparison.editor)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
 
-                if comparison == .whole {
-                    Text(verbatim: version.content)
-                        .font(.theme(.callout))
-                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                } else if lines.allSatisfy({ $0.kind == .same }) {
+                if lines.allSatisfy({ $0.kind == .same }) {
                     Text("No changes")
                         .font(.theme(.subheadline))
                         .foregroundStyle(AppColors.textSecondary(for: colorScheme))
@@ -275,7 +278,20 @@ private struct VersionDiffView: View {
         .scrollEdgeFade()
         // As in the list of versions it's pushed from.
         .themedPage()
-        .themedNavigationTitle(Text("Version \(version.number)"))
+        .navigationTitle("Compare Changes")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 1) {
+                    Text("Compare Changes")
+                        .font(.theme(.headline))
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                    Text("Version \(version.number)")
+                        .font(.theme(.caption2))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                }
+            }
+        }
         .onChange(of: comparison) {
             expanded = []
         }
@@ -283,19 +299,34 @@ private struct VersionDiffView: View {
             if !isCurrent {
                 Button {
                     AnalyticsEvents.logButtonClick("restore_version", screen: "note_versions")
-                    onRestore()
+                    if settingsService.hasUnsavedChanges {
+                        confirmingRestore = true
+                    } else {
+                        onRestore()
+                    }
                 } label: {
-                    Text("Go Back to This Version")
+                    Text("Restore This Version")
                         .font(.theme(.headline))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(AppColors.accent(for: colorScheme))
-                .foregroundStyle(AppColors.onAccent(for: colorScheme))
+                .tint(AppColors.green(for: colorScheme))
+                .foregroundStyle(colorScheme == .dark ? .black : .white)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
             }
+        }
+        .alert("Discard Unsaved Changes?", isPresented: $confirmingRestore) {
+            Button("Cancel", role: .cancel) {
+                AnalyticsEvents.logButtonClick("restore_version_cancel", screen: "note_versions")
+            }
+            Button("Restore Version \(version.number)", role: .destructive) {
+                AnalyticsEvents.logButtonClick("restore_version_confirm", screen: "note_versions")
+                onRestore()
+            }
+        } message: {
+            Text("The editor has changes that aren't saved. Restoring replaces them with this version.")
         }
     }
 

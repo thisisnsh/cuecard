@@ -5,8 +5,6 @@ import FirebaseCrashlytics
 
 struct TeleprompterView: View {
     let content: TeleprompterContent
-    /// What it opens doing.
-    var start = ReaderLaunch.Start.read
 
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.dismiss) var dismiss
@@ -16,16 +14,14 @@ struct TeleprompterView: View {
     /// Listens for Voice Control, which moves the script with the reader's words.
     @StateObject private var voice = VoiceFollower()
     /// Voice Control is on for this read. Off every time the teleprompter
-    /// opens: it's turned on in the panel at the bottom.
+    /// opens: it's turned on with its capsule above Play.
     @State private var followsVoice = false
-    /// Records sound alone, once Audio is chosen in place of Video.
+    /// Records sound alone, from the microphone button at the top.
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false
-    /// How tall the panel at the bottom is, for what drops into its place.
-    @State private var panelHeight: CGFloat = 0
-    /// Opened to float: it does as soon as iOS is ready to.
-    @State private var floatsWhenReady = false
+    /// How tall Voice Control's capsule is, for what drops into its place.
+    @State private var voiceButtonHeight: CGFloat = 0
 
     private var isPlaying: Bool { pipManager.playback.isPlaying }
     private var elapsedTime: Double { pipManager.playback.elapsedTime }
@@ -34,10 +30,12 @@ struct TeleprompterView: View {
     private var countdownValue: Int { pipManager.playback.countdownValue }
     private var isMirrored: Bool { settings.mirrorsText }
     private var isFlippedVertically: Bool { settings.flipsTextVertically }
+    /// During the countdown the play button shows the seconds left, in the cue
+    /// color, and switches to the pause icon once playback starts. It still
+    /// pauses while showing a number.
+    private var showsCountdownNumber: Bool { isCountingDown }
     @State private var referenceLineStarts: [Int] = []
     @State private var hasConfiguredSession = false
-    /// What it opened to do has been done.
-    @State private var hasStarted = false
     @State private var showControls = true
     /// The camera is on, filling the screen under the script: touches on the
     /// script focus and zoom it, once the controls are up.
@@ -48,8 +46,8 @@ struct TeleprompterView: View {
     @State private var cameraLink = CameraLink()
     /// The teleprompter's Settings are open, half height over the script.
     @State private var showingSettings = false
+    @State private var walkthrough = Walkthrough()
     @State private var controlsTimer: Timer?
-    @State private var showsTapHint = false
     /// Where the reading guide is while it's being dragged. The script only
     /// lines up with it once it's let go.
     @State private var draggedReadingLine: CGFloat?
@@ -176,11 +174,11 @@ struct TeleprompterView: View {
 
     var body: some View {
         CameraRecordingView(isPresented: $showingCamera, scriptID: settingsService.teleprompterScriptID,
-                            showingSettings: $showingSettings, readerMode: .teleprompter,
-                            settingsColorScheme: deviceColorScheme,
+                            showingSettings: $showingSettings, settingsPage: .reader(.teleprompter),
+                            settingsColorScheme: deviceColorScheme, walkthrough: walkthrough,
                             isAdjustingMargins: showingRuler, onAdjustMargins: openRuler,
-                            link: cameraLink, isRecording: $cameraRecording,
-                            onControl: followCamera, onRecordAgain: restart, onFinish: stopAndDismiss) {
+                            link: cameraLink, isRecording: $cameraRecording, controlsDrop: controlsDrop,
+                            onControl: followCamera) {
             GeometryReader { geometry in
                 ZStack {
                     // Background - matches device theme
@@ -241,6 +239,17 @@ struct TeleprompterView: View {
                         .ignoresSafeArea(.container, edges: .top)
                     }
 
+                    // Around the line being read, as the script fills the screen.
+                    Color.clear
+                        .frame(height: 44)
+                        .walkthroughSpot(.readingArea, in: walkthrough)
+                        .padding(.horizontal, 12)
+                        .position(x: geometry.size.width / 2,
+                                  y: isFlippedVertically ? geometry.size.height - readingLine(in: geometry.size)
+                                      : readingLine(in: geometry.size))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+
                     if settings.showsReadingGuide {
                         // Still there with the ruler over it, but not to drag.
                         readingGuide(in: geometry.size)
@@ -250,8 +259,9 @@ struct TeleprompterView: View {
 
                     // Controls overlay. Always laid out and faded rather than
                     // added and removed, so the glass fades with the icons
-                    // instead of popping in. The recorder's buttons stay up
-                    // through a read, below the panel that fades.
+                    // instead of popping in. Whatever stays up through a
+                    // read drops into the place of the playback controls
+                    // while they're gone, and rises again with them.
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
 
@@ -264,62 +274,52 @@ struct TeleprompterView: View {
                         .offset(y: statusDrop)
                         .transition(.opacity)
 
-                        panel
-                            .padding(.horizontal, 16)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
-                            .fadedOut(!showControls || isCountingDown)
-                            .overlay(alignment: .bottom) { readingHint }
+                        // Up through a read the voice leads, so it can be
+                        // stopped there and then.
+                        followVoiceButton
+                            .padding(.horizontal, 20)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { voiceButtonHeight = $0 }
+                            .fadedOut(hidesVoiceButton)
+                            .offset(y: controlsDrop)
 
-                        // The microphone's controls stay up while they're
+                        // The microphone's controls, just above the
+                        // teleprompter's own. They stay up while they're
                         // open, so Stop is always in reach.
                         if showingMic {
                             AudioRecorderBar(recorder: audio, scriptID: settingsService.teleprompterScriptID,
-                                             mode: .teleprompter, settingsColorScheme: deviceColorScheme)
+                                             mode: .teleprompter, settingsColorScheme: deviceColorScheme,
+                                             walkthrough: walkthrough)
                                 .padding(.horizontal, 20)
                                 .padding(.top, RecorderControls.stackSpacing)
+                                .offset(y: controlsDrop)
                                 .transition(.opacity)
                         }
 
                         // The camera's buttons, in the same place. It draws
-                        // them itself.
+                        // them itself, and drops them by as much.
                         if showingCamera {
                             CameraButtonRow()
                                 .padding(.top, RecorderControls.stackSpacing)
                         }
 
-                        if isRecordMode {
-                            RecordingKindPicker(isVideo: recordsVideo, screen: "teleprompter")
-                                .padding(.top, RecorderControls.stackSpacing)
-                                .fadedOut(cameraRecording || audio.isRecording || !showControls)
-                        }
+                        playbackControls
+                            .padding(.horizontal, 20)
+                            // Clear of the play button's glow.
+                            .padding(.top, Self.playbackTopPadding)
+                            .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
+                            .fadedOut(!showControls)
+                            .offset(y: controlsDrop)
                     }
-                    .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
                     .fadedOut(showingRuler)
-
-                    if isCountingDown {
-                        CountdownOverlay(seconds: countdownValue, camera: isRecordMode) {
-                            AnalyticsEvents.logButtonClick("countdown_cancel", screen: "teleprompter")
-                            togglePlayPause()
-                        } onStart: {
-                            AnalyticsEvents.logButtonClick("countdown_skip", screen: "teleprompter")
-                            pipManager.skipCountdown()
-                        }
-                        .transition(.opacity)
-                    }
 
                     if showingRuler {
                         MarginsRuler(area: savedArea(in: geometry.size), dragged: $draggedArea,
                                      colorScheme: colorScheme) { area, edge in
                             saveMargin(edge, of: area)
                         }
-                        .overlay(alignment: .bottom) {
-                            MarginsHint(colorScheme: colorScheme)
-                                .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
-                        }
                         .transition(.opacity)
                     }
                 }
-                .animation(controlsFade, value: isCountingDown)
                 // The floating window sets its script in to match.
                 .onChange(of: scriptMarginShare(in: geometry.size), initial: true) { _, share in
                     pipManager.updateMargin(share: share)
@@ -337,30 +337,17 @@ struct TeleprompterView: View {
                         "word_count": content.words.count,
                         "timer_duration": timerDuration
                     ])
-                    guard !hasStarted else { return }
-                    hasStarted = true
-                    switch start {
-                    case .read: break
-                    case .record: showingCamera = true
-                    case .float: floatsWhenReady = true
-                    }
-                }
-                .task(id: floatsWhenReady && pipManager.isPiPPossible) {
-                    guard floatsWhenReady, pipManager.isPiPPossible else { return }
-                    // Once the reader has finished sliding up.
-                    try? await Task.sleep(for: .milliseconds(700))
-                    guard !Task.isCancelled, floatsWhenReady else { return }
-                    floatsWhenReady = false
-                    startPiP(minimizeApp: true)
                 }
             }
             .cameraArea()
             // A row of its own rather than a navigation bar, which would keep
             // taps from reaching the reader.
+            .walkthroughTips(tips, in: walkthrough, available: showControls && !showingSettings
+                             && !showingRuler && !cameraRecording && !isReading && !isCountingDown,
+                             allowsAutomatic: !showingCamera && !showingMic)
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
         .environment(\.colorScheme, colorScheme)
-        .tint(AppColors.accent(for: colorScheme))
         .onChange(of: showingCamera) { _, presented in
             pipManager.setCameraPresented(presented)
             showControls = true
@@ -396,8 +383,6 @@ struct TeleprompterView: View {
         }
         .onChange(of: settingsService.settings) { _, newSettings in
             pipManager.update(settings: newSettings, colorScheme: colorScheme)
-            // The speed being dragged keeps the panel up.
-            resetControlsTimer()
         }
         .onChange(of: colorScheme) { _, newScheme in
             // Going to the background, the system snapshots the app in the other
@@ -432,33 +417,45 @@ struct TeleprompterView: View {
     private var header: some View {
         ReaderHeader(
             colorScheme: colorScheme,
+            showingMic: showingMic,
             showingCamera: showingCamera,
-            buttonsHidden: !showControls || cameraRecording || audio.isRecording || showingRuler || isCountingDown,
-            showsTimer: settings.showsTimer && !showingRuler,
+            isRecordingAudio: audio.isRecording,
+            buttonsHidden: !showControls || cameraRecording || showingRuler,
+            // Play shows the countdown too, so with the timer turned off
+            // nothing goes missing.
+            showsTimer: settings.showsTimer,
+            isOverScript: true,
             onClose: {
                 AnalyticsEvents.logButtonClick("teleprompter_close", screen: "teleprompter")
                 stopAndDismiss()
             },
-            onDisplay: {
+            onMic: {
+                AnalyticsEvents.logButtonClick(showingMic ? "teleprompter_audio_close" : "teleprompter_audio",
+                                               screen: "teleprompter")
+                resetControlsTimer()
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    if !showingMic { showingCamera = false }
+                    showingMic.toggle()
+                }
+            },
+            onCamera: {
+                AnalyticsEvents.logButtonClick("teleprompter_camera", screen: "teleprompter")
+                if !showingCamera { showingMic = false }
+                showingCamera.toggle()
+            },
+            onSettings: {
                 AnalyticsEvents.logButtonClick("teleprompter_settings", screen: "teleprompter")
                 openSettings()
-            }
+            },
+            walkthrough: walkthrough
         ) {
             Text(timeDisplay)
                 .foregroundStyle(timerColor)
         }
         .onTapGesture(perform: toggleControls)
-        .overlay {
+        .overlay(alignment: .trailing) {
             if showingRuler {
-                MarginsBar(title: "Script Area", colorScheme: colorScheme, showingCamera: showingCamera) {
-                    AnalyticsEvents.logButtonClick("teleprompter_margins_reset", screen: "teleprompter")
-                    let standard = TeleprompterSettings.default
-                    withAnimation(controlsFade) {
-                        settingsService.settings.scriptMargin = standard.scriptMargin
-                        settingsService.settings.scriptTopMargin = standard.scriptTopMargin
-                        settingsService.settings.scriptBottomMargin = standard.scriptBottomMargin
-                    }
-                } onDone: {
+                MarginsDoneButton(colorScheme: colorScheme, showingCamera: showingCamera) {
                     AnalyticsEvents.logButtonClick("teleprompter_margins_done", screen: "teleprompter")
                     closeRuler()
                 }
@@ -467,65 +464,36 @@ struct TeleprompterView: View {
         }
     }
 
-    // MARK: - Recording
-
-    /// Opened to record: the camera or the microphone is on.
-    private var isRecordMode: Bool { showingCamera || showingMic }
-
-    private var recordsVideo: Binding<Bool> {
-        Binding { showingCamera } set: { video in
-            resetControlsTimer()
-            withAnimation(.easeInOut(duration: 0.2)) {
-                showingMic = !video
-                showingCamera = video
-            }
-        }
+    private var tips: WalkthroughCatalog {
+        WalkthroughCatalog(page: .teleprompter, steps: WalkthroughGuide.teleprompter(
+            showsGuide: settings.showsReadingGuide,
+            showsFloatingWindow: pipManager.isPiPPossible && !showingCamera,
+            hasAnchors: content.hasAnchors
+        ))
     }
 
     /// The script is moving at its set speed, or the voice is being listened
     /// for: the controls fade until a tap brings them back.
     private var isReading: Bool { followsVoice ? voice.isListening : isPlaying }
 
-    private static let pillHeight: CGFloat = 54
+    private static let playButtonSize: CGFloat = 64
+    private static let playbackTopPadding: CGFloat = 16
 
-    /// How far the recording time and any note have dropped, into the place
-    /// of the panel while it's hidden.
-    private var statusDrop: CGFloat {
-        guard !showControls || isCountingDown else { return 0 }
-        return max(panelHeight - (showsPill ? Self.pillHeight + RecorderControls.stackSpacing : 0), 0)
+    /// How far what stays up has dropped: into the place of the playback
+    /// controls while they're hidden. With nothing staying up, the controls
+    /// fade where they are.
+    private var controlsDrop: CGFloat {
+        guard !showControls, followsVoice || showingMic || showingCamera else { return 0 }
+        return Self.playButtonSize + Self.playbackTopPadding
     }
 
-    /// Pause stays in reach through a read the voice leads.
-    private var showsPill: Bool { !showControls && followsVoice && voice.isListening }
+    /// Voice Control's capsule stays up only through a read it leads.
+    private var hidesVoiceButton: Bool { !showControls && !followsVoice }
 
-    /// What's left in the panel's place while it's hidden: the voice's own
-    /// way to pause, or for a moment, how to get the panel back.
-    private var readingHint: some View {
-        ZStack {
-            if showsPill {
-                ListeningPill(camera: showingCamera) {
-                    AnalyticsEvents.logButtonClick("teleprompter_follow_voice_stop", screen: "teleprompter")
-                    pauseVoice()
-                }
-                .transition(.opacity)
-            } else if showsTapHint {
-                Text("Tap anywhere for the controls")
-                    .font(.theme(.footnote))
-                    .foregroundStyle(AppColors.textSecondary(for: colorScheme))
-                    .padding(.bottom, 8)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-            }
-        }
-        .animation(controlsFade, value: showsPill)
-        .animation(controlsFade, value: showsTapHint)
-        .task(id: showControls) {
-            showsTapHint = false
-            guard !showControls, !followsVoice, !isRecordMode else { return }
-            showsTapHint = true
-            try? await Task.sleep(for: .seconds(3))
-            showsTapHint = false
-        }
+    /// How far the recording time and any note have dropped: with the buttons
+    /// below them, and into Voice Control's place while it's hidden.
+    private var statusDrop: CGFloat {
+        controlsDrop + (hidesVoiceButton ? voiceButtonHeight + RecorderControls.stackSpacing : 0)
     }
 
     private func toggleControls() {
@@ -538,109 +506,124 @@ struct TeleprompterView: View {
 
     // MARK: - Footer
 
-    /// How the script moves, and the buttons to move it. Recording, they
-    /// share a row, to leave more of the picture in view.
-    private var panel: some View {
-        VStack(spacing: 12) {
-            PacePicker(steady: "Steady Speed", followsVoice: $followsVoice, screen: "teleprompter")
-            if isRecordMode {
-                HStack(spacing: 8) {
-                    restartButton
-                    playButton(size: 44)
-                    pace
+    /// The anchors out at the edges, when the script has any, and the
+    /// floating window, Play and restart together in the middle.
+    private var playbackControls: some View {
+        HStack(spacing: 0) {
+            anchorButton(forward: false)
+                .hiddenUnless(content.hasAnchors)
+
+            Spacer(minLength: 8)
+
+            HStack(spacing: 16) {
+                Button {
+                    AnalyticsEvents.logButtonClick(pipManager.isPiPActive ? "pip_exit" : "pip_enter", screen: "teleprompter")
+                    togglePiP()
+                } label: {
+                    Image(systemName: pipManager.isPiPActive ? "pip.exit" : "pip.enter")
+                        .font(.system(size: 18, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                        .readerControlSurface(in: Circle(), camera: showingCamera)
                 }
-            } else {
-                pace
-                HStack(spacing: 0) {
-                    restartButton
-                    Spacer(minLength: 0)
-                    anchorButton(forward: false)
-                        .hiddenUnless(content.hasAnchors)
-                    Spacer(minLength: 0)
-                    playButton(size: 68)
-                    Spacer(minLength: 0)
-                    anchorButton(forward: true)
-                        .hiddenUnless(content.hasAnchors)
-                    Spacer(minLength: 0)
-                    floatButton
-                        .hiddenUnless(pipManager.isPiPPossible)
+                .accessibilityLabel(pipManager.isPiPActive ? "Close Overlay" : "Start Overlay")
+                .walkthroughSpot(.floatingWindow, in: walkthrough)
+                .hiddenUnless(pipManager.isPiPPossible && !showingCamera)
+
+                Group {
+                    if followsVoice { voicePlayButton } else { playButton }
                 }
+                .walkthroughSpot(.playback, in: walkthrough)
+
+                Button {
+                    AnalyticsEvents.logButtonClick("restart", screen: "teleprompter")
+                    restart()
+                    resetControlsTimer()
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 18, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                        .readerControlSurface(in: Circle(), camera: showingCamera)
+                }
+                .accessibilityLabel("Restart")
             }
+
+            Spacer(minLength: 8)
+
+            anchorButton(forward: true)
+                .hiddenUnless(content.hasAnchors)
         }
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .readerPanel(camera: showingCamera, onTap: resetControlsTimer)
-    }
-
-    @ViewBuilder
-    private var pace: some View {
-        if followsVoice {
-            VoiceStatusRow(voice: voice, screen: "teleprompter")
-        } else {
-            SpeedSlider(screen: "teleprompter")
-        }
-    }
-
-    private var floatButton: some View {
-        Button {
-            AnalyticsEvents.logButtonClick(pipManager.isPiPActive ? "pip_exit" : "pip_enter", screen: "teleprompter")
-            togglePiP()
-        } label: {
-            transportIcon(pipManager.isPiPActive ? "pip.exit" : "pip.enter")
-        }
-        .accessibilityLabel(pipManager.isPiPActive ? "Close Overlay" : "Start Overlay")
-    }
-
-    private var restartButton: some View {
-        Button {
-            AnalyticsEvents.logButtonClick("restart", screen: "teleprompter")
-            restart()
-            resetControlsTimer()
-        } label: {
-            transportIcon("arrow.counterclockwise")
-        }
-        .accessibilityLabel("Restart")
-    }
-
-    private func transportIcon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 20, weight: .medium))
-            .frame(width: 48, height: 44)
-            .contentShape(Rectangle())
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Play
 
-    /// Play and Pause. Following the reader's voice, they start and stop
-    /// listening: the script only moves as words are said.
-    private func playButton(size: CGFloat) -> some View {
-        let isRunning = followsVoice ? voice.isListening : (isPlaying || isCountingDown)
-        return Button {
-            if followsVoice {
-                AnalyticsEvents.logButtonClick(isRunning ? "teleprompter_follow_voice_stop" : "teleprompter_follow_voice_listen",
-                                               screen: "teleprompter")
-                if isRunning { pauseVoice() } else { listen() }
-                resetControlsTimer()
-            } else {
-                AnalyticsEvents.logButtonClick(isRunning ? "pause" : "play", screen: "teleprompter")
-                togglePlayPause()
+    private var playButton: some View {
+        Button(action: {
+            AnalyticsEvents.logButtonClick((isPlaying || isCountingDown) ? "pause" : "play", screen: "teleprompter")
+            togglePlayPause()
+        }) {
+            ZStack {
+                if showsCountdownNumber {
+                    Text("\(countdownValue)")
+                        .font(.theme(size: 30, weight: .bold))
+                        .monospacedDigit()
+                        .transition(.opacity)
+                } else {
+                    Image(systemName: (isPlaying || isCountingDown) ? "pause.fill" : "play.fill")
+                        .font(.system(size: 28, weight: .semibold))
+                        .transition(.opacity)
+                }
             }
-        } label: {
-            Image(systemName: isRunning ? "pause.fill" : "play.fill")
-                .font(.system(size: size * 0.4, weight: .semibold))
-                .foregroundStyle(AppColors.onAccent(for: colorScheme))
-                .frame(width: size, height: size)
-                .background(AppColors.accent(for: colorScheme), in: Circle())
-                .contentShape(Circle())
+            .foregroundStyle(colorScheme == .dark ? .black : .white)
+            .frame(width: Self.playButtonSize, height: Self.playButtonSize)
+            .background(
+                Circle()
+                    .fill(showsCountdownNumber
+                          ? settings.theme.shown(in: colorScheme).timer.color
+                          : (showingCamera ? .white : AppColors.green(for: colorScheme)))
+            )
+            .readerControlSurface(in: Circle(), camera: showingCamera, filled: true)
+            .animation(.easeInOut(duration: 0.12), value: showsCountdownNumber)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isRunning ? "Pause" : "Play")
+        .accessibilityLabel(isCountingDown
+                            ? "Pause, starting in \(countdownValue)"
+                            : (isPlaying ? "Pause" : "Play"))
     }
 
     // MARK: - Voice Control
 
-    private func pauseVoice() {
-        voice.stop()
-        pipManager.pause()
+    /// Play and Pause while following the reader's voice, glowing to say so.
+    /// They start and stop listening: the script only moves as words are said.
+    private var voicePlayButton: some View {
+        Button(action: {
+            AnalyticsEvents.logButtonClick(voice.isListening ? "teleprompter_follow_voice_stop" : "teleprompter_follow_voice_listen",
+                                           screen: "teleprompter")
+            if voice.isListening {
+                voice.stop()
+                pipManager.pause()
+            } else {
+                listen()
+            }
+            resetControlsTimer()
+        }) {
+            Image(systemName: voice.isListening ? "pause.fill" : "play.fill")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(AppColors.purple(for: colorScheme))
+                .frame(width: Self.playButtonSize, height: Self.playButtonSize)
+                .readerControlSurface(in: Circle(), camera: showingCamera)
+                .aiGlow()
+                .contentShape(Circle())
+        }
+        .accessibilityLabel(voice.isListening ? "Pause" : "Play")
+    }
+
+    /// Starts and stops Voice Control, centered over the play button.
+    private var followVoiceButton: some View {
+        FollowVoiceButton(voice: voice, isOn: $followsVoice, screen: "teleprompter")
+            .walkthroughSpot(.voiceControl, in: walkthrough)
+            .padding(.horizontal, 24)
     }
 
     /// Hand the script's movement to the reader's voice, and start listening.
@@ -698,6 +681,7 @@ struct TeleprompterView: View {
             y: line + lineHeight / 2,
             margin: area(in: size).rect.minX,
             colorScheme: colorScheme,
+            walkthrough: walkthrough,
             onDrag: { translation in
                 let start = readingLineAtDragStart ?? line
                 readingLineAtDragStart = start
@@ -730,11 +714,17 @@ struct TeleprompterView: View {
             pipManager.jumpToAnchor(forward: forward)
             resetControlsTimer()
         }) {
-            transportIcon(forward ? "forward.end" : "backward.end")
+            Image(systemName: forward ? "forward.end" : "backward.end")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .frame(width: 44, height: 44)
+                .readerControlSurface(in: Circle(), camera: showingCamera)
         }
         .opacity(isEnabled ? 1 : 0.4)
         .disabled(!isEnabled)
         .accessibilityLabel(forward ? "Next Anchor" : "Previous Anchor")
+        // One of the two, for the walkthrough to point at.
+        .walkthroughSpot(.anchors, in: forward ? walkthrough : nil)
     }
 
     // MARK: - Shared Playback Session
@@ -878,6 +868,7 @@ private struct ReadingGuide: View {
     /// How far the script sits in from each side.
     let margin: CGFloat
     let colorScheme: ColorScheme
+    let walkthrough: Walkthrough
     /// How far the pointer has been dragged since the drag began.
     let onDrag: (CGFloat) -> Void
     let onDragEnd: () -> Void
@@ -902,8 +893,9 @@ private struct ReadingGuide: View {
             // running off the edge of the screen at the narrowest margin.
             Image(systemName: "arrowtriangle.right.fill")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(AppColors.accent(for: colorScheme))
+                .foregroundStyle(AppColors.green(for: colorScheme))
                 .frame(width: Self.touchSize, height: Self.touchSize)
+                .walkthroughSpot(.readingGuide, in: walkthrough)
                 .contentShape(Rectangle())
                 .offset(x: margin - 12 - Self.touchSize / 2, y: y - Self.touchSize / 2)
                 .gesture(
@@ -1572,4 +1564,92 @@ struct AttributedTextView: UIViewRepresentable {
 #Preview {
     TeleprompterView(content: TeleprompterParser.parseNotes(""))
         .environmentObject(SettingsService.shared)
+}
+
+/// Starts and stops Voice Control, on a capsule of glass. If it can't listen,
+/// or the script's language has to be downloaded first, the capsule says so
+/// instead, and a tap puts that away.
+struct FollowVoiceButton: View {
+    @ObservedObject var voice: VoiceFollower
+    @Binding var isOn: Bool
+    /// Where it is, for what a tap is logged as.
+    let screen: String
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// How far above and below the capsule a tap still counts.
+    private static let touchMargin: CGFloat = 5
+
+    /// Why it can't listen, once it has been asked to.
+    private var problem: String? {
+        guard isOn, case .unavailable(let reason) = voice.status else { return nil }
+        return reason
+    }
+
+    /// The language it's waiting on, once it has been asked to listen.
+    private var downloading: String? {
+        guard isOn, case .downloading(let language) = voice.status else { return nil }
+        return String(localized: "Downloading \(language)…")
+    }
+
+    var body: some View {
+        Button {
+            AnalyticsEvents.logButtonClick(isOn ? "\(screen)_follow_voice_off" : "\(screen)_follow_voice_on", screen: screen)
+            // Animated, as the capsule may be dropped, and rises as it stops.
+            withAnimation(controlsFade) { isOn.toggle() }
+        } label: {
+            // One line, however long the reason: it shrinks a little, then
+            // trails off, rather than wrapping.
+            HStack(spacing: 8) {
+                icon
+                Group {
+                    if let note = problem ?? downloading {
+                        Text(verbatim: note)
+                    } else {
+                        Text(isOn ? "Stop Voice Control" : "Start Voice Control")
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                if problem != nil || downloading != nil {
+                    Image(systemName: "xmark")
+                        .font(.theme(.caption2).weight(.bold))
+                        .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                }
+            }
+            .font(.theme(.footnote).weight(.semibold))
+            .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassedEffect(in: Capsule())
+            // Easier to tap than it is tall, without taking more room than
+            // it shows, so the gaps around it match the rest of the stack.
+            .padding(.vertical, Self.touchMargin)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -Self.touchMargin)
+        .accessibilityLabel(isOn ? "Stop Voice Control" : "Start Voice Control")
+        .accessibilityValue(Text(verbatim: problem ?? downloading ?? ""))
+    }
+
+    /// A microphone in turning colors to start, and a waveform that moves
+    /// for as long as it's listening.
+    @ViewBuilder
+    private var icon: some View {
+        if problem != nil {
+            Image(systemName: "exclamationmark.triangle")
+        } else if !isOn {
+            Image(systemName: "mic.fill")
+                .aiColors()
+        } else if downloading != nil {
+            Image(systemName: "arrow.down.circle")
+                .foregroundStyle(AppColors.purple(for: colorScheme))
+                .symbolEffect(.pulse)
+        } else {
+            Image(systemName: voice.isListening ? "waveform" : "mic.slash")
+                .foregroundStyle(AppColors.purple(for: colorScheme))
+                .symbolEffect(.variableColor.iterative, isActive: voice.isListening)
+        }
+    }
 }

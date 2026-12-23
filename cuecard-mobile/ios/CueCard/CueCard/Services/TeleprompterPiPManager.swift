@@ -256,13 +256,6 @@ final class TeleprompterPiPManager: NSObject, ObservableObject {
         renderFrame(force: true)
     }
 
-    /// Start scrolling now, without waiting out the rest of the countdown.
-    func skipCountdown() {
-        guard countdownDeadline != nil else { return }
-        countdownDeadline = CACurrentMediaTime()
-        advanceClock()
-    }
-
     func pause() {
         advanceClock()
         var state = playback

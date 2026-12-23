@@ -16,40 +16,43 @@ struct TimerSheet: View {
     /// Only the teleprompter has a countdown.
     private var isTeleprompter: Bool { settings.scriptMode == .teleprompter }
 
+    private var timeFooter: String {
+        var lines = duration > 0 ? [String(localized: "0:00 turns off the timer.")] : []
+        if isTeleprompter {
+            lines.append(String(localized: "Countdown is the time before the script starts scrolling."))
+        }
+        return lines.joined(separator: " ")
+    }
+
     var body: some View {
         NavigationStack {
             ThemedList(fadesEdges: true) {
                 Section {
                     preview
-                        .bareRow()
-                }
-
-                Section {
-                    presets
-                        .bareRow()
+                        .listRowInsets(EdgeInsets(top: 16, leading: 12, bottom: 16, trailing: 12))
                 }
 
                 Section {
                     durationRow
-                }
-
-                Section {
                     if duration > 1 {
                         warningRow
                     }
                     if isTeleprompter {
                         countdownRow
                     }
-                    Toggle("Show the Time", isOn: (isTeleprompter ? $settingsService.settings.showsTimer
-                                                   : $settingsService.settings.cards.showsTimer)
-                        .loggingClicks(isTeleprompter ? "settings_show_timer" : "settings_cards_show_timer", screen: Self.screen))
+                } footer: {
+                    if !timeFooter.isEmpty {
+                        Text(timeFooter)
+                    }
+                }
+
+                Section {
                     ThemeRow(screen: Self.screen)
                 } footer: {
                     Text("The timer's colors are part of your theme.")
                 }
             }
-            .listSectionSpacing(.compact)
-            .themedNavigationTitle("Timer")
+            .themedNavigationTitle(isTeleprompter ? "Teleprompter Timer" : "Cards Timer")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
@@ -71,75 +74,40 @@ struct TimerSheet: View {
         }
     }
 
-    /// The run, as wide as each part of it, in the colors the timer turns: on
-    /// time, the warning, and over. Untimed, just the count up from zero.
+    /// The timer at each of its colors: at the start, at the warning, and at
+    /// zero. Untimed, just the count up from zero.
     private var preview: some View {
-        HStack(alignment: .bottom, spacing: 4) {
+        HStack(spacing: 0) {
             if duration == 0 {
                 stage("Counts Up", seconds: 0, at: .normal)
             } else {
-                let warning = style.wrappedValue.warningSeconds
-                stage("On Time", seconds: duration, at: .normal)
-                    .layoutPriority(1)
-                if warning > 0 {
-                    stage("Wrap Up", seconds: warning, at: .warning)
-                        .frame(maxWidth: 96)
+                let style = style.wrappedValue
+                stage("Start", seconds: duration, at: .normal)
+                if style.warningSeconds > 0 {
+                    stage("Warning", seconds: style.warningSeconds, at: .warning)
                 }
-                stage("Over", seconds: 0, at: .overtime)
-                    .frame(maxWidth: 80)
+                stage("Overtime", seconds: 0, at: .overtime)
             }
         }
-        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
     }
 
     private func stage(_ title: LocalizedStringKey, seconds: Int, at stage: TeleprompterTimerState.Stage) -> some View {
-        let color = settings.theme.shown(in: colorScheme).color(of: stage).color
-        return VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 4) {
             Text(Self.format(seconds))
-                .font(.system(size: stage == .normal ? 40 : 24, weight: .bold, design: .monospaced))
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
+                .font(.system(size: 28, weight: .bold, design: .monospaced))
+                .foregroundStyle(settings.theme.shown(in: colorScheme).color(of: stage).color)
                 .contentTransition(.numericText())
-            Capsule()
-                .fill(color)
-                .frame(height: 10)
             Text(title)
                 .font(.theme(.caption))
                 .foregroundStyle(AppColors.textSecondary(for: colorScheme))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 
-    /// The times set most, a tap away.
-    private var presets: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-            ForEach([0, 1, 2, 3, 5, 10], id: \.self) { minutes in
-                let isChosen = duration == minutes * 60
-                Button {
-                    AnalyticsEvents.logButtonClick("timer_preset", screen: Self.screen, parameters: ["minutes": minutes])
-                    settingsService.settings.activeTimerMinutes = minutes
-                    settingsService.settings.activeTimerSeconds = 0
-                } label: {
-                    Group {
-                        if minutes == 0 { Text("No Limit") } else { Text("\(minutes) min") }
-                    }
-                    .font(.theme(.subheadline).weight(.semibold))
-                    .foregroundStyle(isChosen ? AppColors.onAccent(for: colorScheme) : AppColors.textPrimary(for: colorScheme))
-                    .frame(maxWidth: .infinity, minHeight: 46)
-                    .background(isChosen ? AppColors.accent(for: colorScheme) : AppColors.card(for: colorScheme),
-                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isChosen ? .isSelected : [])
-            }
-        }
-    }
-
     private var durationRow: some View {
-        timeRow("Exact Time",
+        timeRow("Duration",
                 minutes: $settingsService.settings.activeTimerMinutes, minuteRange: 0...59,
                 seconds: $settingsService.settings.activeTimerSeconds, secondRange: 0...59)
     }
@@ -157,14 +125,14 @@ struct TimerSheet: View {
             set: { style.wrappedValue.warningSeconds = min(warning / 60 * 60 + $0, latest) }
         )
         let secondsRange = warning / 60 == latest / 60 ? 0...(latest % 60) : 0...59
-        return timeRow("Warn Me", minutes: minutes, minuteRange: 0...(latest / 60),
+        return timeRow("Warn in Last", minutes: minutes, minuteRange: 0...(latest / 60),
                        seconds: seconds, secondRange: secondsRange)
     }
 
     /// Seconds of countdown before the script scrolls. Zero starts at once.
     private var countdownRow: some View {
         HStack(spacing: 4) {
-            Text("Count Me In")
+            Text("Countdown")
             Spacer()
             wheel(String(localized: "Countdown seconds"), selection: $settingsService.settings.countdownSeconds,
                   range: TeleprompterSettings.countdownRange) { "\($0)" }
