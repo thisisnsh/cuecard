@@ -804,6 +804,19 @@ class SettingsService: ObservableObject {
     private let noteFolder = NoteFolder()
     private let noteVersions = NoteVersions()
 
+    /// A note just deleted, kept whole until it can't be undone any more.
+    struct DeletedNote: Equatable {
+        let note: SavedNote
+        let wasOnWatch: Bool
+        /// What the editor held, if the note was open there: it may have had
+        /// changes that weren't saved.
+        let openText: String?
+    }
+
+    /// The last note deleted, while Undo is offered.
+    @Published private(set) var recentlyDeleted: DeletedNote?
+    private var deletionTask: Task<Void, Never>?
+
     @Published var settings: TeleprompterSettings {
         didSet {
             saveSettings()
@@ -1230,16 +1243,32 @@ That's it. Now make your *own*.
     }
 
     private func saveCurrentNote(title: String, collection: String?) -> Bool {
-        let trimmedContent = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedContent.isEmpty else { return true }
+        saveNew(in: settings.scriptMode, title: title, collection: collection)
+    }
 
-        let mode = settings.scriptMode
+    private func saveNew(in mode: ScriptMode, title: String, collection: String?) -> Bool {
+        let content = notes(for: mode)
+        guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return true }
+
         let note = SavedNote(id: mode == .teleprompter ? teleprompterDraftId : cardsDraftId,
-                             title: title, content: notes, mode: mode, collection: collection)
+                             title: title, content: content, mode: mode, collection: collection)
         guard store(note) else { return false }
-        currentNoteId = note.id
+        setNoteId(note.id, for: mode)
         startNewDraft(for: mode)
         return true
+    }
+
+    /// A name for a script from its first words, for one saved without being
+    /// given a name.
+    static func title(from content: String, mode: ScriptMode) -> String {
+        let line = LibraryText.plain(TeleprompterParser.removingCues(from: content))
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty }
+        let title = line.map(SavedNote.shortenedTitle)?
+            .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ".,;:"))) ?? ""
+        guard title.isEmpty else { return title }
+        return mode == .cards ? String(localized: "New Deck") : String(localized: "New Script")
     }
 
     /// The mode's draft was saved or let go of. What's written next is a new
@@ -1282,11 +1311,15 @@ That's it. Now make your *own*.
         saveChanges(in: settings.scriptMode)
     }
 
-    /// Save what's written in `mode` to the note open in it, whichever mode
-    /// the editor is in. False if there's no note or it couldn't be saved.
+    /// Save what's written in `mode`, whichever mode the editor is in: to the
+    /// note open in it, or as a new note named after its first words. False
+    /// if it couldn't be saved.
     @discardableResult
     func saveChanges(in mode: ScriptMode) -> Bool {
-        guard let id = noteId(for: mode) else { return false }
+        guard let id = noteId(for: mode) else {
+            return saveNew(in: mode, title: Self.title(from: notes(for: mode), mode: mode),
+                           collection: draftCollection(for: mode))
+        }
         return updateNote(id: id, content: notes(for: mode))
     }
 
@@ -1318,14 +1351,63 @@ That's it. Now make your *own*.
         startNewDraft(for: note.mode)
     }
 
-    /// Delete a saved note. Returns false if its file in the notes folder
-    /// couldn't be deleted yet.
-    @discardableResult
-    func deleteNote(id: UUID) -> Bool {
-        let removed = noteFolder.remove([id])
+    /// Take a note out of the library, to be deleted for good in a moment
+    /// unless that's undone. Until then it stays in `noteStore`, so an app
+    /// that's quit first opens with it still there.
+    func deleteNote(id: UUID) {
+        finishDeleting()
+        guard let note = savedNotes.first(where: { $0.id == id }) else { return }
+        let isOpen = noteId(for: note.mode) == id
+        recentlyDeleted = DeletedNote(note: note, wasOnWatch: watchNoteIDs.contains(id),
+                                      openText: isOpen ? notes(for: note.mode) : nil)
         close([id])
-        forget(id)
-        return removed
+        if isOpen { setNoteId(nil, for: note.mode) }
+        savedNotes.removeAll { $0.id == id }
+        watchNoteIDs.remove(id)
+        // Longer with VoiceOver, which takes a while to get to Undo.
+        let seconds: Double = UIAccessibility.isVoiceOverRunning ? 20 : 6
+        deletionTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.finishDeleting()
+        }
+    }
+
+    /// Put the note just deleted back as it was, open in the editor again
+    /// with whatever wasn't saved. If something else has been started there
+    /// since, those changes are saved to the note instead.
+    func undoDelete() {
+        deletionTask?.cancel()
+        deletionTask = nil
+        guard let deleted = recentlyDeleted else { return }
+        recentlyDeleted = nil
+        var note = deleted.note
+        // Its collection may have been deleted meanwhile.
+        if let name = note.collection, !collections.containsCollection(name) { note.collection = nil }
+        savedNotes.append(note)
+        if deleted.wasOnWatch { watchNoteIDs.insert(note.id) }
+        if let text = deleted.openText {
+            if noteId(for: note.mode) == nil, notes(for: note.mode).isEmpty {
+                setNotes(text, for: note.mode)
+                setNoteId(note.id, for: note.mode)
+            } else if text != note.content {
+                updateNote(id: note.id, content: text)
+            }
+        }
+        syncNotesFolder()
+    }
+
+    /// Delete the note for good: its versions, its takes' details, and its
+    /// file in the notes folder. A file that can't be deleted now is tried
+    /// again on every sync, and the library says so.
+    func finishDeleting() {
+        deletionTask?.cancel()
+        deletionTask = nil
+        guard let deleted = recentlyDeleted else { return }
+        recentlyDeleted = nil
+        noteFolder.remove([deleted.note.id])
+        forget(deleted.note.id)
+        syncNotesFolder()
     }
 
     /// Take deleted notes out of the editor and close a deck read from one,
@@ -1354,6 +1436,7 @@ That's it. Now make your *own*.
     /// false if some of those files couldn't be deleted yet.
     @discardableResult
     func deleteAllNotes() -> Bool {
+        finishDeleting()
         let ids = Set(savedNotes.map(\.id))
         let removed = noteFolder.remove(ids)
         close(ids)
@@ -1373,6 +1456,7 @@ That's it. Now make your *own*.
     /// Keep saved notes in `url` too, a folder picked in Files, and take in
     /// any notes already there.
     func chooseNotesFolder(_ url: URL) throws {
+        finishDeleting()
         try noteFolder.choose(url)
         syncNotesFolder()
     }
@@ -1382,6 +1466,7 @@ That's it. Now make your *own*.
     /// the folder stays in use and false is returned.
     @discardableResult
     func stopUsingNotesFolder() -> Bool {
+        finishDeleting()
         guard noteFolder.release() else {
             syncNotesFolder()
             return false
@@ -1392,6 +1477,7 @@ That's it. Now make your *own*.
 
     /// Stop keeping notes in the folder, leaving whatever files are in it.
     func stopUsingNotesFolderKeepingFiles() {
+        finishDeleting()
         noteFolder.forget()
         notesFolderStopped()
     }
@@ -1407,6 +1493,9 @@ That's it. Now make your *own*.
     /// Take in what changed in the notes folder outside the app, and write
     /// out any notes it's missing.
     func syncNotesFolder() {
+        // The file of a note that can still be brought back would come in as
+        // a new one. The folder is looked at once it's gone for good.
+        guard recentlyDeleted == nil else { return }
         hasNotesFolder = noteFolder.isChosen
         notesFolderName = noteFolder.name
         notesFolderIsInICloud = noteFolder.isInICloud
@@ -1627,6 +1716,9 @@ That's it. Now make your *own*.
 
     /// Clear all stored data
     func clearAllData() {
+        deletionTask?.cancel()
+        deletionTask = nil
+        recentlyDeleted = nil
         settings = .default
         teleprompterNotes = ""
         cardsNotes = ""

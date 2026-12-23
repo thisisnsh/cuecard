@@ -21,6 +21,8 @@ struct LibraryView: View {
     @ObservedObject private var cardsSession = CueCardsSession.shared
     /// A deck opened from the watch, while the editor isn't open to show it.
     @State private var showingWatchCards = false
+    /// Counts the times something shared from another app was found waiting.
+    @State private var sharedArrivals = 0
     /// The app went to the background since it was last opened.
     @State private var wasInBackground = false
     @AppStorage(LibraryStorageWarning.dismissedKey) private var warningDismissed = false
@@ -42,7 +44,8 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            LibraryList(path: $path, takeCounts: takeCounts, showingWatchCards: showingWatchCards)
+            LibraryList(path: $path, takeCounts: takeCounts, showingWatchCards: showingWatchCards,
+                        sharedArrivals: sharedArrivals)
                 .navigationDestination(for: LibraryRoute.self) { route in
                     switch route {
                     case .editor:
@@ -59,6 +62,7 @@ struct LibraryView: View {
         .onAppear {
             takeCounts.reload()
             showCardsOpenedOnWatch()
+            lookForShared()
             if !Self.hasCountedLaunch {
                 Self.hasCountedLaunch = true
                 countOpen()
@@ -74,6 +78,7 @@ struct LibraryView: View {
             case .active:
                 takeCounts.reload()
                 showCardsOpenedOnWatch()
+                lookForShared()
                 if wasInBackground {
                     wasInBackground = false
                     countOpen()
@@ -84,9 +89,28 @@ struct LibraryView: View {
         }
         // Back from the editor, there may be new takes or a new note.
         .onChange(of: path) {
-            if !path.contains(.editor) { takeCounts.reload() }
+            if !path.contains(.editor) {
+                takeCounts.reload()
+                lookForShared()
+            }
             UserDefaults.standard.set(try? JSONEncoder().encode(path), forKey: Self.pathKey)
         }
+    }
+
+    /// Go to the list to take in anything shared from another app. Not from
+    /// under a reader or a sheet: it waits until the app is next opened, or
+    /// the editor is next left.
+    private func lookForShared() {
+        guard !SharedInbox.isEmpty, !showingWatchCards, !isPresenting else { return }
+        path = []
+        sharedArrivals += 1
+    }
+
+    private var isPresenting: Bool {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .contains { $0.rootViewController?.presentedViewController != nil }
     }
 
     private func watchCardsDidClose() {
@@ -186,6 +210,7 @@ private struct LibraryList: View {
     @Binding var path: [LibraryRoute]
     @ObservedObject var takeCounts: TakeCounts
     let showingWatchCards: Bool
+    let sharedArrivals: Int
 
     @EnvironmentObject var settingsService: SettingsService
     @EnvironmentObject var notifications: RemoteNotificationService
@@ -207,11 +232,13 @@ private struct LibraryList: View {
     /// with two `.fileImporter`s can leave one of them never showing.
     @State private var filePick: FilePick = .script
     @State private var showingFilePicker = false
+    /// A file is being read.
+    @State private var isImporting = false
+    @State private var isTakingShared = false
     @State private var showingDeleteAll = false
     @State private var pendingOpen: PendingOpen?
     @State private var draftToDiscard: ScriptMode?
     @State private var noteToRename: SavedNote?
-    @State private var noteToDelete: SavedNote?
     @State private var renameTitle = ""
     @State private var showingNewCollection = false
     @State private var newCollectionName = ""
@@ -384,6 +411,7 @@ private struct LibraryList: View {
         .animation(.easeInOut(duration: 0.2), value: mode)
         .animation(.easeInOut(duration: 0.2), value: collection)
         .animation(.easeInOut(duration: 0.2), value: showsStorageWarning)
+        .animation(.easeInOut(duration: 0.25), value: settingsService.recentlyDeleted)
         .safeAreaInset(edge: .top, spacing: 0) {
             // Out of the list, so they stay in reach and run edge to edge.
             if !collections.isEmpty {
@@ -425,6 +453,13 @@ private struct LibraryList: View {
                 AnalyticsParameterScreenClass: "LibraryView"
             ])
         }
+        .task(id: sharedArrivals) {
+            guard sharedArrivals > 0 else { return }
+            // Once the list is back, if the editor was open over it.
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            await importShared()
+        }
         .walkthroughTips(tips, in: walkthrough, available: canShowTips)
     }
 
@@ -462,7 +497,7 @@ private struct LibraryList: View {
         path.isEmpty && !showingWatchCards && !showingSettings && !isSearching
             && !showingFilePicker && takesTarget == nil && noteToCollect == nil
             && pendingOpen == nil && draftToDiscard == nil && noteToRename == nil
-            && noteToDelete == nil && !showingDeleteAll && !showingNewCollection
+            && settingsService.recentlyDeleted == nil && !isImporting && !showingDeleteAll && !showingNewCollection
             && collectionToRename == nil && collectionToDelete == nil && errorMessage == nil
     }
 
@@ -540,12 +575,15 @@ private struct LibraryList: View {
     /// over the list. The search ends with the keyboard's Done key, or a
     /// scroll of the list.
     private var libraryControls: some View {
-        HStack(spacing: 10) {
-            searchRow
-                .glassedEffect(in: Capsule(), interactive: true)
-                .walkthroughSpot(.search, in: walkthrough)
-            newButton
-                .walkthroughSpot(.newScript, in: walkthrough)
+        VStack(spacing: 10) {
+            undoBar
+            HStack(spacing: 10) {
+                searchRow
+                    .glassedEffect(in: Capsule(), interactive: true)
+                    .walkthroughSpot(.search, in: walkthrough)
+                newButton
+                    .walkthroughSpot(.newScript, in: walkthrough)
+            }
         }
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
         .padding(.horizontal, 20)
@@ -554,17 +592,62 @@ private struct LibraryList: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// The script just deleted, for as long as it can be brought back.
+    @ViewBuilder
+    private var undoBar: some View {
+        if let deleted = settingsService.recentlyDeleted {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("“\(deleted.note.title)” deleted")
+                        .font(.theme(.subheadline).weight(.semibold))
+                        .lineLimit(1)
+                    if takeCounts.count(for: deleted.note.id) > 0 {
+                        Text("Its takes stay in Photos.")
+                            .font(.theme(.caption))
+                            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+                    }
+                }
+                Spacer(minLength: 8)
+                Button {
+                    AnalyticsEvents.logButtonClick("undo_delete", screen: Self.screen)
+                    withAnimation { settingsService.undoDelete() }
+                } label: {
+                    Text("Undo")
+                        .font(.theme(.subheadline).weight(.semibold))
+                        .foregroundStyle(AppColors.blue(for: colorScheme))
+                        .padding(.horizontal, 8)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, 12)
+            .frame(minHeight: 48)
+            .glassedEffect(in: Capsule())
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
     @ViewBuilder
     private var newButton: some View {
         let button = Button { startNew(mode) } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 20, weight: .semibold))
+            Group {
+                if isImporting {
+                    ProgressView()
+                        .tint(colorScheme == .dark ? .black : .white)
+                } else {
+                    Image(systemName: "plus")
+                        .font(.system(size: 20, weight: .semibold))
+                }
+            }
                 .foregroundStyle(colorScheme == .dark ? .black : .white)
                 .frame(width: 48, height: 48)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(mode == .cards ? "New Deck" : "New Script")
+        .disabled(isImporting)
 
         if #available(iOS 26.0, *) {
             button.glassEffect(.regular.tint(AppColors.green(for: colorScheme)).interactive(), in: Circle())
@@ -838,7 +921,7 @@ private struct LibraryList: View {
         let plain = LibraryText.plain(text)
         return LibraryScriptRow(
             title: title,
-            preview: LibraryText.preview(ofPlain: plain),
+            preview: preview(ofPlain: plain),
             detail: [cardCount(of: text), String(localized: "Not saved yet")].compactMap { $0 }.joined(separator: " · "),
             badge: String(localized: "Draft"),
             isOnWatch: false,
@@ -907,7 +990,7 @@ private struct LibraryList: View {
         let when = group.map { LibraryText.date(date, in: $0) } ?? LibraryText.date(date)
         return LibraryScriptRow(
             title: note.title,
-            preview: LibraryText.preview(ofPlain: plain),
+            preview: preview(ofPlain: plain),
             detail: [cardCount(of: note.content), when].compactMap { $0 }.joined(separator: " · "),
             badge: isOpen && settingsService.hasUnsavedChanges(in: note.mode) ? String(localized: "Unsaved") : nil,
             isOnWatch: settingsService.watchNoteIDs.contains(note.id),
@@ -931,8 +1014,7 @@ private struct LibraryList: View {
     @ViewBuilder
     private func noteTrailingActions(_ note: SavedNote) -> some View {
         Button {
-            AnalyticsEvents.logButtonClick("delete_note_swipe", screen: Self.screen)
-            noteToDelete = note
+            delete(note, from: "delete_note_swipe")
         } label: {
             Label("Delete", systemImage: "trash")
         }
@@ -1008,14 +1090,19 @@ private struct LibraryList: View {
         Divider()
 
         Button(role: .destructive) {
-            AnalyticsEvents.logButtonClick("delete_note_menu", screen: Self.screen)
-            noteToDelete = note
+            delete(note, from: "delete_note_menu")
         } label: {
             Label("Delete", systemImage: "trash")
         }
     }
 
-    /// About how long a script takes to read out, or how many cards a deck has.
+    /// How a script starts, or while searching, the words around the first
+    /// place it's found, with what was searched for standing out.
+    private func preview(ofPlain plain: String) -> AttributedString {
+        LibraryText.highlighting(trimmedQuery, in: LibraryText.snippet(ofPlain: plain, around: trimmedQuery),
+                                 color: AppColors.textPrimary(for: colorScheme))
+    }
+
     /// How many cards a deck has. Scripts aren't given a length.
     private func cardCount(of content: String) -> String? {
         guard mode == .cards else { return nil }
@@ -1087,6 +1174,13 @@ private struct LibraryList: View {
         path.append(.editor)
     }
 
+    /// Delete a script at once, with a few seconds to undo it.
+    private func delete(_ note: SavedNote, from button: String) {
+        AnalyticsEvents.logButtonClick(button, screen: Self.screen)
+        withAnimation { settingsService.deleteNote(id: note.id) }
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "“\(note.title)” deleted"))
+    }
+
     private func duplicate(_ note: SavedNote, from button: String) {
         AnalyticsEvents.logButtonClick(button, screen: Self.screen)
         if settingsService.duplicateNote(id: note.id) == nil {
@@ -1097,32 +1191,81 @@ private struct LibraryList: View {
     private func handleImport(_ result: Result<URL, Error>) {
         switch result {
         case .success(let url):
-            do {
-                let text = try ScriptFile.readText(from: url)
-                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    errorMessage = String(localized: "That file is empty.")
-                    return
-                }
-                let content = TeleprompterParser.normalizingTags(in: text)
-                // Opened, so it's plain the file came in, whatever the list shows.
-                if let note = settingsService.importNote(title: ScriptFile.title(for: url), content: content, collection: collection) {
-                    openInEditor(note)
-                } else {
-                    errorMessage = String(localized: "The file couldn't be saved as a script. Try again.")
-                }
-            } catch let error as ScriptFile.FileTooLarge {
-                errorMessage = TextPack.isPackage(url)
-                    ? String(localized: "That file is larger than 100 MB, so it can't be imported.")
-                    : String(localized: "That file is larger than 10 MB, so it can't be imported.")
-                Analytics.logEvent("file_too_large", parameters: [
-                    "source": "import",
-                    "size_mb": error.size / (1024 * 1024)
-                ])
-            } catch {
-                errorMessage = String(localized: "This file couldn't be read as text.")
+            Task {
+                if let note = await importFile(url) { openInEditor(note) }
             }
         case .failure(let error):
             errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Keep a file's words as a script, saying so if they can't be had.
+    /// Read off the main thread, as a long PDF takes a while.
+    private func importFile(_ url: URL) async -> SavedNote? {
+        isImporting = true
+        defer { isImporting = false }
+        do {
+            let text = try await Task.detached(priority: .userInitiated) { try ScriptFile.readText(from: url) }.value
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                errorMessage = String(localized: "That file is empty.")
+                return nil
+            }
+            return importText(text, title: ScriptFile.title(for: url))
+        } catch let error as ScriptFile.FileTooLarge {
+            errorMessage = ScriptFile.sizeLimit(for: url) > ScriptFile.maxFileSize
+                ? String(localized: "That file is larger than 100 MB, so it can't be imported.")
+                : String(localized: "That file is larger than 10 MB, so it can't be imported.")
+            Analytics.logEvent("file_too_large", parameters: [
+                "source": "import",
+                "size_mb": error.size / (1024 * 1024)
+            ])
+        } catch is DocumentText.NoText {
+            errorMessage = String(localized: "There are no words to import in that file. It may be a scan or a picture.")
+        } catch is DocumentText.Locked {
+            errorMessage = String(localized: "That file has a password. Save a copy without one, then import that.")
+        } catch {
+            errorMessage = String(localized: "This file couldn't be read as text.")
+        }
+        return nil
+    }
+
+    private func importText(_ text: String, title: String?) -> SavedNote? {
+        let content = TeleprompterParser.normalizingTags(in: text)
+        let note = settingsService.importNote(title: title ?? SettingsService.title(from: content, mode: .teleprompter),
+                                              content: content, collection: collection)
+        if note == nil {
+            errorMessage = String(localized: "The file couldn't be saved as a script. Try again.")
+        }
+        return note
+    }
+
+    /// Take in what was sent from the share sheet of other apps. One script
+    /// is opened, so it's plain it came in; more are left in the list.
+    private func importShared() async {
+        // A long PDF can still be coming in when the app is opened again.
+        guard !isTakingShared else { return }
+        isTakingShared = true
+        defer { isTakingShared = false }
+        var notes: [SavedNote] = []
+        for (item, entry) in SharedInbox.items() {
+            let note: SavedNote?
+            switch item {
+            case .text(let text):
+                note = importText(text, title: nil)
+                // Kept to try again if it couldn't be saved.
+                if note == nil { continue }
+            case .file(let url):
+                note = await importFile(url)
+            }
+            SharedInbox.remove(entry)
+            AnalyticsEvents.logButtonClick("import_shared", screen: Self.screen)
+            if let note { notes.append(note) }
+        }
+        guard let first = notes.first else { return }
+        if notes.count == 1, errorMessage == nil {
+            openInEditor(first)
+        } else {
+            mode = first.mode
         }
     }
 
@@ -1177,14 +1320,12 @@ private struct LibraryList: View {
                     get: { list.pendingOpen != nil },
                     set: { if !$0 { list.pendingOpen = nil } }
                 ), presenting: list.pendingOpen) { pending in
-                    if settingsService.noteId(for: pending.mode) != nil {
-                        Button("Save and Continue") {
-                            AnalyticsEvents.logButtonClick("unsaved_save_continue", screen: LibraryList.screen)
-                            if settingsService.saveChanges(in: pending.mode) {
-                                list.proceed(with: pending)
-                            } else {
-                                list.errorMessage = String(localized: "Your note couldn't be saved. Try again.")
-                            }
+                    Button("Save and Continue") {
+                        AnalyticsEvents.logButtonClick("unsaved_save_continue", screen: LibraryList.screen)
+                        if settingsService.saveChanges(in: pending.mode) {
+                            list.proceed(with: pending)
+                        } else {
+                            list.errorMessage = String(localized: "Your note couldn't be saved. Try again.")
                         }
                     }
                     Button("Keep Editing") {
@@ -1232,26 +1373,6 @@ private struct LibraryList: View {
                         if !title.isEmpty, !settingsService.updateNote(id: note.id, title: title) {
                             list.errorMessage = String(localized: "The note couldn't be renamed. Try again.")
                         }
-                    }
-                }
-                .alert("Delete “\(list.noteToDelete?.title ?? "")”?", isPresented: Binding(
-                    get: { list.noteToDelete != nil },
-                    set: { if !$0 { list.noteToDelete = nil } }
-                ), presenting: list.noteToDelete) { note in
-                    Button("Cancel", role: .cancel) {
-                        AnalyticsEvents.logButtonClick("delete_note_cancel", screen: LibraryList.screen)
-                    }
-                    Button("Delete", role: .destructive) {
-                        AnalyticsEvents.logButtonClick("delete_note", screen: LibraryList.screen)
-                        if !settingsService.deleteNote(id: note.id) {
-                            list.errorMessage = String(localized: "The note was deleted. \(list.undeletedFilesMessage(count: 1))")
-                        }
-                    }
-                } message: { _ in
-                    if let folder = settingsService.notesFolderName {
-                        Text("Its versions and its file in “\(folder)” folder are deleted too. Takes stay in Photos.")
-                    } else {
-                        Text("Its versions are deleted too. Takes stay in Photos.")
                     }
                 }
                 .alert("Something Went Wrong", isPresented: Binding(
@@ -1388,7 +1509,8 @@ private extension View {
 /// the takes recorded with it, which open from here.
 private struct LibraryScriptRow: View {
     let title: String
-    let preview: String
+    /// How it starts, or while searching, the words around what was found.
+    let preview: AttributedString
     let detail: String
     /// Draft or Unsaved, marked with a dot before the title.
     let badge: String?
@@ -1413,7 +1535,7 @@ private struct LibraryScriptRow: View {
                     .lineLimit(1)
             }
 
-            if !preview.isEmpty {
+            if !preview.characters.isEmpty {
                 Text(preview)
                     .font(.theme(.subheadline))
                     .foregroundStyle(AppColors.textSecondary(for: colorScheme))
@@ -1891,8 +2013,11 @@ private struct LibraryFooter: View {
 /// the editor.
 struct ScriptTakesSheet: View {
     @StateObject private var library: TakesLibrary
+    /// The take to play right away.
+    private let playing: String?
 
-    init(scriptID: UUID) {
+    init(scriptID: UUID, playing: String? = nil) {
+        self.playing = playing
         _library = StateObject(wrappedValue: {
             let library = TakesLibrary()
             library.load(scriptID: scriptID)
@@ -1901,7 +2026,7 @@ struct ScriptTakesSheet: View {
     }
 
     var body: some View {
-        TakesView(library: library)
+        TakesView(library: library, playsFirst: playing)
     }
 }
 
@@ -1924,6 +2049,38 @@ enum LibraryText {
     static func preview(ofPlain plain: String) -> String {
         String(plain.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160))
             .replacingOccurrences(of: "\n", with: " ")
+    }
+
+    /// The words around the first place `query` is found, on one line, or how
+    /// the script starts.
+    static func snippet(ofPlain plain: String, around query: String) -> String {
+        guard !query.isEmpty,
+              let match = plain.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) else {
+            return preview(ofPlain: plain)
+        }
+        var start = plain.index(match.lowerBound, offsetBy: -30, limitedBy: plain.startIndex) ?? plain.startIndex
+        // From a whole word, if there's one before the match.
+        if start > plain.startIndex, let space = plain[start..<match.lowerBound].firstIndex(where: \.isWhitespace) {
+            start = plain.index(after: space)
+        }
+        let end = plain.index(match.upperBound, offsetBy: 120, limitedBy: plain.endIndex) ?? plain.endIndex
+        let words = plain[start..<end].replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespaces)
+        return start == plain.startIndex ? words : "…" + words
+    }
+
+    /// `text` with every place `query` is found in it bold and in `color`.
+    static func highlighting(_ query: String, in text: String, color: Color) -> AttributedString {
+        var result = AttributedString(text)
+        guard !query.isEmpty else { return result }
+        var start = result.startIndex
+        while start < result.endIndex,
+              let match = result[start...].range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) {
+            result[match].foregroundColor = color
+            result[match].inlinePresentationIntent = .stronglyEmphasized
+            start = match.upperBound
+        }
+        return result
     }
 
     /// When a script was edited, as told under its date section: the time

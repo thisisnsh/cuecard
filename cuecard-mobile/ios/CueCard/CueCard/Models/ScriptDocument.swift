@@ -7,8 +7,8 @@ enum ScriptFile {
     /// plain-text formats, so .txt and .md files both come through here, and a
     /// script with images comes as a TextPack or TextBundle. Those are also
     /// asked for by extension, in case another app on the device has named
-    /// them differently.
-    static let importableContentTypes: [UTType] = [.plainText, .rtf, .textPack, .textBundle]
+    /// them differently. A PDF or a Word document gives just its words.
+    static let importableContentTypes: [UTType] = [.plainText, .rtf, .pdf, .wordDocument, .textPack, .textBundle]
         + ["textpack", "textbundle"].compactMap { UTType(filenameExtension: $0) }
 
     /// The largest file read as a script, in bytes. Far more than any script
@@ -18,6 +18,12 @@ enum ScriptFile {
     /// A file over `maxFileSize`, which is left unread.
     struct FileTooLarge: Error {
         let size: Int
+    }
+
+    /// The largest file read, by its kind: pictures can make a document far
+    /// bigger than the words in it.
+    static func sizeLimit(for url: URL) -> Int {
+        TextPack.isPackage(url) || DocumentText.isDocument(url) ? TextPack.maxFileSize : maxFileSize
     }
 
     /// Whether a file is over `maxFileSize`. False if its size can't be told.
@@ -37,7 +43,7 @@ enum ScriptFile {
 
     /// Read a picked file as text. Files coming from the document picker live
     /// outside the sandbox, so access has to be scoped for the duration of the read.
-    /// Throws `FileTooLarge` rather than read a file over `maxFileSize`.
+    /// Throws `FileTooLarge` rather than read a file over its `sizeLimit`.
     ///
     /// A TextPack or TextBundle is read as the script it holds, its images
     /// kept in the store.
@@ -53,8 +59,12 @@ enum ScriptFile {
             }
         }
 
-        if let size = fileSize(of: url), size > maxFileSize {
+        if let size = fileSize(of: url), size > sizeLimit(for: url) {
             throw FileTooLarge(size: size)
+        }
+
+        if DocumentText.isDocument(url) {
+            return try DocumentText.read(from: url)
         }
 
         if url.pathExtension.lowercased() == "rtf" {
@@ -95,7 +105,12 @@ enum ScriptFile {
             }
         }
 
-        return pieces.map { piece in
+        return markdown(from: pieces)
+    }
+
+    /// Stretches of text, each in one style, as the script would write them.
+    static func markdown(from pieces: [(text: String, style: EmphasisStyle)]) -> String {
+        pieces.map { piece in
             guard !piece.style.isEmpty else { return piece.text }
             let open = (piece.style.contains(.bold) ? EmphasisStyle.bold.marker : "")
                 + (piece.style.contains(.italic) ? EmphasisStyle.italic.marker : "")

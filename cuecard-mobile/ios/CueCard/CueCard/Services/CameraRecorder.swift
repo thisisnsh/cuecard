@@ -117,6 +117,9 @@ final class CameraRecorder: ObservableObject {
     /// A note over the camera: what just happened, until it fades, or how
     /// things stand, for as long as they do.
     @Published private(set) var message: String?
+    /// The take just saved to Photos, as Photos knows it, while the note
+    /// saying so is up.
+    @Published private(set) var savedTakeID: String?
     private var messageFade: Task<Void, Never>?
     /// Why the camera went away, while that's shown.
     private var unavailableReason: String?
@@ -383,12 +386,14 @@ final class CameraRecorder: ObservableObject {
             show(String(localized: "Your video is kept in CueCard. Allow Photos access in Settings to save it."), fadesAfter: 6)
             return
         }
+        let saved = SavedAsset()
         while let url = pendingURL {
             do {
                 let created = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? Date()
                 try await PHPhotoLibrary.shared().performChanges {
                     let request = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
                     request?.creationDate = created
+                    saved.id = request?.placeholderForCreatedAsset?.localIdentifier
                 }
                 try? FileManager.default.removeItem(at: url)
                 let next = Self.leftoverTake()
@@ -398,7 +403,9 @@ final class CameraRecorder: ObservableObject {
                 return
             }
         }
-        show(String(localized: "Video saved to Photos"))
+        // Up for longer than most, to be in time for Watch.
+        show(String(localized: "Video saved to Photos"), fadesAfter: 8)
+        savedTakeID = saved.id
     }
 
     /// Shows `text` over the camera, in place of any note before it. One
@@ -407,12 +414,14 @@ final class CameraRecorder: ObservableObject {
     private func show(_ text: String?, fadesAfter seconds: Double? = 3) {
         messageFade?.cancel()
         messageFade = nil
+        savedTakeID = nil
         message = text
         guard text != nil, let seconds else { return }
         messageFade = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, let self else { return }
             self.message = nil
+            self.savedTakeID = nil
             self.messageFade = nil
         }
     }
@@ -1801,4 +1810,9 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         case unavailable
         var errorDescription: String? { String(localized: "Camera or microphone unavailable. Try again on a device with a camera.") }
     }
+}
+
+/// Carries a new video's ID out of the change that adds it to Photos.
+private final class SavedAsset: @unchecked Sendable {
+    var id: String?
 }

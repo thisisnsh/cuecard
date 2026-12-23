@@ -128,6 +128,9 @@ struct CameraRecordingView<Content: View>: View {
             .onChange(of: recorder.isRecording, initial: true) { _, recording in
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isRecording = recording }
             }
+            .onChange(of: fullScreen.watchedTakeID) { _, id in
+                if id != nil { showingTakes = true }
+            }
             .onAppear {
                 link?.recorder = recorder
                 fullScreen.recorder = recorder
@@ -148,6 +151,7 @@ struct CameraRecordingView<Content: View>: View {
                 }
             }
             .onChange(of: showingTakes) { _, showing in
+                if !showing { fullScreen.watchedTakeID = nil }
                 guard isPresented else { return }
                 if showing {
                     recorder.suspend()
@@ -226,7 +230,8 @@ struct CameraButtonRow: View {
 
 /// The camera's recording time, with any note and what a touch held or let go
 /// of above it, for just above Voice Control at the bottom of a reader. Takes
-/// no room while there's nothing to show, and never takes touches.
+/// no room while there's nothing to show, and only Watch, on a take just
+/// saved, takes touches.
 struct CameraRecorderStatus: View {
     @Environment(\.fullScreenCamera) private var camera
 
@@ -241,6 +246,7 @@ private struct CameraStatusStack: View {
     /// What there is to show.
     private struct Shown: Equatable {
         var message: String?
+        var savedTakeID: String?
         var needsMoreLight = false
         var focus: CameraCapture.Focus?
         var isRecording = false
@@ -255,7 +261,7 @@ private struct CameraStatusStack: View {
     @State private var shown = Shown()
 
     private var current: Shown {
-        Shown(message: recorder.message, needsMoreLight: recorder.cinematicNeedsMoreLight,
+        Shown(message: recorder.message, savedTakeID: recorder.savedTakeID, needsMoreLight: recorder.cinematicNeedsMoreLight,
               focus: camera.mark.flatMap { $0.focus == .point ? nil : $0.focus },
               isRecording: recorder.isRecording)
     }
@@ -264,8 +270,12 @@ private struct CameraStatusStack: View {
         VStack(spacing: 0) {
             Group {
                 if let message = shown.message {
-                    CameraButtons.message(message, lineLimit: 4)
-                        .frame(maxWidth: 320)
+                    if let takeID = shown.savedTakeID {
+                        watchButton(message, takeID: takeID)
+                    } else {
+                        CameraButtons.message(message, lineLimit: 4)
+                            .frame(maxWidth: 320)
+                    }
                 }
                 if shown.needsMoreLight {
                     CameraButtons.message(String(localized: "More light is needed for the Cinematic depth effect."), lineLimit: 3)
@@ -289,10 +299,38 @@ private struct CameraStatusStack: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 12)
         .foregroundStyle(AppColors.textPrimary(for: colorScheme))
-        .allowsHitTesting(false)
+        .allowsHitTesting(shown.savedTakeID != nil)
         .onChange(of: current, initial: true) { _, current in
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { shown = current }
         }
+    }
+
+    /// That the take was saved, and a way to play it.
+    private func watchButton(_ message: String, takeID: String) -> some View {
+        Button {
+            AnalyticsEvents.logButtonClick("camera_watch_take", screen: "camera")
+            camera.watchedTakeID = takeID
+        } label: {
+            HStack(spacing: 10) {
+                Text(message)
+                Label("Watch", systemImage: "play.fill")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.white, in: Capsule())
+            }
+            .font(.theme(.footnote))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.leading, 14)
+            .padding(.trailing, 6)
+            .padding(.vertical, 6)
+            .cameraControlSurface(in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -394,6 +432,8 @@ final class FullScreenCamera {
     fileprivate(set) var isAdjustingExposure = false
     /// Counts the drags on the sun, so the square fades only after the last.
     fileprivate(set) var exposureDrags = 0
+    /// The take Watch was tapped for, until the takes have closed.
+    fileprivate(set) var watchedTakeID: String?
 
     /// How far the sun moves for one stop of exposure.
     static let pointsPerStop: CGFloat = 40
@@ -747,7 +787,7 @@ private struct FullScreenCameraControls: View {
         }
         .sheet(isPresented: $showingTakes) {
             if let scriptID {
-                ScriptTakesSheet(scriptID: scriptID)
+                ScriptTakesSheet(scriptID: scriptID, playing: camera.watchedTakeID)
                     .environment(\.colorScheme, settingsColorScheme)
                     .preferredColorScheme(settingsColorScheme)
             }

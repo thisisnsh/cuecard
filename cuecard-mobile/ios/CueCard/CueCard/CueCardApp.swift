@@ -23,7 +23,11 @@ struct CueCardApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     // Coming back to the app is the natural moment to pick up a
                     // new notice. The service throttles itself, so this is cheap.
-                    guard phase == .active else { return }
+                    guard phase == .active else {
+                        // A deletion doesn't wait for the app to come back.
+                        if phase == .background { settingsService.finishDeleting() }
+                        return
+                    }
                     CueCardsSession.shared.refreshLockScreen()
                     // Notes in the notes folder may have been edited elsewhere.
                     settingsService.syncNotesFolder()

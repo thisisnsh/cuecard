@@ -1,5 +1,7 @@
 import SwiftUI
 import UIKit
+import AVFoundation
+import Speech
 import FirebaseAnalytics
 import FirebaseCrashlytics
 
@@ -48,6 +50,8 @@ struct TeleprompterView: View {
     @State private var showingSettings = false
     @State private var walkthrough = Walkthrough()
     @State private var controlsTimer: Timer?
+    @State private var showsTapHint = false
+    @AppStorage("teleprompter_tap_hints_shown") private var tapHintsShown = 0
     /// Where the reading guide is while it's being dragged. The script only
     /// lines up with it once it's let go.
     @State private var draggedReadingLine: CGFloat?
@@ -276,7 +280,15 @@ struct TeleprompterView: View {
 
                         // Up through a read the voice leads, so it can be
                         // stopped there and then.
-                        followVoiceButton
+                        // The countdown can be skipped from the same place.
+                        ZStack {
+                            followVoiceButton
+                                .fadedOut(isCountingDown)
+                            if isCountingDown {
+                                startNowButton
+                                    .transition(.opacity)
+                            }
+                        }
                             .padding(.horizontal, 20)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { voiceButtonHeight = $0 }
                             .fadedOut(hidesVoiceButton)
@@ -309,6 +321,13 @@ struct TeleprompterView: View {
                             .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
                             .fadedOut(!showControls)
                             .offset(y: controlsDrop)
+                    }
+                    .overlay(alignment: .bottom) {
+                        if showsTapHint {
+                            tapHint
+                                .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom) + 16)
+                                .transition(.opacity)
+                        }
                     }
                     .fadedOut(showingRuler)
 
@@ -354,6 +373,7 @@ struct TeleprompterView: View {
             resetControlsTimer()
         }
         .persistentSystemOverlays(.hidden)
+        .task(id: showControls) { await showTapHint() }
         .onChange(of: showingMic) { _, showing in
             if showing {
                 Task {
@@ -496,6 +516,32 @@ struct TeleprompterView: View {
         controlsDrop + (hidesVoiceButton ? voiceButtonHeight + RecorderControls.stackSpacing : 0)
     }
 
+    /// How to get the controls back, for a moment once they've faded.
+    private var tapHint: some View {
+        Text("Tap anywhere for the controls")
+            .font(.theme(.footnote).weight(.semibold))
+            .foregroundStyle(AppColors.textSecondary(for: colorScheme))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassedEffect(in: Capsule())
+            .allowsHitTesting(false)
+    }
+
+    /// Shown the first few times only: by then it's known. Not where
+    /// something stays up in the controls' place.
+    private func showTapHint() async {
+        withAnimation(controlsFade) { showsTapHint = false }
+        guard !showControls, isReading, !followsVoice, !showingMic, !showingCamera,
+              tapHintsShown < Self.tapHintLimit else { return }
+        tapHintsShown += 1
+        withAnimation(controlsFade) { showsTapHint = true }
+        try? await Task.sleep(for: .seconds(3))
+        guard !Task.isCancelled else { return }
+        withAnimation(controlsFade) { showsTapHint = false }
+    }
+
+    private static let tapHintLimit = 3
+
     private func toggleControls() {
         guard !showingRuler else { return }
         withAnimation(controlsFade) {
@@ -590,6 +636,26 @@ struct TeleprompterView: View {
         .accessibilityLabel(isCountingDown
                             ? "Pause, starting in \(countdownValue)"
                             : (isPlaying ? "Pause" : "Play"))
+    }
+
+    /// Starts the script without waiting out the countdown.
+    private var startNowButton: some View {
+        Button {
+            AnalyticsEvents.logButtonClick("countdown_skip", screen: "teleprompter")
+            withAnimation(controlsFade) { pipManager.skipCountdown() }
+            resetControlsTimer()
+        } label: {
+            Label("Start Now", systemImage: "forward.end.fill")
+                .font(.theme(.footnote).weight(.semibold))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .glassedEffect(in: Capsule())
+                .padding(.vertical, 5)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -5)
     }
 
     // MARK: - Voice Control
@@ -1576,6 +1642,7 @@ struct FollowVoiceButton: View {
     let screen: String
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openURL) private var openURL
 
     /// How far above and below the capsule a tap still counts.
     private static let touchMargin: CGFloat = 5
@@ -1592,7 +1659,47 @@ struct FollowVoiceButton: View {
         return String(localized: "Downloading \(language)…")
     }
 
+    /// The microphone or speech was turned off for CueCard, which only the
+    /// Settings app can undo.
+    private var isDenied: Bool {
+        problem != nil && (AVAudioApplication.shared.recordPermission == .denied
+            || SFSpeechRecognizer.authorizationStatus() == .denied)
+    }
+
     var body: some View {
+        if isDenied {
+            HStack(spacing: 6) {
+                settingsButton
+                toggle
+            }
+        } else {
+            toggle
+        }
+    }
+
+    /// Opens CueCard's page in the Settings app, to allow what was denied.
+    private var settingsButton: some View {
+        Button {
+            AnalyticsEvents.logButtonClick("\(screen)_follow_voice_settings", screen: screen)
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        } label: {
+            Label("Allow Mic and Speech", systemImage: "gear")
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .font(.theme(.footnote).weight(.semibold))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .glassedEffect(in: Capsule())
+                .padding(.vertical, Self.touchMargin)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -Self.touchMargin)
+        .accessibilityHint("Opens the Settings app")
+    }
+
+    private var toggle: some View {
         Button {
             AnalyticsEvents.logButtonClick(isOn ? "\(screen)_follow_voice_off" : "\(screen)_follow_voice_on", screen: screen)
             // Animated, as the capsule may be dropped, and rises as it stops.
@@ -1601,9 +1708,12 @@ struct FollowVoiceButton: View {
             // One line, however long the reason: it shrinks a little, then
             // trails off, rather than wrapping.
             HStack(spacing: 8) {
-                icon
+                // Denied, the button beside it says what's wrong.
+                if !isDenied { icon }
                 Group {
-                    if let note = problem ?? downloading {
+                    if isDenied {
+                        EmptyView()
+                    } else if let note = problem ?? downloading {
                         Text(verbatim: note)
                     } else {
                         Text(isOn ? "Stop Voice Control" : "Start Voice Control")

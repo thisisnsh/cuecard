@@ -85,6 +85,8 @@ struct TakesIcon: View {
 /// Every take of the script, newest first, opening into playback and details.
 struct TakesView: View {
     @ObservedObject var library: TakesLibrary
+    /// The take to play as soon as the list is up: the one just recorded.
+    var playsFirst: String?
     @Environment(\.dismiss) var dismiss
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -92,6 +94,7 @@ struct TakesView: View {
     @State private var hasAppeared = false
     /// The take playing.
     @State private var playingTake: Take?
+    @State private var hasPlayedFirst = false
     /// The take being put in albums.
     @State private var albumTake: Take?
     /// The audio take about to be deleted, once that's confirmed: unlike a
@@ -142,6 +145,15 @@ struct TakesView: View {
         .onAppear {
             library.reload()
             hasAppeared = true
+        }
+        // Again once Photos can be read, if it couldn't be before.
+        .task(id: library.status) {
+            guard !hasPlayedFirst, let playsFirst,
+                  let take = library.takes.first(where: { $0.id == playsFirst }) else { return }
+            hasPlayedFirst = true
+            // Once the list has come up under it.
+            try? await Task.sleep(for: .milliseconds(400))
+            playingTake = take
         }
     }
 

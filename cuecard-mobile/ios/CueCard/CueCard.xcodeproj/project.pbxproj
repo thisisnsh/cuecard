@@ -117,6 +117,12 @@
 		CA4E4A000000000000000005 /* CameraSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA4E4A000000000000000006 /* CameraSettings.swift */; };
 		CA4E4A000000000000000003 /* CameraRecordingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA4E4A000000000000000004 /* CameraRecordingView.swift */; };
 		D1E000000000000000000001 /* TimerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E000000000000000000002 /* TimerSheet.swift */; };
+		5A4E00000000000000000011 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000001 /* ShareViewController.swift */; };
+		5A4E00000000000000000014 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000004 /* Localizable.xcstrings */; };
+		5A4E00000000000000000015 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000005 /* SharedInbox.swift */; };
+		5A4E00000000000000000016 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000005 /* SharedInbox.swift */; };
+		5A4E00000000000000000017 /* DocumentText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000006 /* DocumentText.swift */; };
+		5A4E00000000000000000018 /* CueCardShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000007 /* CueCardShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -134,6 +140,13 @@
 			remoteGlobalIDString = 820;
 			remoteInfo = CueCardWatch;
 		};
+		5A4E00000000000000000036 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A4E00000000000000000030;
+			remoteInfo = CueCardShare;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -144,6 +157,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				032 /* CueCardWidgets.appex in Embed Foundation Extensions */,
+				5A4E00000000000000000018 /* CueCardShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -260,6 +274,13 @@
 		CA4E4A000000000000000006 /* CameraSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSettings.swift; sourceTree = "<group>"; };
 		CA4E4A000000000000000004 /* CameraRecordingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraRecordingView.swift; sourceTree = "<group>"; };
 		D1E000000000000000000002 /* TimerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerSheet.swift; sourceTree = "<group>"; };
+		5A4E00000000000000000001 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		5A4E00000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		5A4E00000000000000000003 /* CueCardShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CueCardShare.entitlements; sourceTree = "<group>"; };
+		5A4E00000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		5A4E00000000000000000005 /* SharedInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedInbox.swift; sourceTree = "<group>"; };
+		5A4E00000000000000000006 /* DocumentText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentText.swift; sourceTree = "<group>"; };
+		5A4E00000000000000000007 /* CueCardShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CueCardShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -286,6 +307,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A4E00000000000000000032 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -294,6 +322,7 @@
 			children = (
 				710 /* CueCard */,
 				730 /* CueCardWidgets */,
+				5A4E00000000000000000034 /* CueCardShare */,
 				740 /* CueCardWatch */,
 				720 /* Products */,
 			);
@@ -397,6 +426,8 @@
 				180 /* CardSplitting.swift */,
 				B1C400000000000000000001 /* RichText.swift */,
 				111 /* TeleprompterParser.swift */,
+				5A4E00000000000000000006 /* DocumentText.swift */,
+				5A4E00000000000000000005 /* SharedInbox.swift */,
 				113 /* AppColors.swift */,
 				7E4E00000000000000000002 /* AppTheme.swift */,
 				115 /* ScriptDocument.swift */,
@@ -412,6 +443,7 @@
 			children = (
 				501 /* CueCard.app */,
 				502 /* CueCardWidgets.appex */,
+				5A4E00000000000000000007 /* CueCardShare.appex */,
 				503 /* CueCardWatch.app */,
 			);
 			name = Products;
@@ -429,6 +461,17 @@
 				132 /* Info.plist */,
 			);
 			path = CueCardWidgets;
+			sourceTree = "<group>";
+		};
+		5A4E00000000000000000034 /* CueCardShare */ = {
+			isa = PBXGroup;
+			children = (
+				5A4E00000000000000000004 /* Localizable.xcstrings */,
+				5A4E00000000000000000001 /* ShareViewController.swift */,
+				5A4E00000000000000000003 /* CueCardShare.entitlements */,
+				5A4E00000000000000000002 /* Info.plist */,
+			);
+			path = CueCardShare;
 			sourceTree = "<group>";
 		};
 		740 /* CueCardWatch */ = {
@@ -476,6 +519,7 @@
 			dependencies = (
 				1201 /* PBXTargetDependency */,
 				1203 /* PBXTargetDependency */,
+				5A4E00000000000000000035 /* PBXTargetDependency */,
 			);
 			name = CueCard;
 			packageProductDependencies = (
@@ -520,6 +564,23 @@
 			productReference = 503 /* CueCardWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5A4E00000000000000000030 /* CueCardShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A4E00000000000000000037 /* Build configuration list for PBXNativeTarget "CueCardShare" */;
+			buildPhases = (
+				5A4E00000000000000000031 /* Sources */,
+				5A4E00000000000000000032 /* Frameworks */,
+				5A4E00000000000000000033 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CueCardShare;
+			productName = CueCardShare;
+			productReference = 5A4E00000000000000000007 /* CueCardShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -535,6 +596,9 @@
 					};
 					810 = {
 						CreatedOnToolsVersion = 26.0;
+					};
+					5A4E00000000000000000030 = {
+						CreatedOnToolsVersion = 27.0;
 					};
 					820 = {
 						CreatedOnToolsVersion = 26.0;
@@ -564,6 +628,7 @@
 				800 /* CueCard */,
 				810 /* CueCardWidgets */,
 				820 /* CueCardWatch */,
+				5A4E00000000000000000030 /* CueCardShare */,
 			);
 		};
 /* End PBXProject section */
@@ -598,6 +663,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A4E00000000000000000033 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A4E00000000000000000014 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -629,6 +702,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A4E00000000000000000017 /* DocumentText.swift in Sources */,
+				5A4E00000000000000000015 /* SharedInbox.swift in Sources */,
 				A0D1A0000000000000000005 /* AudioRecorderBar.swift in Sources */,
 				A0D1A0000000000000000055 /* RecorderControls.swift in Sources */,
 				A0D1A0000000000000000015 /* ReaderHeader.swift in Sources */,
@@ -744,6 +819,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A4E00000000000000000031 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A4E00000000000000000011 /* ShareViewController.swift in Sources */,
+				5A4E00000000000000000016 /* SharedInbox.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -756,6 +840,11 @@
 			isa = PBXTargetDependency;
 			target = 820 /* CueCardWatch */;
 			targetProxy = 1202 /* PBXContainerItemProxy */;
+		};
+		5A4E00000000000000000035 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A4E00000000000000000030 /* CueCardShare */;
+			targetProxy = 5A4E00000000000000000036 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1081,6 +1170,64 @@
 			};
 			name = Release;
 		};
+		5A4E00000000000000000038 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CueCardShare/CueCardShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 47;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CueCardShare/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CueCard;
+				IPHONEOS_DEPLOYMENT_TARGET = 17;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.21.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thisisnsh.cuecard.ios.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5A4E00000000000000000039 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CueCardShare/CueCardShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 47;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CueCardShare/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CueCard;
+				IPHONEOS_DEPLOYMENT_TARGET = 17;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.21.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thisisnsh.cuecard.ios.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1116,6 +1263,15 @@
 			buildConfigurations = (
 				A07 /* Debug */,
 				A08 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A4E00000000000000000037 /* Build configuration list for PBXNativeTarget "CueCardShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A4E00000000000000000038 /* Debug */,
+				5A4E00000000000000000039 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

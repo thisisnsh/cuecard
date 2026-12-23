@@ -363,6 +363,16 @@ final class CueEditorController: ObservableObject {
         coordinator?.insertAnchor()
     }
 
+    /// Take back the last thing written.
+    func undo() {
+        coordinator?.undo()
+    }
+
+    /// There's something written since the script was opened to take back.
+    var canUndo: Bool {
+        coordinator?.textView?.undoManager?.canUndo ?? false
+    }
+
     /// Cut the card being written in two at the caret.
     func splitCard() {
         coordinator?.splitCard()
@@ -530,6 +540,8 @@ struct CueTextEditor: UIViewRepresentable {
             if !(isReviewing && Self.splice(textView.textStorage, from: script, to: text)) {
                 textView.attributedText = ScriptImageAttachment.editorText(for: text, maxHeight: imageMaxHeight)
             }
+            // What was typed before no longer lines up with the text.
+            textView.undoManager?.removeAllActions()
             applyHighlighting(to: textView)
             textView.layOutWholeText()
         } else if styleChanged {
@@ -1081,6 +1093,14 @@ struct CueTextEditor: UIViewRepresentable {
             textView.inputDelegate?.textWillChange(textView)
             // Being told can change the text too, so both are held to what's there.
             let range = clamp(range, toLength: textView.textStorage.length)
+            // In line with the typing the text view undoes itself.
+            let old = textView.textStorage.attributedSubstring(from: range)
+            let oldSelection = textView.selectedRange
+            let new = NSRange(location: range.location, length: replacement.length)
+            textView.undoManager?.registerUndo(withTarget: self) { [weak textView] coordinator in
+                guard let textView else { return }
+                coordinator.replace(new, with: old, selecting: oldSelection, in: textView)
+            }
             textView.textStorage.replaceCharacters(in: range, with: replacement)
             textView.selectedRange = clamp(selection, toLength: textView.textStorage.length)
             parent.applyHighlighting(to: textView)
@@ -1089,6 +1109,14 @@ struct CueTextEditor: UIViewRepresentable {
             parent.text = ScriptImageAttachment.script(from: textView.textStorage)
             (textView as? CueTextView)?.layOutWholeText()
             (textView as? CueTextView)?.scrollCaretIntoView()
+        }
+
+        func undo() {
+            guard let textView else { return }
+            settleKeyboard(in: textView)
+            guard textView.undoManager?.canUndo == true else { return }
+            textView.undoManager?.undo()
+            textViewDidChange(textView)
         }
 
         func textViewDidChange(_ textView: UITextView) {
@@ -1423,7 +1451,10 @@ struct CueTextEditor: UIViewRepresentable {
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) {
-            parent.controller.coordinator = self
+            let controller = parent.controller
+            controller.coordinator = self
+            // Moving from card to card, each has its own typing to undo.
+            DispatchQueue.main.async { controller.objectWillChange.send() }
             guard !parent.isFocused else { return }
             parent.isFocused = true
         }

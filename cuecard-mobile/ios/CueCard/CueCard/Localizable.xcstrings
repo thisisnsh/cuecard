@@ -7,6 +7,566 @@
     " %@ " : {
       "shouldTranslate" : false
     },
+    "Add a Script from Another App" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un guion desde otra app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un script depuis une autre app"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar um roteiro de outro app"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте сценарий из другого приложения"
+          }
+        }
+      }
+    },
+    "Allow Mic and Speech" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir micrófono y voz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser micro et parole"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir microfone e fala"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить микрофон и речь"
+          }
+        }
+      }
+    },
+    "Import a File" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa un archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer un fichier"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar um arquivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортируйте файл"
+          }
+        }
+      }
+    },
+    "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling. Tap Start Now to skip the rest of it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el temporizador del teleprompter, pon una cuenta atrás para tener unos segundos antes de que el guion empiece a desplazarse. Toca Empezar ya para saltarte lo que quede."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le minuteur du prompteur, réglez un compte à rebours pour avoir quelques secondes avant que le texte commence à défiler. Touchez Commencer pour passer ce qu'il en reste."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No timer do teleprompter, defina uma contagem regressiva para ter alguns segundos antes de o roteiro começar a rolar. Toque em Começar já para pular o restante."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В таймере телесуфлёра задайте обратный отсчёт, чтобы получить несколько секунд до начала прокрутки текста. Коснитесь «Начать сейчас», чтобы не ждать его конца."
+          }
+        }
+      }
+    },
+    "In your library, tap ••• › Import File to add a text file, a PDF, a Word document or a TextPack as a script. Only the words are taken from a PDF or a Word document, so a scan can't be imported." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu biblioteca, toca ••• › Importar archivo para añadir un archivo de texto, un PDF, un documento de Word o un TextPack como guion. De un PDF o un documento de Word solo se toman las palabras, así que un escaneo no se puede importar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre bibliothèque, touchez ••• › Importer un fichier pour ajouter un fichier texte, un PDF, un document Word ou un TextPack comme script. Seuls les mots d'un PDF ou d'un document Word sont repris : un scan ne peut donc pas être importé."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na sua biblioteca, toque em ••• › Importar arquivo para adicionar um arquivo de texto, um PDF, um documento do Word ou um TextPack como roteiro. De um PDF ou documento do Word, só as palavras são aproveitadas, então uma digitalização não pode ser importada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В библиотеке коснитесь ••• › «Импортировать файл», чтобы добавить текстовый файл, PDF, документ Word или TextPack как сценарий. Из PDF и документов Word берутся только слова, поэтому скан импортировать нельзя."
+          }
+        }
+      }
+    },
+    "In your library, touch and hold a script, or swipe it. If you delete one by mistake, tap Undo right away. In the editor, tap the title at the bottom to rename it, or ••• › Duplicate to work on a copy. To delete every script, tap ••• › Delete All Scripts in your library." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu biblioteca, mantén pulsado un guion o deslízalo. Si eliminas uno por error, toca Deshacer enseguida. En el editor, toca el título en la parte inferior para cambiarle el nombre, o ••• › Duplicar para trabajar en una copia. Para eliminar todos los guiones, toca ••• › Eliminar todos los guiones en tu biblioteca."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre bibliothèque, touchez un script de façon prolongée ou balayez-le. Si vous en supprimez un par erreur, touchez Annuler aussitôt. Dans l'éditeur, touchez le titre en bas pour le renommer, ou ••• › Dupliquer pour travailler sur une copie. Pour supprimer tous les scripts, touchez ••• › Supprimer tous les scripts dans votre bibliothèque."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na sua biblioteca, toque e segure um roteiro ou deslize-o. Se apagar um por engano, toque em Desfazer logo em seguida. No editor, toque no título na parte inferior para renomeá-lo, ou em ••• › Duplicar para trabalhar em uma cópia. Para apagar todos os roteiros, toque em ••• › Apagar todos os roteiros na sua biblioteca."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В библиотеке нажмите и удерживайте сценарий или смахните его. Если удалили по ошибке, сразу коснитесь «Отменить». В редакторе коснитесь названия внизу, чтобы переименовать сценарий, или ••• › «Создать копию», чтобы работать с копией. Чтобы удалить все сценарии, коснитесь ••• › «Удалить все сценарии» в библиотеке."
+          }
+        }
+      }
+    },
+    "Its takes stay in Photos." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus tomas permanecen en Fotos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses prises restent dans Photos."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os takes ficam no Fotos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дубли останутся в «Фото»."
+          }
+        }
+      }
+    },
+    "Opens the Settings app" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la app Ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre l'app Réglages"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o app Ajustes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает приложение «Настройки»"
+          }
+        }
+      }
+    },
+    "Save your deck, or duplicate it to work on a copy. Select Cards lets you pick several to remove together." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda el mazo, o duplícalo para trabajar en una copia. Con Seleccionar tarjetas puedes elegir varias para eliminarlas a la vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez votre jeu, ou dupliquez-le pour travailler sur une copie. Sélectionner des fiches permet d'en choisir plusieurs à supprimer ensemble."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve o conjunto, ou duplique-o para trabalhar em uma cópia. Selecionar cartões permite escolher vários para remover juntos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраните набор или создайте копию, чтобы работать с ней. «Выбрать карточки» позволяет отметить несколько и удалить их вместе."
+          }
+        }
+      }
+    },
+    "Save your script, or duplicate it to work on a copy. Older versions are here too, once there are some." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda el guion, o duplícalo para trabajar en una copia. Aquí también están las versiones anteriores, cuando las haya."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez votre script, ou dupliquez-le pour travailler sur une copie. Les anciennes versions sont ici aussi, dès qu'il y en a."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve o roteiro, ou duplique-o para trabalhar em uma cópia. As versões anteriores também ficam aqui, quando houver."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраните сценарий или создайте копию, чтобы работать с ней. Прежние версии тоже появятся здесь, когда они будут."
+          }
+        }
+      }
+    },
+    "Select text or open a file in another app, tap Share, then CueCard, then Add. If CueCard isn't there, tap More. It becomes a script the next time you open CueCard." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecciona texto o abre un archivo en otra app, toca Compartir, luego CueCard y luego Añadir. Si CueCard no aparece, toca Más. Se convierte en un guion la próxima vez que abras CueCard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez du texte ou ouvrez un fichier dans une autre app, touchez Partager, puis CueCard, puis Ajouter. Si CueCard n'apparaît pas, touchez Plus. Il devient un script à la prochaine ouverture de CueCard."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecione um texto ou abra um arquivo em outro app, toque em Compartilhar, depois em CueCard e em Adicionar. Se o CueCard não aparecer, toque em Mais. Ele vira um roteiro na próxima vez que você abrir o CueCard."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выделите текст или откройте файл в другом приложении, коснитесь «Поделиться», затем CueCard и «Добавить». Если CueCard там нет, коснитесь «Ещё». Сценарий появится, когда вы в следующий раз откроете CueCard."
+          }
+        }
+      }
+    },
+    "Sort your library, import a file, make a collection, or delete every script." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordena tu biblioteca, importa un archivo, crea una colección o elimina todos los guiones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Triez votre bibliothèque, importez un fichier, créez une collection ou supprimez tous les scripts."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordene sua biblioteca, importe um arquivo, crie uma coleção ou apague todos os roteiros."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отсортируйте библиотеку, импортируйте файл, создайте коллекцию или удалите все сценарии."
+          }
+        }
+      }
+    },
+    "Start Now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar ya"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começar já"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать сейчас"
+          }
+        }
+      }
+    },
+    "Tap anywhere for the controls" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca la pantalla para ver los controles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l'écran pour voir les commandes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque na tela para ver os controles"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь экрана, чтобы показать кнопки"
+          }
+        }
+      }
+    },
+    "That file has a password. Save a copy without one, then import that." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo tiene contraseña. Guarda una copia sin ella e importa esa copia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier est protégé par un mot de passe. Enregistrez une copie sans mot de passe, puis importez-la."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse arquivo tem senha. Salve uma cópia sem senha e importe essa cópia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл защищён паролем. Сохраните копию без пароля и импортируйте её."
+          }
+        }
+      }
+    },
+    "There are no words to import in that file. It may be a scan or a picture." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay palabras que importar en ese archivo. Puede ser un escaneo o una imagen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier ne contient aucun mot à importer. C'est peut-être un scan ou une image."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há palavras para importar nesse arquivo. Pode ser uma digitalização ou uma imagem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом файле нет слов для импорта. Возможно, это скан или изображение."
+          }
+        }
+      }
+    },
+    "Type in the search field at the bottom of your library to find scripts by their title or by words in them. Each result shows the words it found." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe en el campo de búsqueda, en la parte inferior de tu biblioteca, para encontrar guiones por su título o por las palabras que contienen. Cada resultado muestra las palabras encontradas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez du texte dans le champ de recherche en bas de votre bibliothèque pour trouver des scripts par leur titre ou par les mots qu'ils contiennent. Chaque résultat montre les mots trouvés."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite no campo de busca, na parte inferior da sua biblioteca, para encontrar roteiros pelo título ou pelas palavras que contêm. Cada resultado mostra as palavras encontradas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите текст в поле поиска внизу библиотеки, чтобы найти сценарии по названию или по словам в них. В каждом результате показаны найденные слова."
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfazer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить"
+          }
+        }
+      }
+    },
+    "Watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regarder"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistir"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смотреть"
+          }
+        }
+      }
+    },
+    "When there are changes, the editor says Unsaved at the bottom and Save appears at the top. Tap it to save. To take back what you just typed, tap Undo at the top while you write. To keep the changes as a separate script, tap ••• › Duplicate. A new script you haven't saved shows in the library as a draft." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando hay cambios, el editor muestra Sin guardar en la parte inferior y aparece Guardar arriba. Tócalo para guardar. Para deshacer lo último que has escrito, toca Deshacer arriba mientras escribes. Para conservar los cambios como un guion aparte, toca ••• › Duplicar. Un guion nuevo que no has guardado aparece en la biblioteca como borrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand il y a des modifications, l'éditeur affiche Non enregistré en bas et Enregistrer apparaît en haut. Touchez-le pour enregistrer. Pour revenir sur ce que vous venez d'écrire, touchez Annuler en haut pendant la saisie. Pour garder les modifications dans un script séparé, touchez ••• › Dupliquer. Un nouveau script non enregistré apparaît dans la bibliothèque comme brouillon."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando há alterações, o editor mostra Não salvo na parte inferior e Salvar aparece no topo. Toque nele para salvar. Para desfazer o que acabou de digitar, toque em Desfazer no topo enquanto escreve. Para manter as alterações como um roteiro separado, toque em ••• › Duplicar. Um roteiro novo que você não salvou aparece na biblioteca como rascunho."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если есть изменения, внизу редактора написано «Не сохранено», а вверху появляется «Сохранить». Коснитесь, чтобы сохранить. Чтобы отменить только что набранное, коснитесь «Отменить» вверху во время набора. Чтобы оставить изменения отдельным сценарием, коснитесь ••• › «Создать копию». Новый несохранённый сценарий отображается в библиотеке как черновик."
+          }
+        }
+      }
+    },
     "“%@” couldn't be deleted from the notes folder. Its note stays deleted." : {
       "localizations" : {
         "es" : {
@@ -31,6 +591,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось удалить «%@» из папки заметок. Заметка остаётся удалённой."
+          }
+        }
+      }
+    },
+    "“%@” deleted" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” eliminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » supprimé"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” apagado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» удалён"
           }
         }
       }
@@ -5111,36 +5699,6 @@
         }
       }
     },
-    "Delete “%@”?" : {
-      "comment" : "A confirmation dialog for deleting a note. The argument is the title of the note to be deleted.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Eliminar “%@”?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer « %@ » ?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apagar “%@”?"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить «%@»?"
-          }
-        }
-      }
-    },
     "Delete a Take" : {
       "localizations" : {
         "es" : {
@@ -7706,34 +8264,6 @@
         }
       }
     },
-    "Import a Text File" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importa un archivo de texto"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importer un fichier texte"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar um arquivo de texto"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Импортируйте текстовый файл"
-          }
-        }
-      }
-    },
     "Import File" : {
       "comment" : "A button that imports a file.",
       "isCommentAutoGenerated" : true,
@@ -7820,34 +8350,6 @@
         }
       }
     },
-    "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En el temporizador del teleprompter, pon una cuenta atrás para tener unos segundos antes de que el guion empiece a desplazarse."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans le minuteur du prompteur, réglez un compte à rebours pour avoir quelques secondes avant que le texte commence à défiler."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No timer do teleprompter, defina uma contagem regressiva para ter alguns segundos antes de o roteiro começar a rolar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В таймере телесуфлёра задайте обратный отсчёт, чтобы получить несколько секунд до начала прокрутки текста."
-          }
-        }
-      }
-    },
     "In your library, choose Teleprompter or Cards from the menu at the top left, then tap + at the bottom. Teleprompter scrolls your whole script. Cards shows it one card at a time." : {
       "localizations" : {
         "es" : {
@@ -7872,34 +8374,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В библиотеке выберите «Телесуфлёр» или «Карточки» в меню слева вверху, затем коснитесь + внизу. «Телесуфлёр» прокручивает весь сценарий. «Карточки» показывают его по одной карточке."
-          }
-        }
-      }
-    },
-    "In your library, tap ••• › Import File to add a text file or a TextPack as a script." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En tu biblioteca, toca ••• › Importar archivo para añadir un archivo de texto o un TextPack como guion."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans votre bibliothèque, touchez ••• › Importer un fichier pour ajouter un fichier texte ou un TextPack comme script."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na sua biblioteca, toque em ••• › Importar arquivo para adicionar um arquivo de texto ou um TextPack como roteiro."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В библиотеке коснитесь ••• › «Импортировать файл», чтобы добавить текстовый файл или TextPack как сценарий."
           }
         }
       }
@@ -7958,34 +8432,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В библиотеке нажмите и удерживайте сценарий, затем коснитесь «Поделиться». Он отправляется как текст вместе с подсказками. Сценарий с изображениями отправляется в формате TextPack вместе с ними."
-          }
-        }
-      }
-    },
-    "In your library, touch and hold a script, or swipe it. In the editor, tap the title at the bottom to rename it. To delete every script, tap ••• › Delete All Scripts in your library." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En tu biblioteca, mantén pulsado un guion o desliza sobre él. En el editor, toca el título de abajo para cambiarle el nombre. Para eliminar todos los guiones, toca ••• › Eliminar todos los guiones en tu biblioteca."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans votre bibliothèque, touchez un script de façon prolongée ou balayez-le. Dans l'éditeur, touchez le titre en bas pour le renommer. Pour supprimer tous les scripts, touchez ••• › Supprimer tous les scripts dans votre bibliothèque."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na sua biblioteca, mantenha um roteiro pressionado ou deslize sobre ele. No editor, toque no título na parte de baixo para renomeá-lo. Para apagar todos os roteiros, toque em ••• › Apagar todos os roteiros na sua biblioteca."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В библиотеке нажмите и удерживайте сценарий или смахните по нему. В редакторе коснитесь названия внизу, чтобы переименовать его. Чтобы удалить все сценарии, коснитесь ••• › «Удалить все сценарии» в библиотеке."
           }
         }
       }
@@ -8154,66 +8600,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Её файл будет удалён из папки заметок, когда папка станет доступна."
-          }
-        }
-      }
-    },
-    "Its versions and its file in “%@” folder are deleted too. Takes stay in Photos." : {
-      "comment" : "A message that appears when a user deletes a note.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "También se eliminan sus versiones y su archivo de la carpeta “%@”. Las tomas permanecen en Fotos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ses versions et son fichier dans le dossier « %@ » sont aussi supprimés. Les prises restent dans Photos."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suas versões e seu arquivo na pasta “%@” também são apagados. Os takes ficam no Fotos."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Его версии и файл в папке «%@» тоже будут удалены. Дубли останутся в «Фото»."
-          }
-        }
-      }
-    },
-    "Its versions are deleted too. Takes stay in Photos." : {
-      "comment" : "A message that appears when a note is deleted.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "También se eliminan sus versiones. Las tomas permanecen en Fotos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ses versions sont aussi supprimées. Les prises restent dans Photos."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suas versões também são apagadas. Os takes ficam no Fotos."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Его версии тоже будут удалены. Дубли останутся в «Фото»."
           }
         }
       }
@@ -13440,34 +13826,6 @@
         }
       }
     },
-    "Save as New" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardar como nuevo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrer comme nouveau"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salvar como novo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохранить как новый"
-          }
-        }
-      }
-    },
     "Save Depth" : {
       "localizations" : {
         "es" : {
@@ -13520,62 +13878,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить заметку"
-          }
-        }
-      }
-    },
-    "Save your deck, or save it as a new one. Select Cards lets you pick several to remove together." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guarda el mazo, o guárdalo como uno nuevo. Con Seleccionar tarjetas puedes elegir varias para eliminarlas a la vez."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrez votre jeu, ou enregistrez-le comme un nouveau. Sélectionner des fiches permet d'en choisir plusieurs à supprimer ensemble."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salve o conjunto, ou salve-o como um novo. Selecionar cartões permite escolher vários para remover juntos."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохраните набор или сохраните его как новый. «Выбрать карточки» позволяет отметить несколько и удалить их вместе."
-          }
-        }
-      }
-    },
-    "Save your script, or save it as a new one. Older versions are here too, once there are some." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guarda el guion, o guárdalo como uno nuevo. Aquí también están las versiones anteriores, cuando las haya."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrez votre script, ou enregistrez-le comme un nouveau. Les anciennes versions sont ici aussi, dès qu'il y en a."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salve o roteiro, ou salve-o como um novo. As versões anteriores também ficam aqui, quando houver."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохраните сценарий или сохраните его как новый. Прежние версии тоже появятся здесь, когда они будут."
           }
         }
       }
@@ -15217,34 +15519,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сортировать по"
-          }
-        }
-      }
-    },
-    "Sort your library, import a text file, make a collection, or delete every script." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordena tu biblioteca, importa un archivo de texto, crea una colección o elimina todos los guiones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Triez votre bibliothèque, importez un fichier texte, créez une collection ou supprimez tous les scripts."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordene sua biblioteca, importe um arquivo de texto, crie uma coleção ou apague todos os roteiros."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отсортируйте библиотеку, импортируйте текстовый файл, создайте коллекцию или удалите все сценарии."
           }
         }
       }
@@ -18251,34 +18525,6 @@
         }
       }
     },
-    "The note was deleted. %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La nota se ha eliminado. %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La note a été supprimée. %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A nota foi apagada. %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Заметка удалена. %@"
-          }
-        }
-      }
-    },
     "The pointer at the side of the script marks the line to read. Drag it up or down to read where it suits your eyes, and the script lines up with it. Turn off Reading Guide Line in the teleprompter's settings to hide it." : {
       "localizations" : {
         "es" : {
@@ -19840,34 +20086,6 @@
         }
       }
     },
-    "Type in the search field at the bottom of your library to find scripts by their title or by words in them." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escribe en el campo de búsqueda de la parte inferior de tu biblioteca para encontrar guiones por su título o por palabras que contengan."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tapez dans le champ de recherche en bas de votre bibliothèque pour trouver des scripts par leur titre ou par des mots qu'ils contiennent."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Digite no campo de busca na parte de baixo da sua biblioteca para encontrar roteiros pelo título ou por palavras que eles contêm."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Введите запрос в поле поиска внизу библиотеки, чтобы найти сценарии по названию или по словам в тексте."
-          }
-        }
-      }
-    },
     "Type or paste your script here.\n\nPut reminders in brackets, like [smile] or [pause]. They show in color, so you know not to read them out." : {
       "comment" : "Shown in an empty script. Keep the brackets around [smile] and [pause]; translate the words inside them.",
       "localizations" : {
@@ -20521,34 +20739,6 @@
         }
       }
     },
-    "When there are changes, the editor says Unsaved at the bottom and Save appears at the top. Tap it to save. To keep them as a separate script, tap ••• › Save as New at the top of the editor. A new script you haven't saved shows in the library as a draft." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando hay cambios, el editor muestra Sin guardar abajo y aparece Guardar arriba. Tócalo para guardar. Para conservarlos como un guion aparte, toca ••• › Guardar como nuevo en la parte superior del editor. Un guion nuevo que aún no has guardado aparece en la biblioteca como borrador."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand il y a des modifications, l'éditeur affiche Non enregistré en bas et Enregistrer apparaît en haut. Touchez-le pour enregistrer. Pour les garder dans un script à part, touchez ••• › Enregistrer comme nouveau en haut de l'éditeur. Un nouveau script pas encore enregistré apparaît dans la bibliothèque comme brouillon."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando há alterações, o editor mostra Não salvo embaixo e Salvar aparece no topo. Toque nele para salvar. Para mantê-las em um roteiro separado, toque em ••• › Salvar como novo no topo do editor. Um roteiro novo que você ainda não salvou aparece na biblioteca como rascunho."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Когда есть изменения, внизу редактора написано «Не сохранено», а вверху появляется «Сохранить». Коснитесь его, чтобы сохранить. Чтобы сохранить их как отдельный сценарий, коснитесь ••• › «Сохранить как новый» вверху редактора. Несохранённый новый сценарий показывается в библиотеке как черновик."
-          }
-        }
-      }
-    },
     "Where in the app:\n\nWhat it says:\n\nWhat it should say:\n" : {
       "localizations" : {
         "es" : {
@@ -20827,34 +21017,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вчера"
-          }
-        }
-      }
-    },
-    "Your changes go in a new script. “%@” stays as it was last saved." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus cambios irán a un guion nuevo. “%@” se queda como se guardó por última vez."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos modifications iront dans un nouveau script. « %@ » reste tel qu'il a été enregistré pour la dernière fois."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suas alterações vão para um novo roteiro. “%@” fica como foi salvo pela última vez."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваши изменения попадут в новый сценарий. «%@» останется таким, каким был сохранён в последний раз."
           }
         }
       }

@@ -20,8 +20,6 @@ struct HomeView: View {
     @State private var showingTakes = false
     @State private var showingSaveDialog = false
     @State private var saveNoteTitle = ""
-    @State private var showingSaveAsNew = false
-    @State private var saveAsNewTitle = ""
     @State private var showingRename = false
     @State private var renameTitle = ""
     @State private var showingImagePicker = false
@@ -313,15 +311,18 @@ struct HomeView: View {
         }
     }
 
-    /// Keep what's written as a script of its own, named to start with after
-    /// the one open, which stays as it was last saved.
-    private func beginSaveAsNew() {
-        AnalyticsEvents.logButtonClick("save_as_new_menu", screen: "home")
+    /// Keep what's written as a copy, open in place of the script it's of,
+    /// which stays as it was last saved.
+    private func duplicate() {
+        AnalyticsEvents.logButtonClick("duplicate_note_menu", screen: "home")
         isEditorFocused = false
-        saveAsNewTitle = settingsService.currentNote.map {
-            SavedNote.limitedTitle(String(localized: "\($0.title) Copy", comment: "Title of a duplicated script"))
-        } ?? ""
-        showingSaveAsNew = true
+        guard let note = settingsService.currentNote else { return }
+        let title = String(localized: "\(note.title) Copy", comment: "Title of a duplicated script")
+        if settingsService.saveCurrentNoteAsNew(title: title) {
+            flashSaved()
+        } else {
+            errorMessage = String(localized: "The script couldn't be duplicated. Try again.")
+        }
     }
 
     /// The script's title, whether it has changes to save, and the saved
@@ -364,6 +365,31 @@ struct HomeView: View {
         .padding(.horizontal, 24)
         .frame(minHeight: 22)
         .animation(.easeInOut(duration: 0.2), value: details)
+    }
+
+    /// Undo, while writing.
+    @ToolbarContentBuilder
+    private var undoToolbarItem: some ToolbarContent {
+        if isEditorFocused && !isSelectingCards {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    AnalyticsEvents.logButtonClick("undo_typing", screen: "home")
+                    editorController.undo()
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                        .headerSymbol()
+                        .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                        .frame(width: 34, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .disabled(!editorController.canUndo)
+                .opacity(editorController.canUndo ? 1 : 0.4)
+                .accessibilityLabel("Undo")
+            }
+            if #available(iOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            }
+        }
     }
 
     /// Save, at the top beside the settings, while there are changes to save.
@@ -791,10 +817,11 @@ struct HomeView: View {
         .walkthroughTips(tips, in: walkthrough, available: canShowTips, isWriting: isEditorFocused)
     }
 
-    /// Save, when there are changes, or Remove, while picking cards, then the
-    /// options and Settings.
+    /// Undo, while writing, then Save, when there are changes, or Remove,
+    /// while picking cards, then the options and Settings.
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        undoToolbarItem
         saveToolbarItem
         removeCardsToolbarItem
 
@@ -822,8 +849,8 @@ struct HomeView: View {
         .disabled(!settingsService.hasUnsavedChanges)
         // With no saved script open, Save asks for a title already.
         if settingsService.currentNoteId != nil {
-            Button(action: beginSaveAsNew) {
-                Label("Save as New", systemImage: "plus.square.on.square")
+            Button(action: duplicate) {
+                Label("Duplicate", systemImage: "plus.square.on.square")
             }
             .disabled(!hasNotes)
         }
@@ -862,8 +889,8 @@ struct HomeView: View {
 
     private var canShowTips: Bool {
         !showingSettings && !showingTeleprompter && !showingCards && !showingTimer
-            && !showingVersions && !showingTakes && !showingSaveDialog && !showingSaveAsNew
-            && !showingRename && !showingImagePicker && !isSelectingCards
+            && !showingVersions && !showingTakes && !showingSaveDialog && !showingRename
+            && !showingImagePicker && !isSelectingCards
             && !review.isActive && suggestionsUnavailable == nil && review.errorMessage == nil
             && aiExperience == nil && errorMessage == nil
     }
@@ -918,25 +945,6 @@ struct HomeView: View {
                     }
                 } message: {
                     Text("Enter a title for your note")
-                }
-                .alert("Save as New", isPresented: editor.$showingSaveAsNew) {
-                    TextField("Note title", text: editor.$saveAsNewTitle.limitedToTitle())
-                    Button("Cancel", role: .cancel) {
-                        AnalyticsEvents.logButtonClick("save_as_new_cancel", screen: "home")
-                    }
-                    Button("Save") {
-                        AnalyticsEvents.logButtonClick("save_as_new_save", screen: "home")
-                        let title = editor.saveAsNewTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !title.isEmpty {
-                            if settingsService.saveCurrentNoteAsNew(title: title) {
-                                editor.flashSaved()
-                            } else {
-                                editor.errorMessage = String(localized: "Your note couldn't be saved. Try again.")
-                            }
-                        }
-                    }
-                } message: {
-                    Text("Your changes go in a new script. “\(settingsService.currentNote?.title ?? "")” stays as it was last saved.")
                 }
                 .alert("Rename Script", isPresented: editor.$showingRename) {
                     TextField("Title", text: editor.$renameTitle.limitedToTitle())

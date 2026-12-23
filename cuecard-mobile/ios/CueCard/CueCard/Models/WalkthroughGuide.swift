@@ -74,7 +74,7 @@ enum WalkthroughGuide {
             WalkthroughStep(.newScript, "Start Writing",
                             "Tap + to start a new script, or a new deck if Cards is chosen at the top."),
             WalkthroughStep(.options, "More Options",
-                            "Sort your library, import a text file, make a collection, or delete every script."),
+                            "Sort your library, import a file, make a collection, or delete every script."),
             WalkthroughStep(.settings, "Settings",
                             "Choose a theme, and a folder that keeps your scripts as files. Tips and your Apple Watch are here too. Show All Settings has the rest."),
             replayTips
@@ -152,9 +152,9 @@ enum WalkthroughGuide {
                             "Shows whether your changes are saved. Tap Save at the top to keep them as a version. Tap the title to rename it, or the version to go back."),
             isCards
                 ? WalkthroughStep(.options, "More Options",
-                                  "Save your deck, or save it as a new one. Select Cards lets you pick several to remove together.")
+                                  "Save your deck, or duplicate it to work on a copy. Select Cards lets you pick several to remove together.")
                 : WalkthroughStep(.options, "More Options",
-                                  "Save your script, or save it as a new one. Older versions are here too, once there are some."),
+                                  "Save your script, or duplicate it to work on a copy. Older versions are here too, once there are some."),
             isCards
                 ? WalkthroughStep(.settings, "Settings",
                                   "Text size, theme, the timer, and when a new card starts. Show All Settings has the rest.")
