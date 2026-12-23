@@ -72,7 +72,7 @@ enum WalkthroughGuide {
         steps += [
             WalkthroughStep(.search, "Find a Script", "Finds scripts by their title, or by any words in them."),
             WalkthroughStep(.newScript, "Start Writing",
-                            "Tap + to start a new script, or a new deck if Cards is chosen at the top."),
+                            "Tap + to start a new script, or a new deck if Cards is chosen at the top. You can also import a file."),
             WalkthroughStep(.options, "More Options",
                             "Sort your library, import a file, make a collection, or delete every script."),
             WalkthroughStep(.settings, "Settings",

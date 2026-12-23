@@ -7,6 +7,34 @@
     " %@ " : {
       "shouldTranslate" : false
     },
+    "Add" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить"
+          }
+        }
+      }
+    },
     "Add a Script from Another App" : {
       "localizations" : {
         "es" : {
@@ -119,30 +147,58 @@
         }
       }
     },
-    "In your library, tap ••• › Import File to add a text file, a PDF, a Word document or a TextPack as a script. Only the words are taken from a PDF or a Word document, so a scan can't be imported." : {
+    "In your library, choose Teleprompter or Cards from the menu at the top left, then tap + at the bottom and New Script or New Deck. Teleprompter scrolls your whole script. Cards shows it one card at a time." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En tu biblioteca, toca ••• › Importar archivo para añadir un archivo de texto, un PDF, un documento de Word o un TextPack como guion. De un PDF o un documento de Word solo se toman las palabras, así que un escaneo no se puede importar."
+            "value" : "En tu biblioteca, elige Teleprompter o Tarjetas en el menú de arriba a la izquierda y luego toca + abajo y Nuevo guion o Nuevo mazo. Teleprompter desplaza el guion completo. Tarjetas lo muestra tarjeta a tarjeta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans votre bibliothèque, touchez ••• › Importer un fichier pour ajouter un fichier texte, un PDF, un document Word ou un TextPack comme script. Seuls les mots d'un PDF ou d'un document Word sont repris : un scan ne peut donc pas être importé."
+            "value" : "Dans votre bibliothèque, choisissez Prompteur ou Fiches dans le menu en haut à gauche, puis touchez + en bas et Nouveau script ou Nouveau jeu. Prompteur fait défiler tout votre script. Fiches l'affiche une fiche à la fois."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na sua biblioteca, toque em ••• › Importar arquivo para adicionar um arquivo de texto, um PDF, um documento do Word ou um TextPack como roteiro. De um PDF ou documento do Word, só as palavras são aproveitadas, então uma digitalização não pode ser importada."
+            "value" : "Na sua biblioteca, escolha Teleprompter ou Cartões no menu no canto superior esquerdo e depois toque em + embaixo e em Novo roteiro ou Novo conjunto. Teleprompter rola o roteiro inteiro. Cartões mostra um cartão por vez."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В библиотеке коснитесь ••• › «Импортировать файл», чтобы добавить текстовый файл, PDF, документ Word или TextPack как сценарий. Из PDF и документов Word берутся только слова, поэтому скан импортировать нельзя."
+            "value" : "В библиотеке выберите «Телесуфлёр» или «Карточки» в меню слева вверху, затем коснитесь + внизу и «Новый сценарий» или «Новый набор». «Телесуфлёр» прокручивает весь сценарий. «Карточки» показывают его по одной карточке."
+          }
+        }
+      }
+    },
+    "In your library, tap + › Import File to add a text file, a PDF, a Word document or a TextPack as a script. Only the words are taken from a PDF or a Word document, so a scan can't be imported." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu biblioteca, toca + › Importar archivo para añadir un archivo de texto, un PDF, un documento de Word o un TextPack como guion. De un PDF o un documento de Word solo se toman las palabras, así que un escaneo no se puede importar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre bibliothèque, touchez + › Importer un fichier pour ajouter un fichier texte, un PDF, un document Word ou un TextPack comme script. Seuls les mots d'un PDF ou d'un document Word sont repris : un scan ne peut donc pas être importé."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na sua biblioteca, toque em + › Importar arquivo para adicionar um arquivo de texto, um PDF, um documento do Word ou um TextPack como roteiro. De um PDF ou documento do Word, só as palavras são aproveitadas, então uma digitalização não pode ser importada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В библиотеке коснитесь + › «Импортировать файл», чтобы добавить текстовый файл, PDF, документ Word или TextPack как сценарий. Из PDF и документов Word берутся только слова, поэтому скан импортировать нельзя."
           }
         }
       }
@@ -371,6 +427,34 @@
         }
       }
     },
+    "Tap + to start a new script, or a new deck if Cards is chosen at the top. You can also import a file." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca + para empezar un guion nuevo. Si has seleccionado «Tarjetas» en la parte superior, crearás un mazo nuevo. También puedes importar un archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez + pour commencer un script. Si vous avez sélectionné « Fiches » en haut de l’écran, vous créerez un nouveau jeu de fiches. Vous pouvez aussi importer un fichier."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em + para começar um novo roteiro. Se você selecionou “Cartões” no topo da tela, será criado um novo conjunto. Você também pode importar um arquivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коснитесь +, чтобы начать новый сценарий или новый набор, если вверху выбраны «Карточки». Можно также импортировать файл."
+          }
+        }
+      }
+    },
     "Tap anywhere for the controls" : {
       "localizations" : {
         "es" : {
@@ -511,6 +595,34 @@
         }
       }
     },
+    "Until you choose a storage folder, scripts are kept only in CueCard, and removing the app deletes them for good. In your library, tap the gear, then Storage Folder, to keep each script there as a text file, and pick one in iCloud Drive to keep them there too. To change it or stop, tap Storage Folder again. If you stop, the files already in it stay." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta que elijas una carpeta de almacenamiento, los guiones solo se guardan en CueCard, y al eliminar la app se pierden para siempre. En tu biblioteca, toca el engranaje y luego Carpeta de almacenamiento para guardar cada guion allí como archivo de texto, y elige una en iCloud Drive para guardarlos allí también. Para cambiarla o dejar de usarla, vuelve a tocar Carpeta de almacenamiento. Si dejas de usarla, los archivos que ya contiene se quedan ahí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant que vous n'avez pas choisi de dossier de stockage, les scripts sont conservés uniquement dans CueCard, et supprimer l'app les efface pour de bon. Dans votre bibliothèque, touchez l'engrenage, puis Dossier de stockage, pour y garder chaque script sous forme de fichier texte, et choisissez-en un dans iCloud Drive pour les y conserver aussi. Pour en changer ou arrêter, touchez à nouveau Dossier de stockage. Si vous arrêtez, les fichiers déjà présents y restent."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até você escolher uma pasta de armazenamento, os roteiros ficam apenas no CueCard, e apagar o app os apaga para sempre. Na sua biblioteca, toque na engrenagem e depois em Pasta de armazenamento para manter cada roteiro lá como arquivo de texto, e escolha uma no iCloud Drive para mantê-los lá também. Para trocar ou parar, toque em Pasta de armazenamento de novo. Se você parar, os arquivos que já estão nela continuam lá."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока вы не выбрали папку хранения, сценарии хранятся только в CueCard и при удалении приложения пропадают навсегда. В библиотеке коснитесь шестерёнки, затем «Папка хранения», чтобы хранить каждый сценарий там как текстовый файл; выберите папку в iCloud Drive, чтобы хранить их и там. Чтобы сменить папку или прекратить сохранение в неё, снова коснитесь «Папка хранения». Если прекратить, уже сохранённые в ней файлы останутся."
+          }
+        }
+      }
+    },
     "Watch" : {
       "localizations" : {
         "es" : {
@@ -563,6 +675,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если есть изменения, внизу редактора написано «Не сохранено», а вверху появляется «Сохранить». Коснитесь, чтобы сохранить. Чтобы отменить только что набранное, коснитесь «Отменить» вверху во время набора. Чтобы оставить изменения отдельным сценарием, коснитесь ••• › «Создать копию». Новый несохранённый сценарий отображается в библиотеке как черновик."
+          }
+        }
+      }
+    },
+    "Your script files stay in “%@” folder, but won't be updated any more. Changes you make from now on are kept only in CueCard." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus archivos de guiones se quedan en la carpeta “%@”, pero ya no se actualizarán. Los cambios que hagas a partir de ahora solo se guardan en CueCard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos fichiers de scripts restent dans le dossier « %@ », mais ne seront plus mis à jour. Vos prochaines modifications seront conservées uniquement dans CueCard."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus arquivos de roteiros ficam na pasta “%@”, mas não serão mais atualizados. As alterações feitas a partir de agora ficam só no CueCard."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы сценариев останутся в папке «%@», но больше не будут обновляться. Новые изменения будут храниться только в CueCard."
           }
         }
       }
@@ -4840,34 +4980,6 @@
         }
       }
     },
-    "Couldn't Delete Script Files" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se han podido eliminar los archivos de guiones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de supprimer les fichiers des scripts"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível apagar os arquivos dos roteiros"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось удалить файлы сценариев"
-          }
-        }
-      }
-    },
     "Couldn't download %@" : {
       "comment" : "Error message when Voice Control can't download the script's language. The argument is the language's name, such as Arabic.",
       "localizations" : {
@@ -8350,34 +8462,6 @@
         }
       }
     },
-    "In your library, choose Teleprompter or Cards from the menu at the top left, then tap + at the bottom. Teleprompter scrolls your whole script. Cards shows it one card at a time." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En tu biblioteca, elige Teleprompter o Tarjetas en el menú de arriba a la izquierda y luego toca + abajo. Teleprompter desplaza el guion completo. Tarjetas lo muestra tarjeta a tarjeta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans votre bibliothèque, choisissez Prompteur ou Fiches dans le menu en haut à gauche, puis touchez + en bas. Prompteur fait défiler tout votre script. Fiches l'affiche une fiche à la fois."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na sua biblioteca, escolha Teleprompter ou Cartões no menu no canto superior esquerdo e depois toque em + embaixo. Teleprompter rola o roteiro inteiro. Cartões mostra um cartão por vez."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В библиотеке выберите «Телесуфлёр» или «Карточки» в меню слева вверху, затем коснитесь + внизу. «Телесуфлёр» прокручивает весь сценарий. «Карточки» показывают его по одной карточке."
-          }
-        }
-      }
-    },
     "In your library, tap + after your collections, or ••• › New Collection. Tap a collection at the top to show only its scripts, or All to show every one. To add a script to one, swipe it right or touch and hold it, then tap Add to Collection. To take it out again, tap Add to Collection and remove it from there. Touch and hold a collection to rename or delete it. Tap ••• › Sort By to change the order." : {
       "localizations" : {
         "es" : {
@@ -8772,34 +8856,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохраните сценарии при удалении приложения"
-          }
-        }
-      }
-    },
-    "Keep Using Folder" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seguir usando la carpeta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuer à utiliser le dossier"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar usando a pasta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Продолжить использовать папку"
           }
         }
       }
@@ -15435,36 +15491,6 @@
         }
       }
     },
-    "Some script files in “%@” folder couldn't be deleted, so it's still in use. You can stop using it anyway and leave the files there." : {
-      "comment" : "A message that appears when the user tries to stop using a storage folder, but some of the files in the folder couldn't be deleted.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se han podido eliminar algunos archivos de guiones de la carpeta “%@”, así que sigue en uso. Puedes dejar de usarla de todos modos y dejar los archivos allí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certains fichiers de scripts dans le dossier « %@ » n'ont pas pu être supprimés. Le dossier est donc toujours utilisé. Vous pouvez quand même cesser de l'utiliser et y laisser les fichiers."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alguns arquivos de roteiros na pasta “%@” não puderam ser apagados, então ela continua em uso. Você pode parar de usá-la mesmo assim e deixar os arquivos lá."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось удалить некоторые файлы сценариев из папки «%@», поэтому она всё ещё используется. Вы можете всё равно перестать её использовать, оставив файлы в ней."
-          }
-        }
-      }
-    },
     "Something Went Wrong" : {
       "localizations" : {
         "es" : {
@@ -15998,34 +16024,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Убирает дрожание картинки."
-          }
-        }
-      }
-    },
-    "Stop Anyway" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejar de usarla igualmente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter quand même"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parar mesmo assim"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё равно перестать"
           }
         }
       }
@@ -16857,34 +16855,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коснитесь + внизу, чтобы написать сценарий для телесуфлёра."
-          }
-        }
-      }
-    },
-    "Tap + to start a new script, or a new deck if Cards is chosen at the top." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca + para empezar un guion nuevo. Si has seleccionado «Tarjetas» en la parte superior, crearás un mazo nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez + pour commencer un script. Si vous avez sélectionné « Fiches » en haut de l’écran, vous créerez un nouveau jeu de fiches."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em + para começar um novo roteiro. Se você selecionou “Cartões” no topo da tela, será criado um novo conjunto."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коснитесь +, чтобы начать новый сценарий или новый набор, если вверху выбраны «Карточки»."
           }
         }
       }
@@ -18667,36 +18637,6 @@
         }
       }
     },
-    "The script files in “%@” folder will be deleted. Your scripts stay in CueCard, but are deleted if the app is removed." : {
-      "comment" : "A confirmation dialog that lets the user delete the script files in a folder. The argument is the name of the folder.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se eliminarán los archivos de guiones de la carpeta “%@”. Tus guiones permanecen en CueCard, pero se eliminan si borras la app."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les fichiers des scripts dans le dossier « %@ » seront supprimés. Vos scripts restent dans CueCard, mais seront supprimés si vous supprimez l'app."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os arquivos dos roteiros na pasta “%@” serão apagados. Seus roteiros ficam no CueCard, mas serão apagados se o app for removido."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Файлы сценариев в папке «%@» будут удалены. Сценарии останутся в CueCard, но будут удалены вместе с приложением."
-          }
-        }
-      }
-    },
     "The script follows your voice, so it keeps your pace and waits when you stop. Your voice never leaves this iPhone." : {
       "localizations" : {
         "es" : {
@@ -18751,36 +18691,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сценарии в ней не удаляются. Они остаются в разделе «Все»."
-          }
-        }
-      }
-    },
-    "The storage folder can't be reached, so its script files couldn't be deleted. You can stop using it anyway and leave the files there." : {
-      "comment" : "A message that appears when the user tries to stop using a storage folder, but the folder can't be reached.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se puede acceder a la carpeta de almacenamiento, así que no se han podido eliminar sus archivos de guiones. Puedes dejar de usarla de todos modos y dejar los archivos allí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le dossier de stockage est inaccessible. Les fichiers des scripts qu'il contient n'ont donc pas pu être supprimés. Vous pouvez quand même cesser de l'utiliser et y laisser les fichiers."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não é possível acessar a pasta de armazenamento, então os arquivos dos roteiros não puderam ser apagados. Você pode parar de usá-la mesmo assim e deixar os arquivos lá."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Папка хранения недоступна, поэтому не удалось удалить из неё файлы сценариев. Вы можете всё равно перестать её использовать, оставив файлы в ней."
           }
         }
       }
@@ -20225,34 +20135,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Несохранённые изменения"
-          }
-        }
-      }
-    },
-    "Until you choose a storage folder, scripts are kept only in CueCard, and removing the app deletes them for good. In your library, tap the gear, then Storage Folder, to keep each script there as a text file, and pick one in iCloud Drive to keep them there too. To change it or stop, tap Storage Folder again." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hasta que elijas una carpeta de almacenamiento, los guiones solo se guardan en CueCard, y al eliminar la app se pierden para siempre. En tu biblioteca, toca el engranaje y luego Carpeta de almacenamiento para guardar cada guion allí como archivo de texto, y elige una en iCloud Drive para guardarlos allí también. Para cambiarla o dejar de usarla, vuelve a tocar Carpeta de almacenamiento."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tant que vous n'avez pas choisi de dossier de stockage, les scripts sont conservés uniquement dans CueCard, et supprimer l'app les efface pour de bon. Dans votre bibliothèque, touchez l'engrenage, puis Dossier de stockage, pour y garder chaque script sous forme de fichier texte, et choisissez-en un dans iCloud Drive pour les y conserver aussi. Pour en changer ou arrêter, touchez à nouveau Dossier de stockage."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Até você escolher uma pasta de armazenamento, os roteiros ficam apenas no CueCard, e apagar o app os apaga para sempre. Na sua biblioteca, toque na engrenagem e depois em Pasta de armazenamento para manter cada roteiro lá como arquivo de texto, e escolha uma no iCloud Drive para mantê-los lá também. Para trocar ou parar, toque em Pasta de armazenamento de novo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пока вы не выбрали папку хранения, сценарии хранятся только в CueCard и при удалении приложения пропадают навсегда. В библиотеке коснитесь шестерёнки, затем «Папка хранения», чтобы хранить каждый сценарий там как текстовый файл; выберите папку в iCloud Drive, чтобы хранить их и там. Чтобы сменить папку или прекратить сохранение в неё, снова коснитесь «Папка хранения»."
           }
         }
       }

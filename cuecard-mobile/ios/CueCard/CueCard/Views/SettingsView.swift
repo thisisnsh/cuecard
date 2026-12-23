@@ -304,7 +304,8 @@ private struct SettingsScreen<Trailing: View, Content: View>: View {
 // MARK: - Library
 
 /// The folder scripts are kept in as files: chosen here, then changed or
-/// stopped from a menu. Stopping asks first, since its files are deleted.
+/// stopped from a menu. Stopping asks first, since scripts are then only kept
+/// in the app; the files already in the folder stay.
 private struct StorageSection: View {
     @EnvironmentObject var settingsService: SettingsService
     @Environment(\.colorScheme) private var colorScheme
@@ -313,7 +314,6 @@ private struct StorageSection: View {
 
     @State private var showingPicker = false
     @State private var showingStop = false
-    @State private var showingStopFailed = false
     @State private var errorMessage: String?
 
     /// The folder's name, or why there isn't one to show.
@@ -335,7 +335,7 @@ private struct StorageSection: View {
                         } label: {
                             Label("Change Folder", systemImage: "folder")
                         }
-                        Button(role: .destructive) {
+                        Button {
                             AnalyticsEvents.logButtonClick("stop_notes_folder", screen: screen)
                             showingStop = true
                         } label: {
@@ -371,32 +371,15 @@ private struct StorageSection: View {
                 Button("Cancel", role: .cancel) {
                     AnalyticsEvents.logButtonClick("stop_notes_folder_cancel", screen: screen)
                 }
-                Button("Stop Using Folder", role: .destructive) {
+                Button("Stop Using Folder") {
                     AnalyticsEvents.logButtonClick("stop_notes_folder_confirm", screen: screen)
-                    if !settingsService.stopUsingNotesFolder() {
-                        showingStopFailed = true
-                    }
+                    settingsService.stopUsingNotesFolder()
                 }
             } message: {
                 if let folder = settingsService.notesFolderName {
-                    Text("The script files in “\(folder)” folder will be deleted. Your scripts stay in CueCard, but are deleted if the app is removed.")
+                    Text("Your script files stay in “\(folder)” folder, but won't be updated any more. Changes you make from now on are kept only in CueCard.")
                 } else {
                     Text("Your scripts stay in CueCard, but are deleted if the app is removed.")
-                }
-            }
-            .alert("Couldn't Delete Script Files", isPresented: $showingStopFailed) {
-                Button("Keep Using Folder", role: .cancel) {
-                    AnalyticsEvents.logButtonClick("stop_notes_folder_keep", screen: screen)
-                }
-                Button("Stop Anyway") {
-                    AnalyticsEvents.logButtonClick("stop_notes_folder_anyway", screen: screen)
-                    settingsService.stopUsingNotesFolderKeepingFiles()
-                }
-            } message: {
-                if let folder = settingsService.notesFolderName {
-                    Text("Some script files in “\(folder)” folder couldn't be deleted, so it's still in use. You can stop using it anyway and leave the files there.")
-                } else {
-                    Text("The storage folder can't be reached, so its script files couldn't be deleted. You can stop using it anyway and leave the files there.")
                 }
             }
             .alert("Something Went Wrong", isPresented: Binding(

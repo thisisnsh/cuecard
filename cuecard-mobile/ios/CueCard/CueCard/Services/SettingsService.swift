@@ -1458,31 +1458,14 @@ That's it. Now make your *own*.
     func chooseNotesFolder(_ url: URL) throws {
         finishDeleting()
         try noteFolder.choose(url)
-        syncNotesFolder()
+        syncNotesFolder(justChosen: true)
     }
 
-    /// Stop keeping notes in the folder, and delete their files from it.
-    /// The notes themselves stay on the device. If a file can't be deleted,
-    /// the folder stays in use and false is returned.
-    @discardableResult
-    func stopUsingNotesFolder() -> Bool {
-        finishDeleting()
-        guard noteFolder.release() else {
-            syncNotesFolder()
-            return false
-        }
-        notesFolderStopped()
-        return true
-    }
-
-    /// Stop keeping notes in the folder, leaving whatever files are in it.
-    func stopUsingNotesFolderKeepingFiles() {
+    /// Stop keeping notes in the folder. The files already in it stay, so
+    /// they're still there if it was stopped by mistake and the app deleted.
+    func stopUsingNotesFolder() {
         finishDeleting()
         noteFolder.forget()
-        notesFolderStopped()
-    }
-
-    private func notesFolderStopped() {
         hasNotesFolder = false
         notesFolderName = nil
         notesFolderIsInICloud = false
@@ -1492,7 +1475,7 @@ That's it. Now make your *own*.
 
     /// Take in what changed in the notes folder outside the app, and write
     /// out any notes it's missing.
-    func syncNotesFolder() {
+    func syncNotesFolder(justChosen: Bool = false) {
         // The file of a note that can still be brought back would come in as
         // a new one. The folder is looked at once it's gone for good.
         guard recentlyDeleted == nil else { return }
@@ -1505,7 +1488,7 @@ That's it. Now make your *own*.
             return
         }
 
-        let changes = noteFolder.sync(savedNotes, collections: collections)
+        let changes = noteFolder.sync(savedNotes, collections: collections, justChosen: justChosen)
         if changes.undeletable != notesFolderUndeletedFiles {
             notesFolderUndeletedFiles = changes.undeletable
         }
@@ -1673,12 +1656,6 @@ That's it. Now make your *own*.
     /// nothing of the user's to lose with it.
     func isDraftUntouchedSample(in mode: ScriptMode) -> Bool {
         noteId(for: mode) == nil && Self.isSampleText(notes(for: mode), in: mode)
-    }
-
-    /// The user has saved something of their own, beyond the samples the
-    /// library starts with.
-    var hasSavedOwnNotes: Bool {
-        savedNotes.contains { !Self.isSampleText($0.content, in: $0.mode) }
     }
 
     private static func isSampleText(_ text: String, in mode: ScriptMode) -> Bool {

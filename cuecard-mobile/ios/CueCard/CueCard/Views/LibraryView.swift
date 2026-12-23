@@ -23,13 +23,6 @@ struct LibraryView: View {
     @State private var showingWatchCards = false
     /// Counts the times something shared from another app was found waiting.
     @State private var sharedArrivals = 0
-    /// The app went to the background since it was last opened.
-    @State private var wasInBackground = false
-    @AppStorage(LibraryStorageWarning.dismissedKey) private var warningDismissed = false
-    @AppStorage(LibraryStorageWarning.opensKey) private var opensSinceDismissed = 0
-
-    /// The launch's open is counted once, however often this appears.
-    private static var hasCountedLaunch = false
 
     /// The screens open over the top of the library, kept as they change.
     /// Not scene storage, which is let go of when the app is quit.
@@ -63,29 +56,15 @@ struct LibraryView: View {
             takeCounts.reload()
             showCardsOpenedOnWatch()
             lookForShared()
-            if !Self.hasCountedLaunch {
-                Self.hasCountedLaunch = true
-                countOpen()
-            }
         }
         .onChange(of: cardsSession.sessionID) {
             showCardsOpenedOnWatch()
         }
         .onChange(of: scenePhase) {
-            switch scenePhase {
-            case .background:
-                wasInBackground = true
-            case .active:
-                takeCounts.reload()
-                showCardsOpenedOnWatch()
-                lookForShared()
-                if wasInBackground {
-                    wasInBackground = false
-                    countOpen()
-                }
-            default:
-                break
-            }
+            guard scenePhase == .active else { return }
+            takeCounts.reload()
+            showCardsOpenedOnWatch()
+            lookForShared()
         }
         // Back from the editor, there may be new takes or a new note.
         .onChange(of: path) {
@@ -127,24 +106,6 @@ struct LibraryView: View {
         showingWatchCards = true
     }
 
-    /// A put-away warning about having no storage folder comes back every
-    /// tenth time the app is opened.
-    private func countOpen() {
-        guard warningDismissed, !settingsService.hasNotesFolder else { return }
-        opensSinceDismissed += 1
-        if opensSinceDismissed >= LibraryStorageWarning.opensBetweenReminders {
-            warningDismissed = false
-            opensSinceDismissed = 0
-        }
-    }
-}
-
-/// The warning that scripts are lost with the app until there's a storage
-/// folder, and when it's shown again after being put away.
-enum LibraryStorageWarning {
-    static let dismissedKey = "library_collection_tip_dismissed"
-    static let opensKey = "library_opens_since_folder_tip_dismissed"
-    static let opensBetweenReminders = 10
 }
 
 // MARK: - Sorting
@@ -221,8 +182,6 @@ private struct LibraryList: View {
     @AppStorage("library_mode") private var mode: ScriptMode = .teleprompter
     /// The collection chosen, or empty for All.
     @AppStorage("library_collection") private var chosenCollection = ""
-    @AppStorage(LibraryStorageWarning.dismissedKey) private var warningDismissed = false
-    @AppStorage(LibraryStorageWarning.opensKey) private var opensSinceDismissed = 0
 
     @State private var query = ""
     @FocusState private var isSearching: Bool
@@ -354,20 +313,13 @@ private struct LibraryList: View {
                     .plainRow(insets: Self.rowInsets)
             }
 
-            if trimmedQuery.isEmpty, showsStorageWarning {
+            if showsStorageWarning {
                 LibraryStorageBanner(
                     isUnreachable: settingsService.hasNotesFolder,
                     colorScheme: colorScheme,
                     onChoose: {
                         AnalyticsEvents.logButtonClick("choose_notes_folder_banner", screen: Self.screen)
                         pick(.folder)
-                    },
-                    onDismiss: settingsService.hasNotesFolder ? nil : {
-                        AnalyticsEvents.logButtonClick("dismiss_folder_tip", screen: Self.screen)
-                        withAnimation {
-                            warningDismissed = true
-                            opensSinceDismissed = 0
-                        }
                     }
                 )
                 .walkthroughSpot(.storageTip, in: walkthrough)
@@ -465,12 +417,9 @@ private struct LibraryList: View {
 
     // MARK: Pieces
 
-    /// Shown until there's a storage folder, unless put away or there's only
-    /// the samples to lose, and whenever the folder there is can't be reached.
+    /// Always shown while there's no storage folder, or it can't be reached.
     private var showsStorageWarning: Bool {
-        settingsService.hasNotesFolder
-            ? settingsService.notesFolderName == nil
-            : !warningDismissed && settingsService.hasSavedOwnNotes
+        !settingsService.hasNotesFolder || settingsService.notesFolderName == nil
     }
 
     @ToolbarContentBuilder
@@ -503,7 +452,7 @@ private struct LibraryList: View {
 
     private var tips: WalkthroughCatalog {
         WalkthroughCatalog(page: .library, steps: WalkthroughGuide.library(
-            showsStorageTip: trimmedQuery.isEmpty && showsStorageWarning,
+            showsStorageTip: showsStorageWarning,
             hasCollections: !collections.isEmpty,
             hasScripts: hasDraft || !notes.isEmpty
         ))
@@ -629,9 +578,20 @@ private struct LibraryList: View {
         }
     }
 
+    /// Starts a script, from nothing or from a file.
     @ViewBuilder
     private var newButton: some View {
-        let button = Button { startNew(mode) } label: {
+        let button = Menu {
+            Button { startNew(mode) } label: {
+                Label(mode == .cards ? "New Deck" : "New Script", systemImage: "square.and.pencil")
+            }
+            Button {
+                AnalyticsEvents.logButtonClick("import_file_plus", screen: Self.screen)
+                pick(.script)
+            } label: {
+                Label("Import File", systemImage: "arrow.down.doc")
+            }
+        } label: {
             Group {
                 if isImporting {
                     ProgressView()
@@ -646,8 +606,11 @@ private struct LibraryList: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(mode == .cards ? "New Deck" : "New Script")
+        .accessibilityLabel("Add")
         .disabled(isImporting)
+        .simultaneousGesture(TapGesture().onEnded {
+            AnalyticsEvents.logButtonClick("library_new_menu", screen: Self.screen)
+        })
 
         if #available(iOS 26.0, *) {
             button.glassEffect(.regular.tint(AppColors.green(for: colorScheme)).interactive(), in: Circle())
@@ -1884,8 +1847,8 @@ private struct CollectionPicker: View {
 // MARK: - Storage
 
 /// Says plainly that scripts are lost with the app until there's a storage
-/// folder, and offers to choose one. Put away, it comes back every tenth
-/// time the app is opened. With a folder that can't be reached, says that.
+/// folder, and offers to choose one. It can't be put away. With a folder that
+/// can't be reached, says that.
 /// Drawn like a row of the list: no card, the yellow dot of what isn't
 /// kept safe yet, and a line below.
 private struct LibraryStorageBanner: View {
@@ -1893,7 +1856,6 @@ private struct LibraryStorageBanner: View {
     let isUnreachable: Bool
     let colorScheme: ColorScheme
     let onChoose: () -> Void
-    let onDismiss: (() -> Void)?
 
     var body: some View {
         let yellow = AppColors.yellow(for: colorScheme)
@@ -1918,17 +1880,9 @@ private struct LibraryStorageBanner: View {
                 .foregroundStyle(secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 20) {
-                Button(action: onChoose) {
-                    Text(isUnreachable ? "Choose Folder Again" : "Choose Folder")
-                        .foregroundStyle(yellow)
-                }
-                if let onDismiss {
-                    Button(action: onDismiss) {
-                        Text("Not Now")
-                            .foregroundStyle(secondary)
-                    }
-                }
+            Button(action: onChoose) {
+                Text(isUnreachable ? "Choose Folder Again" : "Choose Folder")
+                    .foregroundStyle(yellow)
             }
             .font(.theme(.subheadline).weight(.semibold))
             .buttonStyle(.borderless)

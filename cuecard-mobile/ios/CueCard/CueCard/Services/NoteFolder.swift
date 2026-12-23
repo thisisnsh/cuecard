@@ -123,16 +123,22 @@ final class NoteFolder {
     func choose(_ url: URL) throws {
         try saveBookmark(for: url)
         pendingDeletions = []
-        libraryModifiedAt = nil
-        syncedCollections = nil
+        // The folder used before, chosen again with its list as it was left:
+        // the app's collections are the newer ones.
+        let isAsLeft = withFolder { folder in
+            readLibrary(in: folder).map { sameDate($0.modified, libraryModifiedAt) } ?? false
+        } ?? false
+        if !isAsLeft {
+            libraryModifiedAt = nil
+            syncedCollections = nil
+        }
     }
 
-    /// Stop using the folder. The files in it are left alone.
+    /// Stop using the folder. The files in it are left alone, and when its
+    /// list was last in step is remembered, in case it's chosen again.
     func forget() {
         UserDefaults.standard.removeObject(forKey: bookmarkKey)
         pendingDeletions = []
-        libraryModifiedAt = nil
-        syncedCollections = nil
     }
 
     /// Write a note to its file, renaming the file if the title changed.
@@ -179,41 +185,24 @@ final class NoteFolder {
         return pendingDeletions.isDisjoint(with: ids)
     }
 
-    /// Delete every file CueCard wrote and stop using the folder. Anything
-    /// else in it stays. If a file can't be deleted, or the folder can't be
-    /// reached, the folder stays in use and false is returned.
-    func release() -> Bool {
-        let released = withFolder { folder -> Bool in
-            let index = readIndex(in: folder)
-            let kept = index.filter { !delete($0.value.file, in: folder) }
-            pendingDeletions.formIntersection(kept.keys)
-            writeIndex(kept, in: folder)
-            let images = folder.appendingPathComponent(imagesFolderName, isDirectory: true)
-            let imagesDeleted = !fileManager.fileExists(atPath: images.path)
-                || (try? fileManager.removeItem(at: images)) != nil
-            let library = folder.appendingPathComponent(libraryName)
-            let libraryDeleted = !fileManager.fileExists(atPath: library.path)
-                || (try? fileManager.removeItem(at: library)) != nil
-            return kept.isEmpty && imagesDeleted && libraryDeleted
-        } ?? false
-        if released { forget() }
-        return released
-    }
-
     /// Bring the folder and the app's notes in step: files edited, added,
     /// renamed, moved or deleted outside the app come back as `Changes`, and
     /// notes the folder doesn't have yet are written to it. Whichever side
     /// changed last wins. Which notes are in each of the library's
     /// `collections` is brought in step the same way.
-    func sync(_ notes: [SavedNote], collections: [String]) -> Changes {
+    ///
+    /// In a folder that was `justChosen`, a missing file doesn't delete its
+    /// note: it may have gone while the folder wasn't in use. It's written
+    /// again instead.
+    func sync(_ notes: [SavedNote], collections: [String], justChosen: Bool = false) -> Changes {
         withFolder { folder in
-            sync(notes, collections: collections, in: folder)
+            sync(notes, collections: collections, justChosen: justChosen, in: folder)
         } ?? Changes()
     }
 
     // MARK: - Syncing
 
-    private func sync(_ notes: [SavedNote], collections: [String], in folder: URL) -> Changes {
+    private func sync(_ notes: [SavedNote], collections: [String], justChosen: Bool, in folder: URL) -> Changes {
         // If the folder can't be listed, nothing can be told about it, so
         // nothing is changed on either side.
         guard (try? fileManager.contentsOfDirectory(atPath: folder.path)) != nil else { return Changes() }
@@ -281,7 +270,7 @@ final class NoteFolder {
         // than one the user emptied, so notes are only let go of while the
         // folder still lists some file. A note's own file renamed counts, so
         // a folder of one note keeps it through a rename.
-        if !missing.isEmpty, !files.isEmpty {
+        if !missing.isEmpty, !files.isEmpty || justChosen {
             for id in missing {
                 guard let entry = index[id] else { continue }
                 // A file renamed or moved outside the app still holds the same text.
@@ -299,7 +288,7 @@ final class NoteFolder {
                                       fileModifiedAt: modificationDate(of: url))
                 } else {
                     index.removeValue(forKey: id)
-                    if appNotes[id] != nil { changes.deleted.append(id) }
+                    if appNotes[id] != nil, !justChosen { changes.deleted.append(id) }
                 }
             }
         }
