@@ -3,6 +3,7 @@ package com.thisisnsh.cuecard.android.views
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,6 +57,7 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -96,11 +98,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -118,10 +127,14 @@ import com.thisisnsh.cuecard.android.LocalIsDarkTheme
 import com.thisisnsh.cuecard.android.R
 import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.models.CueCards
+import com.thisisnsh.cuecard.android.models.DocumentText
+import com.thisisnsh.cuecard.android.models.LibrarySearch
+import com.thisisnsh.cuecard.android.models.LibrarySearchIndex
 import com.thisisnsh.cuecard.android.models.RemoteNotification
 import com.thisisnsh.cuecard.android.models.RichText
 import com.thisisnsh.cuecard.android.models.ScriptFile
 import com.thisisnsh.cuecard.android.models.ScriptMode
+import com.thisisnsh.cuecard.android.models.SharedInbox
 import com.thisisnsh.cuecard.android.models.TeleprompterParser
 import com.thisisnsh.cuecard.android.modifiers.Capsule
 import com.thisisnsh.cuecard.android.modifiers.glassed
@@ -134,6 +147,7 @@ import com.thisisnsh.cuecard.android.services.TakeCounts
 import com.thisisnsh.cuecard.android.services.TakesLibrary
 import com.thisisnsh.cuecard.android.services.TextPack
 import com.thisisnsh.cuecard.android.services.containsCollection
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -151,11 +165,11 @@ private const val SORT_KEY = "library_sort"
 private const val MODE_KEY = "library_mode"
 /** The collection chosen, or empty for All. */
 private const val COLLECTION_KEY = "library_collection"
-/** The warning that scripts are lost with the app until there's a storage folder. */
-private const val WARNING_DISMISSED_KEY = "library_collection_tip_dismissed"
+/** Not Now shrank the warning that scripts aren't backed up. Named from when it put it away altogether. */
+private const val WARNING_SHRUNK_KEY = "library_collection_tip_dismissed"
 private const val OPENS_KEY = "library_opens_since_folder_tip_dismissed"
-/** A put-away warning comes back every this many times the app is opened. */
-private const val OPENS_BETWEEN_REMINDERS = 10
+/** A shrunk warning is shown in full again after the app is opened this many times. */
+private const val OPENS_BEFORE_EXPANDING = 5
 
 /** The list's own margins keep rows off the screen's edges. */
 private val SIDE_MARGIN = 20.dp
@@ -239,6 +253,8 @@ fun LibraryView(
     takeCounts: TakeCounts,
     /** The editor is over the library, so its tips wait. */
     isEditorOpen: Boolean = false,
+    /** Counts the times something shared from another app was found waiting. */
+    sharedArrivals: Int = 0,
     onOpenEditor: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -257,6 +273,7 @@ fun LibraryView(
     val notesFolderName by settingsService.notesFolderName.collectAsState()
     val oversizedFiles by settingsService.notesFolderOversizedFiles.collectAsState()
     val undeletedFiles by settingsService.notesFolderUndeletedFiles.collectAsState()
+    val recentlyDeleted by settingsService.recentlyDeleted.collectAsState()
     val payload by notifications.payload.collectAsState()
     val dismissedIds by notifications.dismissedIds.collectAsState()
     val takeTotals by takeCounts.counts.collectAsState()
@@ -265,7 +282,20 @@ fun LibraryView(
     var sort by remember { mutableStateOf(LibrarySort.fromString(prefs.getString(SORT_KEY, null))) }
     var mode by remember { mutableStateOf(ScriptMode.fromString(prefs.getString(MODE_KEY, null))) }
     var chosenCollection by remember { mutableStateOf(prefs.getString(COLLECTION_KEY, "").orEmpty()) }
-    var warningDismissed by remember { mutableStateOf(prefs.getBoolean(WARNING_DISMISSED_KEY, false)) }
+    var warningShrunk by remember { mutableStateOf(prefs.getBoolean(WARNING_SHRUNK_KEY, false)) }
+
+    fun shrinkWarning(shrunk: Boolean) {
+        warningShrunk = shrunk
+        prefs.edit {
+            putBoolean(WARNING_SHRUNK_KEY, shrunk)
+            putInt(OPENS_KEY, 0)
+        }
+    }
+
+    fun show(chosen: ScriptMode) {
+        mode = chosen
+        prefs.edit { putString(MODE_KEY, chosen.rawValue) }
+    }
 
     fun choose(collection: String) {
         chosenCollection = collection
@@ -277,14 +307,16 @@ fun LibraryView(
     var showingSettings by remember { mutableStateOf(false) }
     var showingModeMenu by remember { mutableStateOf(false) }
     var showingMenu by remember { mutableStateOf(false) }
+    var showingNewMenu by remember { mutableStateOf(false) }
+    /** A file is being read. */
+    var isImporting by remember { mutableStateOf(false) }
+    var isTakingShared by remember { mutableStateOf(false) }
     var showingSortMenu by remember { mutableStateOf(false) }
     var showingStopFolder by remember { mutableStateOf(false) }
-    var showingStopFolderFailed by remember { mutableStateOf(false) }
     var showingDeleteAll by remember { mutableStateOf(false) }
     var pendingOpen by remember { mutableStateOf<PendingOpen?>(null) }
     var draftToDiscard by remember { mutableStateOf<ScriptMode?>(null) }
     var noteToRename by remember { mutableStateOf<SavedNote?>(null) }
-    var noteToDelete by remember { mutableStateOf<SavedNote?>(null) }
     var noteToCollect by remember { mutableStateOf<SavedNote?>(null) }
     var showingNewCollection by remember { mutableStateOf(false) }
     var collectionToRename by remember { mutableStateOf<String?>(null) }
@@ -298,22 +330,30 @@ fun LibraryView(
     val collections = remember(allCollections) { allCollections.sortedWith(String.CASE_INSENSITIVE_ORDER) }
     val trimmedQuery = query.trim()
 
-    fun matches(title: String, content: String): Boolean =
-        trimmedQuery.isEmpty() || title.contains(trimmedQuery, ignoreCase = true) ||
-            LibraryText.plain(content).contains(trimmedQuery, ignoreCase = true)
+    val search = remember(trimmedQuery) { LibrarySearch(trimmedQuery) }
+    val searchIndex = remember { LibrarySearchIndex() }
+
+    /** How well a saved script matches the search, or null if it doesn't. */
+    fun rank(note: SavedNote): LibrarySearch.Rank? =
+        searchIndex.rank(note.id, note.title, note.content, search, LibraryText::plain)
 
     /**
      * The saved notes shown: the chosen collection's, or every one under All, of
-     * the chosen mode, matching the search, in the chosen order.
+     * the chosen mode, in the chosen order. While searching, the ones that
+     * match, the best first.
      */
-    val notes = remember(savedNotes, collection, mode, trimmedQuery, sort) {
-        val shown = savedNotes.filter { note ->
-            (collection == null || note.collection == collection) && note.mode == mode && matches(note.title, note.content)
-        }
-        when (sort) {
+    val notes = remember(savedNotes, collection, mode, search, sort) {
+        val shown = savedNotes.filter { note -> (collection == null || note.collection == collection) && note.mode == mode }
+        val sorted = when (sort) {
             LibrarySort.EDITED -> shown.sortedByDescending { it.updatedAt }
             LibrarySort.CREATED -> shown.sortedByDescending { it.createdAt }
             LibrarySort.TITLE -> shown.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        }
+        if (search.isEmpty) {
+            sorted
+        } else {
+            // Just as good a match, they stay in the chosen order.
+            sorted.mapNotNull { note -> rank(note)?.let { note to it } }.sortedByDescending { it.second }.map { it.first }
         }
     }
 
@@ -339,8 +379,10 @@ fun LibraryView(
 
     /** A new script of the chosen mode that isn't saved yet, if it was started here. */
     val draftText = scripts[mode].orEmpty()
+    /** How well the script being written matches the search. */
+    val draftRank = searchIndex.rank("draft-${mode.rawValue}", "", draftText, search, LibraryText::plain)
     val hasDraft = noteIds[mode] == null && draftText.isNotBlank() &&
-        (collection == null || draftCollection(mode) == collection) && matches("", draftText)
+        (collection == null || draftCollection(mode) == collection) && (search.isEmpty || draftRank != null)
 
     /** The saved note open in the editor in the chosen mode, if it's listed. */
     val openNote = noteIds[mode]?.let { id -> notes.find { it.id == id } }
@@ -350,12 +392,12 @@ fun LibraryView(
 
     /**
      * The notes listed below the open script, in sections by when they were
-     * edited or made while sorted by date. Searched, or sorted by title, they're one list.
+     * edited or made while sorted by date. Sorted by title, they're one list.
      */
-    val groups = remember(notes, showsHero, openNote, trimmedQuery, sort) {
+    val groups = remember(notes, showsHero, openNote, sort) {
         val heroId = if (showsHero) openNote?.id else null
         val listed = notes.filter { it.id != heroId }
-        if (trimmedQuery.isNotEmpty() || sort == LibrarySort.TITLE) {
+        if (sort == LibrarySort.TITLE) {
             if (listed.isEmpty()) emptyList() else listOf(LibraryGroup(null, listed))
         } else {
             val now = System.currentTimeMillis()
@@ -373,11 +415,18 @@ fun LibraryView(
         }
     }
 
+    /** While searching, how many scripts match better than the one being written, and go above it. */
+    val aboveDraft = if (search.isEmpty || !hasDraft || draftRank == null) {
+        0
+    } else {
+        notes.takeWhile { note -> rank(note)?.let { it > draftRank } == true }.size
+    }
+
     /** The first saved script listed, below any open one. */
     val firstListedId = groups.firstOrNull()?.notes?.firstOrNull()?.id
 
-    /** Shown until there's a storage folder, unless put away, and whenever the folder can't be reached. */
-    val showsStorageWarning = if (hasNotesFolder) notesFolderName == null else !warningDismissed && settingsService.hasSavedOwnNotes
+    /** Always shown while there's no storage folder, or it can't be reached, if only as a line. */
+    val showsStorageWarning = !hasNotesFolder || notesFolderName == null
 
     val banner = remember(payload, dismissedIds) { notifications.notification(RemoteNotification.Surface.HOME_BANNER) }
 
@@ -441,6 +490,12 @@ fun LibraryView(
         if (losesWork(mode)) pendingOpen = PendingOpen.New(mode) else proceed(PendingOpen.New(mode))
     }
 
+    /** Delete a script at once, with a few seconds to undo it. */
+    fun delete(note: SavedNote, button: String) {
+        AnalyticsEvents.logButtonClick(button, LIBRARY_SCREEN)
+        scope.launch { settingsService.deleteNote(note.id) }
+    }
+
     fun duplicate(note: SavedNote, button: String) {
         AnalyticsEvents.logButtonClick(button, LIBRARY_SCREEN)
         scope.launch {
@@ -458,29 +513,96 @@ fun LibraryView(
 
     // MARK: Files
 
-    /** A file picked to import, kept as a script in the collection shown, and opened. */
+    suspend fun importText(text: String, title: String?): SavedNote? {
+        val content = TeleprompterParser.normalizingTags(text)
+        val name = title ?: settingsService.titleFrom(content, ScriptMode.TELEPROMPTER)
+        val note = settingsService.importNote(name, content, collection)
+        if (note == null) errorMessage = context.getString(R.string.file_not_saved_as_script)
+        return note
+    }
+
+    /** Keep a file's words as a script in the collection shown, saying so if they can't be had. */
+    suspend fun importFile(uri: Uri): SavedNote? {
+        isImporting = true
+        var allowsLarge = false
+        try {
+            val text = withContext(Dispatchers.IO) {
+                val document = DocumentText.kind(context, uri)
+                val isPackage = document == null && TextPack.isPackage(context, uri)
+                allowsLarge = document != null || isPackage
+                when {
+                    document != null -> DocumentText.read(context, uri, document)
+                    // A TextPack brings its images in with it.
+                    isPackage -> TextPack.readScript(context, uri)
+                    else -> ScriptFile.readText(context, uri)
+                }
+            }
+            if (text.isBlank()) {
+                errorMessage = context.getString(R.string.file_empty)
+                return null
+            }
+            return importText(text, withContext(Dispatchers.IO) { ScriptFile.title(context, uri) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ScriptFile.FileTooLarge) {
+            errorMessage = context.getString(if (allowsLarge) R.string.package_too_large else R.string.file_too_large)
+            AnalyticsEvents.logEvent("file_too_large", mapOf("source" to "import", "size_mb" to e.size / (1024 * 1024)))
+        } catch (e: DocumentText.NoText) {
+            errorMessage = context.getString(R.string.file_has_no_words)
+        } catch (e: DocumentText.Locked) {
+            errorMessage = context.getString(R.string.file_has_password)
+        } catch (e: Exception) {
+            errorMessage = context.getString(R.string.file_unreadable)
+        } finally {
+            isImporting = false
+        }
+        return null
+    }
+
+    /** A picked file is opened, so it's plain it came in, whatever the list shows. */
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
+        scope.launch { importFile(uri)?.let(::openInEditor) }
+    }
+
+    fun pickFile(button: String) {
+        AnalyticsEvents.logButtonClick(button, LIBRARY_SCREEN)
+        runCatching {
+            importLauncher.launch(ScriptFile.importableMimeTypes + DocumentText.importableMimeTypes + TextPack.importableMimeTypes)
+        }
+    }
+
+    /**
+     * Take in what was sent from the share sheet of other apps. One script is
+     * opened, so it's plain it came in; more are left in the list.
+     */
+    suspend fun importShared() {
+        val imported = mutableListOf<SavedNote>()
+        for (item in withContext(Dispatchers.IO) { SharedInbox.items(context) }) {
+            val text = withContext(Dispatchers.IO) { runCatching { item.text }.getOrNull() }
+            val note = if (text != null) importText(text, title = null) else importFile(item.uri)
+            // Words are kept to try again if they couldn't be saved.
+            if (text != null && note == null) continue
+            withContext(Dispatchers.IO) { SharedInbox.remove(item) }
+            AnalyticsEvents.logButtonClick("import_shared", LIBRARY_SCREEN)
+            if (note != null) imported += note
+        }
+        val first = imported.firstOrNull() ?: return
+        if (imported.size == 1 && errorMessage == null) openInEditor(first) else show(first.mode)
+    }
+
+    // Not from under Settings or takes: it waits until they're closed.
+    val canTakeShared = !showingSettings && takesTarget == null
+    LaunchedEffect(sharedArrivals, canTakeShared) {
+        // A long PDF can still be coming in when more is shared. That's found
+        // the next time the app is opened.
+        if (sharedArrivals == 0 || !canTakeShared || isTakingShared) return@LaunchedEffect
+        isTakingShared = true
         scope.launch {
-            val isPackage = withContext(Dispatchers.IO) { TextPack.isPackage(context, uri) }
             try {
-                // A TextPack brings its images in with it.
-                val text = withContext(Dispatchers.IO) {
-                    if (isPackage) TextPack.readScript(context, uri) else ScriptFile.readText(context, uri)
-                }
-                if (text.isBlank()) {
-                    errorMessage = context.getString(R.string.file_empty)
-                    return@launch
-                }
-                val content = TeleprompterParser.normalizingTags(text)
-                val note = settingsService.importNote(ScriptFile.title(context, uri), content, collection)
-                // Opened, so it's plain the file came in, whatever the list shows.
-                if (note != null) openInEditor(note) else errorMessage = context.getString(R.string.file_not_saved_as_script)
-            } catch (e: ScriptFile.FileTooLarge) {
-                errorMessage = context.getString(if (isPackage) R.string.package_too_large else R.string.file_too_large)
-                AnalyticsEvents.logEvent("file_too_large", mapOf("source" to "import", "size_mb" to e.size / (1024 * 1024)))
-            } catch (e: Exception) {
-                errorMessage = context.getString(R.string.file_unreadable)
+                importShared()
+            } finally {
+                isTakingShared = false
             }
         }
     }
@@ -503,19 +625,16 @@ fun LibraryView(
 
     // MARK: Lifecycle
 
-    /** A put-away warning about having no storage folder comes back every tenth time the app is opened. */
+    /** A warning about having no storage folder that was shrunk is shown in full again the fifth time the app is opened. */
     fun countOpen() {
-        if (!warningDismissed || settingsService.hasNotesFolder.value) return
+        if (!warningShrunk || settingsService.hasNotesFolder.value) return
         val opens = prefs.getInt(OPENS_KEY, 0) + 1
-        if (opens >= OPENS_BETWEEN_REMINDERS) {
-            warningDismissed = false
-            prefs.edit {
-                putBoolean(WARNING_DISMISSED_KEY, false)
-                putInt(OPENS_KEY, 0)
-            }
-        } else {
-            prefs.edit { putInt(OPENS_KEY, opens) }
-        }
+        if (opens >= OPENS_BEFORE_EXPANDING) shrinkWarning(false) else prefs.edit { putInt(OPENS_KEY, opens) }
+    }
+
+    // Unlinked later, it starts out in full.
+    LaunchedEffect(hasNotesFolder) {
+        if (hasNotesFolder && warningShrunk) shrinkWarning(false)
     }
 
     LaunchedEffect(Unit) {
@@ -558,6 +677,141 @@ fun LibraryView(
         when {
             takesTarget != null -> takesTarget = null
             showingSettings -> showingSettings = false
+        }
+    }
+
+    // MARK: Rows
+
+    /**
+     * How a script starts, or while searching, the words around the best match,
+     * with what was searched for standing out.
+     */
+    @Composable
+    fun preview(content: String): AnnotatedString {
+        val color = AppColors.textPrimary(isDark)
+        return remember(content, search, color) { LibraryText.preview(content, search, color) }
+    }
+
+    /** A new script that isn't saved yet. */
+    @Composable
+    fun DraftRow() {
+        val draftScriptId = draftIds[mode]
+        val newTitle = if (mode == ScriptMode.CARDS) R.string.new_deck else R.string.new_script
+        DraftSwipe(isDark = isDark, onDiscard = {
+            AnalyticsEvents.logButtonClick("discard_draft_swipe", LIBRARY_SCREEN)
+            draftToDiscard = mode
+        }) {
+            DraftMenuBox(
+                isDark = isDark,
+                onKeepWriting = {
+                    AnalyticsEvents.logButtonClick("open_draft_menu", LIBRARY_SCREEN)
+                    openDraft(mode)
+                },
+                onDiscard = {
+                    AnalyticsEvents.logButtonClick("discard_draft_menu", LIBRARY_SCREEN)
+                    draftToDiscard = mode
+                },
+                onTap = {
+                    AnalyticsEvents.logButtonClick("open_draft", LIBRARY_SCREEN)
+                    openDraft(mode)
+                }
+            ) {
+                val onTakes = {
+                    AnalyticsEvents.logButtonClick("library_takes_draft", LIBRARY_SCREEN)
+                    takesTarget = draftScriptId
+                }
+                if (showsHero) {
+                    LibraryHero(
+                        title = stringResource(newTitle),
+                        preview = LibraryText.preview(draftText),
+                        detail = cardCount(draftText).orEmpty(),
+                        badge = stringResource(R.string.draft),
+                        collection = tag(draftCollection(mode)),
+                        takes = draftScriptId?.let { takeTotals[it] } ?: 0,
+                        recentTakes = draftScriptId?.let { recentTakes[it] }.orEmpty(),
+                        library = takeCounts.library,
+                        isDark = isDark,
+                        onTakes = onTakes
+                    )
+                } else {
+                    // The draft as a row of its own, while the list is searched.
+                    LibraryScriptRow(
+                        title = stringResource(newTitle),
+                        preview = preview(draftText),
+                        detail = listOfNotNull(cardCount(draftText), stringResource(R.string.not_saved_yet)).joinToString(" · "),
+                        hasBadge = true,
+                        collection = tag(draftCollection(mode)),
+                        takes = draftScriptId?.let { takeTotals[it] } ?: 0,
+                        recentTakes = draftScriptId?.let { recentTakes[it] }.orEmpty(),
+                        library = takeCounts.library,
+                        isDark = isDark,
+                        onTakes = onTakes
+                    )
+                }
+            }
+        }
+    }
+
+    /** A saved note, under a date section or none. */
+    @Composable
+    fun NoteRow(note: SavedNote, group: LibraryDateGroup?) {
+        Box {
+            // The first one listed, for the tip about scripts.
+            if (note.id == firstListedId) {
+                Box(Modifier.fillMaxWidth().height(44.dp).walkthroughSpot(WalkthroughSpot.SCRIPTS, walkthrough))
+            }
+            val isOpen = noteIds[note.mode] == note.id
+            val date = if (sort == LibrarySort.CREATED) note.createdAt else note.updatedAt
+            val whenText = group?.let { LibraryText.date(date, it) } ?: LibraryText.date(date)
+            NoteSwipe(
+                isDark = isDark,
+                onDelete = {
+                    delete(note, "delete_note_swipe")
+                },
+                onCollect = {
+                    AnalyticsEvents.logButtonClick("add_to_collection_swipe", LIBRARY_SCREEN)
+                    noteToCollect = note
+                }
+            ) {
+                NoteMenuBox(
+                    note = note,
+                    isDark = isDark,
+                    onOpen = { open(note, "load_note_menu") },
+                    onRename = {
+                        AnalyticsEvents.logButtonClick("rename_note_menu", LIBRARY_SCREEN)
+                        noteToRename = note
+                    },
+                    onDuplicate = { duplicate(note, "duplicate_note_menu") },
+                    onCollect = {
+                        AnalyticsEvents.logButtonClick("add_to_collection_menu", LIBRARY_SCREEN)
+                        noteToCollect = note
+                    },
+                    onShare = {
+                        AnalyticsEvents.logButtonClick("share_note_menu", LIBRARY_SCREEN)
+                        shareScript(context, scope, note.title, note.content) { errorMessage = it }
+                    },
+                    onDelete = {
+                        delete(note, "delete_note_menu")
+                    },
+                    onTap = { open(note) }
+                ) {
+                    LibraryScriptRow(
+                        title = note.title,
+                        preview = preview(note.content),
+                        detail = listOfNotNull(cardCount(note.content, note.id), whenText).joinToString(" · "),
+                        hasBadge = isOpen && hasUnsavedChanges(note.mode),
+                        collection = tag(note.collection),
+                        takes = takeTotals[note.id] ?: 0,
+                        recentTakes = recentTakes[note.id].orEmpty(),
+                        library = takeCounts.library,
+                        isDark = isDark,
+                        onTakes = {
+                            AnalyticsEvents.logButtonClick("library_takes_note", LIBRARY_SCREEN)
+                            takesTarget = note.id
+                        }
+                    )
+                }
+            }
         }
     }
 
@@ -611,8 +865,7 @@ fun LibraryView(
                                         onClick = {
                                             showingModeMenu = false
                                             AnalyticsEvents.logButtonClick("library_mode_${choice.rawValue}", LIBRARY_SCREEN)
-                                            mode = choice
-                                            prefs.edit { putString(MODE_KEY, choice.rawValue) }
+                                            show(choice)
                                         }
                                     )
                                 }
@@ -649,10 +902,7 @@ fun LibraryView(
                                 },
                                 onImport = {
                                     showingMenu = false
-                                    AnalyticsEvents.logButtonClick("import_file", LIBRARY_SCREEN)
-                                    runCatching {
-                                        importLauncher.launch(ScriptFile.importableMimeTypes + TextPack.importableMimeTypes)
-                                    }
+                                    pickFile("import_file")
                                 },
                                 onNewCollection = {
                                     showingMenu = false
@@ -785,38 +1035,32 @@ fun LibraryView(
                             }
                         }
 
-                        if (trimmedQuery.isEmpty() && showsStorageWarning) {
+                        if (showsStorageWarning) {
                             item(key = "storage-warning") {
-                                Box(Modifier.fillMaxWidth().height(44.dp).walkthroughSpot(WalkthroughSpot.STORAGE_TIP, walkthrough))
-                                LibraryStorageBanner(
-                                    isUnreachable = hasNotesFolder,
-                                    isDark = isDark,
-                                    onChoose = { chooseFolder("choose_notes_folder_banner") },
-                                    onDismiss = if (hasNotesFolder) null else {
-                                        {
+                                Box {
+                                    Box(Modifier.fillMaxWidth().height(44.dp).walkthroughSpot(WalkthroughSpot.STORAGE_TIP, walkthrough))
+                                    LibraryStorageBanner(
+                                        isUnreachable = hasNotesFolder,
+                                        isShrunk = warningShrunk && !hasNotesFolder,
+                                        isDark = isDark,
+                                        onChoose = { chooseFolder("choose_notes_folder_banner") },
+                                        onNotNow = {
                                             AnalyticsEvents.logButtonClick("dismiss_folder_tip", LIBRARY_SCREEN)
-                                            warningDismissed = true
-                                            prefs.edit {
-                                                putBoolean(WARNING_DISMISSED_KEY, true)
-                                                putInt(OPENS_KEY, 0)
-                                            }
+                                            shrinkWarning(true)
                                         }
-                                    }
-                                )
+                                    )
+                                }
                             }
                         }
 
                         if (hasDraft || notes.isNotEmpty()) {
-                            val draftScriptId = draftIds[mode]
-                            val newTitle = if (mode == ScriptMode.CARDS) R.string.new_deck else R.string.new_script
                             if (showsHero && openNote != null) {
                                 item(key = "hero-${openNote.id}") {
                                     val isUnsaved = hasUnsavedChanges(mode)
                                     NoteSwipe(
                                         isDark = isDark,
                                         onDelete = {
-                                            AnalyticsEvents.logButtonClick("delete_note_swipe", LIBRARY_SCREEN)
-                                            noteToDelete = openNote
+                                            delete(openNote, "delete_note_swipe")
                                         },
                                         onCollect = {
                                             AnalyticsEvents.logButtonClick("add_to_collection_swipe", LIBRARY_SCREEN)
@@ -841,8 +1085,7 @@ fun LibraryView(
                                                 shareScript(context, scope, openNote.title, openNote.content) { errorMessage = it }
                                             },
                                             onDelete = {
-                                                AnalyticsEvents.logButtonClick("delete_note_menu", LIBRARY_SCREEN)
-                                                noteToDelete = openNote
+                                                delete(openNote, "delete_note_menu")
                                             },
                                             onTap = { open(openNote) }
                                         ) {
@@ -864,128 +1107,21 @@ fun LibraryView(
                                         }
                                     }
                                 }
-                            } else if (hasDraft) {
-                                item(key = "draft-${mode.rawValue}") {
-                                    DraftSwipe(isDark = isDark, onDiscard = {
-                                        AnalyticsEvents.logButtonClick("discard_draft_swipe", LIBRARY_SCREEN)
-                                        draftToDiscard = mode
-                                    }) {
-                                        DraftMenuBox(
-                                            isDark = isDark,
-                                            onKeepWriting = {
-                                                AnalyticsEvents.logButtonClick("open_draft_menu", LIBRARY_SCREEN)
-                                                openDraft(mode)
-                                            },
-                                            onDiscard = {
-                                                AnalyticsEvents.logButtonClick("discard_draft_menu", LIBRARY_SCREEN)
-                                                draftToDiscard = mode
-                                            },
-                                            onTap = {
-                                                AnalyticsEvents.logButtonClick("open_draft", LIBRARY_SCREEN)
-                                                openDraft(mode)
-                                            }
-                                        ) {
-                                            val onTakes = {
-                                                AnalyticsEvents.logButtonClick("library_takes_draft", LIBRARY_SCREEN)
-                                                takesTarget = draftScriptId
-                                            }
-                                            if (showsHero) {
-                                                LibraryHero(
-                                                    title = stringResource(newTitle),
-                                                    preview = LibraryText.preview(draftText),
-                                                    detail = cardCount(draftText).orEmpty(),
-                                                    badge = stringResource(R.string.draft),
-                                                    collection = tag(draftCollection(mode)),
-                                                    takes = draftScriptId?.let { takeTotals[it] } ?: 0,
-                                                    recentTakes = draftScriptId?.let { recentTakes[it] }.orEmpty(),
-                                                    library = takeCounts.library,
-                                                    isDark = isDark,
-                                                    onTakes = onTakes
-                                                )
-                                            } else {
-                                                // The draft as a row of its own, while the list is searched.
-                                                LibraryScriptRow(
-                                                    title = stringResource(newTitle),
-                                                    preview = LibraryText.preview(draftText),
-                                                    detail = listOfNotNull(cardCount(draftText), stringResource(R.string.not_saved_yet)).joinToString(" · "),
-                                                    hasBadge = true,
-                                                    collection = tag(draftCollection(mode)),
-                                                    takes = draftScriptId?.let { takeTotals[it] } ?: 0,
-                                                    recentTakes = draftScriptId?.let { recentTakes[it] }.orEmpty(),
-                                                    library = takeCounts.library,
-                                                    isDark = isDark,
-                                                    onTakes = onTakes
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                            } else if (showsHero) {
+                                item(key = "draft-${mode.rawValue}") { DraftRow() }
                             }
 
-                            groups.forEach { group ->
-                                group.kind?.let { kind ->
-                                    item(key = "group-${kind.name}") { GroupHeader(dateGroupTitle(kind), isDark) }
-                                }
-                                items(group.notes, key = { it.id }) { note ->
-                                    // The first one listed, for the tip about scripts.
-                                    if (note.id == firstListedId) {
-                                        Box(Modifier.fillMaxWidth().height(44.dp).walkthroughSpot(WalkthroughSpot.SCRIPTS, walkthrough))
+                            if (search.isEmpty) {
+                                groups.forEach { group ->
+                                    group.kind?.let { kind ->
+                                        item(key = "group-${kind.name}") { GroupHeader(dateGroupTitle(kind), isDark) }
                                     }
-                                    val isOpen = noteIds[note.mode] == note.id
-                                    val date = if (sort == LibrarySort.CREATED) note.createdAt else note.updatedAt
-                                    val whenText = group.kind?.let { LibraryText.date(date, it) } ?: LibraryText.date(date)
-                                    NoteSwipe(
-                                        isDark = isDark,
-                                        onDelete = {
-                                            AnalyticsEvents.logButtonClick("delete_note_swipe", LIBRARY_SCREEN)
-                                            noteToDelete = note
-                                        },
-                                        onCollect = {
-                                            AnalyticsEvents.logButtonClick("add_to_collection_swipe", LIBRARY_SCREEN)
-                                            noteToCollect = note
-                                        }
-                                    ) {
-                                        NoteMenuBox(
-                                            note = note,
-                                            isDark = isDark,
-                                            onOpen = { open(note, "load_note_menu") },
-                                            onRename = {
-                                                AnalyticsEvents.logButtonClick("rename_note_menu", LIBRARY_SCREEN)
-                                                noteToRename = note
-                                            },
-                                            onDuplicate = { duplicate(note, "duplicate_note_menu") },
-                                            onCollect = {
-                                                AnalyticsEvents.logButtonClick("add_to_collection_menu", LIBRARY_SCREEN)
-                                                noteToCollect = note
-                                            },
-                                            onShare = {
-                                                AnalyticsEvents.logButtonClick("share_note_menu", LIBRARY_SCREEN)
-                                                shareScript(context, scope, note.title, note.content) { errorMessage = it }
-                                            },
-                                            onDelete = {
-                                                AnalyticsEvents.logButtonClick("delete_note_menu", LIBRARY_SCREEN)
-                                                noteToDelete = note
-                                            },
-                                            onTap = { open(note) }
-                                        ) {
-                                            LibraryScriptRow(
-                                                title = note.title,
-                                                preview = LibraryText.preview(note.content),
-                                                detail = listOfNotNull(cardCount(note.content, note.id), whenText).joinToString(" · "),
-                                                hasBadge = isOpen && hasUnsavedChanges(note.mode),
-                                                collection = tag(note.collection),
-                                                takes = takeTotals[note.id] ?: 0,
-                                                recentTakes = recentTakes[note.id].orEmpty(),
-                                                library = takeCounts.library,
-                                                isDark = isDark,
-                                                onTakes = {
-                                                    AnalyticsEvents.logButtonClick("library_takes_note", LIBRARY_SCREEN)
-                                                    takesTarget = note.id
-                                                }
-                                            )
-                                        }
-                                    }
+                                    items(group.notes, key = { it.id }) { note -> NoteRow(note, group.kind) }
                                 }
+                            } else {
+                                items(notes.take(aboveDraft), key = { it.id }) { note -> NoteRow(note, null) }
+                                if (hasDraft) item(key = "draft-${mode.rawValue}") { DraftRow() }
+                                items(notes.drop(aboveDraft), key = { it.id }) { note -> NoteRow(note, null) }
                             }
                         } else {
                             item(key = "empty") {
@@ -1015,53 +1151,109 @@ fun LibraryView(
                     // Searching and starting a script, together at the bottom,
                     // floating over the list. The search ends with the keyboard's
                     // Done key, or a scroll of the list.
-                    Row(
+                    Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
                             .imePadding()
                             .widthIn(max = 600.dp)
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(horizontal = 20.dp, vertical = 12.dp)
                     ) {
-                        LibrarySearchField(
-                            query = query,
-                            onQueryChange = { query = it },
-                            placeholder = collection?.let { stringResource(R.string.search_collection, it) }
-                                ?: stringResource(R.string.search),
-                            isDark = isDark,
-                            onDone = {
-                                AnalyticsEvents.logButtonClick("library_search_done", LIBRARY_SCREEN)
-                                focusManager.clearFocus()
-                            },
-                            onClear = {
-                                AnalyticsEvents.logButtonClick("library_search_clear", LIBRARY_SCREEN)
-                                query = ""
-                            },
-                            modifier = Modifier.weight(1f).walkthroughSpot(WalkthroughSpot.SEARCH, walkthrough)
-                        )
-
-                        val newLabel = stringResource(if (mode == ScriptMode.CARDS) R.string.new_deck else R.string.new_script)
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .walkthroughSpot(WalkthroughSpot.NEW_SCRIPT, walkthrough)
-                                .glassed(CircleShape, isDark, tint = AppColors.green(isDark))
-                                .clickableWithoutRipple {
-                                    focusManager.clearFocus()
-                                    startNew(mode)
-                                }
-                                .semantics { contentDescription = newLabel },
-                            contentAlignment = Alignment.Center
+                        AnimatedVisibility(
+                            visible = recentlyDeleted != null,
+                            enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
+                            exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = null,
-                                tint = if (isDark) Color.Black else Color.White,
-                                modifier = Modifier.size(24.dp)
+                            rememberLast(recentlyDeleted)?.let { deleted ->
+                                UndoBar(
+                                    title = deleted.note.title,
+                                    hasTakes = (takeTotals[deleted.note.id] ?: 0) > 0,
+                                    isDark = isDark,
+                                    onUndo = {
+                                        AnalyticsEvents.logButtonClick("undo_delete", LIBRARY_SCREEN)
+                                        scope.launch { settingsService.undoDelete() }
+                                    }
+                                )
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            LibrarySearchField(
+                                query = query,
+                                onQueryChange = { query = it },
+                                placeholder = collection?.let { stringResource(R.string.search_collection, it) }
+                                    ?: stringResource(R.string.search),
+                                isDark = isDark,
+                                onDone = {
+                                    AnalyticsEvents.logButtonClick("library_search_done", LIBRARY_SCREEN)
+                                    focusManager.clearFocus()
+                                },
+                                onClear = {
+                                    AnalyticsEvents.logButtonClick("library_search_clear", LIBRARY_SCREEN)
+                                    query = ""
+                                },
+                                modifier = Modifier.weight(1f).walkthroughSpot(WalkthroughSpot.SEARCH, walkthrough)
                             )
+
+                            // Starts a script, from nothing or from a file.
+                            val addLabel = stringResource(R.string.add)
+                            Box {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .walkthroughSpot(WalkthroughSpot.NEW_SCRIPT, walkthrough)
+                                        .glassed(CircleShape, isDark, tint = AppColors.green(isDark))
+                                        .clickableWithoutRipple {
+                                            if (isImporting) return@clickableWithoutRipple
+                                            AnalyticsEvents.logButtonClick("library_new_menu", LIBRARY_SCREEN)
+                                            focusManager.clearFocus()
+                                            showingNewMenu = true
+                                        }
+                                        .semantics {
+                                            contentDescription = addLabel
+                                            role = Role.Button
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val tint = if (isDark) Color.Black else Color.White
+                                    if (isImporting) {
+                                        CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Filled.Add,
+                                            contentDescription = null,
+                                            tint = tint,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
+                                }
+
+                                DropdownMenu(
+                                    expanded = showingNewMenu,
+                                    onDismissRequest = { showingNewMenu = false },
+                                    containerColor = AppColors.background(isDark)
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(if (mode == ScriptMode.CARDS) R.string.new_deck else R.string.new_script))
+                                        },
+                                        onClick = {
+                                            showingNewMenu = false
+                                            startNew(mode)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.import_file)) },
+                                        onClick = {
+                                            showingNewMenu = false
+                                            pickFile("import_file_plus")
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1102,13 +1294,14 @@ fun LibraryView(
             catalog = WalkthroughCatalog(
                 HelpPage.LIBRARY,
                 WalkthroughGuide.library(
-                    showsStorageTip = showsStorageWarning && trimmedQuery.isEmpty(),
+                    showsStorageTip = showsStorageWarning,
                     hasCollections = collections.isNotEmpty(),
                     hasScripts = firstListedId != null
                 )
             ),
             walkthrough = walkthrough,
-            available = !showingSettings && takesTarget == null && trimmedQuery.isEmpty() && !isEditorOpen
+            available = !showingSettings && takesTarget == null && trimmedQuery.isEmpty() && !isEditorOpen &&
+                recentlyDeleted == null && !isImporting
         )
     }
 
@@ -1124,21 +1317,17 @@ fun LibraryView(
         ChoiceDialog(
             title = stringResource(R.string.unsaved_changes),
             message = unsavedMessage,
-            choices = listOfNotNull(
-                if (noteIds[pending.mode] != null) {
-                    DialogChoice(saveAndContinue) {
-                        AnalyticsEvents.logButtonClick("unsaved_save_continue", LIBRARY_SCREEN)
-                        pendingOpen = null
-                        scope.launch {
-                            if (settingsService.saveChanges(pending.mode)) {
-                                proceed(pending)
-                            } else {
-                                errorMessage = context.getString(R.string.note_couldnt_be_saved)
-                            }
+            choices = listOf(
+                DialogChoice(saveAndContinue) {
+                    AnalyticsEvents.logButtonClick("unsaved_save_continue", LIBRARY_SCREEN)
+                    pendingOpen = null
+                    scope.launch {
+                        if (settingsService.saveChanges(pending.mode)) {
+                            proceed(pending)
+                        } else {
+                            errorMessage = context.getString(R.string.note_couldnt_be_saved)
                         }
                     }
-                } else {
-                    null
                 },
                 DialogChoice(keepEditing) {
                     AnalyticsEvents.logButtonClick("unsaved_keep_editing", LIBRARY_SCREEN)
@@ -1198,29 +1387,6 @@ fun LibraryView(
                         if (!settingsService.updateNote(note.id, title = title.trim())) {
                             errorMessage = context.getString(R.string.note_couldnt_be_renamed)
                         }
-                    }
-                }
-            }
-        )
-    }
-
-    noteToDelete?.let { note ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_named, note.title),
-            message = notesFolderName?.let { stringResource(R.string.delete_note_message_folder, it) }
-                ?: stringResource(R.string.delete_note_message),
-            confirmLabel = stringResource(R.string.delete),
-            isDark = isDark,
-            onDismiss = {
-                AnalyticsEvents.logButtonClick("delete_note_cancel", LIBRARY_SCREEN)
-                noteToDelete = null
-            },
-            onConfirm = {
-                AnalyticsEvents.logButtonClick("delete_note", LIBRARY_SCREEN)
-                noteToDelete = null
-                scope.launch {
-                    if (!settingsService.deleteNote(note.id)) {
-                        errorMessage = context.getString(R.string.note_was_deleted, undeletedFilesMessage(1))
                     }
                 }
             }
@@ -1343,6 +1509,7 @@ fun LibraryView(
                 ?: stringResource(R.string.scripts_stay_in_cuecard),
             confirmLabel = stringResource(R.string.stop_using_folder),
             isDark = isDark,
+            isDestructive = false,
             onDismiss = {
                 AnalyticsEvents.logButtonClick("stop_notes_folder_cancel", LIBRARY_SCREEN)
                 showingStopFolder = false
@@ -1350,41 +1517,8 @@ fun LibraryView(
             onConfirm = {
                 AnalyticsEvents.logButtonClick("stop_notes_folder_confirm", LIBRARY_SCREEN)
                 showingStopFolder = false
-                scope.launch {
-                    if (!settingsService.stopUsingNotesFolder()) showingStopFolderFailed = true
-                }
+                scope.launch { settingsService.stopUsingNotesFolder() }
             }
-        )
-    }
-
-    if (showingStopFolderFailed) {
-        AlertDialog(
-            onDismissRequest = { showingStopFolderFailed = false },
-            title = { Text(stringResource(R.string.couldnt_delete_script_files)) },
-            text = {
-                Text(
-                    notesFolderName?.let { stringResource(R.string.stop_storage_folder_failed, it) }
-                        ?: stringResource(R.string.stop_storage_folder_unreachable)
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    AnalyticsEvents.logButtonClick("stop_notes_folder_anyway", LIBRARY_SCREEN)
-                    showingStopFolderFailed = false
-                    scope.launch { settingsService.stopUsingNotesFolderKeepingFiles() }
-                }) {
-                    Text(stringResource(R.string.stop_anyway), color = AppColors.blue(isDark))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    AnalyticsEvents.logButtonClick("stop_notes_folder_keep", LIBRARY_SCREEN)
-                    showingStopFolderFailed = false
-                }) {
-                    Text(stringResource(R.string.keep_using_folder), color = AppColors.blue(isDark))
-                }
-            },
-            containerColor = AppColors.background(isDark)
         )
     }
 
@@ -1770,7 +1904,7 @@ private fun CollectionPicker(
 
 /**
  * A saved note's swipes: from the trailing edge to delete it, from the leading
- * edge to add it to a collection. Both spring back, and ask first.
+ * edge to add it to a collection. Both spring back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1948,7 +2082,8 @@ private fun YellowDot(isDark: Boolean) {
 @Composable
 private fun LibraryScriptRow(
     title: String,
-    preview: String,
+    /** How it starts, or while searching, the words around what was found. */
+    preview: AnnotatedString,
     detail: String,
     /** Draft or Unsaved, marked with a dot before the title. */
     hasBadge: Boolean,
@@ -2256,18 +2391,89 @@ private fun LibrarySearchField(
     }
 }
 
+/** The script just deleted, for as long as it can be brought back. */
+@Composable
+private fun UndoBar(title: String, hasTakes: Boolean, isDark: Boolean, onUndo: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .padding(bottom = 10.dp)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .glassed(Capsule, isDark)
+            .padding(start = 20.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+            Text(
+                text = stringResource(R.string.script_deleted, title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.textPrimary(isDark),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (hasTakes) {
+                Text(text = stringResource(R.string.its_takes_stay), fontSize = 12.sp, color = AppColors.textSecondary(isDark))
+            }
+        }
+        Box(
+            modifier = Modifier
+                .heightIn(min = 44.dp)
+                .clickableWithoutRipple(onUndo)
+                .semantics { role = Role.Button }
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = stringResource(R.string.undo), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AppColors.blue(isDark))
+        }
+    }
+}
+
 // MARK: - Storage
 
 /**
  * Says plainly that scripts are lost with the app until there's a storage
- * folder, and offers to choose one. Put away, it comes back every tenth time
- * the app is opened. With a folder that can't be reached, says that. Drawn like
- * a row of the list: no card, the yellow dot, and a line below.
+ * folder, and offers to choose one. Not Now shrinks it to a line, but it can't
+ * be put away. With a folder that can't be reached, says that. Drawn like a row
+ * of the list: no card, the yellow dot, and a line below.
  */
 @Composable
-private fun LibraryStorageBanner(isUnreachable: Boolean, isDark: Boolean, onChoose: () -> Unit, onDismiss: (() -> Unit)?) {
+private fun LibraryStorageBanner(isUnreachable: Boolean, isShrunk: Boolean, isDark: Boolean, onChoose: () -> Unit, onNotNow: () -> Unit) {
     val yellow = AppColors.yellow(isDark)
     val secondary = AppColors.textSecondary(isDark)
+    if (isShrunk) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clickableWithoutRipple(onChoose)
+                    .semantics(mergeDescendants = true) { role = Role.Button }
+            ) {
+                YellowDot(isDark)
+                Text(
+                    text = stringResource(R.string.not_backed_up),
+                    fontSize = 15.sp,
+                    color = secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = stringResource(R.string.choose_folder),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = yellow,
+                    maxLines = 1
+                )
+            }
+            LibraryHairline(isDark)
+        }
+        return
+    }
     Column(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
@@ -2296,13 +2502,13 @@ private fun LibraryStorageBanner(isUnreachable: Boolean, isDark: Boolean, onChoo
                     color = yellow,
                     modifier = Modifier.clickableWithoutRipple(onChoose)
                 )
-                onDismiss?.let {
+                if (!isUnreachable) {
                     Text(
                         text = stringResource(R.string.not_now),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = secondary,
-                        modifier = Modifier.clickableWithoutRipple(it)
+                        modifier = Modifier.clickableWithoutRipple(onNotNow)
                     )
                 }
             }
@@ -2360,11 +2566,11 @@ private fun FooterLine(text: String, icon: androidx.compose.ui.graphics.vector.I
 
 /** The takes of a script opened from the library or the camera, rather than the editor. */
 @Composable
-internal fun ScriptTakes(scriptId: String, onDismiss: () -> Unit) {
+internal fun ScriptTakes(scriptId: String, playing: String? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val library = remember(scriptId) { TakesLibrary(context).also { it.load(scriptId) } }
     DisposableEffect(library) { onDispose { library.close() } }
-    TakesView(library = library, onDismiss = onDismiss)
+    TakesView(library = library, playsFirst = playing, onDismiss = onDismiss)
 }
 
 // MARK: - Text
@@ -2376,6 +2582,34 @@ object LibraryText {
 
     /** The start of a script, on one line. */
     fun preview(content: String): String = plain(content).trim().take(160).replace("\n", " ")
+
+    /**
+     * The start of a script, or the words around the best match for `search`,
+     * on one line, with the words searched for bold and in `color`.
+     */
+    internal fun preview(content: String, search: LibrarySearch, color: Color): AnnotatedString {
+        val plain = plain(content)
+        val match = if (search.isEmpty) null else search.bestMatch(LibrarySearch.Words(plain))
+        val text = if (match == null) plain.trim().take(160).replace("\n", " ") else snippet(plain, match)
+        if (search.isEmpty) return AnnotatedString(text)
+        return buildAnnotatedString {
+            append(text)
+            for (range in search.matches(LibrarySearch.Words(text))) {
+                addStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold), range.first, range.last + 1)
+            }
+        }
+    }
+
+    private fun snippet(plain: String, match: Int): String {
+        var start = maxOf(0, match - 30)
+        // From a whole word, if there's one before the match.
+        if (start > 0) {
+            val space = (start until match).firstOrNull { plain[it].isWhitespace() }
+            if (space != null) start = space + 1
+        }
+        val words = plain.substring(start, minOf(plain.length, match + 130)).replace("\n", " ").trim()
+        return if (start == 0) words else "…$words"
+    }
 
     /**
      * When a script was edited, as told under its date section: the time today,

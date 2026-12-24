@@ -1,5 +1,9 @@
 package com.thisisnsh.cuecard.android.views
 
+import com.thisisnsh.cuecard.android.modifiers.Capsule
+import kotlinx.coroutines.delay
+import androidx.core.content.edit
+import android.content.Context
 import com.thisisnsh.cuecard.android.models.ReaderArea
 import com.thisisnsh.cuecard.android.models.ReadingSpan
 import androidx.compose.ui.geometry.Rect
@@ -174,6 +178,11 @@ private val HEADER_BUTTON_SIZE = 44.dp
 /** The play button, and the gap between it and what's stacked above it. */
 private val PLAY_BUTTON_SIZE = 64.dp
 private val PLAYBACK_TOP_PADDING = 16.dp
+
+private const val HINT_PREFS = "teleprompter_hints"
+private const val TAP_HINTS_SHOWN_KEY = "tap_hints_shown"
+/** How many times "Tap anywhere for the controls" is shown. */
+private const val TAP_HINT_LIMIT = 3
 
 /**
  * Where on screen the line being read sits, as a fraction of the view height,
@@ -444,6 +453,14 @@ fun TeleprompterView(
         countdownValue = settings.countdownSeconds
         isCountingDown = true
         updatePiP()
+    }
+
+    /** Starts the script without waiting out the countdown. */
+    fun skipCountdown() {
+        if (!isCountingDown) return
+        isCountingDown = false
+        countdownValue = 0
+        play()
     }
 
     /**
@@ -986,6 +1003,21 @@ fun TeleprompterView(
         return
     }
 
+    // How to get the controls back, for a moment once they've faded. Shown the
+    // first few times only: by then it's known. Not where something stays up
+    // in the controls' place.
+    var showsTapHint by remember { mutableStateOf(false) }
+    LaunchedEffect(showControls) {
+        showsTapHint = false
+        val prefs = context.getSharedPreferences(HINT_PREFS, Context.MODE_PRIVATE)
+        val shown = prefs.getInt(TAP_HINTS_SHOWN_KEY, 0)
+        if (showControls || !isReading || followsVoice || showingMic || showingCamera || shown >= TAP_HINT_LIMIT) return@LaunchedEffect
+        prefs.edit { putInt(TAP_HINTS_SHOWN_KEY, shown + 1) }
+        showsTapHint = true
+        delay(3_000)
+        showsTapHint = false
+    }
+
     /** What a tap on the script or the header does. Over the camera, one on the script focuses it once they're showing. */
     fun toggleControls() {
         if (showingRuler) return
@@ -1179,10 +1211,21 @@ fun TeleprompterView(
 
                         // Stop Voice Control stays up while it's on. Its place
                         // is kept when it fades, so nothing else jumps.
-                        if (offersVoice) {
+                        // The countdown can be skipped from the same place.
+                        if (offersVoice || isCountingDown) {
                             Box(modifier = Modifier.heightIn(min = voiceButtonHeight), contentAlignment = Alignment.Center) {
                                 androidx.compose.animation.AnimatedVisibility(
-                                    visible = !hidesVoiceButton,
+                                    visible = isCountingDown && showControls,
+                                    enter = fadeIn(controlsFade()),
+                                    exit = fadeOut(controlsFade())
+                                ) {
+                                    StartNowButton(isDark = isDark, camera = showingCamera) {
+                                        AnalyticsEvents.logButtonClick("countdown_skip", "teleprompter")
+                                        skipCountdown()
+                                    }
+                                }
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = offersVoice && !hidesVoiceButton && !isCountingDown,
                                     enter = fadeIn(controlsFade()),
                                     exit = fadeOut(controlsFade())
                                 ) {
@@ -1191,6 +1234,8 @@ fun TeleprompterView(
                                         isOn = followsVoice,
                                         isDark = isDark,
                                         camera = showingCamera,
+                                        screen = "teleprompter",
+                                        onAllowed = { startListening() },
                                         modifier = Modifier
                                             .padding(horizontal = 32.dp)
                                             .walkthroughSpot(WalkthroughSpot.VOICE_CONTROL, walkthrough)
@@ -1392,6 +1437,26 @@ fun TeleprompterView(
                         }
                     }
                 }
+            }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showsTapHint,
+                enter = fadeIn(controlsFade()),
+                exit = fadeOut(controlsFade()),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = readerBottomPadding() + 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.tap_for_controls),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppColors.textSecondary(isDark),
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp)
+                        .glassed(Capsule, isDark)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                )
             }
 
             // Over everything but the header, whose Done closes it.

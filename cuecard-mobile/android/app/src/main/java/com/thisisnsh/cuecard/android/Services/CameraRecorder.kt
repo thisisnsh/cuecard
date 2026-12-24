@@ -332,7 +332,13 @@ class CameraRecorder(context: Context) {
      */
     var message by mutableStateOf<String?>(null)
         private set
-    private val fadeMessage = Runnable { message = null }
+    /** The take just saved, by its ID in the gallery, while the note saying so is up. */
+    var savedTakeId by mutableStateOf<String?>(null)
+        private set
+    private val fadeMessage = Runnable {
+        message = null
+        savedTakeId = null
+    }
     /**
      * From the flip until the other camera's picture is showing. The last
      * picture, `lastPicture`, covers the switch meanwhile, so it never shows
@@ -806,6 +812,7 @@ class CameraRecorder(context: Context) {
      */
     private fun show(text: String?, fadesAfterMillis: Long? = 3_000) {
         handler.removeCallbacks(fadeMessage)
+        savedTakeId = null
         message = text
         if (text != null && fadesAfterMillis != null) handler.postDelayed(fadeMessage, fadesAfterMillis)
     }
@@ -838,7 +845,11 @@ class CameraRecorder(context: Context) {
                     scriptId?.let {
                         TakeStore.getInstance(context).recordSession(it, startedAt, System.currentTimeMillis())
                     }
-                    if (isVisible) show(AppStrings.get(R.string.video_saved))
+                    if (isVisible) {
+                        // Up for longer than most, to be in time for Watch.
+                        show(AppStrings.get(R.string.video_saved), fadesAfterMillis = 8_000)
+                        savedTakeId = event.outputResults.outputUri.lastPathSegment
+                    }
                 } else if (isVisible) {
                     show(AppStrings.get(R.string.camera_stopped), fadesAfterMillis = 6_000)
                 }

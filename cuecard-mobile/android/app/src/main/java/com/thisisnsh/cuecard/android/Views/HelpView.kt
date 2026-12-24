@@ -156,10 +156,12 @@ internal object AllHelp {
         "notes", R.string.help_notes, R.string.help_notes_summary, Icons.Filled.CollectionsBookmark,
         listOf(
             HelpTopic(R.string.help_open_a_script_title, R.string.help_open_a_script_detail),
+            HelpTopic(R.string.help_find_a_script_title, R.string.help_find_a_script_detail),
             HelpTopic(R.string.help_save_your_work_title, R.string.help_save_your_work_detail),
             HelpTopic(R.string.help_rename_duplicate_delete_title, R.string.help_rename_duplicate_delete_detail),
             HelpTopic(R.string.help_organize_in_collections_title, R.string.help_organize_in_collections_detail),
             HelpTopic(R.string.help_import_a_text_file_title, R.string.help_import_a_text_file_detail),
+            HelpTopic(R.string.help_add_from_another_app_title, R.string.help_add_from_another_app_detail),
             HelpTopic(R.string.help_go_back_to_an_older_version_title, R.string.help_go_back_to_an_older_version_detail),
             HelpTopic(R.string.help_keep_scripts_if_the_app_is_removed_title, R.string.help_keep_scripts_if_the_app_is_removed_detail),
             HelpTopic(R.string.help_your_privacy_title, R.string.help_your_privacy_detail),

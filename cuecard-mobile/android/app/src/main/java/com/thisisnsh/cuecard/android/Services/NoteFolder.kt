@@ -156,14 +156,6 @@ class NoteFolder(private val context: Context) {
             }
             return found
         }
-
-        /** Delete the folder called `name` and what's in it. True once it's not there. */
-        fun deleteFolder(name: String): Boolean {
-            val item = items[name]?.takeIf { it.isDirectory } ?: return true
-            val deleted = runCatching { DocumentsContract.deleteDocument(resolver, item.uri) }.getOrDefault(false)
-            if (deleted) items.remove(name)
-            return deleted
-        }
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -230,19 +222,26 @@ class NoteFolder(private val context: Context) {
 
         prefs.edit { putString(FOLDER_KEY, uri.toString()) }
         pendingDeletions = emptySet()
-        // Its collections, if CueCard kept them there before, are taken in.
-        libraryModifiedAt = null
-        syncedCollections = null
+        // Its collections, if CueCard kept them there before, are taken in. The
+        // folder used before, chosen again with its list as it was left, isn't
+        // asked: the app's collections are the newer ones.
+        val lastInStep = libraryModifiedAt
+        val isAsLeft = lastInStep != null && readLibrary(folder)?.second == lastInStep
+        if (!isAsLeft) {
+            libraryModifiedAt = null
+            syncedCollections = null
+        }
         if (previous != null && previous != uri) releasePermission(previous)
     }
 
-    /** Stop using the folder. The files in it are left alone. */
+    /**
+     * Stop using the folder. The files in it are left alone, and when its list
+     * was last in step is remembered, in case it's chosen again.
+     */
     fun forget() {
         prefs.getString(FOLDER_KEY, null)?.toUri()?.let(::releasePermission)
         prefs.edit { remove(FOLDER_KEY) }
         pendingDeletions = emptySet()
-        libraryModifiedAt = null
-        syncedCollections = null
     }
 
     /** Write a note to its file, renaming the file if the title changed. */
@@ -292,39 +291,22 @@ class NoteFolder(private val context: Context) {
     }
 
     /**
-     * Delete every file CueCard wrote and stop using the folder. Anything else
-     * in it stays. If a file can't be deleted, or the folder can't be reached,
-     * the folder stays in use and false is returned.
-     */
-    fun release(): Boolean {
-        val released = withFolder { folder ->
-            // No index means CueCard never wrote anything here.
-            if (folder.file(INDEX_NAME) == null) return@withFolder true
-            val index = readIndex(folder) ?: return@withFolder false
-            val kept = index.filterValues { !folder.delete(it.file) }
-            pendingDeletions = pendingDeletions intersect kept.keys
-            writeIndex(kept, folder)
-            val imagesDeleted = folder.deleteFolder(IMAGES_FOLDER_NAME)
-            val libraryDeleted = folder.delete(LIBRARY_NAME)
-            kept.isEmpty() && imagesDeleted && libraryDeleted
-        } ?: false
-        if (released) forget()
-        return released
-    }
-
-    /**
      * Bring the folder and the app's notes in step: files edited, added, renamed
      * or deleted outside the app come back as `Changes`, and notes the folder
      * doesn't have yet are written to it. Whichever side changed last wins.
      * Which notes are in each of the library's `collections` is brought in step
      * the same way.
+     *
+     * In a folder that was `justChosen`, a missing file doesn't delete its
+     * note: it may have gone while the folder wasn't in use. It's written again
+     * instead.
      */
-    fun sync(notes: List<SavedNote>, collections: List<String>): Changes =
-        withFolder { folder -> sync(notes, collections, folder) } ?: Changes()
+    fun sync(notes: List<SavedNote>, collections: List<String>, justChosen: Boolean = false): Changes =
+        withFolder { folder -> sync(notes, collections, justChosen, folder) } ?: Changes()
 
     // MARK: - Syncing
 
-    private fun sync(notes: List<SavedNote>, collections: List<String>, folder: Folder): Changes {
+    private fun sync(notes: List<SavedNote>, collections: List<String>, justChosen: Boolean, folder: Folder): Changes {
         // Nothing is written before the folder is known to hold an index, and
         // if the index can't be read, nothing can be told about the folder, so
         // nothing is changed on either side.
@@ -394,7 +376,7 @@ class NoteFolder(private val context: Context) {
         // than one the user emptied, so notes are only let go of while the
         // folder still lists some file. A note's own file renamed counts, so
         // a folder of one note keeps it through a rename.
-        if (missing.isNotEmpty() && files.isNotEmpty()) {
+        if (missing.isNotEmpty() && (files.isNotEmpty() || justChosen)) {
             for (id in missing) {
                 val entry = index[id] ?: continue
                 // A file renamed or moved outside the app still holds the same text.
@@ -416,7 +398,7 @@ class NoteFolder(private val context: Context) {
                     )
                 } else {
                     index.remove(id)
-                    if (app != null) deleted.add(id)
+                    if (app != null && !justChosen) deleted.add(id)
                 }
             }
         }

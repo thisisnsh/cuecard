@@ -103,6 +103,9 @@ dependencies {
     implementation("androidx.camera:camera-video:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
 
+    // Reading the words of a PDF, which Android itself can't before version 15
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+
     // Turning picked photos upright
     implementation("androidx.exifinterface:exifinterface:1.3.7")
 

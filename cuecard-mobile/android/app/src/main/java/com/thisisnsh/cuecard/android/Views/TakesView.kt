@@ -1,5 +1,6 @@
 package com.thisisnsh.cuecard.android.views
 
+import kotlinx.coroutines.delay
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -196,6 +197,8 @@ private fun rememberTakeRequests(library: TakesLibrary): TakeRequests {
 @Composable
 fun TakesView(
     library: TakesLibrary,
+    /** The take to play as soon as the list is up: the one just recorded. */
+    playsFirst: String? = null,
     onDismiss: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -219,6 +222,17 @@ fun TakesView(
     LaunchedEffect(Unit) {
         AnalyticsEvents.logScreenView(TAKES_SCREEN)
         library.reload()
+    }
+
+    // Once it's found: the videos may have to be allowed first.
+    var hasPlayedFirst by remember { mutableStateOf(false) }
+    val findsFirst = !hasPlayedFirst && playsFirst != null && takes.any { it.id == playsFirst }
+    LaunchedEffect(findsFirst) {
+        if (!findsFirst) return@LaunchedEffect
+        // Once the list has come up under it.
+        delay(400)
+        hasPlayedFirst = true
+        playingId = playsFirst
     }
 
     fun play(take: Take) {

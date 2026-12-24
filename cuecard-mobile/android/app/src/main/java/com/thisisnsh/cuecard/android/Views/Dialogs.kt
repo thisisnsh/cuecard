@@ -95,13 +95,14 @@ internal fun TextFieldDialog(
     )
 }
 
-/** A dialog asking before something that can't be taken back. */
+/** A dialog asking first, with its button in red for something that can't be taken back. */
 @Composable
 internal fun ConfirmDialog(
     title: String,
     message: String,
     confirmLabel: String,
     isDark: Boolean,
+    isDestructive: Boolean = true,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -111,7 +112,7 @@ internal fun ConfirmDialog(
         text = { Text(message) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(confirmLabel, color = AppColors.red(isDark))
+                Text(confirmLabel, color = if (isDestructive) AppColors.red(isDark) else AppColors.blue(isDark))
             }
         },
         dismissButton = {

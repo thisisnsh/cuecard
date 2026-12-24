@@ -62,7 +62,11 @@ class VoiceFollower(
         data class Downloading(val language: String) : Status
         data object Listening : Status
         /** Listening can't start, or stopped, and why, for the reader. */
-        data class Unavailable(val reason: String) : Status
+        data class Unavailable(
+            val reason: String,
+            /** The microphone was refused, which the Settings app can undo. */
+            val isDenied: Boolean = false
+        ) : Status
     }
 
     companion object {
@@ -216,7 +220,7 @@ class VoiceFollower(
     /** The microphone was refused, so there's nothing to listen with. */
     fun microphoneDenied() {
         stop()
-        status = Status.Unavailable(AppStrings.get(R.string.voice_allow_mic))
+        status = Status.Unavailable(AppStrings.get(R.string.voice_allow_mic), isDenied = true)
         log("denied")
     }
 

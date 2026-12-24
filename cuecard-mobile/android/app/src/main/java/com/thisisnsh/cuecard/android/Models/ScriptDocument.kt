@@ -57,9 +57,12 @@ object ScriptFile {
      * Rich text as the script would be written: bold and italic kept as
      * `*bold*` and `_italic_`, everything else dropped.
      */
-    fun markdown(rtf: String): String {
+    fun markdown(rtf: String): String = markdown(RtfReader(rtf).read())
+
+    /** Styled stretches of text as the script would be written. */
+    internal fun markdown(styled: List<Pair<String, EmphasisStyle>>): String {
         val pieces = mutableListOf<Pair<StringBuilder, EmphasisStyle>>()
-        for ((text, style) in RtfReader(rtf).read()) {
+        for ((text, style) in styled) {
             // A change of color or size alone doesn't split a stretch of one style.
             val last = pieces.lastOrNull()
             if (last != null && last.second == style) last.first.append(text) else pieces += StringBuilder(text) to style
@@ -107,17 +110,21 @@ object ScriptFile {
         return bytes.toByteArray()
     }
 
-    /** Title for an imported script, taken from the file name. */
-    fun title(context: Context, uri: Uri): String {
-        val displayName = context.contentResolver
-            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor ->
-                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
-            }
-            ?: uri.lastPathSegment
+    /** The name of a picked or shared file, or empty where whatever serves it doesn't say. */
+    fun displayName(context: Context, uri: Uri): String {
+        val name = runCatching {
+            context.contentResolver
+                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
+                }
+        }.getOrNull() ?: uri.lastPathSegment
 
-        return title(displayName.orEmpty().substringAfterLast('/'))
+        return name.orEmpty().substringAfterLast('/')
     }
+
+    /** Title for an imported script, taken from the file name. */
+    fun title(context: Context, uri: Uri): String = title(displayName(context, uri))
 
     /** Title for a script, taken from its file's name. */
     fun title(fileName: String): String {

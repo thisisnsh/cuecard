@@ -1,5 +1,13 @@
 package com.thisisnsh.cuecard.android.views
 
+import com.thisisnsh.cuecard.android.modifiers.readerControlSurface
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import android.app.Activity
 import android.view.KeyEvent
 import android.view.Surface
@@ -141,6 +149,8 @@ class CameraSession internal constructor(
     var showingSettings by mutableStateOf(false)
     /** The script's takes are open: the camera rests meanwhile, so a take plays without it listening. */
     var showingTakes by mutableStateOf(false)
+    /** The take Watch was tapped for, until the takes have closed. */
+    var watchedTakeId by mutableStateOf<String?>(null)
     var mark by mutableStateOf<Mark?>(null)
         private set
     /** Brighter or darker than the camera chooses, in stops, as the sun beside the square shows it. */
@@ -263,6 +273,7 @@ fun rememberCameraSession(isPresented: Boolean, scriptId: String?): CameraSessio
     LaunchedEffect(isPresented) {
         if (!isPresented) {
             session.showingTakes = false
+            session.watchedTakeId = null
             session.showingSettings = false
         }
     }
@@ -505,8 +516,8 @@ fun BoxScope.CameraControls(session: CameraSession, onControl: (CameraControl) -
 
 /**
  * Any note, what a touch held, and the recording time, above the camera's
- * buttons in a reader's bottom stack. Nothing there takes touches, or room
- * while there's nothing to say.
+ * buttons in a reader's bottom stack. It takes no room while there's nothing to
+ * say, and only Watch, on a take just saved, takes touches.
  */
 @Composable
 internal fun CameraRecorderStatus(session: CameraSession, isDark: Boolean) {
@@ -515,8 +526,19 @@ internal fun CameraRecorderStatus(session: CameraSession, isDark: Boolean) {
         modifier = Modifier.padding(horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        StackedCapsule(visible = recorder.message != null) {
-            rememberLast(recorder.message)?.let { RecorderMessage(it, isDark, camera = true) }
+        val message = recorder.message?.let { it to recorder.savedTakeId }
+        StackedCapsule(visible = message != null) {
+            rememberLast(message)?.let { (text, savedTakeId) ->
+                if (savedTakeId == null) {
+                    RecorderMessage(text, isDark, camera = true)
+                } else {
+                    WatchTake(text, isDark) {
+                        AnalyticsEvents.logButtonClick("camera_watch_take", CAMERA_SCREEN)
+                        session.watchedTakeId = savedTakeId
+                        session.showingTakes = true
+                    }
+                }
+            }
         }
         StackedCapsule(visible = session.mark?.focus == CameraRecorder.Focus.LOCKED) {
             Text(
@@ -536,6 +558,45 @@ internal fun CameraRecorderStatus(session: CameraSession, isDark: Boolean) {
                 isPaused = recorder.isPaused,
                 isDark = isDark,
                 camera = true
+            )
+        }
+    }
+}
+
+/** That the take was saved, and a way to play it. */
+@Composable
+private fun WatchTake(message: String, isDark: Boolean, onWatch: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clickableWithoutRipple(onWatch)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                liveRegion = LiveRegionMode.Polite
+            }
+            .readerControlSurface(Capsule, isDark, camera = true)
+            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = message,
+            fontSize = 13.sp,
+            color = AppColors.textPrimary(isDark),
+            maxLines = 2,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Row(
+            modifier = Modifier
+                .clip(Capsule)
+                .background(Color.White)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+            Text(
+                text = stringResource(R.string.watch), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                color = Color.Black, maxLines = 1
             )
         }
     }
@@ -610,7 +671,12 @@ fun CameraSheets(session: CameraSession?) {
         }
         AnimatedVisibility(visible = session.showingTakes, enter = fadeIn(), exit = fadeOut()) {
             val scriptId = remember { session.scriptId }
-            if (scriptId != null) ScriptTakes(scriptId = scriptId) { session.showingTakes = false }
+            if (scriptId != null) {
+                ScriptTakes(scriptId = scriptId, playing = session.watchedTakeId) {
+                    session.showingTakes = false
+                    session.watchedTakeId = null
+                }
+            }
         }
     }
 }

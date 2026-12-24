@@ -653,6 +653,8 @@ fun CueCardsView(
                             isOn = followsVoice,
                             isDark = isDark,
                             camera = showingCamera,
+                            screen = "cards",
+                            onAllowed = ::startFollowingVoice,
                             modifier = Modifier
                                 .padding(horizontal = 32.dp)
                                 .walkthroughSpot(WalkthroughSpot.VOICE_CONTROL, walkthrough)

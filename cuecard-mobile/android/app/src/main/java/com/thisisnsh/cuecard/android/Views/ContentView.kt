@@ -1,5 +1,9 @@
 package com.thisisnsh.cuecard.android.views
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.thisisnsh.cuecard.android.models.SharedInbox
+import androidx.compose.runtime.mutableIntStateOf
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -61,6 +65,7 @@ fun ContentView(
     // service throttles itself, so this is cheap.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) settingsService.appWentToBackground()
             if (event == Lifecycle.Event.ON_RESUME) {
                 // Notes in the notes folder may have been edited elsewhere.
                 scope.launch { settingsService.syncNotesFolder() }
@@ -117,12 +122,43 @@ private fun LibraryAndEditor(settingsService: SettingsService, notifications: Re
     val takeCounts = remember { TakeCounts(context) }
     DisposableEffect(takeCounts) { onDispose { takeCounts.close() } }
 
+    /** The editor has a reader or a sheet over it. */
+    var isEditorBusy by remember { mutableStateOf(false) }
+    /** Counts the times something shared from another app was found waiting. */
+    var sharedArrivals by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+
     fun setEditor(open: Boolean) {
         showingEditor = open
         prefs.edit { putBoolean(EDITOR_OPEN_KEY, open) }
         // Back from the editor, there may be new takes or a new note.
-        if (!open) takeCounts.reload()
+        if (!open) {
+            isEditorBusy = false
+            takeCounts.reload()
+        }
     }
+
+    /**
+     * Go to the library to take in anything shared from another app. Not from
+     * under a reader or a sheet: it waits until the app is next opened, or the
+     * editor is next left.
+     */
+    fun lookForShared() {
+        scope.launch {
+            val isWaiting = withContext(Dispatchers.IO) { SharedInbox.items(context).isNotEmpty() }
+            if (!isWaiting || (showingEditor && isEditorBusy)) return@launch
+            if (showingEditor) setEditor(false)
+            sharedArrivals += 1
+        }
+    }
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) lookForShared() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(showingEditor) { if (!showingEditor) lookForShared() }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LibraryView(
@@ -130,6 +166,7 @@ private fun LibraryAndEditor(settingsService: SettingsService, notifications: Re
             notifications = notifications,
             takeCounts = takeCounts,
             isEditorOpen = showingEditor,
+            sharedArrivals = sharedArrivals,
             onOpenEditor = { setEditor(true) }
         )
 
@@ -142,6 +179,7 @@ private fun LibraryAndEditor(settingsService: SettingsService, notifications: Re
             HomeView(
                 settingsService = settingsService,
                 notifications = notifications,
+                onBusyChange = { isEditorBusy = it },
                 onBack = { setEditor(false) }
             )
         }

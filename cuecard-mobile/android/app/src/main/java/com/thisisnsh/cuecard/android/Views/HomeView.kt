@@ -75,6 +75,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -191,6 +192,8 @@ private const val FOOTER_TITLE_LIMIT = 20
 fun HomeView(
     settingsService: SettingsService,
     notifications: RemoteNotificationService,
+    /** A reader, a sheet or a dialog is over the editor. */
+    onBusyChange: (Boolean) -> Unit = {},
     onBack: () -> Unit
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -211,7 +214,6 @@ fun HomeView(
     var showingTakes by remember { mutableStateOf(false) }
     var showingTimer by remember { mutableStateOf(false) }
     var showingSaveDialog by remember { mutableStateOf(false) }
-    var showingSaveAsNew by remember { mutableStateOf(false) }
     var showingRename by remember { mutableStateOf(false) }
     var showingMenu by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -401,6 +403,28 @@ fun HomeView(
         }
     }
 
+    /**
+     * Keep what's written as a copy, open in place of the script it's of,
+     * which stays as it was last saved.
+     */
+    fun duplicate() {
+        AnalyticsEvents.logButtonClick("duplicate_note_menu", HOME_SCREEN)
+        isEditorFocused = false
+        val note = currentNote ?: return
+        scope.launch {
+            if (settingsService.saveCurrentNoteAsNew(context.getString(R.string.title_copy, note.title))) {
+                flashSaved()
+            } else {
+                errorMessage = context.getString(R.string.script_couldnt_be_duplicated)
+            }
+        }
+    }
+
+    // What's shared from another app waits while something is over the editor.
+    val isBusy = showingSettings || showingTeleprompter || showingCards || showingVersions || showingTakes || showingTimer ||
+        showingSaveDialog || showingRename
+    LaunchedEffect(isBusy) { onBusyChange(isBusy) }
+
     /** Keep the images picked from the gallery and place them at the caret. */
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)
@@ -479,6 +503,31 @@ fun HomeView(
                     },
                     title = {},
                     actions = {
+                        // Undo, while writing.
+                        AnimatedVisibility(visible = isEditorFocused && !isSelectingCards, enter = fadeIn(), exit = fadeOut()) {
+                            val canUndo = editorController.canUndo
+                            val undo = stringResource(R.string.undo)
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Undo,
+                                contentDescription = null,
+                                tint = AppColors.textPrimary(isDark),
+                                modifier = Modifier
+                                    .padding(horizontal = 8.dp)
+                                    .size(HEADER_SYMBOL_SIZE)
+                                    .alpha(if (canUndo) 1f else 0.4f)
+                                    .clickableWithoutRipple {
+                                        if (!canUndo) return@clickableWithoutRipple
+                                        AnalyticsEvents.logButtonClick("undo_typing", HOME_SCREEN)
+                                        editorController.undo()
+                                    }
+                                    .semantics {
+                                        contentDescription = undo
+                                        role = Role.Button
+                                        if (!canUndo) disabled()
+                                    }
+                            )
+                        }
+
                         // Save, beside the options, while there are changes to save.
                         AnimatedVisibility(visible = hasUnsavedChanges && !isSelectingCards, enter = fadeIn(), exit = fadeOut()) {
                             val savesChanges = stringResource(R.string.saves_your_changes)
@@ -551,13 +600,11 @@ fun HomeView(
                                 // With no saved script open, Save asks for a title already.
                                 if (currentNoteId != null) {
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.save_as_new)) },
+                                        text = { Text(stringResource(R.string.duplicate)) },
                                         enabled = hasNotes,
                                         onClick = {
                                             showingMenu = false
-                                            AnalyticsEvents.logButtonClick("save_as_new_menu", HOME_SCREEN)
-                                            isEditorFocused = false
-                                            showingSaveAsNew = true
+                                            duplicate()
                                         }
                                     )
                                 }
@@ -995,37 +1042,6 @@ fun HomeView(
                 if (title.isNotBlank()) {
                     scope.launch {
                         if (settingsService.saveCurrentNote(title.trim())) {
-                            flashSaved()
-                        } else {
-                            errorMessage = context.getString(R.string.note_couldnt_be_saved)
-                        }
-                    }
-                }
-            }
-        )
-    }
-
-    if (showingSaveAsNew) {
-        // Named to start with after the one open, which stays as it was last saved.
-        val copyTitle = currentNote?.let { SavedNote.limitedTitle(stringResource(R.string.title_copy, it.title)) }.orEmpty()
-        TextFieldDialog(
-            title = stringResource(R.string.save_as_new),
-            message = stringResource(R.string.save_as_new_message, currentNote?.title.orEmpty()),
-            confirmLabel = stringResource(R.string.save),
-            initialValue = copyTitle,
-            placeholder = stringResource(R.string.note_title),
-            isDark = isDark,
-            maxLength = SavedNote.TITLE_LIMIT,
-            onDismiss = {
-                AnalyticsEvents.logButtonClick("save_as_new_cancel", HOME_SCREEN)
-                showingSaveAsNew = false
-            },
-            onConfirm = { title ->
-                AnalyticsEvents.logButtonClick("save_as_new_save", HOME_SCREEN)
-                showingSaveAsNew = false
-                if (title.isNotBlank()) {
-                    scope.launch {
-                        if (settingsService.saveCurrentNoteAsNew(title.trim())) {
                             flashSaved()
                         } else {
                             errorMessage = context.getString(R.string.note_couldnt_be_saved)

@@ -35,3 +35,8 @@
 -keep class androidx.credentials.playservices.** {
   *;
 }
+
+# PDFBox: a decoder for JPEG 2000 pictures it can do without, and the readers of
+# protected files, which it finds by name
+-dontwarn com.gemalto.jp2.**
+-keep class com.tom_roush.pdfbox.pdmodel.encryption.** { *; }

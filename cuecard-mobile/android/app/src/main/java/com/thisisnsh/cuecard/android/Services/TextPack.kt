@@ -43,12 +43,7 @@ object TextPack {
 
     /** Whether the picked file is a TextPack rather than a text file. */
     fun isPackage(context: Context, uri: Uri): Boolean {
-        val name = runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
-            }
-        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
-        if (name.lowercase().endsWith(".textpack")) return true
+        if (ScriptFile.displayName(context, uri).lowercase().endsWith(".textpack")) return true
         // Saved by a browser or a chat app, it may have lost its name, but it's still a ZIP.
         val signature = runCatching {
             context.contentResolver.openInputStream(uri)?.use { stream -> ByteArray(4).also { stream.read(it) } }

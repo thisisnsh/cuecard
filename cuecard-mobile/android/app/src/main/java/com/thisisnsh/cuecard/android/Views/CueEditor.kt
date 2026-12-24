@@ -1,5 +1,8 @@
 package com.thisisnsh.cuecard.android.views
 
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.SideEffect
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -147,6 +150,17 @@ class CueEditorController {
     internal var onToggleStyle: ((EmphasisStyle) -> Unit)? = null
     internal var onInsertImages: ((List<String>) -> Unit)? = null
     internal var onSplitCard: (() -> Unit)? = null
+    internal var onUndo: (() -> Unit)? = null
+    /** What was typed in the editor being written in. */
+    internal var history by mutableStateOf<TypingHistory?>(null)
+
+    /** There's something written since the script was opened to take back. */
+    val canUndo: Boolean get() = history?.canUndo == true
+
+    /** Take back the last thing written. */
+    fun undo() {
+        onUndo?.invoke()
+    }
 
     /** Images are on their way in, and a spinner shows on the line they'll go on. */
     var isAddingImages by mutableStateOf(false)
@@ -183,6 +197,83 @@ class CueEditorController {
      */
     fun toggle(style: EmphasisStyle) {
         onToggleStyle?.invoke(style)
+    }
+}
+
+/**
+ * What was typed in an editor, to take back a step at a time. Letters typed or
+ * deleted one after another go together, a word at a time.
+ */
+@Stable
+internal class TypingHistory {
+    /** `inserted` went in at `start` in place of `removed`, with `selection` as it was before. */
+    private class Step(val start: Int, val removed: String, val inserted: String, val selection: TextRange, val time: Long)
+
+    private val steps = ArrayDeque<Step>()
+
+    var canUndo by mutableStateOf(false)
+        private set
+
+    fun record(old: TextFieldValue, new: TextFieldValue) {
+        val before = old.text
+        val after = new.text
+        if (before == after) return
+        val start = before.commonPrefixWith(after).length
+        val end = before.substring(start).commonSuffixWith(after.substring(start)).length
+        val step = Step(
+            start = start,
+            removed = before.substring(start, before.length - end),
+            inserted = after.substring(start, after.length - end),
+            selection = old.selection,
+            time = SystemClock.uptimeMillis()
+        )
+        val last = steps.lastOrNull()
+        val merged = last?.let { merged(it, step) }
+        if (merged != null) steps.removeLast()
+        steps.addLast(merged ?: step)
+        if (steps.size > LIMIT) steps.removeFirst()
+        canUndo = true
+    }
+
+    private fun merged(last: Step, next: Step): Step? {
+        if (next.time - last.time > PAUSE_MILLIS) return null
+        return when {
+            // Typed on, up to the start of the next word.
+            last.removed.isEmpty() && next.removed.isEmpty() && next.inserted.length == 1 &&
+                next.start == last.start + last.inserted.length &&
+                (next.inserted.isBlank() || !last.inserted.last().isWhitespace()) ->
+                Step(last.start, "", last.inserted + next.inserted, last.selection, next.time)
+            // Deleted on, backwards.
+            last.inserted.isEmpty() && next.inserted.isEmpty() && next.removed.length == 1 &&
+                next.start + 1 == last.start ->
+                Step(next.start, next.removed + last.removed, "", last.selection, next.time)
+            else -> null
+        }
+    }
+
+    /** The text before the last step, or null if there's none to take back. */
+    fun undo(value: TextFieldValue): TextFieldValue? {
+        val step = steps.removeLastOrNull() ?: return null
+        canUndo = steps.isNotEmpty()
+        if (!value.text.startsWith(step.inserted, step.start)) {
+            // The text isn't the one these steps were taken in.
+            clear()
+            return null
+        }
+        val text = value.text.replaceRange(step.start, step.start + step.inserted.length, step.removed)
+        return TextFieldValue(
+            text, TextRange(step.selection.start.coerceIn(0, text.length), step.selection.end.coerceIn(0, text.length))
+        )
+    }
+
+    fun clear() {
+        steps.clear()
+        canUndo = false
+    }
+
+    private companion object {
+        const val PAUSE_MILLIS = 1_500L
+        const val LIMIT = 500
     }
 }
 
@@ -233,6 +324,7 @@ fun CueTextEditor(
      * put the caret back where the text was two letters ago.
      */
     var lastEmitted by remember { mutableStateOf(text) }
+    val history = remember { TypingHistory() }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -248,6 +340,8 @@ fun CueTextEditor(
         if (text != lastEmitted) {
             lastEmitted = text
             value = TextFieldValue(text, TextRange(text.length))
+            // What was typed before no longer lines up with the text.
+            history.clear()
         }
     }
 
@@ -260,7 +354,8 @@ fun CueTextEditor(
         }
     }
 
-    fun apply(newValue: TextFieldValue) {
+    fun apply(newValue: TextFieldValue, isUndo: Boolean = false) {
+        if (!isUndo) history.record(value, newValue)
         value = newValue
         if (newValue.text != lastEmitted) {
             lastEmitted = newValue.text
@@ -314,9 +409,12 @@ fun CueTextEditor(
     // With a card editor for every card, the cue bar writes into the one being
     // typed in.
     if (isFocused || controller.onInsertCue == null) {
-        bindController(controller, { value }, ::apply, isFocused, onFocusChange) { value = it }
+        bindController(controller, { value }, { apply(it) }, isFocused, onFocusChange) { value = it }
         controller.onSplitCard = onSplitAtCaret?.let { split -> { split(value.selection.min) } }
+        controller.onUndo = { history.undo(value)?.let { apply(it, isUndo = true) } }
     }
+    // Moving from card to card, each has its own typing to undo.
+    SideEffect { if (isFocused) controller.history = history }
 
     val isWide = remember(value.text) { value.text.hasWideScript }
     val density = LocalDensity.current

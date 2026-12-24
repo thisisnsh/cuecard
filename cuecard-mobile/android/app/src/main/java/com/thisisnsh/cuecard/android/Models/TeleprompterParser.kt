@@ -208,6 +208,15 @@ object TeleprompterParser {
             .toList()
     }
 
+    /** The text with its cues taken out, leaving only the words read aloud. */
+    fun removingCues(text: String): String {
+        val result = StringBuilder(text)
+        for (match in cueMatches(text).reversed()) {
+            result.delete(match.range.first, match.range.last + 1)
+        }
+        return result.toString()
+    }
+
     /**
      * Every anchor tag in the text, in order. One written inside a cue belongs
      * to the cue's text.

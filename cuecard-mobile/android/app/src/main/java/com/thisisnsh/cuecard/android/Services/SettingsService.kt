@@ -4,6 +4,8 @@ import com.thisisnsh.cuecard.android.R
 import com.thisisnsh.cuecard.android.AppStrings
 import androidx.annotation.StringRes
 import android.content.Context
+import android.os.Build
+import android.view.accessibility.AccessibilityManager
 import android.content.res.Resources
 import android.net.Uri
 import androidx.datastore.core.DataStore
@@ -24,12 +26,18 @@ import com.thisisnsh.cuecard.android.models.ScriptFile
 import com.thisisnsh.cuecard.android.models.ScriptMode
 import com.thisisnsh.cuecard.android.models.TeleprompterParser
 import com.thisisnsh.cuecard.android.models.TimerStyle
+import com.thisisnsh.cuecard.android.views.LibraryText
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -590,6 +598,10 @@ class SettingsService(private val context: Context) {
         private val RETIRED_FONT_SIZE_PRESET = stringPreferencesKey("font_size_preset")
         private val RETIRED_PIP_FONT_SIZE_PRESET = stringPreferencesKey("pip_font_size_preset")
 
+        /** How long a deleted note can be brought back. */
+        private const val UNDO_MILLIS = 6_000L
+        private const val UNDO_MILLIS_TALKBACK = 20_000L
+
         @Volatile
         private var instance: SettingsService? = null
 
@@ -646,6 +658,26 @@ class SettingsService(private val context: Context) {
 
     /** Done once the saved notes are read in, which a sync waits for. */
     private val notesLoaded = CompletableDeferred<Unit>()
+
+    /** Deletes for good what wasn't undone, whichever screen is up. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** A note just deleted, kept whole until it can't be undone any more. */
+    data class DeletedNote(
+        val note: SavedNote,
+        /**
+         * What the editor held, if the note was open there: it may have had
+         * changes that weren't saved.
+         */
+        val openText: String?
+    )
+
+    /** The last note deleted, while Undo is offered. */
+    private val _recentlyDeleted = MutableStateFlow<DeletedNote?>(null)
+    val recentlyDeleted: StateFlow<DeletedNote?> = _recentlyDeleted.asStateFlow()
+    private var deletionJob: Job? = null
+    /** The note being taken out of the library right now. */
+    private var deletingId: String? = null
 
     /** The saved note open in each mode, and in the one the editor is in. */
     private var teleprompterNoteId: String? = null
@@ -991,6 +1023,9 @@ class SettingsService(private val context: Context) {
      * Clear all stored data
      */
     suspend fun clearAllData() = notesLock.withLock {
+        deletionJob?.cancel()
+        deletionJob = null
+        _recentlyDeleted.value = null
         _settings.value = TeleprompterSettings.DEFAULT
         CurrentTheme.use(TeleprompterSettings.DEFAULT.theme)
         teleprompterNotes = ""
@@ -1095,10 +1130,6 @@ class SettingsService(private val context: Context) {
     fun isDraftUntouchedSample(mode: ScriptMode): Boolean =
         noteId(mode) == null && isSampleText(notes(mode), mode)
 
-    /** The user has saved something of their own, beyond the samples the library starts with. */
-    val hasSavedOwnNotes: Boolean
-        get() = _savedNotes.value.any { !isSampleText(it.content, it.mode) }
-
     // ==================== Saved Notes Methods ====================
 
     /**
@@ -1153,22 +1184,33 @@ class SettingsService(private val context: Context) {
     suspend fun saveCurrentNoteAsNew(title: String): Boolean =
         saveCurrentNote(title, currentNote?.collection ?: draftCollection(_settings.value.scriptMode))
 
-    private suspend fun saveCurrentNote(title: String, collection: String?): Boolean {
-        val trimmedContent = _notes.value.trim()
-        if (trimmedContent.isEmpty()) return true
+    private suspend fun saveCurrentNote(title: String, collection: String?): Boolean =
+        saveNew(_settings.value.scriptMode, title, collection)
 
-        val mode = _settings.value.scriptMode
+    private suspend fun saveNew(mode: ScriptMode, title: String, collection: String?): Boolean {
+        val content = notes(mode)
+        if (content.isBlank()) return true
+
         val note = SavedNote(
             id = draftId(mode),
             title = SavedNote.limitedTitle(title),
-            content = _notes.value,
+            content = content,
             mode = mode,
             collection = collection
         )
         if (!notesLock.withLock { store(note) }) return false
-        setCurrentNoteId(note.id)
+        setNoteId(note.id, mode)
         startNewDraft(mode)
         return true
+    }
+
+    /** A name for a script from its first words, for one saved without being given a name. */
+    fun titleFrom(content: String, mode: ScriptMode): String {
+        val line = LibraryText.plain(TeleprompterParser.removingCues(content)).lines()
+            .firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+        return SavedNote.shortenedTitle(line).trim { it.isWhitespace() || it in ".,;:" }.ifEmpty {
+            AppStrings.get(if (mode == ScriptMode.CARDS) R.string.new_deck else R.string.new_script)
+        }
     }
 
     /** The collection the mode's draft goes into once it's saved. Not one deleted since. */
@@ -1231,11 +1273,12 @@ class SettingsService(private val context: Context) {
     suspend fun saveChangesToCurrentNote(): Boolean = saveChanges(_settings.value.scriptMode)
 
     /**
-     * Save what's written in `mode` to the note open in it, whichever mode the
-     * editor is in. False if there's no note or it couldn't be saved.
+     * Save what's written in `mode`, whichever mode the editor is in: to the
+     * note open in it, or as a new note named after its first words. False if
+     * it couldn't be saved.
      */
     suspend fun saveChanges(mode: ScriptMode): Boolean {
-        val id = noteId(mode) ?: return false
+        val id = noteId(mode) ?: return saveNew(mode, titleFrom(notes(mode), mode), draftCollection(mode))
         return updateNote(id, content = notes(mode))
     }
 
@@ -1272,15 +1315,97 @@ class SettingsService(private val context: Context) {
     }
 
     /**
-     * Delete a saved note. Returns false if its file in the notes folder
-     * couldn't be deleted yet.
+     * Take a note out of the library, to be deleted for good in a moment unless
+     * that's undone. Until then it stays in the store, so an app that's closed
+     * first opens with it still there.
      */
-    suspend fun deleteNote(id: String): Boolean = notesLock.withLock {
-        val removed = withContext(Dispatchers.IO) { noteFolder.remove(setOf(id)) }
-        close(setOf(id))
-        forget(id)
-        saveSavedNotes()
-        removed
+    suspend fun deleteNote(id: String) {
+        // A swipe can ask twice, and the second would delete it for good.
+        if (deletingId == id || _savedNotes.value.none { it.id == id }) return
+        deletingId = id
+        try {
+            finishDeleting()
+            takeOut(id)
+        } finally {
+            deletingId = null
+        }
+        deletionJob = scope.launch {
+            delay(undoMillis())
+            deletionJob = null
+            finishDeleting()
+        }
+    }
+
+    private suspend fun takeOut(id: String) {
+        notesLock.withLock {
+            val note = _savedNotes.value.find { it.id == id } ?: return
+            val isOpen = noteId(note.mode) == id
+            _recentlyDeleted.value = DeletedNote(note, openText = if (isOpen) notes(note.mode) else null)
+            _savedNotes.value = _savedNotes.value.filter { it.id != id }
+            close(setOf(id))
+            if (isOpen) setNoteId(null, note.mode)
+        }
+    }
+
+    /** How long Undo is offered: longer with TalkBack, which takes a while to get to it. */
+    private fun undoMillis(): Long {
+        val accessibility = context.getSystemService(AccessibilityManager::class.java) ?: return UNDO_MILLIS
+        if (accessibility.isTouchExplorationEnabled) return UNDO_MILLIS_TALKBACK
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return UNDO_MILLIS
+        return accessibility.getRecommendedTimeoutMillis(
+            UNDO_MILLIS.toInt(), AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_TEXT
+        ).toLong()
+    }
+
+    /**
+     * Put the note just deleted back as it was, open in the editor again with
+     * whatever wasn't saved. If something else has been started there since,
+     * those changes are saved to the note instead.
+     */
+    suspend fun undoDelete() {
+        deletionJob?.cancel()
+        deletionJob = null
+        notesLock.withLock {
+            val deleted = _recentlyDeleted.value ?: return
+            // Its collection may have been deleted meanwhile.
+            val note = deleted.note.copy(
+                collection = deleted.note.collection?.takeIf { _collections.value.containsCollection(it) }
+            )
+            _savedNotes.value = _savedNotes.value + note
+            _recentlyDeleted.value = null
+            saveSavedNotes()
+            val text = deleted.openText ?: return@withLock
+            if (noteId(note.mode) == null && notes(note.mode).isEmpty()) {
+                setNotes(text, note.mode)
+                setNoteId(note.id, note.mode)
+            } else if (text != note.content) {
+                store(note.copy(content = text, updatedAt = System.currentTimeMillis()))
+            }
+        }
+        syncNotesFolder()
+    }
+
+    /**
+     * Delete the note for good: its versions, its takes' details, and its file
+     * in the notes folder. A file that can't be deleted now is tried again on
+     * every sync, and the library says so.
+     */
+    suspend fun finishDeleting() {
+        deletionJob?.cancel()
+        deletionJob = null
+        notesLock.withLock {
+            val id = _recentlyDeleted.value?.note?.id ?: return
+            withContext(Dispatchers.IO) { noteFolder.remove(setOf(id)) }
+            _recentlyDeleted.value = null
+            forget(id)
+            saveSavedNotes()
+        }
+        syncNotesFolder()
+    }
+
+    /** The app may not come back from the background, so there's no more undoing. */
+    fun appWentToBackground() {
+        scope.launch { finishDeleting() }
     }
 
     /**
@@ -1314,7 +1439,12 @@ class SettingsService(private val context: Context) {
      * Delete every saved note, and its file in the notes folder. Returns false
      * if some of those files couldn't be deleted yet.
      */
-    suspend fun deleteAllNotes(): Boolean = notesLock.withLock {
+    suspend fun deleteAllNotes(): Boolean {
+        finishDeleting()
+        return notesLock.withLock { deleteEveryNote() }
+    }
+
+    private suspend fun deleteEveryNote(): Boolean {
         val ids = _savedNotes.value.map { it.id }.toSet()
         val removed = withContext(Dispatchers.IO) { noteFolder.remove(ids) }
         close(ids)
@@ -1331,7 +1461,7 @@ class SettingsService(private val context: Context) {
             prefs.remove(CARDS_NOTE_ID)
         }
         saveSavedNotes()
-        removed
+        return removed
     }
 
     /**
@@ -1339,45 +1469,38 @@ class SettingsService(private val context: Context) {
      * notes already there. Throws if the folder can't be used.
      */
     suspend fun chooseNotesFolder(uri: Uri) {
+        finishDeleting()
         notesLock.withLock {
             withContext(Dispatchers.IO) { noteFolder.choose(uri) }
         }
-        syncNotesFolder()
+        syncNotesFolder(justChosen = true)
     }
 
     /**
-     * Stop keeping notes in the folder, and delete their files from it.
-     * The notes themselves stay on the device. If a file can't be deleted,
-     * the folder stays in use and false is returned.
+     * Stop keeping notes in the folder. The files already in it stay, so
+     * they're still there if it was stopped by mistake and the app deleted.
      */
-    suspend fun stopUsingNotesFolder(): Boolean {
-        val released = notesLock.withLock {
-            withContext(Dispatchers.IO) { noteFolder.release() }.also { if (it) notesFolderStopped() }
+    suspend fun stopUsingNotesFolder() {
+        finishDeleting()
+        notesLock.withLock {
+            withContext(Dispatchers.IO) { noteFolder.forget() }
+            _hasNotesFolder.value = false
+            _notesFolderName.value = null
+            _notesFolderOversizedFiles.value = emptyList()
+            _notesFolderUndeletedFiles.value = emptyList()
         }
-        if (!released) syncNotesFolder()
-        return released
-    }
-
-    /** Stop keeping notes in the folder, leaving whatever files are in it. */
-    suspend fun stopUsingNotesFolderKeepingFiles() = notesLock.withLock {
-        withContext(Dispatchers.IO) { noteFolder.forget() }
-        notesFolderStopped()
-    }
-
-    private fun notesFolderStopped() {
-        _hasNotesFolder.value = false
-        _notesFolderName.value = null
-        _notesFolderOversizedFiles.value = emptyList()
-        _notesFolderUndeletedFiles.value = emptyList()
     }
 
     /**
      * Take in what changed in the notes folder outside the app, and write out
      * any notes it's missing.
      */
-    suspend fun syncNotesFolder() {
+    suspend fun syncNotesFolder(justChosen: Boolean = false) {
         notesLoaded.await()
         notesLock.withLock {
+            // The file of a note that can still be brought back would come in as
+            // a new one. The folder is looked at once it's gone for good.
+            if (_recentlyDeleted.value != null) return@withLock
             _hasNotesFolder.value = noteFolder.isChosen
             if (!_hasNotesFolder.value) {
                 _notesFolderName.value = null
@@ -1388,7 +1511,7 @@ class SettingsService(private val context: Context) {
 
             val saved = _savedNotes.value
             val collections = _collections.value
-            val (name, changes) = withContext(Dispatchers.IO) { noteFolder.name to noteFolder.sync(saved, collections) }
+            val (name, changes) = withContext(Dispatchers.IO) { noteFolder.name to noteFolder.sync(saved, collections, justChosen) }
             _notesFolderName.value = name
             _notesFolderUndeletedFiles.value = changes.undeletable
             if (changes.tooLarge != _notesFolderOversizedFiles.value) {
@@ -1567,9 +1690,13 @@ class SettingsService(private val context: Context) {
         persist(_savedNotes.value)
     }
 
-    /** Write `notes` to the store. False if it couldn't take them. */
+    /**
+     * Write `notes` to the store, with the one that can still be brought back.
+     * False if it couldn't take them.
+     */
     private suspend fun persist(notes: List<SavedNote>): Boolean {
-        val jsonStr = json.encodeToString(notes.map { SavedNoteJson.fromSavedNote(it) })
+        val stored = notes + listOfNotNull(_recentlyDeleted.value?.note)
+        val jsonStr = json.encodeToString(stored.map { SavedNoteJson.fromSavedNote(it) })
         return try {
             context.dataStore.edit { prefs ->
                 prefs[SAVED_NOTES] = jsonStr
