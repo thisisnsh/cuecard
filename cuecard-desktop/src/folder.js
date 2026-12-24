@@ -31,6 +31,7 @@ const KEY_PATH = 'notes_folder_path';
 const KEY_PENDING = 'notes_folder_pending_deletions';
 const KEY_LIBRARY_MODIFIED = 'notes_folder_library_modified';
 const KEY_SYNCED_COLLECTIONS = 'notes_folder_synced_collections';
+const KEY_JUST_CHOSEN = 'notes_folder_just_chosen';
 
 /** Milliseconds from 1970 to 2001, where Swift counts dates from. */
 const REFERENCE = 978_307_200_000;
@@ -50,6 +51,8 @@ const containsCollection = (list, name) => list.some((c) => sameName(c, name));
 
 const local = {
   path: null,
+  /** The folder hasn't been brought in step since it was chosen. */
+  justChosen: false,
   pending: new Set(),
   libraryModified: null,
   syncedCollections: null,
@@ -62,6 +65,7 @@ const local = {
 export async function loadFolder() {
   local.path = (await T.getStored(KEY_PATH)) || null;
   local.pending = new Set((await T.getStored(KEY_PENDING)) || []);
+  local.justChosen = Boolean(await T.getStored(KEY_JUST_CHOSEN));
   local.libraryModified = (await T.getStored(KEY_LIBRARY_MODIFIED)) ?? null;
   local.syncedCollections = (await T.getStored(KEY_SYNCED_COLLECTIONS)) ?? null;
 }
@@ -83,24 +87,32 @@ async function setLibraryState(modified, collections) {
   await T.setStored(KEY_SYNCED_COLLECTIONS, local.syncedCollections);
 }
 
-/** Start keeping scripts in `path`. Its collections, if CueCard kept them
- *  there before, are taken in on the next sync. */
+/**
+ * Start keeping scripts in `path`. Its collections, if CueCard kept them there
+ * before, are taken in on the next sync. The folder used before, chosen again
+ * with its list as it was left, isn't asked: the app's are the newer ones.
+ */
 export async function choose(path) {
+  const listing = local.libraryModified == null ? null : await T.folder.list(path);
+  const stored = listing ? await readLibrary(path, listing) : null;
+  const isAsLeft = Boolean(stored) && stored.modified != null && sameDate(stored.modified, local.libraryModified);
   local.path = path;
+  local.justChosen = true;
   local.pending = new Set();
+  await T.setStored(KEY_JUST_CHOSEN, true);
   await T.setStored(KEY_PATH, path);
   await persistPending();
-  await setLibraryState(null, null);
+  if (!isAsLeft) await setLibraryState(null, null);
 }
 
-/** Stop using the folder. The files in it are left alone, for the phone. */
+/** Stop using the folder. The files in it are left alone, for the phone, and
+ *  when its list was last in step is remembered, in case it's chosen again. */
 export async function forget() {
   local.path = null;
   local.pending = new Set();
   await T.forgetFolderAccess();
   await T.setStored(KEY_PATH, null);
   await persistPending();
-  await setLibraryState(null, null);
 }
 
 /** An image from the folder, for one this computer doesn't have yet. */
@@ -116,6 +128,9 @@ function enqueue(fn) {
   chain = run.catch((error) => console.error('Storage folder:', error));
   return run;
 }
+
+/** Everything asked for so far has been done. */
+export const settled = () => chain;
 
 // =============================================================================
 // THE HIDDEN LISTS
@@ -378,14 +393,26 @@ export function remove(ids) {
  * wins. Which scripts are in each of the `collections` is brought in step the
  * same way.
  *
+ * The first time in a folder just chosen, a missing file doesn't delete its
+ * script: it may have gone while the folder wasn't in use. It's written again
+ * instead.
+ *
  * Resolves with `{ updated, deleted, tooLarge, undeletable, collections }`,
  * or null if the folder couldn't be looked at.
  */
 export function sync(notes, collections) {
-  return enqueue((folder) => syncIn(folder, notes, collections)).then((changes) => changes ?? null);
+  return enqueue(async (folder) => {
+    const { justChosen } = local;
+    const changes = await syncIn(folder, notes, collections, justChosen);
+    if (changes && justChosen && local.path === folder) {
+      local.justChosen = false;
+      await T.setStored(KEY_JUST_CHOSEN, false);
+    }
+    return changes;
+  }).then((changes) => changes ?? null);
 }
 
-async function syncIn(folder, notes, collections) {
+async function syncIn(folder, notes, collections, justChosen) {
   // If the folder can't be listed, nothing can be told about it, so nothing is
   // changed on either side.
   const listing = await T.folder.list(folder);
@@ -475,7 +502,7 @@ async function syncIn(folder, notes, collections) {
   // Every file gone at once is more likely a folder that hasn't loaded than one
   // that was emptied, so scripts are only let go of while the folder still
   // lists some file. A script's own file renamed counts.
-  if (missing.length && files.size) {
+  if (missing.length && (files.size || justChosen)) {
     for (const id of missing) {
       const entry = index[id];
       if (!entry) continue;
@@ -499,7 +526,7 @@ async function syncIn(folder, notes, collections) {
         index[id] = { ...entry, file: renamed, title, noteUpdatedAt: ms(app.updatedAt), fileModifiedAt: meta.get(renamed)?.modified ?? null };
       } else {
         delete index[id];
-        if (appNotes.has(id)) changes.deleted.push(id);
+        if (appNotes.has(id) && !justChosen) changes.deleted.push(id);
       }
     }
   }

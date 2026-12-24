@@ -40,6 +40,7 @@ import { createCardEditor } from './card-editor.js';
 import { createPrompter } from './prompter.js';
 import { createCardsViewer } from './cards.js';
 import { createLibrary } from './library.js';
+import { documentKind, readDocument } from './documents.js';
 import { openHelpSheet, openTimerSheet, openVersionsSheet } from './sheets.js';
 import { openThemeSheet } from './theme-sheet.js';
 import { createTips } from './tips.js';
@@ -92,6 +93,8 @@ const app = {
   /** The storage folder: whether there is one, its name, where, and whether it
    *  could be reached on the last look. */
   folder: { chosen: false, name: null, icloud: false, reachable: true, tooLarge: [] },
+  /** The script just deleted has takes, which stay. */
+  deletedHasTakes: false,
 };
 
 let editor;
@@ -129,6 +132,9 @@ async function boot() {
   watchSystemTheme();
   await notes.loadNotes({ seedTimer: seedTimerFromTimeTags });
   await folder.loadFolder();
+  // Whether it can be reached is found out on the first sync.
+  app.folder.chosen = folder.isChosen();
+  app.folder.name = folder.folderName();
   setImageFallback((name) => folder.folderImage(name));
   installFolderHooks();
 
@@ -223,6 +229,8 @@ async function boot() {
       footer: $('library-footer'),
       more: $('btn-library-menu'),
       add: $('btn-new-script'),
+      warning: $('library-warning'),
+      undo: $('library-undo'),
     },
     libraryHandlers()
   );
@@ -324,7 +332,7 @@ function flashSaved() {
 
 async function saveScript(from = 'save_note') {
   if (!notes.hasScript()) return;
-  if (!notes.currentNote()) return saveScriptAsNew();
+  if (!notes.currentNote()) return saveDraft();
   if (!notes.hasUnsavedChanges()) return;
   await notes.saveCurrent();
   flashSaved();
@@ -332,26 +340,41 @@ async function saveScript(from = 'save_note') {
   T.trackClick(from, 'home');
 }
 
-async function saveScriptAsNew() {
+/** Save a script that hasn't been saved yet, under a name. */
+async function saveDraft() {
   if (!notes.hasScript()) return;
-  const note = notes.currentNote();
   const title = await ui.promptForText({
-    title: note ? 'Save as New' : mode() === 'cards' ? 'Save Deck' : 'Save Script',
-    message: note
-      ? `Your changes go in a new ${kindName()}. “${note.title}” stays as it was last saved.`
-      : `Give this ${kindName()} a name.`,
-    value: note ? limitedTitle(`${note.title} Copy`) : limitedTitle(suggestedFileName(null, plainText(notes.draft().text))),
+    title: mode() === 'cards' ? 'Save Deck' : 'Save Script',
+    message: `Give this ${kindName()} a name.`,
+    value: limitedTitle(suggestedFileName(null, plainText(notes.draft().text))),
     placeholder: 'Title',
     confirmLabel: 'Save',
   });
   if (!title) return;
-  const m = mode();
-  const saved = await notes.saveAsNew(title);
-  // Takes recorded before it had a name go with it.
-  if (saved && !note) void T.takes.move(draftTakesId(m), saved.id);
+  await keepDraft(title);
   flashSaved();
   renderAll();
-  T.trackClick(note ? 'save_as_new' : 'save_note', 'home');
+  T.trackClick('save_note', 'home');
+}
+
+/** The draft as a saved script. Takes recorded before it had a name go with it. */
+async function keepDraft(title, m = mode()) {
+  const saved = await notes.saveAsNew(title, m);
+  if (saved) await T.takes.move(draftTakesId(m), saved.id);
+  return saved;
+}
+
+/** Carry on in a copy of the open script, with what's been written. The script
+ *  itself stays as it was last saved. */
+async function duplicateOpenScript() {
+  const note = notes.currentNote();
+  if (!note) return saveDraft();
+  T.trackClick('duplicate_note_menu', 'home');
+  const copy = await notes.saveAsNew(`${note.title} Copy`);
+  if (!copy) return ui.showError("The script couldn't be duplicated. Try again.");
+  renderAll();
+  ui.showToast('Duplicated');
+  return undefined;
 }
 
 /** A draft that's let go of without being saved leaves its takes in All Takes,
@@ -372,14 +395,14 @@ async function confirmLeavingScript(m = mode()) {
 
   const note = notes.currentNote(m);
   const result = await ui.showAlert({
-    title: note ? `Save changes to “${note.title}”?` : `Save this ${kindName(m)}?`,
+    title: 'Unsaved Changes',
     message: note
-      ? 'Your changes are lost if you do not save them.'
-      : `It was never saved, so it can't be brought back if you don't save it.`,
+      ? `“${note.title}” has changes that aren't saved. Opening another ${kindName(m)} in its place loses them.`
+      : `The new ${kindName(m)} you started isn't saved. Opening another in its place loses it.`,
     actions: [
       { id: 'discard', label: "Don't Save", style: 'destructive' },
       { id: 'cancel', label: 'Cancel', style: 'cancel' },
-      { id: 'save', label: 'Save', style: 'preferred' },
+      { id: 'save', label: 'Save and Continue', style: 'preferred' },
     ],
   });
 
@@ -389,12 +412,9 @@ async function confirmLeavingScript(m = mode()) {
   }
   T.trackClick(result.action === 'save' ? 'unsaved_save_continue' : 'unsaved_discard', 'home');
   if (result.action === 'save') {
-    if (m !== mode()) await notes.setMode(m);
     if (note) await notes.saveCurrent(m);
-    else {
-      await saveScriptAsNew();
-      if (notes.hasUnsavedChanges(m)) return false;
-    }
+    // Named by its first words, so nothing more is asked.
+    else if (!(await keepDraft(notes.titleFrom(notes.draft(m).text, m), m))) return false;
   }
   return true;
 }
@@ -411,6 +431,9 @@ async function closeApp() {
   });
   if (!leaving) return;
   await notes.flushDraft();
+  await notes.finishDeleting({ andSync: false });
+  // Not for long: a folder in the cloud can take its time.
+  await Promise.race([folder.settled(), new Promise((resolve) => setTimeout(resolve, 2000))]);
   await T.closeWindow();
 }
 
@@ -501,7 +524,7 @@ async function renameScript(id) {
 function onTitleClick() {
   const note = notes.currentNote();
   if (note) return renameScript(note.id);
-  if (notes.hasScript()) return saveScriptAsNew();
+  if (notes.hasScript()) return saveDraft();
   return undefined;
 }
 
@@ -515,15 +538,20 @@ async function deleteScript(id) {
   const note = notes.noteById(id);
   if (!note) return;
   T.trackClick('delete_note_menu', 'library', { note_id: id });
-  const sure = await ui.confirmAction({
-    title: `Delete “${note.title}”?`,
-    message: "Its versions are deleted too. This can't be undone.",
-    confirmLabel: 'Delete',
-    destructive: true,
-  });
-  if (!sure) return;
   T.trackClick('delete_note', 'library');
-  await notes.deleteNote(id);
+  const counts = await T.takes.counts();
+  if (notes.currentNote()?.id === id) suggestions.end();
+  const deleting = notes.deleteNote(id);
+  app.deletedHasTakes = counts[id] > 0;
+  await deleting;
+  syncEditors();
+}
+
+/** Undo: the script just deleted comes back as it was. */
+async function undoDelete() {
+  T.trackClick('delete_note_undo', 'library');
+  suggestions.end();
+  await notes.undoDelete();
   syncEditors();
 }
 
@@ -592,7 +620,8 @@ let syncAgain = false;
 /** Take in what changed in the folder outside the app, and write out what it's
  *  missing. One at a time; asked for again while one runs, it runs once more. */
 async function runFolderSync() {
-  if (!folder.isChosen()) return null;
+  // Until a deletion can't be undone, the folder still has its file.
+  if (!folder.isChosen() || notes.deletedNote()) return null;
   if (syncing) {
     syncAgain = true;
     return syncing;
@@ -602,7 +631,7 @@ async function runFolderSync() {
     do {
       syncAgain = false;
       await refreshFolderInfo();
-      if (!app.folder.reachable) break;
+      if (!app.folder.reachable || notes.deletedNote()) break;
       changes = await folder.sync(notes.state.saved.map((n) => ({ ...n })), [...notes.state.collections]);
       if (!changes) break;
       app.folder.tooLarge = changes.tooLarge;
@@ -629,6 +658,7 @@ async function chooseFolder() {
     await ui.showError("That folder can't be used. Pick another one.", "Couldn't Use Folder");
     return;
   }
+  await finishDeletingFiles();
   await folder.choose(path);
   installFolderHooks();
   const changes = await runFolderSync();
@@ -640,19 +670,27 @@ async function chooseFolder() {
   ui.showToast(`Scripts are kept in “${folder.folderName()}”`);
 }
 
+/** The file of a script just deleted goes before its folder's changed. */
+async function finishDeletingFiles() {
+  await notes.finishDeleting({ andSync: false });
+  await folder.settled();
+}
+
 async function stopUsingFolder() {
   T.trackClick('stop_notes_folder', 'library');
   const sure = await ui.confirmAction({
     title: `Stop Using “${folder.folderName()}”?`,
-    message: 'Your scripts stay in CueCard. Their files are left in the folder, so the phone app can keep using them.',
+    message: `Your script files stay in the “${folder.folderName()}” folder, but CueCard won't update them any more. New scripts and changes are only kept in CueCard.`,
     confirmLabel: 'Stop Using Folder',
     destructive: true,
   });
   if (!sure) return;
   T.trackClick('stop_notes_folder_confirm', 'library');
+  await finishDeletingFiles();
   await folder.forget();
   installFolderHooks();
   await refreshFolderInfo();
+  await library.expandWarning();
   renderAll();
 }
 
@@ -667,6 +705,7 @@ function placedImages() {
   const take = (text) => imageNames(text).forEach((name) => names.add(name));
   notes.MODES.forEach((m) => take(notes.draft(m).text));
   notes.state.saved.forEach((note) => take(note.content));
+  notes.deletedTexts().forEach(take);
   Object.values(notes.state.versions).forEach((list) => list.forEach((version) => take(version.content)));
   return names;
 }
@@ -752,28 +791,53 @@ async function deleteCollection(name) {
 // FILES AND SHARING
 // =============================================================================
 
+/** Why a document couldn't be imported, by a `DocumentError`'s reason. */
+const DOCUMENT_ERRORS = {
+  empty: 'There are no words to import in that file. It may be a scan or a picture.',
+  locked: 'That file has a password. Save a copy without one, then import that.',
+  large: "That file is larger than 100 MB, so it can't be imported.",
+};
+
+let importing = false;
+
 async function importScript() {
+  if (importing) return undefined;
   T.trackClick('import_file', 'library');
   if (!T.filesAvailable()) return ui.showError('File access is not available in this build.');
 
+  importing = true;
   try {
-    const picked = await T.pickTextFile();
-    if (!picked) return;
-    if (!picked.text.trim()) return ui.showError('That file is empty.');
-    if (picked.text.length > 10 * 1024 * 1024) return ui.showError('That file is too large to be a script.');
+    const picked = await T.pickScriptFile(documentKind);
+    if (!picked) return undefined;
+    let { text } = picked;
+    if (picked.bytes) {
+      // A long PDF takes a moment.
+      library.setImporting(true);
+      ui.showToast('Importing…');
+      text = await readDocument(picked.bytes, documentKind(picked.path));
+      library.setImporting(false);
+    }
+    if (!text.trim()) return ui.showError('That file is empty.');
+    if (text.length > 10 * 1024 * 1024) return ui.showError('That file is too large to be a script.');
 
     // Whatever spelling the file was written in, it arrives as [...].
-    const content = normalizingTags(picked.text.replace(/\r\n?/g, '\n'));
+    const content = normalizingTags(text.replace(/\r\n?/g, '\n'));
     const target = content.match(/\[separator\]/i) ? 'cards' : 'teleprompter';
-    if (!(await confirmLeavingScript(target))) return;
+    if (!(await confirmLeavingScript(target))) return undefined;
+    suggestions.end();
+    releaseDraftTakes(target);
     await notes.importScript(titleForFileName(picked.path), content, library.collection());
     syncEditors();
     editor.reset();
     selectSource('script');
     ui.showToast('Imported');
   } catch (error) {
-    await ui.showError("This file couldn't be read as text.");
+    library.setImporting(false);
+    await ui.showError(DOCUMENT_ERRORS[error?.reason] || "This file couldn't be read as text.");
     console.error(error);
+  } finally {
+    importing = false;
+    library.setImporting(false);
   }
   return undefined;
 }
@@ -834,6 +898,8 @@ function libraryHandlers() {
     onRename: renameScript,
     onDuplicate: duplicateScript,
     onDelete: deleteScript,
+    onUndoDelete: undoDelete,
+    deletedTakesPlace: () => (app.deletedHasTakes ? `${T.isMac ? 'Movies' : 'Videos'} › CueCard` : ''),
     onDeleteAll: deleteAllScripts,
     onExport: exportNote,
     onCopy: (id) => copyText(notes.noteById(id)?.content || ''),
@@ -1073,11 +1139,11 @@ function homeTips() {
     });
   }
   steps.push(
-    { spot: 'search', title: 'Find a Script', detail: 'Finds scripts by their title, or by any words in them.', target: () => shown('library-search') },
+    { spot: 'search', title: 'Find a Script', detail: 'Finds scripts by their title, or by any words in them, in any order. The best match comes first.', target: () => shown('library-search') },
     {
       spot: 'newScript',
       title: 'Start Writing',
-      detail: 'Click + to start a new script, or a new deck when Cards is chosen.',
+      detail: 'Click + to start a new script, or a new deck when Cards is chosen. You can also import a text file, a PDF or a Word document.',
       target: () => shown('btn-new-script'),
     },
   );
@@ -1172,8 +1238,8 @@ function homeTips() {
       spot: 'options',
       title: 'More Options',
       detail: isCards
-        ? 'Save your deck, or save it as a new one. Select Cards lets you pick several to remove together. Your takes are here too.'
-        : 'Save your script, or save it as a new one. Older versions and your takes are here too.',
+        ? 'Save your deck, or duplicate it to work on a copy. Select Cards lets you pick several to remove together. Your takes are here too.'
+        : 'Save your script, or duplicate it to work on a copy. Older versions and your takes are here too.',
       target: () => shown('btn-menu'),
     },
     {
@@ -1465,7 +1531,12 @@ function renderControls() {
   // that helps: something to read.
   const offerSample = isScript && !notes.hasScript();
   const timerMode = app.source === 'slides' ? 'teleprompter' : mode();
-  $('btn-sample').hidden = !offerSample;
+  // With everything just erased, that's Undo rather than a sample.
+  const canUndo = isScript && Boolean(activeEditor()?.canUndo());
+  const undo = $('format-bar').querySelector('[data-format="undo"]');
+  undo.disabled = !canUndo;
+  undo.hidden = offerSample && !canUndo;
+  $('btn-sample').hidden = !offerSample || canUndo;
   $('btn-set-timer').hidden = offerSample || !showsTimer(timerMode);
 
   // Suggestions AI: where Apple Intelligence is.
@@ -1626,7 +1697,7 @@ function openMenu() {
     const isCards = mode() === 'cards';
     items.push(
       { label: 'Save', icon: 'save', shortcut: 'mod+s', disabled: !notes.hasUnsavedChanges(), onSelect: () => saveScript('save_note_menu') },
-      { label: 'Save as New…', icon: 'docPlus', shortcut: 'mod+shift+s', disabled: !notes.hasScript(), onSelect: saveScriptAsNew },
+      { label: 'Duplicate', icon: 'duplicate', shortcut: 'mod+shift+s', disabled: !note || !notes.hasScript(), onSelect: duplicateOpenScript },
       { label: 'Version History', icon: 'history', disabled: !note || notes.versionCount(note.id) < 2, onSelect: () => openVersions() },
       { divider: true },
       { label: isCards ? 'New Deck' : 'New Script', icon: 'compose', shortcut: 'mod+n', onSelect: newScript },
@@ -1676,6 +1747,11 @@ function insertFormat(kind) {
     if (mode() !== 'cards') return;
     T.trackClick('split_card', 'home');
     cardEditor.splitCard();
+    return;
+  }
+  if (kind === 'undo') {
+    T.trackClick('undo_typing', 'home');
+    target.undo();
     return;
   }
   if (kind !== 'image') T.trackClick(kind === 'cue' ? 'insert_cue' : kind === 'anchor' ? 'insert_anchor' : `format_${kind}`, 'home');
@@ -1945,7 +2021,7 @@ function commitNumberField(input, key, range) {
 
 const SHORTCUTS_LOCAL = [
   ['Save', 'mod+s'],
-  ['Save as new', 'mod+shift+s'],
+  ['Duplicate', 'mod+shift+s'],
   ['New script or deck', 'mod+n'],
   ['Bold', 'mod+b'],
   ['Italic', 'mod+i'],
@@ -2104,6 +2180,7 @@ function wireHome() {
   $('format-bar').querySelector('[data-format="bold"]').title = `Bold (${ui.formatShortcut('mod+b')})`;
   $('format-bar').querySelector('[data-format="card"]').title = `Add Card: a new card at the caret (${ui.formatShortcut('mod+enter')})`;
   $('format-bar').querySelector('[data-format="italic"]').title = `Italic (${ui.formatShortcut('mod+i')})`;
+  $('format-bar').querySelector('[data-format="undo"]').title = `Undo Typing (${ui.formatShortcut('mod+z')})`;
 }
 
 function wireSettingsSheet() {
@@ -2200,7 +2277,7 @@ function wireKeyboard() {
 
     if (on('mod+shift+s')) {
       event.preventDefault();
-      void saveScriptAsNew();
+      if (app.source === 'script') void duplicateOpenScript();
     } else if (on('mod+s')) {
       event.preventDefault();
       void saveScript();

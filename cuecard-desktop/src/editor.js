@@ -49,6 +49,10 @@ export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImage
    *  where words would go in. */
   let marks = [];
 
+  /** The text as it was last put in, and whether it's been changed since. */
+  let original = '';
+  let hasTyped = false;
+
   /**
    * Draw the text. Every character takes the classes of whatever it belongs
    * to — a cue's brackets or its words, an anchor, an emphasis marker or the
@@ -141,14 +145,17 @@ export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImage
       input.setRangeText(replacement, start, end, 'end');
     }
     input.setSelectionRange(caret, selectionEnd);
+    written();
+  }
+
+  /** The text changed in here. */
+  function written() {
+    hasTyped = input.value !== original;
     paint();
     onChange?.(input.value);
   }
 
-  input.addEventListener('input', () => {
-    paint();
-    onChange?.(input.value);
-  });
+  input.addEventListener('input', written);
 
   // A click on a suggestion's words, or right where words would go in, picks it.
   input.addEventListener('click', () => {
@@ -229,10 +236,21 @@ export function createEditor(root, { onChange, onFocusChange, onKeyDown, onImage
     setText(text) {
       if (input.value === text) return;
       input.value = text;
+      original = text;
+      hasTyped = false;
       paint();
     },
 
     getText: () => input.value,
+
+    /** Whether Undo takes back something written here, rather than in what the
+     *  editor held before. */
+    canUndo: () => hasTyped && document.queryCommandEnabled('undo'),
+    undo() {
+      input.focus({ preventScroll: auto });
+      document.execCommand('undo');
+    },
+
     focus: () => input.focus({ preventScroll: auto }),
     isFocused: () => document.activeElement === input,
 

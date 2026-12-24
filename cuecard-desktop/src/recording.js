@@ -30,6 +30,9 @@ const AUDIO_TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;code
 const VIDEO_BITRATE = { 720: 6_000_000, 1080: 12_000_000, 2160: 40_000_000 };
 const AUDIO_BITRATE = { standard: 96_000, high: 256_000 };
 
+/** How long a video just saved can be watched from here. */
+const WATCH_TIME = 8000;
+
 export const RESOLUTION_NAMES = { 720: '720p HD', 1080: '1080p HD', 2160: '4K' };
 export const QUALITY_NAMES = { standard: 'Standard', high: 'High', lossless: 'Lossless' };
 export const QUALITY_DETAILS = {
@@ -256,7 +259,10 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   status.className = 'recorder-status';
   status.hidden = true;
   status.innerHTML = `
-    <p class="recorder-message" role="status" hidden></p>
+    <div class="recorder-said">
+      <p class="recorder-message" role="status" hidden></p>
+      <button class="recorder-watch" data-role="watch" hidden>${icon('play', 11)}Watch</button>
+    </div>
     <span class="recorder-time" hidden><span class="rec-dot"></span><span class="rec-clock">00:00</span></span>`;
 
   // Three places, recording or not, so the capsule keeps its size.
@@ -271,6 +277,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     <span class="recorder-level" aria-hidden="true" hidden>${icon('waveform', 20)}<span class="recorder-level-fill">${icon('waveform', 20)}</span></span>`;
   const barEl = {
     message: status.querySelector('.recorder-message'),
+    watch: status.querySelector('[data-role="watch"]'),
     time: status.querySelector('.recorder-time'),
     clock: status.querySelector('.rec-clock'),
     dot: status.querySelector('.rec-dot'),
@@ -293,13 +300,20 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     meterFrame: null,
     clockTimer: null,
     message: '',
+    /** The video just saved, as `{ id, scriptId }`, while Watch is offered. */
+    watchable: null,
+    watchTimer: null,
   };
 
   const isRecording = () => Boolean(state.take);
   const isPaused = () => Boolean(state.take?.pausedAt);
   const syncs = () => Boolean(reader?.syncs && settings.syncsCamera && state.panel === 'camera');
 
-  function setMessage(text) {
+  function setMessage(text, watchable = null) {
+    clearTimeout(state.watchTimer);
+    state.watchable = watchable;
+    if (watchable) state.watchTimer = setTimeout(() => setMessage(''), WATCH_TIME);
+    barEl.watch.hidden = !watchable;
     state.message = text || '';
     barEl.message.textContent = state.message;
     barEl.message.hidden = !state.message;
@@ -485,6 +499,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
       return;
     }
 
+    if (state.watchable) setMessage('');
     state.take = take;
     state.starting = false;
     T.track('take_started', { mode: screen, kind, quality: kind === 'audio' ? settings.audioQuality : String(settings.videoResolution) });
@@ -537,8 +552,9 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     render();
   }
 
-  /** End the take and file it. Resolves once it's on disk. */
-  async function stopTake() {
+  /** End the take and file it. Resolves once it's on disk. A video can be
+   *  watched right away, unless the camera's `closing`. */
+  async function stopTake({ closing = false } = {}) {
     const take = state.take;
     if (!take) return;
     // Whose take it is now: another script can be open by the time it's filed.
@@ -568,7 +584,11 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     try {
       const saved = await T.takes.finish(take.id, script, take.kind, duration);
       T.track('take_saved', { mode: screen, kind: take.kind, duration: Math.round(duration) });
-      if (saved) ui.showToast(take.kind === 'video' ? 'Video saved to Takes' : 'Audio saved to Takes');
+      if (saved && take.kind === 'video' && !closing && state.panel === 'camera' && !isRecording()) {
+        setMessage('Video saved to Takes', { id: take.id, scriptId: script });
+      } else if (saved) {
+        ui.showToast(take.kind === 'video' ? 'Video saved to Takes' : 'Audio saved to Takes');
+      }
     } catch (error) {
       setMessage(String(error?.message || error || 'The take couldn’t be saved.'));
       render();
@@ -581,7 +601,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
 
   async function setPanel(panel) {
     if (state.panel === panel) return;
-    if (isRecording()) await stopTake();
+    if (isRecording()) await stopTake({ closing: true });
     state.panel = panel;
     setMessage('');
     root.classList.toggle('has-camera', panel === 'camera');
@@ -710,9 +730,21 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   barEl.settings.addEventListener('click', () => void openSettingsMenu());
   barEl.takes.addEventListener('click', () => {
     T.trackClick(state.panel === 'camera' ? 'camera_takes' : 'audio_takes', screen);
-    if (reader?.isPlaying?.()) reader.pause();
-    openTakesSheet({ scriptId: scriptId() });
+    openTakes({ scriptId: scriptId() });
   });
+  barEl.watch.addEventListener('click', () => {
+    if (!state.watchable) return;
+    const { id, scriptId: script } = state.watchable;
+    T.trackClick('camera_watch_take', screen);
+    setMessage('');
+    openTakes({ scriptId: script, playing: id });
+  });
+
+  /** The reader waits while takes are looked at. */
+  function openTakes(options) {
+    if (reader?.isPlaying?.()) reader.pause();
+    openTakesSheet({ ...options, onClose: () => reader?.resume?.() });
+  }
   barEl.record.addEventListener('click', () => {
     const kind = state.panel === 'camera' ? 'camera' : 'audio';
     if (isRecording()) {

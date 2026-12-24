@@ -10,7 +10,7 @@
  */
 
 import { getStored, setStored } from './tauri.js';
-import { hasSeparators, limitedTitle, normalizingTags, plainText } from './parser.js';
+import { TITLE_LIMIT, hasSeparators, limitedTitle, normalizingTags, plainText } from './parser.js';
 
 export const MODES = ['teleprompter', 'cards'];
 
@@ -125,6 +125,19 @@ export const state = {
   versions: {},
 };
 
+/**
+ * The script just deleted, kept whole while Undo is offered, with what the
+ * editor held if it was open there: it may have had changes that weren't saved.
+ */
+let deleted = null;
+let deletionTimer = null;
+
+/** The script Undo would bring back, or null. */
+export const deletedNote = () => deleted?.note || null;
+
+/** How long a deleted script can be brought back. */
+const UNDO_TIME = 6000;
+
 const listeners = new Set();
 export function onNotesChange(fn) {
   listeners.add(fn);
@@ -170,6 +183,11 @@ export async function applyFolderChanges(changes) {
 
   for (const incoming of changes.updated) {
     const note = { ...incoming, collection: named(incoming.collection) };
+    // Just deleted here: it's kept as it would come back.
+    if (deleted?.note.id === note.id) {
+      deleted.note = note;
+      continue;
+    }
     const existing = noteById(note.id);
     // A script open in the editor with nothing unsaved follows its file.
     for (const mode of MODES) {
@@ -190,6 +208,7 @@ export async function applyFolderChanges(changes) {
   }
 
   for (const id of changes.deleted) {
+    if (deleted?.note.id === id) continue;
     state.saved = state.saved.filter((note) => note.id !== id);
     delete state.versions[id];
     // What was open stays in the editor, as a script of its own again.
@@ -432,7 +451,9 @@ function firstLine(content) {
 let draftTimer = null;
 
 const persistDrafts = () => setStored(KEY_DRAFTS, state.drafts);
-const persistSaved = () => setStored(KEY_SAVED, state.saved);
+/** With the script that can still be brought back, so that quitting before it's
+ *  gone for good leaves it in the library. */
+const persistSaved = () => setStored(KEY_SAVED, deleted ? [...state.saved, deleted.note] : state.saved);
 const persistVersions = () => setStored(KEY_VERSIONS, state.versions);
 const persistCollections = () => setStored(KEY_COLLECTIONS, state.collections);
 
@@ -551,6 +572,19 @@ export async function saveAsNew(title, mode = state.mode) {
   return note;
 }
 
+/** A name for a script from its first words, for one saved without being given
+ *  a name. */
+export function titleFrom(content, mode = state.mode) {
+  const line = plainText(content).split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).find(Boolean) || '';
+  let title = line;
+  if (line.length > TITLE_LIMIT) {
+    // At the end of a word, if there's one that fits.
+    const space = line.slice(0, TITLE_LIMIT + 1).lastIndexOf(' ');
+    title = line.slice(0, space > 0 ? space : TITLE_LIMIT);
+  }
+  return title.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '') || (mode === 'cards' ? 'New Deck' : 'New Script');
+}
+
 /** Save over the script that is open, as its next version. */
 export async function saveCurrent(mode = state.mode) {
   const note = currentNote(mode);
@@ -620,19 +654,73 @@ export async function duplicateNote(id) {
   return copy;
 }
 
+/**
+ * Take a script out of the library, to be deleted for good in a moment unless
+ * that's undone.
+ */
 export async function deleteNote(id) {
-  void folder?.remove([id]);
-  state.saved = state.saved.filter((note) => note.id !== id);
-  delete state.versions[id];
-  for (const mode of MODES) {
-    if (state.drafts[mode].noteId === id) state.drafts[mode] = emptyDraft();
-  }
-  await Promise.all([persistSaved(), persistVersions(), persistDrafts()]);
+  await finishDeleting();
+  const note = noteById(id);
+  if (!note) return;
+  const isOpen = state.drafts[note.mode].noteId === id;
+  deleted = { note, openText: isOpen ? state.drafts[note.mode].text : null };
+  state.saved = state.saved.filter((n) => n.id !== id);
+  if (isOpen) state.drafts[note.mode] = emptyDraft();
+  deletionTimer = setTimeout(() => void finishDeleting(), UNDO_TIME);
   changed();
+  await persistDrafts();
 }
+
+/**
+ * Put the script just deleted back as it was, open in the editor again with
+ * whatever wasn't saved. If something else has been started there since, those
+ * changes are saved to the script instead.
+ */
+export async function undoDelete() {
+  if (!deleted) return;
+  clearTimeout(deletionTimer);
+  const { note, openText } = deleted;
+  deleted = null;
+  // Its collection may have been deleted meanwhile.
+  note.collection = canonicalCollection(note.collection);
+  state.saved.unshift(note);
+  if (openText !== null) {
+    const d = state.drafts[note.mode];
+    if (!d.noteId && !d.text) {
+      state.drafts[note.mode] = { text: openText, noteId: note.id, collection: note.collection };
+    } else if (openText !== note.content) {
+      const previous = { ...note };
+      note.content = openText;
+      note.updatedAt = now();
+      recordVersion(note, previous);
+    }
+  }
+  changed();
+  await Promise.all([persistSaved(), persistVersions(), persistDrafts()]);
+  void folder?.sync();
+}
+
+/** Delete the script for good, with its versions and its file in the storage
+ *  folder. */
+export async function finishDeleting({ andSync = true } = {}) {
+  if (!deleted) return;
+  clearTimeout(deletionTimer);
+  const { id } = deleted.note;
+  deleted = null;
+  delete state.versions[id];
+  void folder?.remove([id]);
+  changed();
+  await Promise.all([persistSaved(), persistVersions()]);
+  // The folder wasn't looked at meanwhile.
+  if (andSync) void folder?.sync();
+}
+
+/** What a script being kept for Undo holds, for the pictures it places. */
+export const deletedTexts = () => (deleted ? [deleted.note.content, deleted.openText || ''] : []);
 
 /** Every saved script, gone. What's being written and was never saved stays. */
 export async function deleteAll() {
+  await finishDeleting();
   void folder?.remove(state.saved.map((note) => note.id));
   state.saved = [];
   state.versions = {};
@@ -690,6 +778,7 @@ export async function renameCollection(from, to) {
   const old = canonicalCollection(from);
   state.collections = state.collections.map((c) => (c === old ? clean : c));
   for (const note of state.saved) if (note.collection === old) note.collection = clean;
+  if (deleted?.note.collection === old) deleted.note.collection = clean;
   for (const mode of MODES) if (state.drafts[mode].collection === old) state.drafts[mode].collection = clean;
   await Promise.all([persistCollections(), persistSaved(), persistDrafts()]);
   changed();

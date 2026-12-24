@@ -56,7 +56,12 @@ pub fn start(_text: String) {
                 drop(state);
                 emit_event(json!({ "type": "voice", "status": "listening" }));
             }
-            Err(error) => unavailable(reason(error.code())),
+            Err(error) => emit_event(json!({
+                "type": "voice",
+                "status": "unavailable",
+                "reason": reason(error.code()),
+                "denied": denied(error.code()),
+            })),
         }
     });
 }
@@ -103,6 +108,15 @@ fn reason(code: HRESULT) -> &'static str {
         }
         ACCESS_DENIED => "Allow microphone access in Windows Settings › Privacy & security › Microphone",
         _ => "Speech recognition couldn't start",
+    }
+}
+
+/// What Windows Settings doesn't allow, if that's why, as the Mac names it.
+fn denied(code: HRESULT) -> Option<&'static str> {
+    match code {
+        PRIVACY_POLICY_NOT_ACCEPTED => Some("speech"),
+        ACCESS_DENIED => Some("microphone"),
+        _ => None,
     }
 }
 

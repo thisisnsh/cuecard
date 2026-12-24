@@ -77,6 +77,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
 
     <div class="reader-dock is-deck">
       <div class="follow-row" hidden>
+        <button class="follow-switch" data-role="allow" hidden></button>
         <button class="follow-switch" data-role="follow"></button>
       </div>
     </div>`;
@@ -93,6 +94,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     dock: root.querySelector('.reader-dock'),
     followRow: root.querySelector('.follow-row'),
     follow: root.querySelector('[data-role="follow"]'),
+    allow: root.querySelector('[data-role="allow"]'),
   };
 
   const deck = {
@@ -126,12 +128,20 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     onStatus: () => renderFollow(),
     onProgress: (character) => voiceReached(character),
     readingCharacter: () => readingCharacter(),
+    onReturn: () => carryOn(),
   });
 
   const recording = createReaderRecording({
     root,
     mode: 'cards',
     scriptId: () => scriptId?.() ?? 'draft-cards',
+    // A take being played isn't the reader's voice.
+    reader: {
+      syncs: false,
+      pause: () => holdStill(),
+      isPlaying: () => voice.isActive,
+      resume: () => carryOn(),
+    },
     onSettings: () => openSettings('recording'),
   });
   header.trailing.prepend(recording.buttons);
@@ -513,10 +523,11 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
   function renderFollow() {
     const shown = canFollowVoice();
     el.followRow.hidden = !shown;
-    if (shown) renderFollowSwitch(el.follow, { on: deck.follows, status: voice.status });
+    if (shown) renderFollowSwitch(el.follow, el.allow, { on: deck.follows, status: voice.status });
   }
 
   el.follow.addEventListener('click', () => setFollows(!deck.follows));
+  el.allow.addEventListener('click', () => voice.allow());
 
   /** Voice Control stops listening while Settings or the shortcuts are up, so
    *  no card turns, and listens again once they're closed. */

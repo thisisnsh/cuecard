@@ -10,7 +10,8 @@ import Speech
 /// Events, through `emit`:
 /// - `{"type": "voice", "status": "listening" | "idle"}`
 /// - `{"type": "voice", "status": "unavailable", "reason": "…"}`, with
-///   `"stopped": true` if it had been listening until then
+///   `"stopped": true` if it had been listening until then, and `"denied"`,
+///   `"speech"` or `"microphone"`, if that isn't allowed in System Settings
 /// - `{"type": "voice-words", "words": ["…"]}`: every word of the utterance
 ///   recognized so far. A new utterance starts its list over.
 @MainActor
@@ -42,9 +43,10 @@ final class SpeechListener {
         let current = generation
         contextualWords = Self.distinctiveWords(in: text)
 
-        guard await Self.requestPermissions() else {
+        if let denied = await Self.requestPermissions() {
             guard current == generation else { return }
-            unavailable("Allow the microphone and speech recognition in System Settings")
+            unavailable(denied == "speech" ? "Allow speech recognition in System Settings"
+                                           : "Allow the microphone in System Settings", denied: denied)
             return
         }
         guard current == generation else { return }
@@ -97,12 +99,14 @@ final class SpeechListener {
         if wasListening { emit(["type": "voice", "status": "idle"]) }
     }
 
-    private func unavailable(_ reason: String) {
+    private func unavailable(_ reason: String, denied: String? = nil) {
         let stopped = isListening
         // Not idle first: the reason is all there is to say.
         isListening = false
         stop()
-        emit(["type": "voice", "status": "unavailable", "reason": reason, "stopped": stopped])
+        var event: [String: Any] = ["type": "voice", "status": "unavailable", "reason": reason, "stopped": stopped]
+        if let denied { event["denied"] = denied }
+        emit(event)
     }
 
     private static let stoppedReason = "The microphone stopped"
@@ -254,14 +258,16 @@ final class SpeechListener {
 
     // MARK: Setup
 
-    private static func requestPermissions() async -> Bool {
+    /// What isn't allowed, `speech` or `microphone`, or nil if both are.
+    private static func requestPermissions() async -> String? {
         let speech = await withCheckedContinuation { continuation in
             SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
         }
-        guard speech else { return false }
-        return await withCheckedContinuation { continuation in
+        guard speech else { return "speech" }
+        let microphone = await withCheckedContinuation { continuation in
             AVCaptureDevice.requestAccess(for: .audio) { continuation.resume(returning: $0) }
         }
+        return microphone ? nil : "microphone"
     }
 
     /// A recognizer for the script's language that works on this Mac. It has

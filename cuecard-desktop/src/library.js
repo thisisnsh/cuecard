@@ -5,8 +5,9 @@
  */
 
 import { icon } from './icons.js';
+import { compareRanks, createSearch, createSearchIndex, snippet, splitWords } from './search.js';
 import * as notes from './notes.js';
-import { cards as cardsOf } from './parser.js';
+import { cards as cardsOf, plainText } from './parser.js';
 import { getStored, setStored, trackClick } from './tauri.js';
 import * as ui from './ui.js';
 
@@ -65,6 +66,22 @@ function rowDate(iso, group) {
   }
 }
 
+/** After this many times the app is opened, the backup warning put away with
+ *  Not Now is shown in full again. */
+const OPENS_BEFORE_EXPANDING = 5;
+
+/** `text` with the words searched for picked out. */
+function pickedOut(text, search) {
+  let html = '';
+  let at = 0;
+  for (const [start, end] of search.matches(splitWords(text))) {
+    if (start < at) continue;
+    html += `${esc(text.slice(at, start))}<b class="search-match">${esc(text.slice(start, end))}</b>`;
+    at = end;
+  }
+  return html + esc(text.slice(at));
+}
+
 const cardCount = (content) => {
   const count = cardsOf(content).length;
   return count === 1 ? '1 Card' : `${count} Cards`;
@@ -82,33 +99,42 @@ export function createLibrary(el, handlers) {
     query: '',
     /** What the detail pane shows: 'script', or 'slides' for the live deck. */
     source: 'script',
+    /** The backup warning is on one line, after Not Now. */
+    warningShrunk: false,
+    /** A file is being read in. */
+    importing: false,
   };
+  const searchIndex = createSearchIndex(plainText);
+  let warningHtml = '';
+  let undoHtml = '';
+
+  async function shrinkWarning(shrunk) {
+    view.warningShrunk = shrunk;
+    await setStored('library_warning_shrunk', shrunk);
+    await setStored('library_warning_opens', 0);
+  }
 
   async function load() {
     const sort = await getStored('library_sort');
     if (SORTS.some((s) => s.id === sort)) view.sort = sort;
     view.collection = (await getStored('library_collection')) || '';
+    view.warningShrunk = Boolean(await getStored('library_warning_shrunk'));
+    if (view.warningShrunk && !handlers.folderInfo?.().chosen) {
+      const opens = ((await getStored('library_warning_opens')) || 0) + 1;
+      if (opens >= OPENS_BEFORE_EXPANDING) await shrinkWarning(false);
+      else await setStored('library_warning_opens', opens);
+    }
   }
 
   /** The collection shown, or null for All. One deleted since it was chosen is All. */
   const collection = () => (view.collection && notes.hasCollection(view.collection) ? view.collection : null);
 
-  const trimmedQuery = () => view.query.trim().toLowerCase();
-
-  const matches = (title, content) => {
-    const query = trimmedQuery();
-    if (!query) return true;
-    return title.toLowerCase().includes(query) || notes.preview(content).toLowerCase().includes(query);
-  };
-
-  /** The saved notes shown: the chosen collection's, or every one under All,
-   *  of the chosen mode, matching the search, in the chosen order. */
+  /** The saved notes of the chosen mode, in the chosen collection or under
+   *  All, in the chosen order. */
   function shownNotes() {
     const mode = notes.state.mode;
     const chosen = collection();
-    const shown = notes.state.saved.filter(
-      (note) => note.mode === mode && (!chosen || note.collection === chosen) && matches(note.title, note.content)
-    );
+    const shown = notes.state.saved.filter((note) => note.mode === mode && (!chosen || note.collection === chosen));
     if (view.sort === 'title') return shown.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
     const key = view.sort === 'created' ? 'createdAt' : 'updatedAt';
     return shown.sort((a, b) => (b[key] || '').localeCompare(a[key] || ''));
@@ -118,7 +144,29 @@ export function createLibrary(el, handlers) {
   function showsDraft() {
     const draft = notes.draft();
     const chosen = collection();
-    return !draft.noteId && notes.hasScript() && (!chosen || draft.collection === chosen) && matches('', draft.text);
+    return !draft.noteId && notes.hasScript() && (!chosen || draft.collection === chosen);
+  }
+
+  const draftTitle = () => (notes.state.mode === 'cards' ? 'New Deck' : 'New Script');
+
+  /**
+   * What the list shows, a null for the draft: the draft and then the notes in
+   * order, or while searching, the ones that match, the best first. Just as
+   * good a match, they stay in the chosen order.
+   */
+  function shownItems(search) {
+    const items = [...(showsDraft() ? [null] : []), ...shownNotes()];
+    if (search.isEmpty) return items;
+    return items
+      .map((note) => ({
+        note,
+        rank: note
+          ? searchIndex.rank(note.id, note.title, note.content, search)
+          : searchIndex.rank('', draftTitle(), notes.draft().text, search),
+      }))
+      .filter((item) => item.rank)
+      .sort((a, b) => compareRanks(b.rank, a.rank))
+      .map((item) => item.note);
   }
 
   const kindName = () => (notes.state.mode === 'cards' ? 'Decks' : 'Scripts');
@@ -131,8 +179,57 @@ export function createLibrary(el, handlers) {
     el.sectionTitle.textContent = kindName();
     el.search.placeholder = `Search ${kindName()}`;
     renderChips();
+    renderWarning();
     renderList({ source, selectedId });
+    renderUndo();
     renderFooter();
+  }
+
+  /**
+   * Says plainly that scripts are only in CueCard until there's a storage
+   * folder, and offers to choose one. Not Now shrinks it to a line, but it
+   * can't be put away. With a folder that can't be reached, says that.
+   */
+  function renderWarning() {
+    const where = handlers.folderInfo?.() || {};
+    const isUnreachable = Boolean(where.chosen && !where.reachable);
+    el.warning.hidden = Boolean(where.chosen) && !isUnreachable;
+    if (el.warning.hidden) return;
+    const isShrunk = view.warningShrunk && !isUnreachable;
+    el.warning.classList.toggle('is-shrunk', isShrunk);
+    const html = isShrunk
+      ? `<button class="backup-line" data-act="choose">
+          <span class="note-dot" aria-hidden="true"></span><span>Not Backed Up</span><span class="backup-choose">Choose Folder</span>
+        </button>`
+      : `<h3 class="backup-title"><span class="note-dot" aria-hidden="true"></span>${isUnreachable ? "Storage Folder Can't Be Reached" : "Your Scripts Aren't Backed Up"}</h3>
+        <p class="backup-text">${isUnreachable
+          ? "Your scripts are only kept in CueCard until it's back. Choose it again if it moved."
+          : 'They are only kept inside CueCard. Choose a folder to keep each one as a file too.'}</p>
+        <div class="backup-actions">
+          <button class="backup-choose" data-act="choose">${isUnreachable ? 'Choose Folder Again' : 'Choose Folder'}</button>
+          ${isUnreachable ? '' : '<button class="backup-later" data-act="not-now">Not Now</button>'}
+        </div>`;
+    // Drawn on every key typed, so only when it's changed: the button a click
+    // started on has to still be there when it ends.
+    if (warningHtml === html) return;
+    warningHtml = html;
+    el.warning.innerHTML = html;
+  }
+
+  /** The script just deleted, and a way to bring it back. */
+  function renderUndo() {
+    const note = notes.deletedNote();
+    const place = note ? handlers.deletedTakesPlace?.() : '';
+    const html = !note ? '' : `
+      <span class="undo-text">
+        <span class="undo-title"><span class="undo-name">“${esc(note.title)}”</span> deleted</span>
+        ${place ? `<span class="undo-detail">Its takes stay in ${esc(place)}.</span>` : ''}
+      </span>
+      <button class="tinted-btn" data-act="undo">Undo</button>`;
+    if (undoHtml === html) return;
+    undoHtml = html;
+    el.undo.classList.toggle('is-shown', Boolean(note));
+    el.undo.innerHTML = html;
   }
 
   /** Teleprompter, Cards, or the live deck when that is what's showing. */
@@ -170,28 +267,31 @@ export function createLibrary(el, handlers) {
   }
 
   function renderList({ source, selectedId }) {
-    const list = shownNotes();
+    const search = createSearch(view.query);
     const rows = [];
     const draftSelected = source === 'script' && !notes.draft().noteId;
-
-    if (showsDraft()) {
-      rows.push(rowHtml({
-        id: '',
-        title: notes.state.mode === 'cards' ? 'New Deck' : 'New Script',
-        preview: notes.preview(notes.draft().text),
-        detail: notes.state.mode === 'cards' ? cardCount(notes.draft().text) : '',
-        badge: 'Draft',
-        collectionName: notes.draft().collection,
-        selected: draftSelected,
-      }));
-    }
+    const titleHtml = (title) => (search.isEmpty ? esc(title) : pickedOut(title, search));
+    const previewHtml = (content) =>
+      (search.isEmpty ? esc(notes.preview(content)) : pickedOut(snippet(plainText(content), search), search));
 
     // Searched, or sorted by title, they're one list. Otherwise in sections by
     // when they were edited or made.
-    const grouped = !trimmedQuery() && view.sort !== 'title';
+    const grouped = search.isEmpty && view.sort !== 'title';
     const now = new Date();
     let lastGroup = null;
-    for (const note of list) {
+    for (const note of shownItems(search)) {
+      if (!note) {
+        rows.push(rowHtml({
+          id: '',
+          title: titleHtml(draftTitle()),
+          preview: previewHtml(notes.draft().text),
+          detail: notes.state.mode === 'cards' ? cardCount(notes.draft().text) : '',
+          badge: 'Draft',
+          collectionName: notes.draft().collection,
+          selected: draftSelected,
+        }));
+        continue;
+      }
       const stamp = view.sort === 'created' ? note.createdAt : note.updatedAt;
       const group = grouped ? dateGroup(stamp, now) : null;
       if (grouped && group !== lastGroup) {
@@ -202,8 +302,8 @@ export function createLibrary(el, handlers) {
       const date = grouped ? rowDate(stamp, group) : rowDate(stamp, 'earlier');
       rows.push(rowHtml({
         id: note.id,
-        title: note.title,
-        preview: notes.preview(note.content),
+        title: titleHtml(note.title),
+        preview: previewHtml(note.content),
         detail: [note.mode === 'cards' ? cardCount(note.content) : '', date].filter(Boolean).join(' · '),
         badge: selected && notes.hasUnsavedChanges() ? 'Unsaved' : null,
         collectionName: collection() ? null : note.collection,
@@ -216,7 +316,7 @@ export function createLibrary(el, handlers) {
     const empty = !rows.length;
     el.empty.hidden = !empty;
     if (empty) {
-      el.empty.innerHTML = trimmedQuery()
+      el.empty.innerHTML = !search.isEmpty
         ? `<strong>No Results</strong><span>Nothing in your ${kindName().toLowerCase()} matches “${esc(view.query.trim())}”.</span>`
         : collection()
           ? `<strong>Nothing in “${esc(collection())}”</strong><span>Right-click a ${notes.state.mode === 'cards' ? 'deck' : 'script'} and choose Add to Collection.</span>`
@@ -224,6 +324,7 @@ export function createLibrary(el, handlers) {
     }
   }
 
+  /** A row, with its title and preview as markup already. */
   function rowHtml({ id, title, preview, detail, badge, collectionName, selected }) {
     const tag = collectionName
       ? `<span class="row-collection"><span class="chip-dot" style="background: var(--color-${collectionColor(collectionName)})"></span>${esc(collectionName)}</span>`
@@ -233,8 +334,8 @@ export function createLibrary(el, handlers) {
       <div class="note-row${selected ? ' is-selected' : ''}" data-id="${ui.escapeAttribute(id)}" role="button" tabindex="0"
         aria-current="${selected}">
         <span class="note-text">
-          <span class="note-title">${badge ? '<span class="note-dot" aria-hidden="true"></span>' : ''}${esc(title)}</span>
-          ${preview ? `<span class="note-preview">${esc(preview)}</span>` : ''}
+          <span class="note-title">${badge ? '<span class="note-dot" aria-hidden="true"></span>' : ''}<span class="note-name">${title}</span></span>
+          ${preview ? `<span class="note-preview">${preview}</span>` : ''}
           ${meta || badge ? `<span class="note-meta">${badge ? `<span class="note-badge">${esc(badge)}</span>` : ''}${meta}</span>` : ''}
         </span>
         <button class="icon-btn is-small note-more" data-act="more" aria-label="More" title="More">${icon('ellipsisPlain', 15)}</button>
@@ -250,7 +351,7 @@ export function createLibrary(el, handlers) {
       line = notes.state.saved.length ? 'Your scripts stay on this computer.' : 'Scripts stay on this computer.';
     } else if (!where.reachable) {
       glyph = 'folder';
-      line = "The storage folder can't be reached, so your scripts stay only on this computer until it's back.";
+      line = "Scripts stay on this computer until the folder's back.";
     } else {
       glyph = where.icloud ? 'cloud' : 'folder';
       line = where.icloud
@@ -380,6 +481,18 @@ export function createLibrary(el, handlers) {
     ui.showMenu(anchor, items);
   }
 
+  /** What + starts: a script from nothing, or from a file. */
+  function newMenu() {
+    ui.showMenu(el.add, [
+      { label: notes.state.mode === 'cards' ? 'New Deck' : 'New Script', icon: 'compose', shortcut: 'mod+n', onSelect: () => handlers.onNew() },
+      {
+        label: 'Import File…',
+        icon: 'docDown',
+        onSelect: () => handlers.onImport(),
+      },
+    ]);
+  }
+
   // ---------------------------------------------------------------------------
   // WIRING
   // ---------------------------------------------------------------------------
@@ -471,11 +584,37 @@ export function createLibrary(el, handlers) {
     trackClick('library_menu', 'library');
     libraryMenu(el.more);
   });
-  el.add.addEventListener('click', () => handlers.onNew());
+  el.add.addEventListener('click', () => {
+    if (view.importing) return;
+    trackClick('library_new_menu', 'library');
+    newMenu();
+  });
+
+  el.warning.addEventListener('click', (event) => {
+    const act = event.target.closest('[data-act]')?.dataset.act;
+    if (act === 'choose') handlers.onChooseFolder();
+    if (act === 'not-now') {
+      trackClick('storage_warning_not_now', 'library');
+      void shrinkWarning(true);
+      handlers.onChange();
+    }
+  });
+
+  el.undo.addEventListener('click', (event) => {
+    if (event.target.closest('[data-act="undo"]')) handlers.onUndoDelete();
+  });
 
   return {
     load,
     render,
+    /** The backup warning in full again, as once the folder's no longer used. */
+    expandWarning: () => shrinkWarning(false),
+    /** A file is being read in: + turns meanwhile. */
+    setImporting(importing) {
+      view.importing = importing;
+      el.add.classList.toggle('is-busy', importing);
+      el.add.setAttribute('aria-busy', String(importing));
+    },
     /** The collection a new or imported script goes in: the one being shown. */
     collection,
     focusSearch() {

@@ -7,7 +7,7 @@
 
 import { onNative, voiceStart, voiceStop } from './native.js';
 import { plainEmphasis, segments } from './parser.js';
-import { track, trackClick } from './tauri.js';
+import { isMac, openUrl, track, trackClick } from './tauri.js';
 import { icon, iconMask } from './icons.js';
 import { escapeHtml } from './ui.js';
 
@@ -197,6 +197,17 @@ export function spokenDeck(cards) {
   };
 }
 
+/** Where the system's settings allow what Voice Control needs. */
+const PRIVACY = isMac
+  ? {
+      microphone: { label: 'Allow Microphone', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone' },
+      speech: { label: 'Allow Speech Recognition', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition' },
+    }
+  : {
+      microphone: { label: 'Allow Microphone', url: 'ms-settings:privacy-microphone' },
+      speech: { label: 'Allow Speech Recognition', url: 'ms-settings:privacy-speech' },
+    };
+
 /** Long enough a session to be worth asking how it went. */
 export const VOICE_FEEDBACK_SECONDS = 5;
 
@@ -204,10 +215,13 @@ export const VOICE_FEEDBACK_SECONDS = 5;
  * Listens and follows. `onProgress` gets each character of the script the
  * voice reaches; `readingCharacter` says where the reading line is now, so a
  * scroll or a card turned by hand is followed from where it left the script.
+ * `onReturn` is called when the reader comes back from allowing the
+ * microphone, to listen again.
  */
-export function createVoiceFollower({ mode, onStatus, onProgress, readingCharacter }) {
+export function createVoiceFollower({ mode, onStatus, onProgress, readingCharacter, onReturn }) {
   let tracker = null;
-  /** idle, starting, listening, or unavailable with `reason`. */
+  /** idle, starting, listening, or unavailable with `reason`, and with what
+   *  the system doesn't allow, if that's why, in `denied`. */
   let status = { state: 'idle' };
   let listeningSince = null;
   let stops = [];
@@ -275,7 +289,7 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
             track('follow_voice_unavailable', { mode, reason: event.reason || '' });
             // Only the teleprompter has a Play button to listen again with.
             const again = event.stopped && mode === 'teleprompter' ? '. Click Play.' : '';
-            setStatus({ state: 'unavailable', reason: `${event.reason || 'Voice Control couldn’t start'}${again}` });
+            setStatus({ state: 'unavailable', reason: `${event.reason || 'Voice Control couldn’t start'}${again}`, denied: PRIVACY[event.denied] ? event.denied : null });
           } else if (event.status === 'idle' && status.state === 'listening') {
             endListening();
             setStatus({ state: 'idle' });
@@ -295,6 +309,17 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
         void voiceStop();
         setStatus({ state: 'idle' });
       }
+    },
+
+    /** Open the system's settings where what Voice Control needs is allowed. */
+    allow() {
+      const page = PRIVACY[status.denied];
+      if (!page) return;
+      trackClick('follow_voice_allow', mode, { needs: status.denied });
+      void openUrl(page.url);
+      window.addEventListener('focus', () => {
+        if (status.state === 'unavailable' && status.denied) onReturn?.();
+      }, { once: true });
     },
 
     /** Back to the top: the next words are looked for from there. */
@@ -341,6 +366,8 @@ function followVoiceSwitchHtml({ on, status }) {
   if (!on) {
     return `<span class="ai-mic" style='--icon: ${iconMask('micFill')}'></span><span class="follow-text">Start Voice Control</span>`;
   }
+  // Allow beside it says the rest.
+  if (status.denied) return `<span class="follow-off">${icon('xmark', 11, 2.4)}</span>`;
   if (status.state === 'unavailable') {
     return `<span class="follow-warning">${icon('warning', 15)}</span><span class="follow-text">${escapeHtml(status.reason)}</span><span class="follow-off">${icon('xmark', 10, 2.4)}</span>`;
   }
@@ -348,8 +375,15 @@ function followVoiceSwitchHtml({ on, status }) {
   return `<span class="ai-icon${live ? ' is-live' : ''}">${icon(status.state === 'idle' ? 'micSlash' : 'waveform', 15)}</span><span class="follow-text">Stop Voice Control</span>`;
 }
 
-/** Draw the capsule on its button, named for what a click does. */
-export function renderFollowSwitch(button, { on, status }) {
+/** Draw the capsule on its button, named for what a click does, and `allow`
+ *  beside it while the system doesn't let Voice Control listen. */
+export function renderFollowSwitch(button, allow, { on, status }) {
+  const page = on ? PRIVACY[status.denied] : null;
+  allow.hidden = !page;
+  if (page) {
+    allow.innerHTML = `<span class="follow-warning">${icon('warning', 15)}</span><span class="follow-text">${page.label}</span>`;
+    allow.title = status.reason;
+  }
   button.classList.toggle('is-on', on);
   button.innerHTML = followVoiceSwitchHtml({ on, status });
   const label = on ? 'Stop Voice Control' : 'Start Voice Control';

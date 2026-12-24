@@ -44,14 +44,17 @@
               <button class="section-btn" id="btn-library-menu" data-icon="ellipsisPlain" data-icon-size="15"
                 aria-label="Library Options" title="Library Options" aria-haspopup="menu"></button>
               <button class="section-btn" id="btn-new-script" data-icon="plus" data-icon-size="15"
-                aria-label="New" title="New"></button>
+                aria-label="New or Import" title="New or Import" aria-haspopup="menu"></button>
             </span>
           </h2>
+          <section class="backup-tile" id="library-warning" hidden></section>
           <div class="chips" id="library-chips"></div>
           <div class="library-list" id="library-list"></div>
           <p class="sidebar-empty" id="library-empty" hidden></p>
         </div>
 
+        <!-- Always there, so a screen reader says what's put in it. -->
+        <div class="undo-bar" id="library-undo" role="status"></div>
         <div class="sidebar-footer" id="library-footer"></div>
       </aside>
       <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
@@ -149,6 +152,9 @@
               </button>
               <button class="format-btn" data-format="italic" aria-label="Italic">
                 <span data-icon="italic" data-icon-size="15"></span>
+              </button>
+              <button class="format-btn" data-format="undo" aria-label="Undo Typing" disabled>
+                <span data-icon="undo" data-icon-size="16"></span>
               </button>
             </div>
 

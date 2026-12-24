@@ -18,6 +18,13 @@
     "core:window:allow-is-visible",
     "core:window:deny-internal-toggle-maximize",
     "opener:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "x-apple.systempreferences:*" },
+        { "url": "ms-settings:*" }
+      ]
+    },
     "store:default",
     "updater:default",
     "process:default",

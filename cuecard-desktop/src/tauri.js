@@ -173,13 +173,16 @@ export async function openUrl(url) {
 
 export const filesAvailable = () => Boolean(openDialog && readTextFile && saveDialog && writeTextFile);
 
-export async function pickTextFile() {
+/** A file to import as a script, as `{ path, text }`, or `{ path, bytes }` for
+ *  a document. `documentKind` says which files those are. */
+export async function pickScriptFile(documentKind) {
   const path = await openDialog({
     multiple: false,
     directory: false,
-    filters: [{ name: 'Script', extensions: ['txt', 'md', 'markdown', 'text'] }],
+    filters: [{ name: 'Script', extensions: ['txt', 'md', 'markdown', 'text', 'pdf', 'docx'] }],
   });
   if (!path) return null;
+  if (documentKind(String(path))) return { path: String(path), bytes: new Uint8Array(await readFile(path)) };
   return { path: String(path), text: await readTextFile(path) };
 }
 

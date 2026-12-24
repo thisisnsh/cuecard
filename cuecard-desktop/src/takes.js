@@ -33,11 +33,11 @@ export const draftTakesId = (mode) => `draft-${mode}`;
 
 /**
  * The Takes sheet: `scriptId`'s takes, with All Takes a click away, or every
- * take when there's no script.
+ * take when there's no script. It opens at the take `playing`, playing it.
  */
-export function openTakesSheet({ scriptId = null } = {}) {
+export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}) {
   T.trackScreen('takes');
-  const sheet = ui.presentSheet({ title: 'Takes', className: 'takes-sheet', onClose: () => revoke() });
+  const sheet = ui.presentSheet({ title: 'Takes', className: 'takes-sheet', onClose: () => { revoke(); onClose?.(); } });
   let showsAll = !scriptId;
   let takes = [];
   let filter = 'all';
@@ -245,5 +245,11 @@ export function openTakesSheet({ scriptId = null } = {}) {
     });
   }
 
-  void load();
+  void load().then(() => {
+    const take = playing && takes.find((t) => t.id === playing);
+    if (!take) return;
+    showTake(take);
+    // Its Play button is there if the window won't start it by itself.
+    void sheet.body.querySelector('video, audio')?.play().catch(() => {});
+  });
 }

@@ -28,7 +28,7 @@ import { SCRIPT_MARGIN_RANGE, clamp, setSetting, settings, timerDuration, timerS
 import { scriptHtml } from './ui.js';
 import { hydrateImages } from './images.js';
 import { icon } from './icons.js';
-import { track, trackClick } from './tauri.js';
+import { getStored, setStored, track, trackClick } from './tauri.js';
 import { canFollowVoice } from './native.js';
 import { createVoiceFollower, finishVoiceSession, renderFollowSwitch, trackFollowSwitch } from './voice.js';
 import { createReaderRecording } from './recording.js';
@@ -40,6 +40,12 @@ const DEFAULT_READING_LINE = 0.45;
 
 /** How long the controls stay up after the pointer stops moving, while playing. */
 const CONTROLS_LINGER = 2600;
+
+/** How to get the controls back is said for a moment as they fade, the first
+ *  few times only: by then it's known. */
+const HINT_KEY = 'prompter_hints_shown';
+const HINT_LIMIT = 3;
+const HINT_TIME = 3000;
 
 /** Lines from an anchor that still count as being on it. */
 const ANCHOR_SLACK = 0.25;
@@ -82,6 +88,8 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
 
     <div class="reader-dock">
       <div class="follow-row" hidden>
+        <button class="follow-switch" data-role="start-now" hidden><span class="follow-text">Start Now</span></button>
+        <button class="follow-switch" data-role="allow" hidden></button>
         <button class="follow-switch" data-role="follow"></button>
       </div>
 
@@ -98,7 +106,8 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
         </div>
         <button class="glass-btn is-round anchor-btn" data-role="next-anchor" aria-label="Next Anchor" title="Next anchor (→)">${icon('anchorNext', 19)}</button>
       </div>
-    </div>`;
+    </div>
+    <p class="controls-hint">Move the pointer for the controls</p>`;
 
   const header = readerBar(root);
   const el = {
@@ -118,6 +127,9 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     dock: root.querySelector('.reader-dock'),
     followRow: root.querySelector('.follow-row'),
     follow: root.querySelector('[data-role="follow"]'),
+    allow: root.querySelector('[data-role="allow"]'),
+    startNow: root.querySelector('[data-role="start-now"]'),
+    hint: root.querySelector('.controls-hint'),
   };
 
   const run = {
@@ -177,6 +189,9 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     },
     onProgress: (character) => voiceReached(character),
     readingCharacter: () => readingCharacter(),
+    onReturn: () => {
+      if (run.open && run.follows && !voice.isActive && !run.ruler) listen();
+    },
   });
 
   const recording = createReaderRecording({
@@ -588,6 +603,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     run.countingDown = true;
     run.countdownValue = settings.countdownSeconds;
     updateTransport();
+    renderFollow();
     updateTimer();
 
     run.countdownTimer = setInterval(() => {
@@ -606,6 +622,14 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     clearInterval(run.countdownTimer);
     run.countdownTimer = null;
     run.countingDown = false;
+  }
+
+  /** Start without waiting out the countdown. */
+  function skipCountdown() {
+    if (!run.countingDown) return;
+    trackClick('countdown_skip', 'teleprompter');
+    stopCountdown();
+    beginPlaying();
   }
 
   function play() {
@@ -628,6 +652,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     if (run.countingDown) {
       stopCountdown();
       updateTransport();
+      renderFollow();
       updateTimer();
       recording.readerPaused();
       onPlayStateChange?.(false);
@@ -747,13 +772,37 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
 
   function showControls() {
     root.classList.remove('is-idle');
+    hideHint();
     scheduleIdle();
+  }
+
+  let hintsShown = HINT_LIMIT;
+  void getStored(HINT_KEY).then((shown) => {
+    hintsShown = Number(shown) || 0;
+  });
+  let hintTimer = null;
+
+  /** Not where something stays up in the controls' place. */
+  function showHint() {
+    if (hintsShown >= HINT_LIMIT || run.follows || root.classList.contains('has-recorder')) return;
+    hintsShown += 1;
+    void setStored(HINT_KEY, hintsShown);
+    el.hint.classList.add('is-shown');
+    hintTimer = setTimeout(hideHint, HINT_TIME);
+  }
+
+  function hideHint() {
+    clearTimeout(hintTimer);
+    el.hint.classList.remove('is-shown');
   }
 
   function scheduleIdle() {
     clearTimeout(run.idleTimer);
     if (!isReading()) return;
-    run.idleTimer = setTimeout(() => root.classList.add('is-idle'), CONTROLS_LINGER);
+    run.idleTimer = setTimeout(() => {
+      root.classList.add('is-idle');
+      showHint();
+    }, CONTROLS_LINGER);
   }
 
   // =============================================================================
@@ -899,15 +948,21 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
 
   function renderFollow() {
     const shown = canFollow();
-    el.followRow.hidden = !shown;
+    // The countdown can be skipped from the same place.
+    el.followRow.hidden = !shown && !run.countingDown;
+    el.startNow.hidden = !run.countingDown;
+    el.follow.hidden = !shown || run.countingDown;
+    el.allow.hidden = true;
     root.classList.toggle('has-follow', shown);
     root.classList.toggle('is-following', run.follows);
     if (!shown) return;
-    renderFollowSwitch(el.follow, { on: run.follows, status: voice.status });
+    renderFollowSwitch(el.follow, el.allow, { on: run.follows, status: voice.status });
     updateTransport();
   }
 
   el.follow.addEventListener('click', () => setFollows(!run.follows));
+  el.allow.addEventListener('click', () => voice.allow());
+  el.startNow.addEventListener('click', skipCountdown);
 
   /** The guide follows the pointer while it's dragged; the script lines up
    *  with it once it's let go. */
@@ -1083,6 +1138,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     stopCountdown();
     stopLoop();
     clearTimeout(run.idleTimer);
+    hideHint();
     document.removeEventListener('keydown', onKeyDown, true);
     root.hidden = true;
     onPlayStateChange?.(false);
