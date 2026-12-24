@@ -101,7 +101,7 @@ private enum AllHelp {
         HelpTopic("Open a Script",
                   detail: "CueCard opens on your library, with every script and deck you saved. Tap one to write in it, and tap back to return. Switch between Teleprompter and Cards at the top."),
         HelpTopic("Find a Script",
-                  detail: "Type in the search field at the bottom of your library to find scripts by their title or by words in them. Each result shows the words it found."),
+                  detail: "Type in the search field at the bottom of your library to find scripts by their title or by words in them, in any order. The best match comes first, and each result shows the words it found."),
         HelpTopic("Save Your Work",
                   detail: "When there are changes, the editor says Unsaved at the bottom and Save appears at the top. Tap it to save. To take back what you just typed, tap Undo at the top while you write. To keep the changes as a separate script, tap ••• › Duplicate. A new script you haven't saved shows in the library as a draft."),
         HelpTopic("Rename, Duplicate or Delete",

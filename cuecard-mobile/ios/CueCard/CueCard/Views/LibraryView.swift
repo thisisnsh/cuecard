@@ -222,6 +222,7 @@ private struct LibraryList: View {
     @AppStorage(LibraryStorageWarning.opensKey) private var opensSinceShrunk = 0
 
     @State private var query = ""
+    @State private var searchIndex = LibrarySearchIndex()
     @FocusState private var isSearching: Bool
     @State private var walkthrough = Walkthrough()
     @State private var showingSettings = false
@@ -270,14 +271,29 @@ private struct LibraryList: View {
         query.trimmingCharacters(in: .whitespaces)
     }
 
+    private var search: LibrarySearch { LibrarySearch(trimmedQuery) }
+
     /// The saved notes shown: the chosen collection's, or every one under All,
-    /// of the chosen mode, matching the search, in the chosen order.
+    /// of the chosen mode, in the chosen order. While searching, the ones that
+    /// match, the best first.
     private var notes: [SavedNote] {
-        let shown = settingsService.savedNotes.filter { note in
-            (collection == nil || note.collection == collection)
-                && note.mode == mode
-                && matches(title: note.title, content: note.content)
+        let shown = sorted(settingsService.savedNotes.filter { note in
+            (collection == nil || note.collection == collection) && note.mode == mode
+        })
+        guard !search.isEmpty else { return shown }
+        // Just as good a match, they stay in the chosen order.
+        var found: [(place: Int, note: SavedNote, rank: LibrarySearch.Rank)] = []
+        for (place, note) in shown.enumerated() {
+            if let rank = rank(of: note) { found.append((place, note, rank)) }
         }
+        found.sort { a, b in
+            if a.rank == b.rank { return a.place < b.place }
+            return a.rank > b.rank
+        }
+        return found.map(\.note)
+    }
+
+    private func sorted(_ shown: [SavedNote]) -> [SavedNote] {
         switch sort {
         case .edited: return shown.sorted { $0.updatedAt > $1.updatedAt }
         case .created: return shown.sorted { $0.createdAt > $1.createdAt }
@@ -292,7 +308,7 @@ private struct LibraryList: View {
         return settingsService.noteId(for: mode) == nil
             && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && (collection == nil || settingsService.draftCollection(for: mode) == collection)
-            && matches(title: "", content: text)
+            && (search.isEmpty || draftRank != nil)
     }
 
     private var collections: [String] {
@@ -312,12 +328,11 @@ private struct LibraryList: View {
     }
 
     /// The notes listed below the open script, in sections by when they were
-    /// edited or made while sorted by date. Searched, or sorted by title,
-    /// they're one list.
+    /// edited or made while sorted by date. Sorted by title, they're one list.
     private var groups: [LibraryGroup] {
         let heroID = showsHero ? openNote?.id : nil
         let listed = notes.filter { $0.id != heroID }
-        guard trimmedQuery.isEmpty, sort != .title else {
+        guard sort != .title else {
             return listed.isEmpty ? [] : [LibraryGroup(kind: nil, notes: listed)]
         }
         let now = Date()
@@ -333,10 +348,25 @@ private struct LibraryList: View {
         return groups
     }
 
-    private func matches(title: String, content: String) -> Bool {
-        guard !trimmedQuery.isEmpty else { return true }
-        return title.localizedStandardContains(trimmedQuery)
-            || LibraryText.plain(content).localizedStandardContains(trimmedQuery)
+    /// How well a saved script matches the search, or nil if it doesn't.
+    private func rank(of note: SavedNote) -> LibrarySearch.Rank? {
+        searchIndex.rank(note.id.uuidString, title: note.title, content: note.content,
+                         plain: LibraryText.plain, for: search)
+    }
+
+    /// How well the script being written matches the search.
+    private var draftRank: LibrarySearch.Rank? {
+        searchIndex.rank("draft-\(mode.rawValue)", title: "", content: settingsService.notes(for: mode),
+                         plain: LibraryText.plain, for: search)
+    }
+
+    /// What's found, on both sides of a draft that's found too, by how well
+    /// each matches.
+    private var results: (aboveDraft: [SavedNote], belowDraft: [SavedNote]) {
+        let notes = notes
+        guard hasDraft, let draftRank else { return ([], notes) }
+        let above = notes.prefix { rank(of: $0).map { $0 > draftRank } ?? false }
+        return (Array(above), Array(notes.dropFirst(above.count)))
     }
 
     /// What the chosen mode's scripts are called.
@@ -371,18 +401,21 @@ private struct LibraryList: View {
             }
 
             if hasDraft || !notes.isEmpty {
-                if showsHero {
-                    heroRow
-                } else if hasDraft {
-                    draftRow(mode)
-                }
-                ForEach(groups) { group in
-                    if let title = group.kind?.title {
-                        groupHeader(title)
+                if search.isEmpty {
+                    if showsHero { heroRow }
+                    ForEach(groups) { group in
+                        if let title = group.kind?.title {
+                            groupHeader(title)
+                        }
+                        ForEach(group.notes) { note in
+                            noteRow(note, in: group.kind)
+                        }
                     }
-                    ForEach(group.notes) { note in
-                        noteRow(note, in: group.kind)
-                    }
+                } else {
+                    let results = results
+                    ForEach(results.aboveDraft) { noteRow($0, in: nil) }
+                    if hasDraft { draftRow(mode) }
+                    ForEach(results.belowDraft) { noteRow($0, in: nil) }
                 }
             } else {
                 emptyState
@@ -402,7 +435,10 @@ private struct LibraryList: View {
         .scrollDismissesKeyboard(.immediately)
         // Faded at the top only, into the lower half of the collections: at
         // the bottom the list runs on under the search, which floats over it.
-        .scrollEdgeFade(fadesEnd: false, startOverlap: collections.isEmpty ? 0 : chipsHeight / 2)
+        // Behind the collections it's over by the first row, which then needs
+        // no room of its own to be clear of it.
+        .scrollEdgeFade(insetContent: collections.isEmpty, fadesEnd: false,
+                        startOverlap: collections.isEmpty ? 0 : chipsHeight / 2)
         .background(AppColors.background(for: colorScheme).ignoresSafeArea())
         .animation(.easeInOut(duration: 0.2), value: mode)
         .animation(.easeInOut(duration: 0.2), value: collection)
@@ -1108,10 +1144,10 @@ private struct LibraryList: View {
         }
     }
 
-    /// How a script starts, or while searching, the words around the first
-    /// place it's found, with what was searched for standing out.
+    /// How a script starts, or while searching, the words around the best
+    /// match, with what was searched for standing out.
     private func preview(ofPlain plain: String) -> AttributedString {
-        LibraryText.highlighting(trimmedQuery, in: LibraryText.snippet(ofPlain: plain, around: trimmedQuery),
+        LibraryText.highlighting(search, in: LibraryText.snippet(ofPlain: plain, around: search),
                                  color: AppColors.textPrimary(for: colorScheme))
     }
 
@@ -2098,34 +2134,28 @@ enum LibraryText {
             .replacingOccurrences(of: "\n", with: " ")
     }
 
-    /// The words around the first place `query` is found, on one line, or how
-    /// the script starts.
-    static func snippet(ofPlain plain: String, around query: String) -> String {
-        guard !query.isEmpty,
-              let match = plain.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) else {
-            return preview(ofPlain: plain)
-        }
-        var start = plain.index(match.lowerBound, offsetBy: -30, limitedBy: plain.startIndex) ?? plain.startIndex
+    /// The words around the best match, on one line, or how the script starts.
+    static func snippet(ofPlain plain: String, around search: LibrarySearch) -> String {
+        guard !search.isEmpty, let match = search.bestMatch(in: .init(plain)) else { return preview(ofPlain: plain) }
+        var start = plain.index(match, offsetBy: -30, limitedBy: plain.startIndex) ?? plain.startIndex
         // From a whole word, if there's one before the match.
-        if start > plain.startIndex, let space = plain[start..<match.lowerBound].firstIndex(where: \.isWhitespace) {
+        if start > plain.startIndex, let space = plain[start..<match].firstIndex(where: \.isWhitespace) {
             start = plain.index(after: space)
         }
-        let end = plain.index(match.upperBound, offsetBy: 120, limitedBy: plain.endIndex) ?? plain.endIndex
+        let end = plain.index(match, offsetBy: 130, limitedBy: plain.endIndex) ?? plain.endIndex
         let words = plain[start..<end].replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespaces)
         return start == plain.startIndex ? words : "…" + words
     }
 
-    /// `text` with every place `query` is found in it bold and in `color`.
-    static func highlighting(_ query: String, in text: String, color: Color) -> AttributedString {
+    /// `text` with the words searched for bold and in `color`.
+    static func highlighting(_ search: LibrarySearch, in text: String, color: Color) -> AttributedString {
         var result = AttributedString(text)
-        guard !query.isEmpty else { return result }
-        var start = result.startIndex
-        while start < result.endIndex,
-              let match = result[start...].range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) {
+        guard !search.isEmpty else { return result }
+        for match in search.matches(in: .init(text)) {
+            guard let match = Range(match, in: result) else { continue }
             result[match].foregroundColor = color
             result[match].inlinePresentationIntent = .stronglyEmphasized
-            start = match.upperBound
         }
         return result
     }

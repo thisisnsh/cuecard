@@ -74,7 +74,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser micro et parole"
+            "value" : "Autoriser micro et voix"
           }
         },
         "pt-BR" : {
@@ -160,7 +160,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans le minuteur du prompteur, réglez un compte à rebours pour avoir quelques secondes avant que le texte commence à défiler. Touchez Commencer pour passer ce qu'il en reste."
+            "value" : "Dans le minuteur du prompteur, réglez un compte à rebours pour avoir quelques secondes avant que le texte commence à défiler. Touchez Commencer maintenant pour passer ce qu'il en reste."
           }
         },
         "pt-BR" : {
@@ -401,32 +401,32 @@
         }
       }
     },
-    "Search results now show the matching words." : {
+    "Improved search in your library." : {
       "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los resultados de búsqueda ahora muestran las palabras encontradas."
+            "value" : "Búsqueda mejorada en tu biblioteca."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les résultats de recherche affichent désormais les mots trouvés."
+            "value" : "Recherche améliorée dans votre bibliothèque."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os resultados da busca agora mostram as palavras encontradas."
+            "value" : "Busca aprimorada na sua biblioteca."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В результатах поиска теперь видны найденные слова."
+            "value" : "Улучшен поиск в библиотеке."
           }
         }
       }
@@ -528,7 +528,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commencer"
+            "value" : "Commencer maintenant"
           }
         },
         "pt-BR" : {
@@ -657,30 +657,30 @@
         }
       }
     },
-    "Type in the search field at the bottom of your library to find scripts by their title or by words in them. Each result shows the words it found." : {
+    "Type in the search field at the bottom of your library to find scripts by their title or by words in them, in any order. The best match comes first, and each result shows the words it found." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribe en el campo de búsqueda, en la parte inferior de tu biblioteca, para encontrar guiones por su título o por las palabras que contienen. Cada resultado muestra las palabras encontradas."
+            "value" : "Escribe en el campo de búsqueda, en la parte inferior de tu biblioteca, para encontrar guiones por su título o por las palabras que contienen, en cualquier orden. El mejor resultado aparece primero y cada uno muestra las palabras encontradas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisissez du texte dans le champ de recherche en bas de votre bibliothèque pour trouver des scripts par leur titre ou par les mots qu'ils contiennent. Chaque résultat montre les mots trouvés."
+            "value" : "Saisissez du texte dans le champ de recherche en bas de votre bibliothèque pour trouver des scripts par leur titre ou par les mots qu'ils contiennent, dans n'importe quel ordre. Le meilleur résultat apparaît en premier, et chacun montre les mots trouvés."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digite no campo de busca, na parte inferior da sua biblioteca, para encontrar roteiros pelo título ou pelas palavras que contêm. Cada resultado mostra as palavras encontradas."
+            "value" : "Digite no campo de busca, na parte inferior da sua biblioteca, para encontrar roteiros pelo título ou pelas palavras que contêm, em qualquer ordem. O melhor resultado aparece primeiro, e cada um mostra as palavras encontradas."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введите текст в поле поиска внизу библиотеки, чтобы найти сценарии по названию или по словам в них. В каждом результате показаны найденные слова."
+            "value" : "Введите текст в поле поиска внизу библиотеки, чтобы найти сценарии по названию или по словам в них в любом порядке. Лучшее совпадение идёт первым, и в каждом результате показаны найденные слова."
           }
         }
       }

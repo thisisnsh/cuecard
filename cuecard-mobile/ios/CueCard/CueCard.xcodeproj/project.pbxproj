@@ -119,6 +119,7 @@
 		D1E000000000000000000001 /* TimerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E000000000000000000002 /* TimerSheet.swift */; };
 		5A4E00000000000000000011 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000001 /* ShareViewController.swift */; };
 		5A4E00000000000000000014 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000004 /* Localizable.xcstrings */; };
+		5A4E00000000000000000019 /* LibrarySearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000008 /* LibrarySearch.swift */; };
 		5A4E00000000000000000015 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000005 /* SharedInbox.swift */; };
 		5A4E00000000000000000016 /* SharedInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000005 /* SharedInbox.swift */; };
 		5A4E00000000000000000017 /* DocumentText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000006 /* DocumentText.swift */; };
@@ -278,6 +279,7 @@
 		5A4E00000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5A4E00000000000000000003 /* CueCardShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CueCardShare.entitlements; sourceTree = "<group>"; };
 		5A4E00000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		5A4E00000000000000000008 /* LibrarySearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySearch.swift; sourceTree = "<group>"; };
 		5A4E00000000000000000005 /* SharedInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedInbox.swift; sourceTree = "<group>"; };
 		5A4E00000000000000000006 /* DocumentText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentText.swift; sourceTree = "<group>"; };
 		5A4E00000000000000000007 /* CueCardShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CueCardShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -427,6 +429,7 @@
 				B1C400000000000000000001 /* RichText.swift */,
 				111 /* TeleprompterParser.swift */,
 				5A4E00000000000000000006 /* DocumentText.swift */,
+				5A4E00000000000000000008 /* LibrarySearch.swift */,
 				5A4E00000000000000000005 /* SharedInbox.swift */,
 				113 /* AppColors.swift */,
 				7E4E00000000000000000002 /* AppTheme.swift */,
@@ -703,6 +706,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5A4E00000000000000000017 /* DocumentText.swift in Sources */,
+				5A4E00000000000000000019 /* LibrarySearch.swift in Sources */,
 				5A4E00000000000000000015 /* SharedInbox.swift in Sources */,
 				A0D1A0000000000000000005 /* AudioRecorderBar.swift in Sources */,
 				A0D1A0000000000000000055 /* RecorderControls.swift in Sources */,

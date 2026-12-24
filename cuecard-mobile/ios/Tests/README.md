@@ -20,6 +20,14 @@ xcrun swiftc -target arm64-apple-ios17.0-macabi -sdk $SDK -Fsystem $SDK/System/i
 
 They cover the contrast of every theme that comes with the app and its cards being lighter than the rest, how a custom one is shown (hard-to-read text moved until it's readable, and Default standing in for a background on the wrong side), what's sent to a watch app from before themes, and saving a custom theme. How a theme looks needs a device.
 
+# Library search
+
+```sh
+xcrun swiftc CueCard/Models/LibrarySearch.swift ../Tests/LibrarySearchTests.swift -o /tmp/cuecard-search-tests && /tmp/cuecard-search-tests
+```
+
+They cover how well a script matches (every word together, most in order, most in any order, then parts of words), punctuation and accents not mattering, which match comes first, and what's shown and picked out in a result.
+
 # Camera quality validation
 
 ## Automated checks
