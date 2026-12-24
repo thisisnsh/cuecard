@@ -220,6 +220,7 @@ final class CameraRecorder: ObservableObject {
             await savePending()
         } catch {
             guard preparationID == request, isVisible else { return }
+            SupportDetails.recordProblem("Camera start", error)
             // The only word on why there's no picture.
             show(error.localizedDescription, fadesAfter: nil)
         }
@@ -242,7 +243,10 @@ final class CameraRecorder: ObservableObject {
             pausedDuration = 0
             isPaused = false
             capture.start(url: url, rotation: rotation?.videoRotationAngleForHorizonLevelCapture ?? 90)
-        } catch { show(error.localizedDescription) }
+        } catch {
+            SupportDetails.recordProblem("Video recording folder", error)
+            show(error.localizedDescription)
+        }
     }
 
     func recordedDuration(at date: Date) -> TimeInterval {
@@ -368,7 +372,10 @@ final class CameraRecorder: ObservableObject {
             // The camera opens on this side, at this zoom, next time.
             if let device { LastCamera.position = device.position }
             LastCamera.zoom = zoom
-        } catch { show(error.localizedDescription) }
+        } catch {
+            SupportDetails.recordProblem("Camera switch", error)
+            show(error.localizedDescription)
+        }
     }
 
     /// Move every take still in CueCard into Photos. One that can't go stays
@@ -399,6 +406,7 @@ final class CameraRecorder: ObservableObject {
                 let next = Self.leftoverTake()
                 pendingURL = next == url ? nil : next
             } catch {
+                SupportDetails.recordProblem("Saving video to Photos", error)
                 show(String(localized: "Your video is kept in CueCard. Saving failed; it will try again when you next open the camera."), fadesAfter: 6)
                 return
             }
@@ -599,14 +607,20 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                 self.onEvent?(.centerStageChanged)
             }
         })
-        observers.append(center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: nil) { [weak self] _ in
+        observers.append(center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: nil) { [weak self] notification in
+            // Leaving the app interrupts the camera too, and that's no problem.
+            let reason = notification.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int
+            if let reason, reason != AVCaptureSession.InterruptionReason.videoDeviceNotAvailableInBackground.rawValue {
+                SupportDetails.recordProblem("Camera interrupted, reason \(reason)")
+            }
             self?.stop()
             self?.onEvent?(.unavailable(String(localized: "Camera interrupted. Recording will stop and save.")))
         })
         observers.append(center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: nil) { [weak self] _ in
             self?.onEvent?(.resumed)
         })
-        observers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] _ in
+        observers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] notification in
+            SupportDetails.recordProblem("Camera stopped", notification.userInfo?[AVCaptureSessionErrorKey] as? Error)
             self?.stop()
             self?.onEvent?(.unavailable(String(localized: "The camera stopped. Close and reopen the camera to try again.")))
         })
@@ -658,6 +672,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                     try self.applySettings()
                     continuation.resume(returning: self.state)
                 } catch {
+                    SupportDetails.recordProblem("Camera settings", error)
                     self.onEvent?(.configurationFailed(error.localizedDescription))
                     continuation.resume(returning: nil)
                 }
@@ -1634,6 +1649,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                     self.segments.append(url)
                     try self.startRecording(to: url)
                 } catch {
+                    SupportDetails.recordProblem("Video recording resume", error)
                     // The take so far is kept, and stays paused.
                     self.segments.removeAll { $0 == url }
                     self.fallbackPaused = true
@@ -1648,6 +1664,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
         queue.async {
             guard self.session.isRunning, self.settingsApplied, !self.recordingRequested,
                   let connection = self.output.connection(with: .video), connection.isActive else {
+                SupportDetails.recordProblem("Video recording start, camera not ready")
                 self.onEvent?(.finished(url, String(localized: "Camera is not ready. Try again.")))
                 return
             }
@@ -1665,6 +1682,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
             do {
                 try self.startRecording(to: url)
             } catch {
+                SupportDetails.recordProblem("Video recording start", error)
                 self.recordingRequested = false
                 self.segments = []
                 self.onEvent?(.finished(url, String(localized: "Camera is not ready. Try again.")))
@@ -1718,6 +1736,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                 self.fallbackPaused = true
                 self.onEvent?(.paused)
             } else {
+                if !succeeded { SupportDetails.recordProblem("Video recording", error) }
                 self.finishRecording(error: succeeded ? nil : error?.localizedDescription)
             }
         }
@@ -1750,6 +1769,7 @@ final class CameraCapture: NSObject, @unchecked Sendable, AVCaptureFileOutputRec
                 files.forEach { try? FileManager.default.removeItem(at: $0) }
                 onEvent?(.finished(merged, nil))
             } catch {
+                SupportDetails.recordProblem("Joining video", error)
                 onEvent?(.finished(first, String(localized: "Could not join the recording. Your video segments are kept in CueCard for saving or sharing.")))
             }
         }

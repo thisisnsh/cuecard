@@ -359,6 +359,7 @@ private struct StorageSection: View {
                     do {
                         try settingsService.chooseNotesFolder(url)
                     } catch {
+                        SupportDetails.recordProblem("Storage folder", error)
                         errorMessage = String(localized: "This folder can't be used for your scripts.")
                     }
                 case .failure(let error):

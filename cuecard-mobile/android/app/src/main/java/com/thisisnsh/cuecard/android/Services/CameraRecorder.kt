@@ -559,6 +559,7 @@ class CameraRecorder(context: Context) {
             activeSettings = null
             handler.removeCallbacks(endSwitch)
             isSwitchingCamera = false
+            SupportDetails.recordProblem("Camera start", e)
             // The only word on why there's no picture.
             show(AppStrings.get(R.string.camera_unavailable), fadesAfterMillis = null)
         }
@@ -731,6 +732,7 @@ class CameraRecorder(context: Context) {
                 .start(ContextCompat.getMainExecutor(context), ::handle)
         } catch (e: Exception) {
             isBusy = false
+            SupportDetails.recordProblem("Video recording start", e)
             show(AppStrings.get(R.string.camera_not_ready))
             null
         }
@@ -841,6 +843,7 @@ class CameraRecorder(context: Context) {
                 // A camera closed mid-take still leaves its video behind.
                 val kept = event.error == VideoRecordEvent.Finalize.ERROR_NONE ||
                     event.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE
+                if (!kept) SupportDetails.recordProblem("Video recording, error ${event.error}", event.cause)
                 if (kept && event.outputResults.outputUri != android.net.Uri.EMPTY) {
                     scriptId?.let {
                         TakeStore.getInstance(context).recordSession(it, startedAt, System.currentTimeMillis())

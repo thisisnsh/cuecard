@@ -32,6 +32,10 @@ struct HelpChatMetrics {
     var answered = 0
     /// Questions with no answer: the model refused, or couldn't be reached.
     var failed = 0
+    /// The last question, and what it was answered with. Only for a report the
+    /// reader sends, never for analytics.
+    var lastQuestion: String?
+    var lastAnswer: String?
 }
 
 /// The questions asked of Help AI while Help is open, for asking how helpful
@@ -46,11 +50,14 @@ final class HelpFeedback {
 
     private init() {}
 
-    func recordQuestion() {
+    func recordQuestion(_ question: String) {
         metrics.questions += 1
+        metrics.lastQuestion = question
+        metrics.lastAnswer = nil
     }
 
-    func recordAnswer(failed: Bool) {
+    func recordAnswer(_ answer: String, failed: Bool) {
+        metrics.lastAnswer = answer
         if failed { metrics.failed += 1 } else { metrics.answered += 1 }
     }
 

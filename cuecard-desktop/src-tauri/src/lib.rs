@@ -1501,6 +1501,7 @@ pub fn run() {
             native::voice_start,
             native::voice_stop,
             native::ai_availability,
+            native::support_details,
             native::suggestions_start,
             native::ai_answer,
             native::ai_cancel,

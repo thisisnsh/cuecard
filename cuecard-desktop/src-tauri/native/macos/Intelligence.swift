@@ -53,11 +53,13 @@ enum Intelligence {
                 for try await found in ScriptSuggester.suggestions(for: script, cardLimit: cardLimit) {
                     emit(["type": "suggestions", "id": id, "items": found.map(item)])
                 }
-                if !Task.isCancelled { emit(["type": "suggestions-done", "id": id]) }
+                if !Task.isCancelled {
+                    emit(["type": "suggestions-done", "id": id, "scriptLanguage": SpeechListener.languageCode(of: script)])
+                }
             } catch is CancellationError {
                 // Stopped on purpose: nobody is waiting to hear.
             } catch {
-                emit(["type": "suggestions-done", "id": id, "error": ScriptSuggester.message(for: error)])
+                emit(["type": "suggestions-done", "id": id, "error": ScriptSuggester.message(for: error), "detail": detail(of: error)])
             }
             running.removeValue(forKey: id)
         }
@@ -96,14 +98,19 @@ enum Intelligence {
                 if case .exceededContextWindowSize = error {
                     emit(["type": "answer-done", "id": id, "tooLong": true])
                 } else {
-                    emit(["type": "answer-done", "id": id, "error": message(for: error)])
+                    emit(["type": "answer-done", "id": id, "error": message(for: error), "detail": detail(of: error)])
                 }
             } catch {
                 emit(["type": "answer-done", "id": id,
-                      "error": "No answer could be found right now. Try again in a little while."])
+                      "error": "No answer could be found right now. Try again in a little while.", "detail": detail(of: error)])
             }
             running.removeValue(forKey: id)
         }
+    }
+
+    /// An error's domain and code, for a report.
+    private static func detail(of error: Error) -> String {
+        "\((error as NSError).domain) \((error as NSError).code)"
     }
 
     @available(macOS 26.0, *)

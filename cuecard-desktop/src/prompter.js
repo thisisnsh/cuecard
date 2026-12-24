@@ -189,6 +189,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
     },
     onProgress: (character) => voiceReached(character),
     readingCharacter: () => readingCharacter(),
+    recorderIsOpen: () => recording.isOpen(),
     onReturn: () => {
       if (run.open && run.follows && !voice.isActive && !run.ruler) listen();
     },

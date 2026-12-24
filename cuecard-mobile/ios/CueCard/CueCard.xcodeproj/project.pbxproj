@@ -53,6 +53,7 @@
 		039 /* TeleprompterRemoteCommand+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 126 /* TeleprompterRemoteCommand+App.swift */; };
 		040 /* TeleprompterRemoteCommand+Widget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 133 /* TeleprompterRemoteCommand+Widget.swift */; };
 		042 /* TeleprompterControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 134 /* TeleprompterControls.swift */; };
+		A1A0000000000000000000F1 /* SupportDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A0000000000000000000F2 /* SupportDetails.swift */; };
 		043 /* DeviceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 128 /* DeviceModel.swift */; };
 		044 /* CueCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135 /* CueCards.swift */; };
 		049 /* CueCardsSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138 /* CueCardsSession.swift */; };
@@ -215,6 +216,7 @@
 		122 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		125 /* TeleprompterPlaybackIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeleprompterPlaybackIntents.swift; sourceTree = "<group>"; };
 		126 /* TeleprompterRemoteCommand+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TeleprompterRemoteCommand+App.swift"; sourceTree = "<group>"; };
+		A1A0000000000000000000F2 /* SupportDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportDetails.swift; sourceTree = "<group>"; };
 		128 /* DeviceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceModel.swift; sourceTree = "<group>"; };
 		130 /* CueCardWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CueCardWidgetsBundle.swift; sourceTree = "<group>"; };
 		132 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -406,6 +408,7 @@
 				112 /* TeleprompterPiPManager.swift */,
 				126 /* TeleprompterRemoteCommand+App.swift */,
 				128 /* DeviceModel.swift */,
+				A1A0000000000000000000F2 /* SupportDetails.swift */,
 				119 /* RemoteNotificationService.swift */,
 				121 /* WhatsNewService.swift */,
 				186 /* WalkthroughProgress.swift */,
@@ -778,6 +781,7 @@
 				037 /* TeleprompterPlaybackIntents.swift in Sources */,
 				039 /* TeleprompterRemoteCommand+App.swift in Sources */,
 				043 /* DeviceModel.swift in Sources */,
+				A1A0000000000000000000F1 /* SupportDetails.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

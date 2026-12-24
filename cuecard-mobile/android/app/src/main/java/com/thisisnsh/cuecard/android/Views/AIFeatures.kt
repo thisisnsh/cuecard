@@ -138,7 +138,10 @@ data class HelpChatMetrics(
     val questions: Int = 0,
     val answered: Int = 0,
     /** Questions with no answer: the model refused, or couldn't be reached. */
-    val failed: Int = 0
+    val failed: Int = 0,
+    /** The last question, and what it was answered with. Only for a report the user sends, never for analytics. */
+    val lastQuestion: String? = null,
+    val lastAnswer: String? = null
 )
 
 /**

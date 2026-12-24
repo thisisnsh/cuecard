@@ -61,6 +61,7 @@ pub fn start(_text: String) {
                 "status": "unavailable",
                 "reason": reason(error.code()),
                 "denied": denied(error.code()),
+                "detail": format!("{:#010x}", error.code().0),
             })),
         }
     });

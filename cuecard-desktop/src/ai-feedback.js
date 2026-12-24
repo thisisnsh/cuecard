@@ -7,10 +7,10 @@ import * as T from './tauri.js';
 import * as ui from './ui.js';
 import { icon } from './icons.js';
 import { voiceParameters } from './voice.js';
+import { emailSupport } from './support.js';
 
-const SUPPORT = 'support@cuecard.dev';
-
-/** Each experience: what its events start with, what's asked, and its numbers. */
+/** Each experience: what its events start with, what's asked, its numbers, and
+ *  what a report says about it, a line each. The stars go after the first. */
 function describe(experience) {
   switch (experience.kind) {
     case 'suggestions': {
@@ -20,7 +20,8 @@ function describe(experience) {
         question: 'How useful were these suggestions?',
         parameters: { mode: m.isDeck ? 'cards' : 'teleprompter', found: m.found, accepted: m.accepted, rejected: m.rejected },
         subject: 'CueCard Suggestions AI Issue',
-        session: `Suggestions AI · ${m.isDeck ? 'cards' : 'teleprompter'} · ${m.found} found · ${m.accepted} accepted · ${m.rejected} rejected`,
+        session: [`Suggestions AI · ${m.isDeck ? 'cards' : 'teleprompter'} · ${m.found} found · ${m.accepted} accepted · ${m.rejected} rejected`, m.scriptLanguage && `Script in ${m.scriptLanguage}`],
+        withProblem: true,
       };
     }
     case 'voice': {
@@ -30,7 +31,14 @@ function describe(experience) {
         question: 'How well did Voice Control keep up?',
         parameters: voiceParameters(m),
         subject: 'CueCard Voice Control Issue',
-        session: `Voice Control · ${m.mode} · ${Math.floor(m.listenedSeconds)}s listened · ${Math.round(m.progress * 100)}% of script`,
+        session: [
+          `Voice Control · ${m.mode} · ${Math.floor(m.listenedSeconds)}s listened · ${Math.round(m.progress * 100)}% of script`,
+          // Windows doesn't say.
+          m.scriptLanguage && `Script in ${m.scriptLanguage} · listening in ${m.listeningLanguage || '?'}`,
+          `${m.microphone ? `Microphone ${m.microphone} · ` : ''}${m.usedRecorder ? 'camera or audio recorder open' : 'camera and audio recorder closed'}`,
+          `Most words heard at once ${m.wordsHeard} · script moved ${m.moves} times`,
+          m.problems.length && `Stopped by: ${m.problems.join(', ')}`,
+        ],
       };
     }
     default: {
@@ -40,7 +48,13 @@ function describe(experience) {
         question: 'How helpful were the answers?',
         parameters: { questions: m.questions, answered: m.answered, failed: m.failed },
         subject: 'CueCard Help AI Issue',
-        session: `Help AI · ${m.questions} asked · ${m.answered} answered · ${m.failed} failed`,
+        // The sender sees the question in the email, and can take it out.
+        session: [
+          `Help AI · ${m.questions} asked · ${m.failed} failed`,
+          m.lastQuestion && `Last question: ${m.lastQuestion.slice(0, 500)}`,
+          m.lastAnswer && `Answer: ${m.lastAnswer.slice(0, 1000)}`,
+        ],
+        withProblem: true,
       };
     }
   }
@@ -101,13 +115,16 @@ export function askForAIFeedback(experience) {
     sheet.close();
   });
 
-  sheet.body.querySelector('[data-role="report"]').addEventListener('click', async () => {
+  sheet.body.querySelector('[data-role="report"]').addEventListener('click', () => {
     T.trackClick(`${about.metric}_rating_report`, 'ai_feedback');
     T.track(`${about.metric}_report`, stars ? { ...about.parameters, stars } : about.parameters);
     responded = true;
-    const version = await T.appVersion();
-    const body = `What happened:\n\nWhat you expected:\n\n${about.session}${stars ? ` · ${stars}/5` : ''}\n—\nCueCard ${version} for ${T.isMac ? 'macOS' : 'Windows'}`;
-    void T.openUrl(`mailto:${SUPPORT}?subject=${encodeURIComponent(about.subject)}&body=${encodeURIComponent(body)}`);
+    const [first, ...rest] = about.session;
+    void emailSupport(about.subject, {
+      body: 'What happened:\n\nWhat you expected:\n',
+      details: [stars ? `${first} · ${stars}/5` : first, ...rest],
+      withProblem: about.withProblem,
+    });
     sheet.close();
   });
 }

@@ -1272,6 +1272,7 @@ private struct LibraryList: View {
         } catch is DocumentText.Locked {
             errorMessage = String(localized: "That file has a password. Save a copy without one, then import that.")
         } catch {
+            SupportDetails.recordProblem("Importing a .\(url.pathExtension.lowercased()) file", error)
             errorMessage = String(localized: "This file couldn't be read as text.")
         }
         return nil
@@ -1323,6 +1324,7 @@ private struct LibraryList: View {
             do {
                 try settingsService.chooseNotesFolder(url)
             } catch {
+                SupportDetails.recordProblem("Storage folder", error)
                 errorMessage = String(localized: "This folder can't be used for your scripts.")
             }
         case .failure(let error):

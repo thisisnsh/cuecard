@@ -71,6 +71,7 @@ final class NoteStore {
             try context.save()
             return true
         } catch {
+            SupportDetails.recordProblem("Saving scripts", error)
             return false
         }
     }

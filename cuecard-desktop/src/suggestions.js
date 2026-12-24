@@ -11,6 +11,7 @@ import { escapeHtml } from './ui.js';
 import { icon } from './icons.js';
 import { track, trackClick } from './tauri.js';
 import { CARD_CHARACTER_LIMIT, SEPARATOR_TAG } from './parser.js';
+import { recordProblem } from './support.js';
 
 const KIND_NAMES = {
   spelling: 'Spelling',
@@ -78,9 +79,11 @@ export function createSuggestionsReview({ host, getMode, getScript, applyEdit, s
       onFound: add,
     });
     review.handle.promise.then(
-      () => {
+      (scriptLanguage) => {
         review.running = false;
         review.handle = null;
+        // Only for a report, not for analytics.
+        review.metrics.scriptLanguage = scriptLanguage;
         trackClick('suggestions_finished', 'home', { found: review.hasSuggested ? 1 : 0 });
         finishIfDone();
         render();
@@ -88,6 +91,7 @@ export function createSuggestionsReview({ host, getMode, getScript, applyEdit, s
       (error) => {
         review.running = false;
         review.handle = null;
+        recordProblem('Suggestions AI', error);
         const message = String(error?.message || 'Suggestions couldn’t be made right now.');
         end();
         showError(message);

@@ -131,84 +131,88 @@ enum AppLinks {
         )
     }
 
-    /// An email to support about something that's broken.
-    static let bugReport = supportEmail(
-        subject: "CueCard Bug Report",
-        body: String(localized: "What happened:\n\nWhat you expected:\n\nSteps to reproduce:\n")
-    )
+    /// An email to support about something that's broken, with what CueCard
+    /// is allowed to use and the last thing that went wrong.
+    static var bugReport: URL {
+        supportEmail(
+            subject: "CueCard Bug Report",
+            body: String(localized: "What happened:\n\nWhat you expected:\n\nSteps to reproduce:\n"),
+            details: [SupportDetails.permissions, SupportDetails.lastProblem]
+        )
+    }
 
     /// An email to support about Voice Control, with how the session went.
     static func followVoiceReport(metrics: VoiceSessionMetrics, stars: Int) -> URL {
-        let session = "Voice Control · \(metrics.mode.rawValue) · \(Int(metrics.listenedSeconds))s listened · "
-            + "\(Int((metrics.progress * 100).rounded()))% of script" + (stars > 0 ? " · \(stars)/5" : "")
-        return supportEmail(
+        supportEmail(
             subject: "CueCard Voice Control Issue",
-            body: String(localized: "What happened:\n\nWhat you expected:\n") + "\n" + session
+            body: String(localized: "What happened:\n\nWhat you expected:\n"),
+            details: [
+                "Voice Control · \(metrics.mode.rawValue) · \(Int(metrics.listenedSeconds))s listened · "
+                    + "\(Int((metrics.progress * 100).rounded()))% of script" + rating(stars),
+                "Script in \(metrics.scriptLanguage ?? "?") · listening in \(metrics.listeningLanguage ?? "?")",
+                "Microphone \(metrics.microphone ?? "?") · "
+                    + (metrics.usedRecorder ? "camera or audio recorder open" : "camera and audio recorder closed"),
+                "Most words heard at once \(metrics.wordsHeard) · script moved \(metrics.moves) times",
+                metrics.problems.isEmpty ? nil : "Stopped by: \(metrics.problems.joined(separator: ", "))"
+            ]
         )
     }
 
     /// An email to support about Suggestions AI, with how the review went.
     static func suggestionsReport(metrics: SuggestionsMetrics, stars: Int) -> URL {
-        let session = "Suggestions AI · \(metrics.isDeck ? "cards" : "teleprompter") · "
-            + "\(metrics.found) found · \(metrics.accepted) accepted · \(metrics.rejected) rejected"
-            + (stars > 0 ? " · \(stars)/5" : "")
-        return supportEmail(
+        supportEmail(
             subject: "CueCard Suggestions AI Issue",
-            body: String(localized: "What happened:\n\nWhat you expected:\n") + "\n" + session
+            body: String(localized: "What happened:\n\nWhat you expected:\n"),
+            details: [
+                "Suggestions AI · \(metrics.isDeck ? "cards" : "teleprompter") · "
+                    + "\(metrics.found) found · \(metrics.accepted) accepted · \(metrics.rejected) rejected" + rating(stars),
+                "Script in \(metrics.scriptLanguage ?? "?")",
+                SupportDetails.lastProblem
+            ]
         )
     }
 
-    /// An email to support about Help AI, with what was asked while Help
-    /// was open.
+    /// An email to support about Help AI, with the last question asked and its
+    /// answer. The sender sees both in the email, and can take them out.
     static func helpAIReport(metrics: HelpChatMetrics, stars: Int) -> URL {
-        let session = "Help AI · \(metrics.questions) asked · "
-            + "\(metrics.answered) answered · \(metrics.failed) failed"
-            + (stars > 0 ? " · \(stars)/5" : "")
-        return supportEmail(
+        supportEmail(
             subject: "CueCard Help AI Issue",
-            body: String(localized: "What happened:\n\nWhat you expected:\n") + "\n" + session
+            body: String(localized: "What happened:\n\nWhat you expected:\n"),
+            details: [
+                "Help AI · \(metrics.questions) asked · \(metrics.failed) failed" + rating(stars),
+                metrics.lastQuestion.map { "Last question: \($0.prefix(500))" },
+                metrics.lastAnswer.map { "Answer: \($0.prefix(1000))" },
+                SupportDetails.lastProblem
+            ]
         )
     }
 
     /// An email to support asking for something new.
-    static let featureRequest = supportEmail(
-        subject: "CueCard Feature Request",
-        body: String(localized: "What would you like CueCard to do?\n")
-    )
+    static var featureRequest: URL {
+        supportEmail(
+            subject: "CueCard Feature Request",
+            body: String(localized: "What would you like CueCard to do?\n")
+        )
+    }
 
-    /// An email to support. The subject stays English so emails sort
-    /// together whatever the language.
-    private static func supportEmail(subject: String, body: String) -> URL {
+    /// The stars given, to end a line with, if any were.
+    private static func rating(_ stars: Int) -> String {
+        stars > 0 ? " · \(stars)/5" : ""
+    }
+
+    /// An email to support, with the details a line each under what the sender
+    /// writes. The subject stays English so emails sort together whatever the
+    /// language.
+    private static func supportEmail(subject: String, body: String, details: [String?] = []) -> URL {
+        let footer = (details.compactMap { $0 } + [SupportDetails.app]).joined(separator: "\n")
         var components = URLComponents()
         components.scheme = "mailto"
         components.path = "support@cuecard.dev"
         components.queryItems = [
             URLQueryItem(name: "subject", value: subject),
-            URLQueryItem(name: "body", value: body + "\n\n—\n" + emailFooter)
+            URLQueryItem(name: "body", value: body + "\n\n—\n" + footer)
         ]
         return components.url ?? supportEmail
-    }
-
-    /// The app's version, platform and device, so support knows what the sender runs.
-    private static var emailFooter: String {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
-        let build = info?["CFBundleVersion"] as? String ?? "?"
-        let device = UIDevice.current
-        return "CueCard \(version) (\(build)) · \(device.systemName) \(device.systemVersion) · \(deviceModel)"
-    }
-
-    /// The hardware identifier, such as "iPhone16,2". `UIDevice.model` only
-    /// says "iPhone", and the device's own name needs an entitlement.
-    private static var deviceModel: String {
-        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
-            return simulated
-        }
-        var system = utsname()
-        uname(&system)
-        return withUnsafeBytes(of: &system.machine) { raw in
-            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
-        }
     }
 
     /// What goes out when someone shares the app.

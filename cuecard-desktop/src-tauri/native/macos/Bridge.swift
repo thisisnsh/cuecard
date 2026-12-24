@@ -1,4 +1,6 @@
+import AVFoundation
 import Foundation
+import Speech
 
 // The C interface the Rust side calls. Everything that comes back later —
 // words heard, suggestions found, an answer as it's written — goes through
@@ -58,6 +60,40 @@ public func cc_voice_stop() {
 @_cdecl("cc_ai_availability")
 public func cc_ai_availability() -> UnsafeMutablePointer<CChar> {
     owned(json(Intelligence.availability()))
+}
+
+// MARK: Support
+
+/// The Mac, and what CueCard is allowed to use on it, as JSON for a support
+/// email. Always in English.
+@_cdecl("cc_support_details")
+public func cc_support_details() -> UnsafeMutablePointer<CChar> {
+    let version = ProcessInfo.processInfo.operatingSystemVersion
+    #if arch(arm64)
+    let chip = "Apple silicon"
+    #else
+    let chip = "Intel"
+    #endif
+    func state(_ media: AVMediaType) -> String {
+        switch AVCaptureDevice.authorizationStatus(for: media) {
+        case .authorized: "allowed"
+        case .denied: "denied"
+        case .restricted: "restricted"
+        case .notDetermined: "not asked"
+        @unknown default: "unknown"
+        }
+    }
+    let speech = switch SFSpeechRecognizer.authorizationStatus() {
+    case .authorized: "allowed"
+    case .denied: "denied"
+    case .restricted: "restricted"
+    case .notDetermined: "not asked"
+    @unknown default: "unknown"
+    }
+    return owned(json([
+        "system": "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion) · \(chip)",
+        "permissions": "Microphone \(state(.audio)) · Speech \(speech) · Camera \(state(.video))"
+    ]))
 }
 
 @_cdecl("cc_suggestions_start")

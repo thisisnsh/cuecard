@@ -21,6 +21,7 @@ import { openThemeSheet } from './theme-sheet.js';
 import { track, trackClick, trackScreen } from './tauri.js';
 import * as ui from './ui.js';
 import { aiAvailability, aiContextSize, aiReady, askModel } from './native.js';
+import { recordProblem } from './support.js';
 
 const esc = ui.escapeHtml;
 
@@ -750,6 +751,9 @@ export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSuppo
   track('screen_view', { screen_name: 'help', page });
   const sections = helpSections({ isMac });
   const metrics = helpMetrics();
+  /** The last question and its answer. Only for a report the user sends, never
+   *  for analytics. */
+  const last = { lastQuestion: '', lastAnswer: '' };
   /** Questions and answers, in order: `{ question, answer, answering, failed }`. */
   const chat = [];
   let asking = null;
@@ -759,7 +763,7 @@ export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSuppo
       asking?.cancel();
       if (metrics.questions > 0) {
         track('help_ai_session', { ...metrics });
-        onHelpAIFinished?.({ ...metrics });
+        onHelpAIFinished?.({ ...metrics, ...last });
       }
     },
   });
@@ -815,6 +819,7 @@ export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSuppo
     trackClick('help_ai_ask', 'help');
     metrics.questions += 1;
     const exchange = { question, answer: '', failed: false };
+    Object.assign(last, { lastQuestion: question, lastAnswer: '' });
     chat.push(exchange);
     renderChat();
 
@@ -841,10 +846,12 @@ export function openHelpSheet({ isMac, page = 'home', onWhatsNew = null, onSuppo
         exchange.answer = String(error?.message || 'No answer could be found right now. Try again in a little while.');
         exchange.failed = true;
         metrics.failed += 1;
+        recordProblem('Help AI', error);
         break;
       }
     }
     asking = null;
+    last.lastAnswer = exchange.answer;
     renderChat();
   }
 

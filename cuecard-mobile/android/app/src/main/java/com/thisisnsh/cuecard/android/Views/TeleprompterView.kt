@@ -924,6 +924,10 @@ fun TeleprompterView(
         }
     }
 
+    LaunchedEffect(voice.isListening, showingCamera, showingMic) {
+        if (voice.isListening && (showingCamera || showingMic)) voice.noteRecorder()
+    }
+
     val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) listen() else voice.microphoneDenied()
     }

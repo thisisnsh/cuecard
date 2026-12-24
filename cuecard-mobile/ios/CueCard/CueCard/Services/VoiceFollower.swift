@@ -70,6 +70,7 @@ final class VoiceFollower: ObservableObject {
         if tracker?.text != text {
             tracker = VoiceTracker(text: text)
             contextualWords = VoiceTracker.distinctiveWords(in: text)
+            metrics.scriptLanguage = Self.languageCode(of: text)
         }
 
         guard await Self.requestPermissions() else {
@@ -100,12 +101,14 @@ final class VoiceFollower: ObservableObject {
             return
         }
         self.recognizer = recognizer
+        metrics.listeningLanguage = recognizer.locale.identifier
 
         do {
             try await microphone.start(into: audioTarget)
             guard current == generation else { return }
         } catch {
             guard current == generation else { return }
+            noteAudio()
             stop()
             status = .unavailable(String(localized: "The microphone couldn't start"))
             log("audio_failed_\(Microphone.reason(for: error))")
@@ -125,6 +128,7 @@ final class VoiceFollower: ObservableObject {
         quickFailures = 0
         status = .listening
         listeningSince = Date()
+        noteAudio()
         beginRecognition()
         // A change while the microphone was starting came before anyone was watching.
         await restartEngine()
@@ -267,6 +271,7 @@ final class VoiceFollower: ObservableObject {
         do {
             let restarted = try await microphone.restart(into: audioTarget)
             guard restarted, listeningSince == session else { return }
+            noteAudio()
             // The audio may come in a new format now, which a request
             // already under way can't take.
             task?.cancel()
@@ -277,6 +282,7 @@ final class VoiceFollower: ObservableObject {
         } catch {
             // Listening has since been stopped, or started over.
             guard listeningSince == session else { return }
+            noteAudio()
             stop()
             status = .unavailable(stoppedReason)
             log("audio_interrupted")
@@ -289,7 +295,18 @@ final class VoiceFollower: ObservableObject {
             : String(localized: "Microphone stopped. Tap Play.")
     }
 
+    /// Which microphone is being heard, and whether CueCard's camera or audio
+    /// recorder is open too, for a report.
+    private func noteAudio() {
+        if CameraCapture.isOn.withLock({ $0 }) || AudioRecorder.isOn.withLock({ $0 }) { metrics.usedRecorder = true }
+        Task {
+            if let input = await microphone.input() { metrics.microphone = input }
+        }
+    }
+
     private func log(_ problem: String) {
+        if !metrics.problems.contains(problem) { metrics.problems.append(problem) }
+        SupportDetails.recordProblem("Voice Control \(problem)")
         AnalyticsEvents.logButtonClick("follow_voice_unavailable", screen: metrics.mode.rawValue, parameters: ["reason": problem])
     }
 
@@ -304,9 +321,9 @@ final class VoiceFollower: ObservableObject {
     }
 
     /// The code of the language a script is mostly written in, such as "ar",
-    /// to report which ones can't be listened for. Nothing else of the script
-    /// is sent.
-    private static func languageCode(of text: String) -> String {
+    /// to report which ones can't be listened for, or what a report is about.
+    /// Nothing else of the script is sent.
+    static func languageCode(of text: String) -> String {
         language(of: text)?.rawValue ?? "unknown"
     }
 
@@ -422,6 +439,20 @@ struct VoiceSessionMetrics {
     var moves = 0
     /// How far through the script the voice got, from 0 to 1.
     var progress: Double = 0
+
+    // Only for a report, not for analytics.
+
+    /// The code of the language the script is mostly in, such as "fr".
+    var scriptLanguage: String?
+    /// The language, and region, it was listened for in, such as "fr-CA".
+    var listeningLanguage: String?
+    /// The kind of microphone, such as "BluetoothHFP". Never its name, which
+    /// can be a person's.
+    var microphone: String?
+    /// The camera or the audio recorder was open for some of it.
+    var usedRecorder = false
+    /// What stopped the listening, or kept it from starting, each kind once.
+    var problems: [String] = []
 }
 
 /// The audio session and engine, worked on one call at a time on their own
@@ -561,6 +592,11 @@ private final class Microphone: @unchecked Sendable {
             throw Failure.changing(nil)
         }
         if let startError { throw startError }
+    }
+
+    /// The kind of microphone in use, such as "MicrophoneBuiltIn".
+    func input() async -> String? {
+        try? await perform { AVAudioSession.sharedInstance().currentRoute.inputs.first?.portType.rawValue }
     }
 
     func stop() {

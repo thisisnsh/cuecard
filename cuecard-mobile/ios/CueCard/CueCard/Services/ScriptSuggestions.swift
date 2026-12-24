@@ -29,6 +29,9 @@ struct SuggestionsMetrics: Equatable {
     var found = 0
     var accepted = 0
     var rejected = 0
+    /// The code of the language the script is mostly in, such as "fr". Only
+    /// for a report, not for analytics.
+    var scriptLanguage: String?
 }
 
 /// Whether this iPhone has Apple's on-device model to ask — for suggestions
@@ -98,6 +101,7 @@ final class ScriptReview: ObservableObject {
         guard #available(iOS 26.0, macOS 26.0, *) else { return }
         end()
         metrics.isDeck = cardLimit != nil
+        metrics.scriptLanguage = VoiceFollower.languageCode(of: script)
         self.script = script
         isActive = true
         isRunning = true
@@ -110,6 +114,7 @@ final class ScriptReview: ObservableObject {
             } catch is CancellationError {
                 return
             } catch {
+                SupportDetails.recordProblem("Suggestions AI", error)
                 self?.errorMessage = ScriptSuggester.message(for: error)
                 self?.end()
                 return

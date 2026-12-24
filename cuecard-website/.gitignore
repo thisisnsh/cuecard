@@ -17,3 +17,7 @@ Thumbs.db
 # Environment
 .env
 .env.local
+
+# Planning notes kept on this computer
+docs/ai-visibility.md
+docs/content-plan-2027-h1.md

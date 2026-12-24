@@ -6,3 +6,15 @@ import Foundation
 enum AnalyticsEvents {
     static func logButtonClick(_ name: String, screen: String, parameters: [String: Any] = [:]) {}
 }
+
+/// The window remembers problems for a report itself, from the events it gets.
+enum SupportDetails {
+    static func recordProblem(_ what: String, _ error: Error? = nil) {}
+}
+
+/// Listening here is `SpeechListener`'s.
+enum VoiceFollower {
+    @MainActor static func languageCode(of text: String) -> String {
+        SpeechListener.languageCode(of: text)
+    }
+}

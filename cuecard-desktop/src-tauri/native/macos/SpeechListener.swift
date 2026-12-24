@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 import NaturalLanguage
 import Speech
 
@@ -11,7 +12,10 @@ import Speech
 /// - `{"type": "voice", "status": "listening" | "idle"}`
 /// - `{"type": "voice", "status": "unavailable", "reason": "…"}`, with
 ///   `"stopped": true` if it had been listening until then, and `"denied"`,
-///   `"speech"` or `"microphone"`, if that isn't allowed in System Settings
+///   `"speech"` or `"microphone"`, if that isn't allowed in System Settings,
+///   and `"detail"`, the error's domain and code, if there was one
+/// - Both of those, for a report, with `"scriptLanguage"`,
+///   `"listeningLanguage"` and `"microphone"`, its kind, once they're known
 /// - `{"type": "voice-words", "words": ["…"]}`: every word of the utterance
 ///   recognized so far. A new utterance starts its list over.
 @MainActor
@@ -24,6 +28,8 @@ final class SpeechListener {
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var contextualWords: [String] = []
+    /// The languages and the microphone, sent along for a report.
+    private var details: [String: Any] = [:]
     private var isListening = false
     private var configurationObserver: NSObjectProtocol?
     private var pendingRestart: Task<Void, Never>?
@@ -42,6 +48,7 @@ final class SpeechListener {
         generation += 1
         let current = generation
         contextualWords = Self.distinctiveWords(in: text)
+        details = ["scriptLanguage": Self.languageCode(of: text)]
 
         if let denied = await Self.requestPermissions() {
             guard current == generation else { return }
@@ -55,12 +62,14 @@ final class SpeechListener {
             return
         }
         self.recognizer = recognizer
+        details["listeningLanguage"] = recognizer.locale.identifier
+        details["microphone"] = Self.microphoneKind
 
         do {
             try await startEngineOnceSettled { current == self.generation }
         } catch {
             guard current == generation else { return }
-            unavailable("The microphone couldn't start")
+            unavailable("The microphone couldn't start", error: error)
             return
         }
         // Stopped while it was starting.
@@ -77,7 +86,7 @@ final class SpeechListener {
         recentRestarts = []
         quickFailures = 0
         isListening = true
-        emit(["type": "voice", "status": "listening"])
+        emit(details.merging(["type": "voice", "status": "listening"]) { $1 })
         beginRecognition()
     }
 
@@ -99,12 +108,13 @@ final class SpeechListener {
         if wasListening { emit(["type": "voice", "status": "idle"]) }
     }
 
-    private func unavailable(_ reason: String, denied: String? = nil) {
+    private func unavailable(_ reason: String, denied: String? = nil, error: Error? = nil) {
         let stopped = isListening
         // Not idle first: the reason is all there is to say.
         isListening = false
         stop()
-        var event: [String: Any] = ["type": "voice", "status": "unavailable", "reason": reason, "stopped": stopped]
+        var event = details.merging(["type": "voice", "status": "unavailable", "reason": reason, "stopped": stopped]) { $1 }
+        if let error = error as NSError? { event["detail"] = "\(error.domain) \(error.code)" }
         if let denied { event["denied"] = denied }
         emit(event)
     }
@@ -242,7 +252,7 @@ final class SpeechListener {
                 self.beginRecognition()
             } catch {
                 guard !Task.isCancelled, self.isListening else { return }
-                self.unavailable(Self.stoppedReason)
+                self.unavailable(Self.stoppedReason, error: error)
             }
         }
     }
@@ -298,6 +308,24 @@ final class SpeechListener {
             }
         }
         return nil
+    }
+
+    /// The code of the language a script is mostly written in, such as "fr".
+    static func languageCode(of text: String) -> String {
+        language(of: text)?.rawValue ?? "unknown"
+    }
+
+    /// The kind of microphone the Mac listens with. Never its name, which can
+    /// be a person's.
+    private static var microphoneKind: String {
+        switch AVCaptureDevice.default(for: .audio)?.transportType {
+        case Int32(bitPattern: kAudioDeviceTransportTypeBuiltIn): "built-in"
+        case Int32(bitPattern: kAudioDeviceTransportTypeBluetooth): "Bluetooth"
+        case Int32(bitPattern: kAudioDeviceTransportTypeUSB): "USB"
+        case Int32(bitPattern: kAudioDeviceTransportTypeVirtual): "virtual"
+        case nil: "none"
+        default: "other"
+        }
     }
 
     /// The language a script is mostly written in. Apple's detection takes

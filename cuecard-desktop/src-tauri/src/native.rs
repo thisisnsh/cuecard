@@ -43,6 +43,7 @@ mod mac {
         pub fn cc_voice_start(text: *const c_char);
         pub fn cc_voice_stop();
         pub fn cc_ai_availability() -> *mut c_char;
+        pub fn cc_support_details() -> *mut c_char;
         pub fn cc_suggestions_start(id: *const c_char, script: *const c_char, card_limit: i32);
         pub fn cc_help_answer(id: *const c_char, instructions: *const c_char, question: *const c_char);
         pub fn cc_ai_cancel(id: *const c_char);
@@ -120,6 +121,19 @@ pub fn ai_availability() -> Value {
     }
     #[cfg(not(target_os = "macos"))]
     json!({ "status": "unsupported" })
+}
+
+/// The Mac and what CueCard may use on it, for a support email:
+/// `{"system": …, "permissions": …}`. Null elsewhere.
+#[tauri::command]
+pub fn support_details() -> Value {
+    #[cfg(target_os = "macos")]
+    {
+        let text = mac::take(unsafe { mac::cc_support_details() });
+        serde_json::from_str(&text).unwrap_or(Value::Null)
+    }
+    #[cfg(not(target_os = "macos"))]
+    Value::Null
 }
 
 /// Read `script` for suggestions, under `id`. `card_limit` is the characters

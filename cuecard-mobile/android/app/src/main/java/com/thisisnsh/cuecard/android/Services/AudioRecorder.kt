@@ -263,14 +263,18 @@ class AudioRecorder(context: Context) {
     /** Off the main thread: opens the file and the microphone. Null when either can't be. */
     private fun start(name: String, quality: AudioSettings.Quality, lossless: Boolean): Started? {
         val device = chosenMicrophone()?.device
-        val output = Output.create(context, name, if (lossless) "audio/x-wav" else "audio/mp4") ?: return null
+        val output = Output.create(context, name, if (lossless) "audio/x-wav" else "audio/mp4")
+        if (output == null) {
+            SupportDetails.recordProblem("Audio recording file not created")
+            return null
+        }
         return runCatching {
             if (lossless) {
                 WavRecorder.start(output.descriptor, device)?.let { Started(output, null, it, System.currentTimeMillis()) }
             } else {
                 Started(output, startMediaRecorder(output, quality, device), null, System.currentTimeMillis())
             }
-        }.getOrNull() ?: run {
+        }.onFailure { SupportDetails.recordProblem("Audio recording start", it) }.getOrNull() ?: run {
             output.discard(context)
             null
         }
@@ -404,6 +408,7 @@ class AudioRecorder(context: Context) {
     private fun file(output: Output, stopped: Boolean, start: Long, duration: Long, scriptId: String?) {
         // Stopped too soon after starting, a recorder has nothing to keep.
         if (!stopped) {
+            SupportDetails.recordProblem("Audio recording had nothing to keep")
             work.execute { output.discard(context) }
             showResult(AppStrings.get(R.string.recording_not_saved), fadesAfterMillis = 6_000)
             return
@@ -412,6 +417,7 @@ class AudioRecorder(context: Context) {
             output.publish(context) { uri ->
                 handler.post {
                     if (uri == null) {
+                        SupportDetails.recordProblem("Saving audio recording")
                         showResult(AppStrings.get(R.string.recording_not_saved), fadesAfterMillis = 6_000)
                         return@post
                     }

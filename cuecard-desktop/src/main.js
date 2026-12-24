@@ -51,6 +51,7 @@ import * as folder from './folder.js';
 import * as native from './native.js';
 import { createSuggestionsReview } from './suggestions.js';
 import { askForAIFeedback } from './ai-feedback.js';
+import { emailSupport, recordProblem } from './support.js';
 import { draftTakesId, openTakesSheet } from './takes.js';
 import { QUALITY_NAMES, RESOLUTION_NAMES, mediaDevices } from './recording.js';
 import {
@@ -71,7 +72,6 @@ const LINKS = {
   extension: 'https://cuecard.dev/#download',
   apiGuide: 'https://github.com/ThisIsNSH/CueCard/blob/main/cuecard-desktop/API.md',
   source: 'https://github.com/ThisIsNSH/CueCard',
-  support: 'support@cuecard.dev',
 };
 
 const PLACEHOLDERS = {
@@ -833,6 +833,7 @@ async function importScript() {
     ui.showToast('Imported');
   } catch (error) {
     library.setImporting(false);
+    recordProblem('Importing a file', error);
     await ui.showError(DOCUMENT_ERRORS[error?.reason] || "This file couldn't be read as text.");
     console.error(error);
   } finally {
@@ -853,6 +854,7 @@ async function exportText(title, content) {
       T.trackClick('export_file', 'home');
     }
   } catch (error) {
+    recordProblem('Exporting a script', error);
     await ui.showError(String(error));
   }
   return undefined;
@@ -1605,21 +1607,14 @@ function toggleSidebar(force) {
 // MENU
 // =============================================================================
 
-function supportMail(subject) {
-  void T.appVersion().then((version) => {
-    const body = `\n\n—\nCueCard ${version} for ${T.isMac ? 'macOS' : 'Windows'}`;
-    void T.openUrl(`mailto:${LINKS.support}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
-  });
-}
-
 function openHelp(page = 'home') {
   T.trackClick('help', page);
   void native.refreshAIAvailability();
   openHelpSheet({
     isMac: T.isMac,
     page,
-    onSupport: () => supportMail('CueCard Desktop: a problem'),
-    onFeature: () => supportMail('CueCard Desktop: a feature request'),
+    onSupport: () => void emailSupport('CueCard Desktop: a problem', { withProblem: true, withPermissions: true }),
+    onFeature: () => void emailSupport('CueCard Desktop: a feature request'),
     onHelpAIFinished: (metrics) => askForAIFeedback({ kind: 'help', metrics }),
   });
 }
@@ -1732,7 +1727,7 @@ function openMenu() {
     { label: 'Keyboard Shortcuts', icon: 'keyboard', onSelect: () => openShortcuts() },
     { divider: true },
     { label: 'Visit Website', icon: 'globe', onSelect: () => T.openUrl(LINKS.site) },
-    { label: 'Contact Support', icon: 'mail', onSelect: () => supportMail('CueCard Desktop') }
+    { label: 'Contact Support', icon: 'mail', onSelect: () => void emailSupport('CueCard Desktop', { withProblem: true, withPermissions: true }) }
   );
 
   ui.showMenu($('btn-menu'), items);
@@ -2102,6 +2097,7 @@ async function runUpdate() {
   } catch (error) {
     button.disabled = false;
     button.textContent = 'Update';
+    recordProblem('Installing an update', error);
     await ui.showError('The update could not be installed.');
     console.error(error);
   }

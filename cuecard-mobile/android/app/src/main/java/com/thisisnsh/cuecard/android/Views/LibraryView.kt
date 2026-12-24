@@ -142,6 +142,7 @@ import com.thisisnsh.cuecard.android.modifiers.scriptEdgeFade
 import com.thisisnsh.cuecard.android.services.RemoteNotificationService
 import com.thisisnsh.cuecard.android.services.SavedNote
 import com.thisisnsh.cuecard.android.services.SettingsService
+import com.thisisnsh.cuecard.android.services.SupportDetails
 import com.thisisnsh.cuecard.android.services.Take
 import com.thisisnsh.cuecard.android.services.TakeCounts
 import com.thisisnsh.cuecard.android.services.TakesLibrary
@@ -552,6 +553,7 @@ fun LibraryView(
         } catch (e: DocumentText.Locked) {
             errorMessage = context.getString(R.string.file_has_password)
         } catch (e: Exception) {
+            SupportDetails.recordProblem("Importing a file", e)
             errorMessage = context.getString(R.string.file_unreadable)
         } finally {
             isImporting = false
@@ -613,6 +615,7 @@ fun LibraryView(
             try {
                 settingsService.chooseNotesFolder(uri)
             } catch (e: Exception) {
+                SupportDetails.recordProblem("Storage folder", e)
                 errorMessage = context.getString(R.string.folder_unusable)
             }
         }

@@ -9,6 +9,7 @@ import { onNative, voiceStart, voiceStop } from './native.js';
 import { plainEmphasis, segments } from './parser.js';
 import { isMac, openUrl, track, trackClick } from './tauri.js';
 import { icon, iconMask } from './icons.js';
+import { recordProblem } from './support.js';
 import { escapeHtml } from './ui.js';
 
 const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
@@ -216,9 +217,10 @@ export const VOICE_FEEDBACK_SECONDS = 5;
  * voice reaches; `readingCharacter` says where the reading line is now, so a
  * scroll or a card turned by hand is followed from where it left the script.
  * `onReturn` is called when the reader comes back from allowing the
- * microphone, to listen again.
+ * microphone, to listen again. `recorderIsOpen` says whether the camera or the
+ * audio recorder is, for a report.
  */
-export function createVoiceFollower({ mode, onStatus, onProgress, readingCharacter, onReturn }) {
+export function createVoiceFollower({ mode, onStatus, onProgress, readingCharacter, onReturn, recorderIsOpen }) {
   let tracker = null;
   /** idle, starting, listening, or unavailable with `reason`, and with what
    *  the system doesn't allow, if that's why, in `denied`. */
@@ -228,7 +230,23 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
   let metrics = freshMetrics();
 
   function freshMetrics() {
-    return { mode, listenedSeconds: 0, wordsHeard: 0, moves: 0, progress: 0 };
+    return {
+      mode, listenedSeconds: 0, wordsHeard: 0, moves: 0, progress: 0,
+      // Only for a report, not for analytics.
+      scriptLanguage: '', listeningLanguage: '', microphone: '', usedRecorder: false,
+      /** What stopped the listening, or kept it from starting, each kind once. */
+      problems: [],
+    };
+  }
+
+  /** Keep what an event says about the session, for a report. */
+  function noteDetails(event) {
+    for (const key of ['scriptLanguage', 'listeningLanguage', 'microphone']) if (event[key]) metrics[key] = event[key];
+    if (recorderIsOpen?.()) metrics.usedRecorder = true;
+    if (event.status !== 'unavailable') return;
+    const problem = `${event.reason || 'couldn’t start'}${event.detail ? ` (${event.detail})` : ''}`;
+    if (!metrics.problems.includes(problem)) metrics.problems.push(problem);
+    recordProblem(`Voice Control: ${problem}`);
   }
 
   function setStatus(next) {
@@ -241,6 +259,7 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
     // Windows sends whole phrases; a language without spaces sends runs of words.
     const words = items.flatMap((item) => wordsIn(String(item)).map((w) => w.word));
     if (!words.length) return;
+    if (recorderIsOpen?.()) metrics.usedRecorder = true;
     const reading = readingCharacter?.();
     if (Number.isFinite(reading)) tracker.sync(reading);
     metrics.wordsHeard = Math.max(metrics.wordsHeard, words.length);
@@ -280,6 +299,7 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
       unsubscribe();
       stops = [
         onNative('voice', (event) => {
+          noteDetails(event);
           if (event.status === 'listening') {
             if (listeningSince === null) listeningSince = performance.now();
             setStatus({ state: 'listening' });

@@ -105,6 +105,32 @@ class VoiceFollower(
 
         /** Languages on their way to the phone, by tag. */
         private val downloads = mutableMapOf<String, CompletableDeferred<DownloadResult>>()
+
+        /**
+         * What the script is written in, as the phone's own on-device language
+         * detection reads it, or else the phone's language. Detection can take
+         * Persian for Arabic, so Arabic that uses more of Persian's own letters
+         * than of Arabic's counts as Persian.
+         */
+        @RequiresApi(Build.VERSION_CODES.Q)
+        suspend fun scriptLanguage(context: Context, text: String): ULocale = withContext(Dispatchers.Default) {
+            val detected = runCatching {
+                val classifier = context.getSystemService(TextClassificationManager::class.java)?.textClassifier
+                val result = classifier?.detectLanguage(TextLanguage.Request.Builder(text.take(4000)).build())
+                if (result == null || result.localeHypothesisCount == 0) {
+                    null
+                } else {
+                    (0 until result.localeHypothesisCount)
+                        .map { result.getLocale(it) }
+                        .maxByOrNull { result.getConfidenceScore(it) }
+                }
+            }.getOrNull()
+            val language = detected ?: ULocale.forLocale(Locale.getDefault())
+            if (language.language != "ar") return@withContext language
+            val persian = text.count { it in PERSIAN_LETTERS }
+            val arabic = text.count { it in ARABIC_LETTERS }
+            if (persian > arabic) ULocale.forLanguageTag("fa") else language
+        }
     }
 
     private val context = context.applicationContext
@@ -168,8 +194,9 @@ class VoiceFollower(
             return
         }
 
-        val language = scriptLanguage(text)
+        val language = scriptLanguage(context, text)
         val code = language.language.ifEmpty { "unknown" }
+        metrics.scriptLanguage = code
         var choice = chooseLanguage(language)
         if (current != generation) return
         if (choice is LanguageChoice.Download && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -258,6 +285,7 @@ class VoiceFollower(
     private fun begin(language: String, session: Int) {
         val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         this.recognizer = recognizer
+        metrics.listeningLanguage = language
         intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
@@ -349,9 +377,9 @@ class VoiceFollower(
                     errorsInARow += 1
                     if (errorsInARow >= ERRORS_BEFORE_GIVING_UP) {
                         if (hasHeardAudio) {
-                            unavailable(stoppedReason, "audio_interrupted")
+                            unavailable(stoppedReason, "audio_interrupted", error)
                         } else {
-                            unavailable(R.string.voice_microphone_failed, "audio_failed")
+                            unavailable(R.string.voice_microphone_failed, "audio_failed", error)
                         }
                     } else {
                         // Busy, or the microphone taken a moment by another
@@ -382,13 +410,22 @@ class VoiceFollower(
         return true
     }
 
-    private fun unavailable(reason: Int, problem: String) {
+    /** `error` is the recognizer's own code, if it gave one. */
+    private fun unavailable(reason: Int, problem: String, error: Int? = null) {
         stop()
         status = Status.Unavailable(AppStrings.get(reason))
-        log(problem)
+        log(problem, error)
     }
 
-    private fun log(problem: String) {
+    /** CueCard's camera or audio recorder is open while listening, for a report. */
+    fun noteRecorder() {
+        metrics.usedRecorder = true
+    }
+
+    private fun log(problem: String, error: Int? = null) {
+        val detail = if (error == null) problem else "$problem error $error"
+        if (detail !in metrics.problems) metrics.problems += detail
+        SupportDetails.recordProblem("Voice Control $detail")
         AnalyticsEvents.logButtonClick("follow_voice_unavailable", mode.rawValue, mapOf("reason" to problem))
     }
 
@@ -488,32 +525,6 @@ class VoiceFollower(
             .ifEmpty { tag }
     }
 
-    /**
-     * What the script is written in, as the phone's own on-device language
-     * detection reads it, or else the phone's language. Detection can take
-     * Persian for Arabic, so Arabic that uses more of Persian's own letters
-     * than of Arabic's counts as Persian.
-     */
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private suspend fun scriptLanguage(text: String): ULocale = withContext(Dispatchers.Default) {
-        val detected = runCatching {
-            val classifier = context.getSystemService(TextClassificationManager::class.java)?.textClassifier
-            val result = classifier?.detectLanguage(TextLanguage.Request.Builder(text.take(4000)).build())
-            if (result == null || result.localeHypothesisCount == 0) {
-                null
-            } else {
-                (0 until result.localeHypothesisCount)
-                    .map { result.getLocale(it) }
-                    .maxByOrNull { result.getConfidenceScore(it) }
-            }
-        }.getOrNull()
-        val language = detected ?: ULocale.forLocale(Locale.getDefault())
-        if (language.language != "ar") return@withContext language
-        val persian = text.count { it in PERSIAN_LETTERS }
-        val arabic = text.count { it in ARABIC_LETTERS }
-        if (persian > arabic) ULocale.forLanguageTag("fa") else language
-    }
-
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private suspend fun recognitionSupport(tag: String): RecognitionSupport? {
         val recognizer = runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
@@ -570,7 +581,18 @@ data class VoiceSessionMetrics(
     /** Times the script was moved on to follow the voice. */
     var moves: Int = 0,
     /** How far through the script the voice got, from 0 to 1. */
-    var progress: Double = 0.0
+    var progress: Double = 0.0,
+
+    // Only for a report, not for analytics.
+
+    /** The code of the language the script is mostly in, such as "fr". */
+    var scriptLanguage: String? = null,
+    /** The language, and region, it was listened for in, such as "fr-CA". */
+    var listeningLanguage: String? = null,
+    /** The camera or the audio recorder was open for some of it. */
+    var usedRecorder: Boolean = false,
+    /** What stopped the listening, or kept it from starting, each kind once. */
+    var problems: List<String> = emptyList()
 )
 
 // MARK: - Finding the words in the script

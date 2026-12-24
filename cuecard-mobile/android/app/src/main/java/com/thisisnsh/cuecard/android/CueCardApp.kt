@@ -31,6 +31,7 @@ import com.google.firebase.crashlytics.ktx.crashlytics
 import com.google.firebase.ktx.Firebase
 import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.services.ScriptImages
+import com.thisisnsh.cuecard.android.services.SupportDetails
 import com.thisisnsh.cuecard.android.services.ThemePreference
 import com.thisisnsh.cuecard.android.services.VoiceSessionMetrics
 import com.thisisnsh.cuecard.android.views.HelpChatMetrics
@@ -129,45 +130,74 @@ object AppLinks {
     fun translationReport(language: String): String =
         supportEmail("CueCard Translation Mistake ($language)", AppStrings.get(R.string.translation_report_body))
 
-    /** An email to support about something that's broken. */
+    /**
+     * An email to support about something that's broken, with what CueCard is
+     * allowed to use and the last thing that went wrong.
+     */
     val bugReport: String
-        get() = supportEmail("CueCard Bug Report", AppStrings.get(R.string.bug_report_body))
+        get() = supportEmail(
+            "CueCard Bug Report",
+            AppStrings.get(R.string.bug_report_body),
+            listOf(SupportDetails.permissions, SupportDetails.lastProblem)
+        )
 
     /** An email to support asking for something new. */
     val featureRequest: String
         get() = supportEmail("CueCard Feature Request", AppStrings.get(R.string.feature_request_body))
 
     /** An email to support about Voice Control, with how the session went. */
-    fun followVoiceReport(metrics: VoiceSessionMetrics, stars: Int): String {
-        val session = "Voice Control · ${metrics.listenedSeconds.toInt()}s listened · " +
-            "${Math.round(metrics.progress * 100)}% of script" + if (stars > 0) " · $stars/5" else ""
-        return supportEmail("CueCard Voice Control Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
-    }
+    fun followVoiceReport(metrics: VoiceSessionMetrics, stars: Int): String = supportEmail(
+        "CueCard Voice Control Issue",
+        AppStrings.get(R.string.ai_report_body),
+        listOf(
+            "Voice Control · ${metrics.mode.rawValue} · ${metrics.listenedSeconds.toInt()}s listened · " +
+                "${Math.round(metrics.progress * 100)}% of script" + rating(stars),
+            "Script in ${metrics.scriptLanguage ?: "?"} · listening in ${metrics.listeningLanguage ?: "?"}",
+            if (metrics.usedRecorder) "Camera or audio recorder open" else "Camera and audio recorder closed",
+            "Most words heard at once ${metrics.wordsHeard} · script moved ${metrics.moves} times",
+            metrics.problems.takeIf { it.isNotEmpty() }?.let { "Stopped by: ${it.joinToString(", ")}" }
+        )
+    )
 
-    fun suggestionsReport(metrics: SuggestionsMetrics, stars: Int): String {
-        val session = "Suggestions AI · ${if (metrics.isDeck) "cards" else "teleprompter"} · " +
-            "${metrics.found} found · ${metrics.accepted} accepted · ${metrics.rejected} rejected" +
-            if (stars > 0) " · $stars/5" else ""
-        return supportEmail("CueCard Suggestions AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
-    }
-
-    fun helpAIReport(metrics: HelpChatMetrics, stars: Int): String {
-        val session = "Help AI · ${metrics.questions} asked · ${metrics.answered} answered · ${metrics.failed} failed" +
-            if (stars > 0) " · $stars/5" else ""
-        return supportEmail("CueCard Help AI Issue", AppStrings.get(R.string.ai_report_body) + "\n" + session)
-    }
+    /** An email to support about Suggestions AI, with how the review went. */
+    fun suggestionsReport(metrics: SuggestionsMetrics, stars: Int): String = supportEmail(
+        "CueCard Suggestions AI Issue",
+        AppStrings.get(R.string.ai_report_body),
+        listOf(
+            "Suggestions AI · ${if (metrics.isDeck) "cards" else "teleprompter"} · " +
+                "${metrics.found} found · ${metrics.accepted} accepted · ${metrics.rejected} rejected" + rating(stars),
+            "Script in ${metrics.scriptLanguage ?: "?"}",
+            SupportDetails.lastProblem
+        )
+    )
 
     /**
-     * An email to support. The subject stays English so emails sort together
-     * whatever the language.
+     * An email to support about Help AI, with the last question asked and its
+     * answer. The sender sees both in the email, and can take them out.
      */
-    private fun supportEmail(subject: String, body: String): String =
-        "mailto:support@cuecard.dev?subject=" + Uri.encode(subject) +
-            "&body=" + Uri.encode(body + "\n\n—\n" + emailFooter)
+    fun helpAIReport(metrics: HelpChatMetrics, stars: Int): String = supportEmail(
+        "CueCard Help AI Issue",
+        AppStrings.get(R.string.ai_report_body),
+        listOf(
+            "Help AI · ${metrics.questions} asked · ${metrics.failed} failed" + rating(stars),
+            metrics.lastQuestion?.let { "Last question: ${it.take(500)}" },
+            metrics.lastAnswer?.let { "Answer: ${it.take(1000)}" },
+            SupportDetails.lastProblem
+        )
+    )
 
-    /** The app's version, platform and device, so support knows what the sender runs. */
-    private val emailFooter: String
-        get() = "CueCard ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"
+    /** The stars given, to end a line with, if any were. */
+    private fun rating(stars: Int): String = if (stars > 0) " · $stars/5" else ""
+
+    /**
+     * An email to support, with the details a line each under what the sender
+     * writes. The subject stays English so emails sort together whatever the
+     * language.
+     */
+    private fun supportEmail(subject: String, body: String, details: List<String?> = emptyList()): String {
+        val footer = (details.filterNotNull() + SupportDetails.app).joinToString("\n")
+        return "mailto:support@cuecard.dev?subject=" + Uri.encode(subject) + "&body=" + Uri.encode("$body\n\n—\n$footer")
+    }
 
     /** What goes out when someone shares the app. */
     val shareMessage: String get() = AppStrings.get(R.string.share_message, PLAY_STORE)

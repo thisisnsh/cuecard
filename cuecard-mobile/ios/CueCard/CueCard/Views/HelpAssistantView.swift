@@ -274,7 +274,7 @@ final class HelpAssistant: ObservableObject {
 
     func ask(_ question: String) {
         guard #available(iOS 26.0, *), availability == .available else { return }
-        HelpFeedback.shared.recordQuestion()
+        HelpFeedback.shared.recordQuestion(question)
         let exchange = Exchange(question: question)
         exchanges.append(exchange)
         let id = exchange.id
@@ -284,20 +284,24 @@ final class HelpAssistant: ObservableObject {
         let answers = HelpAnswerer.answer(question, prepared: prepared)
         task = Task { [weak self] in
             do {
+                var written = ""
                 for try await answer in answers {
+                    written = answer
                     self?.update(id) { $0.answer = answer }
                 }
                 self?.update(id) { $0.isAnswering = false }
-                if !Task.isCancelled { HelpFeedback.shared.recordAnswer(failed: false) }
+                if !Task.isCancelled { HelpFeedback.shared.recordAnswer(written, failed: false) }
             } catch {
                 // Stopped, or the chat cleared: nothing to say about it.
                 guard !Task.isCancelled else { return }
+                let message = HelpAnswerer.message(for: error)
                 self?.update(id) {
-                    $0.answer = HelpAnswerer.message(for: error)
+                    $0.answer = message
                     $0.failed = true
                     $0.isAnswering = false
                 }
-                HelpFeedback.shared.recordAnswer(failed: true)
+                HelpFeedback.shared.recordAnswer(message, failed: true)
+                SupportDetails.recordProblem("Help AI", error)
             }
             if !Task.isCancelled { self?.prepare() }
         }

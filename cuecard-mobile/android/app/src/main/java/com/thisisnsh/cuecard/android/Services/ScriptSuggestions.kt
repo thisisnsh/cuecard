@@ -1,5 +1,6 @@
 package com.thisisnsh.cuecard.android.services
 
+import android.os.Build
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +87,9 @@ data class SuggestionsMetrics(
     val isDeck: Boolean = false,
     val found: Int = 0,
     val accepted: Int = 0,
-    val rejected: Int = 0
+    val rejected: Int = 0,
+    /** The code of the language the script is mostly in, such as "fr". Only for a report, not for analytics. */
+    val scriptLanguage: String? = null
 )
 
 /**
@@ -230,11 +233,16 @@ class ScriptReview {
         isRunning = true
 
         task = scope.launch {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val language = VoiceFollower.scriptLanguage(AppStrings.context, script).language
+                metrics = metrics.copy(scriptLanguage = language)
+            }
             try {
                 ScriptSuggester.suggestions(script, cardLimit).collect { add(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                SupportDetails.recordProblem("Suggestions AI", e)
                 errorMessage = ScriptSuggester.message(e)
                 end()
                 return@launch

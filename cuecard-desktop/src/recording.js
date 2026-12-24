@@ -16,6 +16,7 @@ import { icon } from './icons.js';
 import * as ui from './ui.js';
 import { formatTime } from './parser.js';
 import { openTakesSheet } from './takes.js';
+import { recordProblem } from './support.js';
 
 const VIDEO_TYPES = [
   'video/mp4;codecs=avc1.640028,mp4a.40.2',
@@ -365,6 +366,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     } catch (error) {
       if (generation !== state.generation) return;
       T.track('recording_unavailable', { mode: screen, kind, reason: error?.name || 'unknown' });
+      recordProblem(kind === 'camera' ? 'Camera start' : 'Microphone start', error);
       setMessage(mediaError(error, kind));
     }
     render();
@@ -429,6 +431,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
       ({ id } = await T.takes.begin(extension));
     } catch (error) {
       state.starting = false;
+      recordProblem('Take file', error);
       setMessage(String(error?.message || error || 'The take couldn’t start.'));
       render();
       return;
@@ -493,6 +496,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     } catch (error) {
       state.starting = false;
       void T.takes.abort(id);
+      recordProblem('Take start', error);
       setMessage('The take couldn’t start.');
       console.error('Recording:', error);
       render();
@@ -577,6 +581,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
 
     if (take.failed) {
       void T.takes.abort(take.id);
+      recordProblem('Writing a take', take.failed);
       setMessage('The take couldn’t be saved. Check there’s room on the disk.');
       render();
       return;
@@ -590,6 +595,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
         ui.showToast(take.kind === 'video' ? 'Video saved to Takes' : 'Audio saved to Takes');
       }
     } catch (error) {
+      recordProblem('Saving a take', error);
       setMessage(String(error?.message || error || 'The take couldn’t be saved.'));
       render();
     }
@@ -784,6 +790,8 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     status,
     bar,
     isRecording,
+    /** The camera or the audio recorder is open. */
+    isOpen: () => Boolean(state.panel),
 
     /** The reader started playing: with the camera following it, so does the take. */
     readerPlayed() {

@@ -89,7 +89,7 @@ const newId = () => `${Date.now().toString(36)}-${(nextId += 1)}`;
 
 /**
  * Read `script` for suggestions. `onFound` gets each passage's as they come;
- * the promise settles once they're all in. `cardLimit` is the characters a
+ * the promise settles once they're all in, with the script's language. `cardLimit` is the characters a
  * card holds, for a deck. Returns `{ promise, cancel }`.
  */
 export function findSuggestions(script, { cardLimit = null, onFound } = {}) {
@@ -102,8 +102,8 @@ export function findSuggestions(script, { cardLimit = null, onFound } = {}) {
       onNative('suggestions-done', (event) => {
         if (event.id !== id) return;
         finish();
-        if (event.error) reject(new Error(event.error));
-        else resolve();
+        if (event.error) reject(Object.assign(new Error(event.error), { reason: event.detail || '' }));
+        else resolve(event.scriptLanguage);
       }),
     ];
     call('suggestions_start', { id, script, cardLimit }).catch((error) => {
@@ -141,7 +141,7 @@ export function askModel(instructions, question, { onText } = {}) {
         if (event.id !== id) return;
         finish();
         if (event.tooLong) resolve({ tooLong: true });
-        else if (event.error) reject(new Error(event.error));
+        else if (event.error) reject(Object.assign(new Error(event.error), { reason: event.detail || '' }));
         else resolve({ text });
       }),
     ];

@@ -62,6 +62,7 @@ import com.thisisnsh.cuecard.android.models.AppColors
 import com.thisisnsh.cuecard.android.modifiers.glassed
 import com.thisisnsh.cuecard.android.services.OnDeviceModel
 import com.thisisnsh.cuecard.android.services.OnDeviceModelAvailability
+import com.thisisnsh.cuecard.android.services.SupportDetails
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -87,12 +88,13 @@ internal object HelpFeedback {
         private set
     private var hasAsked = false
 
-    fun recordQuestion() {
-        metrics = metrics.copy(questions = metrics.questions + 1)
+    fun recordQuestion(question: String) {
+        metrics = metrics.copy(questions = metrics.questions + 1, lastQuestion = question, lastAnswer = null)
     }
 
-    fun recordAnswer(failed: Boolean) {
+    fun recordAnswer(answer: String, failed: Boolean) {
         metrics = if (failed) metrics.copy(failed = metrics.failed + 1) else metrics.copy(answered = metrics.answered + 1)
+        metrics = metrics.copy(lastAnswer = answer)
     }
 
     /** The rating was asked for, or an issue reported, from the chat. */
@@ -365,19 +367,25 @@ internal class HelpAssistant(private val scope: CoroutineScope) {
     }
 
     fun ask(question: String) {
-        HelpFeedback.recordQuestion()
+        HelpFeedback.recordQuestion(question)
         val exchange = Exchange(question)
         exchanges = exchanges + exchange
         task = scope.launch {
             try {
-                HelpAnswerer.answer(question).collect { answer -> update(exchange.id) { it.copy(answer = answer) } }
+                var written = ""
+                HelpAnswerer.answer(question).collect { answer ->
+                    written = answer
+                    update(exchange.id) { it.copy(answer = answer) }
+                }
                 update(exchange.id) { it.copy(isAnswering = false) }
-                HelpFeedback.recordAnswer(failed = false)
+                HelpFeedback.recordAnswer(written, failed = false)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                update(exchange.id) { it.copy(answer = HelpAnswerer.message(e), failed = true, isAnswering = false) }
-                HelpFeedback.recordAnswer(failed = true)
+                val message = HelpAnswerer.message(e)
+                update(exchange.id) { it.copy(answer = message, failed = true, isAnswering = false) }
+                HelpFeedback.recordAnswer(message, failed = true)
+                SupportDetails.recordProblem("Help AI", e)
             }
         }
     }

@@ -128,6 +128,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     onStatus: () => renderFollow(),
     onProgress: (character) => voiceReached(character),
     readingCharacter: () => readingCharacter(),
+    recorderIsOpen: () => recording.isOpen(),
     onReturn: () => carryOn(),
   });
 

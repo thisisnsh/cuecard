@@ -48,6 +48,15 @@ export async function appVersion() {
   }
 }
 
+/** On a Mac, `{ system, permissions }` for a support email. Null on Windows. */
+export async function supportDetails() {
+  try {
+    return await call('support_details');
+  } catch {
+    return null;
+  }
+}
+
 // =============================================================================
 // STORE
 // =============================================================================

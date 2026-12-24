@@ -106,6 +106,7 @@ final class AudioRecorder: NSObject, ObservableObject {
             if message != nil, !isRecording { show(nil) }
         case .failure(let error):
             isReady = false
+            SupportDetails.recordProblem("Audio recorder setup", error)
             show(error.localizedDescription, fadesAfter: nil)
         }
     }
@@ -156,7 +157,10 @@ final class AudioRecorder: NSObject, ObservableObject {
             guard started, !calledOff else {
                 await onQueue { recorder.stop() }
                 try? FileManager.default.removeItem(at: url)
-                if !calledOff { show(String(localized: "Couldn't start recording. Try again.")) }
+                if !calledOff {
+                    SupportDetails.recordProblem("Audio recording didn't start")
+                    show(String(localized: "Couldn't start recording. Try again."))
+                }
                 return
             }
             self.recorder = recorder
@@ -169,6 +173,7 @@ final class AudioRecorder: NSObject, ObservableObject {
             beginBackgroundTask()
             startMetering()
         } catch {
+            SupportDetails.recordProblem("Audio recording start", error)
             show(error.localizedDescription)
         }
     }
@@ -255,6 +260,7 @@ final class AudioRecorder: NSObject, ObservableObject {
         isPaused = false
         defer { endBackgroundTask() }
         guard FileManager.default.fileExists(atPath: url.path) else {
+            SupportDetails.recordProblem("Audio recording file missing")
             show(String(localized: "The recording couldn't be saved."), fadesAfter: 6)
             return
         }
@@ -362,6 +368,7 @@ extension AudioRecorder: AVAudioRecorderDelegate {
             guard self.recorder === recorder else { return }
             recorder.stop()
             self.finish(recorder.url)
+            SupportDetails.recordProblem("Audio recording", error)
             self.show(error?.localizedDescription ?? String(localized: "The recording stopped."), fadesAfter: 6)
         }
     }
