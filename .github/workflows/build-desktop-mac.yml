@@ -82,7 +82,9 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npm run tauri build -- --target universal-apple-darwin
+        # Only the app and its updater files: Tauri's own DMG step fails on this runner,
+        # and the next step makes the DMG that ships.
+        run: npm run tauri build -- --target universal-apple-darwin --bundles app
 
       - name: Create DMG
         working-directory: cuecard-desktop/src-tauri
@@ -97,17 +99,35 @@ jobs:
           APP_PATH=$(find target/universal-apple-darwin/release/bundle/macos -name "*.app" -type d | head -n 1)
           APP_NAME=$(basename "$APP_PATH")
 
-          # Create DMG with custom background and settings
-          create-dmg \
-            --volname "CueCard" \
-            --background "icons/dmg-background.png" \
-            --window-pos 200 120 \
-            --window-size 660 400 \
-            --icon-size 100 \
-            --icon "$APP_NAME" 180 170 \
-            --app-drop-link 480 170 \
-            "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg" \
-            "$APP_PATH"
+          # Create DMG with custom background and settings. Runners sometimes keep the
+          # mounted image busy, so start over with a fresh one if it fails.
+          DMG_PATH="$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg"
+          for ATTEMPT in 1 2 3; do
+            if create-dmg \
+              --volname "CueCard" \
+              --background "icons/dmg-background.png" \
+              --window-pos 200 120 \
+              --window-size 660 400 \
+              --icon-size 100 \
+              --icon "$APP_NAME" 180 170 \
+              --app-drop-link 480 170 \
+              "$DMG_PATH" \
+              "$APP_PATH"; then
+              exit 0
+            fi
+
+            echo "::warning::create-dmg attempt $ATTEMPT failed"
+            for VOLUME in /Volumes/CueCard* /Volumes/dmg.*; do
+              if [ -d "$VOLUME" ]; then
+                hdiutil detach "$VOLUME" -force || true
+              fi
+            done
+            rm -f "$DMG_PATH" "$RUNNER_TEMP"/rw.*.dmg
+            sleep 10
+          done
+
+          echo "::error::create-dmg failed 3 times"
+          exit 1
 
       - name: Notarize DMG
         working-directory: cuecard-desktop/src-tauri
@@ -158,8 +178,6 @@ jobs:
         run: |
           VERSION=$(node -p "require('./cuecard-desktop/src-tauri/tauri.conf.json').version")
           mkdir -p artifacts
-          # Use own DMG instead of the one created by Tauri.
-          # One created by Tauri is notarized but does not contain the correct background image.
           cp "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg" artifacts/
           cp cuecard-desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.tar.gz artifacts/
           cp cuecard-desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.tar.gz.sig artifacts/
