@@ -127,10 +127,12 @@ class VoiceFollower(
             }.getOrNull()
             val language = detected ?: ULocale.forLocale(Locale.getDefault())
             if (language.language != "ar") return@withContext language
-            val persian = text.count { it in PERSIAN_LETTERS }
-            val arabic = text.count { it in ARABIC_LETTERS }
-            if (persian > arabic) ULocale.forLanguageTag("fa") else language
+            if (isPersian(text)) ULocale.forLanguageTag("fa") else language
         }
+
+        /** Whether what was taken for Arabic uses more of Persian's own letters than of Arabic's. */
+        internal fun isPersian(text: String): Boolean =
+            text.count { it in PERSIAN_LETTERS } > text.count { it in ARABIC_LETTERS }
     }
 
     private val context = context.applicationContext

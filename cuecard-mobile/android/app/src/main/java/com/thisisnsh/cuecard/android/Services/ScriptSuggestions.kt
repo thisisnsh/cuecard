@@ -375,22 +375,24 @@ object ScriptSuggester {
                 .map { Span.of(it.range) },
             paragraphBreak = if (isDeck || !script.contains("\n\n")) "\n" else "\n\n"
         )
+        val scriptLanguage = ScriptLanguage.of(script)
         val cards = cardLimit?.let { CardBudget(script, it) }
         val taken = mutableListOf<Span>()
 
         for (passage in passages(script)) {
             val text = script.substring(passage.location, passage.end)
+            val language = ScriptLanguage.of(text) ?: scriptLanguage
             for (pass in Pass.entries) {
                 if (!pass.applies(text)) continue
                 val proposals = try {
-                    pass.run(text, isDeck)
+                    pass.run(text, isDeck, language)
                 } catch (e: GenAiException) {
                     if (stopsReview(e)) throw e
                     // A passage the model couldn't make sense of is passed
                     // over; the rest are still worth reading.
                     continue
                 }
-                val found = validated(proposals, passage, context, taken, cards)
+                val found = validated(proposals, passage, context, language, taken, cards)
                 if (found.isNotEmpty()) emit(found)
             }
         }
@@ -438,7 +440,7 @@ object ScriptSuggester {
             else -> true
         }
 
-        suspend fun run(passage: String, isDeck: Boolean): List<Proposal> {
+        suspend fun run(passage: String, isDeck: Boolean, language: ScriptLanguage?): List<Proposal> {
             val prompt = "Passage:\n$passage"
             return when (this) {
                 COMPLETION -> {
@@ -450,8 +452,9 @@ object ScriptSuggester {
                             if (broken.startsPartway) "It starts partway through a sentence: words are missing before it." else null,
                             if (broken.stopsPartway) "It stops before its sentence ends: words are missing after it." else null
                         ).joinToString(" ")
+                        val lineLanguage = ScriptLanguage.of(broken.line) ?: language
                         val answer = try {
-                            ask(completionInstructions(isDeck), "$prompt\n\nLine to repair:\n${broken.line}\n\n$problem")
+                            ask(completionInstructions(isDeck, lineLanguage), "$prompt\n\nLine to repair:\n${broken.line}\n\n$problem")
                         } catch (e: GenAiException) {
                             if (stopsReview(e)) throw e
                             continue
@@ -461,17 +464,17 @@ object ScriptSuggester {
                     }
                     proposals
                 }
-                PROOFREAD -> ask(proofreadInstructions(isDeck), prompt)
+                PROOFREAD -> ask(proofreadInstructions(isDeck, language), prompt)
                     ?.objects("changes")?.take(8)
                     ?.mapNotNull { change ->
                         Proposal(ScriptSuggestion.Kind.SPELLING, change.string("text") ?: return@mapNotNull null, change.string("correction") ?: return@mapNotNull null)
                     }.orEmpty()
-                REWRITE -> ask(rewriteInstructions(isDeck), prompt, temperature = 0.8f)
+                REWRITE -> ask(rewriteInstructions(isDeck, language), prompt, temperature = 0.8f)
                     ?.objects("changes")?.take(6)
                     ?.mapNotNull { change ->
                         Proposal(ScriptSuggestion.Kind.REWRITE, change.string("text") ?: return@mapNotNull null, change.string("rewrite") ?: return@mapNotNull null)
                     }.orEmpty()
-                DELIVERY -> ask(deliveryInstructions(isDeck), prompt)
+                DELIVERY -> ask(deliveryInstructions(isDeck, language), prompt)
                     ?.objects("marks")?.take(8)
                     ?.mapNotNull { mark ->
                         val kind = when (mark.string("kind")?.lowercase()) {
@@ -526,7 +529,25 @@ object ScriptSuggester {
         - *words* are bold and _words_ are italic.
     """.trimIndent()
 
-    private fun completionInstructions(isDeck: Boolean) = """
+    /**
+     * Told only to keep to the script's language, the model now and then
+     * answers in English, the language it's asked in, so it's named.
+     */
+    private fun languageRule(language: ScriptLanguage?): String =
+        if (language == null) {
+            "Keep to the script's language. Never translate it."
+        } else {
+            "The passage is in ${language.name}. Write only in ${language.name}. Never translate it."
+        }
+
+    private fun cueLanguageRule(language: ScriptLanguage?): String {
+        if (language == null) return "Write cues in the script's language."
+        val pause = language.pause
+        if (pause == null || language.isEnglish) return "Write cues in ${language.name}."
+        return "The passage is in ${language.name}. Write cues in ${language.name} too, like $pause, never in English."
+    }
+
+    private fun completionInstructions(isDeck: Boolean, language: ScriptLanguage?) = """
         You repair a line from ${about(isDeck)}. Words were deleted from it by accident, so it starts partway through a sentence, like "r script at your pace", or stops before its sentence ends, like "it keeps going in a floating".
 
         $MARKUP
@@ -536,12 +557,12 @@ object ScriptSuggester {
         Rules:
         - Always put words back: the line is broken.
         - Never change anything inside square brackets.
-        - Keep to the script's language.
+        - ${languageRule(language)}
 
         Answer with JSON only, like {"line": "the whole line, repaired"}.
     """.trimIndent()
 
-    private fun rewriteInstructions(isDeck: Boolean) = """
+    private fun rewriteInstructions(isDeck: Boolean, language: ScriptLanguage?) = """
         You're a speechwriter improving ${about(isDeck)}. Rewrite any phrase or sentence that would sound better said aloud: clearer, shorter, livelier, more natural, more persuasive, or easier to say in one breath. Be bold, and suggest whatever would make it land better with the audience, while keeping what the speaker means.
 
         $MARKUP
@@ -550,13 +571,13 @@ object ScriptSuggester {
 
         Rules:
         - Never change or add anything inside square brackets.
-        - Keep to the script's language.
+        - ${languageRule(language)}
         - At most 6 changes, in the order they appear.
 
         Answer with JSON only, like {"changes": [{"text": "words from the passage", "rewrite": "what replaces them"}]}.
     """.trimIndent()
 
-    private fun proofreadInstructions(isDeck: Boolean) = """
+    private fun proofreadInstructions(isDeck: Boolean, language: ScriptLanguage?) = """
         You proofread ${about(isDeck)} for typing mistakes, and nothing else.
 
         $MARKUP
@@ -571,14 +592,14 @@ object ScriptSuggester {
         Rules:
         - text is copied exactly from the passage: a few words, all on one line.
         - Never change anything inside square brackets.
-        - Keep to the script's language.
+        - ${languageRule(language)}
         - At most 8 changes, in the order they appear. None when there are no mistakes.
 
         Answer with JSON only, like {"changes": [{"text": "teh script", "correction": "the script"}]}.
     """.trimIndent()
 
     /** A deck has no anchors, which are for jumping through the teleprompter, and only the cues a card has room for. */
-    private fun deliveryInstructions(isDeck: Boolean): String {
+    private fun deliveryInstructions(isDeck: Boolean, language: ScriptLanguage?): String {
         val anchor = if (isDeck) {
             "Never suggest an anchor. Cards are short: suggest a cue only where a card has room for it."
         } else {
@@ -598,9 +619,10 @@ object ScriptSuggester {
             Rules:
             - text is copied exactly from the passage: a few words, all on one line.
             - Never add a mark where there is one already.
+            - ${cueLanguageRule(language)}
             - At most 8 marks, in the order they appear.
 
-            Answer with JSON only, like {"marks": [{"kind": "cue", "text": "words from the passage", "cue": "pause"}, {"kind": "bold", "text": "a word", "cue": ""}]}.
+            Answer with JSON only, like {"marks": [{"kind": "cue", "text": "words from the passage", "cue": "${language?.pause ?: "pause"}"}, {"kind": "bold", "text": "a word", "cue": ""}]}.
         """.trimIndent()
     }
 
@@ -674,9 +696,14 @@ object ScriptSuggester {
         val emphases: List<Span>,
         /** What starts a new paragraph: a blank line where the script already has them, otherwise a line break. */
         val paragraphBreak: String
-    )
+    ) {
+        /** The script has this cue already, in capitals or not. */
+        fun hasCue(words: String): Boolean = cues.any { cue ->
+            text.substring(cue.location, cue.end).trim('[', ']', ' ').equals(words, ignoreCase = true)
+        }
+    }
 
-    private fun protectedRanges(script: String): List<Span> =
+    internal fun protectedRanges(script: String): List<Span> =
         (TeleprompterParser.cueMatches(script).map { it.range } +
             TeleprompterParser.anchorRanges(script) +
             TeleprompterParser.imageMatches(script).map { it.range } +
@@ -699,10 +726,11 @@ object ScriptSuggester {
      * What the model proposed that fits the script. `taken` is where
      * suggestions already are, so no two overlap.
      */
-    private fun validated(
+    private suspend fun validated(
         proposals: List<Proposal>,
         passage: Span,
         context: Context,
+        language: ScriptLanguage?,
         taken: MutableList<Span>,
         cards: CardBudget?
     ): List<ScriptSuggestion> {
@@ -723,7 +751,7 @@ object ScriptSuggester {
             if (kind != ScriptSuggestion.Kind.MISSING_WORDS && kind != ScriptSuggestion.Kind.REWRITE &&
                 context.protected.any { it.overlaps(range) }
             ) continue
-            val suggestion = suggestion(kind, range, proposal.value, context) ?: continue
+            val suggestion = suggestion(kind, range, proposal.value, context, language) ?: continue
             if (taken.any { it.overlaps(suggestion.range) }) continue
             if (kind == ScriptSuggestion.Kind.CUE && !hasRoomForCue(suggestion.range.end, context, kept)) continue
             if (cards != null && !cards.takes(suggestion)) continue
@@ -757,7 +785,13 @@ object ScriptSuggester {
         return null
     }
 
-    private fun suggestion(kind: ScriptSuggestion.Kind, range: Span, value: String, context: Context): ScriptSuggestion? {
+    private suspend fun suggestion(
+        kind: ScriptSuggestion.Kind,
+        range: Span,
+        value: String,
+        context: Context,
+        language: ScriptLanguage?
+    ): ScriptSuggestion? {
         val text = context.text
         val original = text.substring(range.location, range.end)
         val trimmedValue = value.trim()
@@ -769,7 +803,8 @@ object ScriptSuggester {
                 // A fix, not a rewrite: a few words, changed by a few letters.
                 if (fixed.isEmpty() || fixed == original || fixed.hasMarkup() || fixed.hasNewline() ||
                     original.hasMarkup() || original.wordCount() > 10 ||
-                    editDistance(original, fixed) > maxOf(2, original.length / 3)
+                    editDistance(original, fixed) > maxOf(2, original.length / 3) ||
+                    ScriptLanguage.changes(original, fixed, language)
                 ) return null
                 return ScriptSuggestion(kind, range, original, fixed)
             }
@@ -778,10 +813,17 @@ object ScriptSuggester {
                 // Only the words that differ, so the rest of the line stays.
                 // A pause the model writes as a cue is taken as a dash, which
                 // becomes the cue below.
+                val pause = pauseWord(language, context)
                 val fixed = trimmedValue.filter { it != '*' && it != '_' }
                     .replace("[pause]", " — ", ignoreCase = true)
+                    .replace("[$pause]", " — ", ignoreCase = true)
                     .trim { it in "\"“”«»" || it == ' ' || it == '\t' }
                 val change = wordChange(original, range, fixed) ?: return null
+                // All of it, then only the words that differ: a sentence in
+                // English can be put after one that's kept as it was.
+                if (ScriptLanguage.changes(original, fixed, language) ||
+                    ScriptLanguage.changes(original, change.second, language)
+                ) return null
                 if (change.second.hasMarkup() || change.second.hasNewline()) return null
                 if (text.substring(change.first.location, change.first.end).hasMarkup()) return null
                 if (context.protected.any {
@@ -791,14 +833,15 @@ object ScriptSuggester {
                 ) return null
                 return ScriptSuggestion(
                     kind, change.first, text.substring(change.first.location, change.first.end),
-                    pausingAtDashes(change.second)
+                    pausingAtDashes(change.second, pause)
                 )
             }
 
             ScriptSuggestion.Kind.CUE -> {
                 // Offered a few, the first is the one.
                 val first = trimmedValue.split(',', ';', '/').firstOrNull { it.isNotEmpty() }.orEmpty()
-                val cue = first.trim { it in "[]. " || it == '\t' }
+                val written = first.trim { it in "[]. " || it == '\t' }
+                val cue = cueWords(written, language, context) ?: return null
                 val end = range.end
                 if (cue.isEmpty() || cue.length > 30 || cue.wordCount() > 4 || cue.hasMarkup() || cue.hasNewline() ||
                     hasTag(end, context.protected)
@@ -842,6 +885,25 @@ object ScriptSuggester {
         }
     }
 
+    /** The word for a pause: the script's own, if it says [pause] already, otherwise its language's. */
+    private fun pauseWord(language: ScriptLanguage?, context: Context): String =
+        if (context.hasCue("pause")) "pause" else language?.pause ?: "pause"
+
+    /** The cues the model is given as examples, which it's quickest to fall back on. */
+    private val ENGLISH_CUES = setOf("breathe", "smile", "slow down", "look up")
+
+    /**
+     * The cue as the script would say it. The model slips into English for
+     * these most of all: a pause is put in the script's language, and
+     * anything else in English is dropped, unless it's one of the script's.
+     */
+    private suspend fun cueWords(cue: String, language: ScriptLanguage?, context: Context): String? {
+        if (cue.equals("pause", ignoreCase = true)) return pauseWord(language, context)
+        if (language == null || language.isEnglish || context.hasCue(cue)) return cue
+        if (cue.lowercase() in ENGLISH_CUES || ScriptLanguage.changes("", cue, language)) return null
+        return cue
+    }
+
     /**
      * `words` with the space before them, where they start a sentence
      * partway along a line, for a new paragraph to take the space's place.
@@ -867,11 +929,11 @@ object ScriptSuggester {
     }
 
     /**
-     * A dash the model wrote between words, as a [pause] cue: in a script
+     * A dash the model wrote between words, as a `pause` cue: in a script
      * read aloud, that's what a dash is for. A dash inside a word stays.
      */
-    private fun pausingAtDashes(text: String): String {
-        val pause = " ${TeleprompterParser.cueTag("pause")} "
+    private fun pausingAtDashes(text: String, word: String): String {
+        val pause = " ${TeleprompterParser.cueTag(word)} "
         var result = Regex("""\s*—\s*|\s+[–-]\s+""").replace(text, pause)
         if (result == text) return text
         result = Regex(" {2,}").replace(result, " ")

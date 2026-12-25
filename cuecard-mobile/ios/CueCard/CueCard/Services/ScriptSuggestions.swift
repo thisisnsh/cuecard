@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import NaturalLanguage
 
 /// A small change Apple's on-device model proposes for the script, for the
 /// user to accept or reject: a spelling fix, words missing from a sentence
@@ -269,16 +270,18 @@ enum ScriptSuggester {
                     emphases: RichText.emphases(in: script, skipping: cues),
                     paragraphBreak: isDeck || !script.contains("\n\n") ? "\n" : "\n\n"
                 )
+                let scriptLanguage = ScriptLanguage.of(script)
                 var cards = cardLimit.map { CardBudget(script: script, limit: $0) }
                 var taken: [NSRange] = []
                 do {
                     for passage in passages(in: script) {
                         let text = context.text.substring(with: passage)
+                        let language = ScriptLanguage.of(text) ?? scriptLanguage
                         for pass in Pass.allCases where pass.applies(to: text) {
                             try Task.checkCancellation()
                             do {
-                                let proposals = try await pass.run(on: text, isDeck: isDeck)
-                                let found = validated(proposals, in: passage, context: context,
+                                let proposals = try await pass.run(on: text, isDeck: isDeck, language: language)
+                                let found = validated(proposals, in: passage, context: context, language: language,
                                                       taken: &taken, cards: &cards)
                                 if !found.isEmpty { continuation.yield(found) }
                             } catch let error as LanguageModelSession.GenerationError {
@@ -342,7 +345,7 @@ enum ScriptSuggester {
             }
         }
 
-        func run(on passage: String, isDeck: Bool) async throws -> [Proposal] {
+        func run(on passage: String, isDeck: Bool, language: ScriptLanguage?) async throws -> [Proposal] {
             let prompt = "Passage:\n\(passage)"
             let options = GenerationOptions(samplingMode: .greedy)
             switch self {
@@ -352,8 +355,9 @@ enum ScriptSuggester {
                 // known, so nothing hangs on the model copying it exactly.
                 var proposals: [Proposal] = []
                 for broken in incompleteLines(in: passage) {
+                    let lineLanguage = ScriptLanguage.of(broken.line) ?? language
                     let session = LanguageModelSession(model: SystemLanguageModel.default,
-                                                       instructions: completionInstructions(isDeck: isDeck))
+                                                       instructions: completionInstructions(isDeck: isDeck, language: lineLanguage))
                     let problem = [
                         broken.startsPartway ? "It starts partway through a sentence: words are missing before it." : nil,
                         broken.stopsPartway ? "It stops before its sentence ends: words are missing after it." : nil
@@ -375,19 +379,19 @@ enum ScriptSuggester {
                 return proposals
             case .proofread:
                 let session = LanguageModelSession(model: SystemLanguageModel.default,
-                                                   instructions: proofreadInstructions(isDeck: isDeck))
+                                                   instructions: proofreadInstructions(isDeck: isDeck, language: language))
                 return try await session.respond(to: prompt, generating: ModelProofread.self, options: options)
                     .content.changes.map { Proposal(kind: .spelling, text: $0.text, value: $0.correction) }
             case .rewrite:
                 // Free to be inventive here, unlike the readings that check.
                 let session = LanguageModelSession(model: SystemLanguageModel.default,
-                                                   instructions: rewriteInstructions(isDeck: isDeck))
+                                                   instructions: rewriteInstructions(isDeck: isDeck, language: language))
                 return try await session.respond(to: prompt, generating: ModelRewrites.self,
                                                  options: GenerationOptions(temperature: 0.8))
                     .content.changes.map { Proposal(kind: .rewrite, text: $0.text, value: $0.rewrite) }
             case .delivery:
                 let session = LanguageModelSession(model: SystemLanguageModel.default,
-                                                   instructions: deliveryInstructions(isDeck: isDeck))
+                                                   instructions: deliveryInstructions(isDeck: isDeck, language: language))
                 return try await session.respond(to: prompt, generating: ModelDelivery.self, options: options)
                     .content.marks.map { Proposal(kind: $0.kind.kind, text: $0.text, value: $0.cue) }
             case .paragraphs:
@@ -424,9 +428,22 @@ enum ScriptSuggester {
         - *words* are bold and _words_ are italic.
         """
 
+    /// Told only to keep to the script's language, the model now and then
+    /// answers in English, the language it's asked in, so it's named.
+    private static func languageRule(_ language: ScriptLanguage?) -> String {
+        guard let language else { return "Keep to the script's language. Never translate it." }
+        return "The passage is in \(language.name). Write only in \(language.name). Never translate it."
+    }
+
+    private static func cueLanguageRule(_ language: ScriptLanguage?) -> String {
+        guard let language else { return "Write cues in the script's language." }
+        guard let pause = language.pause, !language.isEnglish else { return "Write cues in \(language.name)." }
+        return "The passage is in \(language.name). Write cues in \(language.name) too, like \(pause), never in English."
+    }
+
     /// A line that starts or stops partway through a sentence, pointed out
     /// to the model with the passage around it.
-    private static func completionInstructions(isDeck: Bool) -> String {
+    private static func completionInstructions(isDeck: Bool, language: ScriptLanguage?) -> String {
         """
         You repair a line from \(about(isDeck: isDeck)). Words were deleted from it by accident, so it \
         starts partway through a sentence, like "r script at your pace", or stops before its sentence \
@@ -441,11 +458,11 @@ enum ScriptSuggester {
         Rules:
         - Always put words back: the line is broken.
         - Never change anything inside square brackets.
-        - Keep to the script's language.
+        - \(languageRule(language))
         """
     }
 
-    private static func rewriteInstructions(isDeck: Bool) -> String {
+    private static func rewriteInstructions(isDeck: Bool, language: ScriptLanguage?) -> String {
         """
         You're a speechwriter improving \(about(isDeck: isDeck)). Rewrite any phrase or sentence that \
         would sound better said aloud: clearer, shorter, livelier, more natural, more persuasive, or \
@@ -459,11 +476,11 @@ enum ScriptSuggester {
 
         Rules:
         - Never change or add anything inside square brackets.
-        - Keep to the script's language.
+        - \(languageRule(language))
         """
     }
 
-    private static func proofreadInstructions(isDeck: Bool) -> String {
+    private static func proofreadInstructions(isDeck: Bool, language: ScriptLanguage?) -> String {
         """
         You proofread \(about(isDeck: isDeck)) for typing mistakes, and nothing else.
 
@@ -480,13 +497,13 @@ enum ScriptSuggester {
         Rules:
         - text is copied exactly from the passage: a few words, all on one line.
         - Never change anything inside square brackets.
-        - Keep to the script's language.
+        - \(languageRule(language))
         """
     }
 
     /// A deck has no anchors, which are for jumping through the
     /// teleprompter, and only the cues a card has room for.
-    private static func deliveryInstructions(isDeck: Bool) -> String {
+    private static func deliveryInstructions(isDeck: Bool, language: ScriptLanguage?) -> String {
         let anchor = isDeck
             ? "Never suggest an anchor. Cards are short: suggest a cue only where a card has room for it."
             : """
@@ -509,6 +526,7 @@ enum ScriptSuggester {
         Rules:
         - text is copied exactly from the passage: a few words, all on one line.
         - Never add a mark where there is one already.
+        - \(cueLanguageRule(language))
         """
     }
 
@@ -579,10 +597,18 @@ enum ScriptSuggester {
         /// What starts a new paragraph: a blank line where the script already
         /// has them between its paragraphs, otherwise a line break.
         let paragraphBreak: String
+
+        /// The script has this cue already, in capitals or not.
+        func hasCue(_ words: String) -> Bool {
+            cues.contains { cue in
+                text.substring(with: cue).trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+                    .caseInsensitiveCompare(words) == .orderedSame
+            }
+        }
     }
 
     /// Tags the model mustn't change, or put anything inside.
-    private static func protectedRanges(in script: String) -> [NSRange] {
+    fileprivate static func protectedRanges(in script: String) -> [NSRange] {
         TeleprompterParser.cueMatches(in: script).map(\.range)
             + TeleprompterParser.anchorRanges(in: script)
             + TeleprompterParser.imageMatches(in: script).map(\.range)
@@ -599,7 +625,7 @@ enum ScriptSuggester {
     /// suggestions already are, from this passage's other readings and the
     /// passages before, so no two overlap.
     private static func validated(_ proposals: [Proposal], in passage: NSRange, context: Context,
-                                  taken: inout [NSRange], cards: inout CardBudget?) -> [ScriptSuggestion] {
+                                  language: ScriptLanguage?, taken: inout [NSRange], cards: inout CardBudget?) -> [ScriptSuggestion] {
         var kept: [ScriptSuggestion] = []
         var counts: [ScriptSuggestion.Kind: Int] = [:]
 
@@ -615,7 +641,8 @@ enum ScriptSuggester {
             guard range.length > 0,
                   kind == .missingWords || kind == .rewrite
                       || !context.protected.contains(where: { NSIntersectionRange($0, range).length > 0 }),
-                  let suggestion = suggestion(kind, at: range, value: proposal.value, context: context),
+                  let suggestion = suggestion(kind, at: range, value: proposal.value, context: context,
+                                                  language: language),
                   !taken.contains(where: { NSIntersectionRange($0, suggestion.range).length > 0 }),
                   kind != .cue || hasRoomForCue(at: NSMaxRange(suggestion.range), context: context, kept: kept),
                   cards?.takes(suggestion) ?? true
@@ -650,7 +677,7 @@ enum ScriptSuggester {
     }
 
     private static func suggestion(_ kind: ScriptSuggestion.Kind, at range: NSRange, value: String,
-                                   context: Context) -> ScriptSuggestion? {
+                                   context: Context, language: ScriptLanguage?) -> ScriptSuggestion? {
         let text = context.text
         let original = text.substring(with: range)
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -665,7 +692,8 @@ enum ScriptSuggester {
                   fixed.rangeOfCharacter(from: markup.union(.newlines)) == nil,
                   original.rangeOfCharacter(from: markup) == nil,
                   original.split(separator: " ").count <= 10,
-                  original.editDistance(to: fixed) <= max(2, original.count / 3)
+                  original.editDistance(to: fixed) <= max(2, original.count / 3),
+                  !ScriptLanguage.changes(from: original, to: fixed, in: language)
             else { return nil }
             return ScriptSuggestion(kind: kind, range: range, original: original, replacement: fixed)
 
@@ -674,10 +702,16 @@ enum ScriptSuggester {
             // it is. The model sometimes sets what it writes in quotes or
             // bold; what it means is the words. A pause it writes as a cue
             // is taken as a dash, which becomes the cue below.
+            let pause = pauseWord(in: language, context: context)
             let fixed = value.filter { $0 != "*" && $0 != "_" }
                 .replacingOccurrences(of: "[pause]", with: " — ", options: .caseInsensitive)
+                .replacingOccurrences(of: "[\(pause)]", with: " — ", options: .caseInsensitive)
                 .trimmingCharacters(in: CharacterSet(charactersIn: "\"“”«»").union(.whitespaces))
             guard var change = wordChange(from: original, at: range, to: fixed),
+                  // All of it, then only the words that differ: a sentence
+                  // in English can be put after one that's kept as it was.
+                  !ScriptLanguage.changes(from: original, to: fixed, in: language),
+                  !ScriptLanguage.changes(from: original, to: change.replacement, in: language),
                   change.replacement.rangeOfCharacter(from: markup.union(.newlines)) == nil,
                   text.substring(with: change.range).rangeOfCharacter(from: markup) == nil,
                   !context.protected.contains(where: {
@@ -685,16 +719,17 @@ enum ScriptSuggester {
                           || ($0.location < change.range.location && change.range.location < NSMaxRange($0))
                   })
             else { return nil }
-            change.replacement = pausingAtDashes(change.replacement)
+            change.replacement = pausingAtDashes(change.replacement, pause: pause)
             return ScriptSuggestion(kind: kind, range: change.range, original: text.substring(with: change.range),
                                     replacement: change.replacement)
 
         case .cue:
             // Offered a few, the first is the one.
             let first = value.split(whereSeparator: { ",;/".contains($0) }).first.map(String.init) ?? ""
-            let cue = first.trimmingCharacters(in: CharacterSet(charactersIn: "[]. ").union(.whitespaces))
+            let written = first.trimmingCharacters(in: CharacterSet(charactersIn: "[]. ").union(.whitespaces))
             let end = NSMaxRange(range)
-            guard !cue.isEmpty, cue.count <= 30, cue.split(separator: " ").count <= 4,
+            guard let cue = cueWords(written, in: language, context: context),
+                  !cue.isEmpty, cue.count <= 30, cue.split(separator: " ").count <= 4,
                   cue.rangeOfCharacter(from: markup.union(.newlines)) == nil,
                   !hasTag(near: end, in: text, protected: context.protected)
             else { return nil }
@@ -735,6 +770,24 @@ enum ScriptSuggester {
         }
     }
 
+    /// The word for a pause: the script's own, if it says [pause] already,
+    /// otherwise its language's.
+    private static func pauseWord(in language: ScriptLanguage?, context: Context) -> String {
+        context.hasCue("pause") ? "pause" : language?.pause ?? "pause"
+    }
+
+    /// The cue as the script would say it. The model slips into English for
+    /// these most of all: a pause is put in the script's language, and
+    /// anything else in English is dropped, unless it's one of the script's.
+    private static func cueWords(_ cue: String, in language: ScriptLanguage?, context: Context) -> String? {
+        if cue.lowercased() == "pause" { return pauseWord(in: language, context: context) }
+        guard let language, !language.isEnglish, !context.hasCue(cue) else { return cue }
+        let english: Set = ["breathe", "smile", "slow down", "look up"]
+        guard !english.contains(cue.lowercased()),
+              !ScriptLanguage.changes(from: "", to: cue, in: language) else { return nil }
+        return cue
+    }
+
     /// `words` with the space before them, where they start a sentence
     /// partway along a line, for a new paragraph to take the space's place.
     /// The sentence before can end in a cue, which stays with it.
@@ -762,11 +815,11 @@ enum ScriptSuggester {
         return NSRange(location: start, length: NSMaxRange(words) - start)
     }
 
-    /// A dash the model wrote between words, as a [pause] cue: in a script
+    /// A dash the model wrote between words, as a `pause` cue: in a script
     /// read aloud, that's what a dash is for. A dash inside a word, like a
     /// range of years, stays.
-    private static func pausingAtDashes(_ text: String) -> String {
-        let pause = " \(TeleprompterParser.cueTag(text: "pause")) "
+    private static func pausingAtDashes(_ text: String, pause word: String) -> String {
+        let pause = " \(TeleprompterParser.cueTag(text: word)) "
         var result = text.replacingOccurrences(of: #"\s*—\s*|\s+[–-]\s+"#, with: pause, options: .regularExpression)
         guard result != text else { return text }
         result = result.replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression)
@@ -858,6 +911,74 @@ enum ScriptSuggester {
     }
 }
 
+// MARK: - Language
+
+/// The language some of the script is in, for the model to be told, and for
+/// what it writes to be held to. A script can be in more than one, so it's
+/// worked out for each passage.
+@available(iOS 26.0, macOS 26.0, *)
+private struct ScriptLanguage {
+    let language: NLLanguage
+
+    /// Its name in English, which is what the model is instructed in.
+    var name: String {
+        Locale(identifier: "en").localizedString(forIdentifier: language.rawValue) ?? language.rawValue
+    }
+
+    var isEnglish: Bool { language == .english }
+
+    /// What a cue to pause says, in the languages the model writes.
+    var pause: String? {
+        switch language {
+        case .english, .french, .danish, .norwegian: "pause"
+        case .german: "Pause"
+        case .swedish: "paus"
+        case .spanish, .portuguese, .italian: "pausa"
+        case .dutch: "pauze"
+        case .turkish: "duraklama"
+        case .vietnamese: "tạm dừng"
+        case .japanese: "間"
+        case .korean: "잠시 멈춤"
+        case .simplifiedChinese: "停顿"
+        case .traditionalChinese: "停頓"
+        default: nil
+        }
+    }
+
+    /// How sure to be of a language to go by it.
+    private static let sure = 0.7
+    /// Fewer letters than this don't say what language they're in.
+    private static let fewestLetters = 8
+
+    /// The language `text` is in, leaving out its tags, which can be in
+    /// another. Nil when there's too little of it to tell.
+    static func of(_ text: String) -> ScriptLanguage? {
+        let words = NSMutableString(string: text)
+        for tag in ScriptSuggester.protectedRanges(in: text).sorted(by: { $0.location > $1.location })
+        where NSMaxRange(tag) <= words.length {
+            words.replaceCharacters(in: tag, with: " ")
+        }
+        guard let (language, confidence) = guesses(for: words as String).max(by: { $0.value < $1.value }),
+              confidence >= sure else { return nil }
+        return ScriptLanguage(language: language)
+    }
+
+    /// Whether `fixed` is clearly in another language than the words it
+    /// replaces, or than `passage` where there are too few of those to tell.
+    static func changes(from original: String, to fixed: String, in passage: ScriptLanguage?) -> Bool {
+        guard let expected = of(original) ?? passage else { return false }
+        let guesses = guesses(for: fixed)
+        return guesses[expected.language, default: 0] < 0.1 && guesses.values.contains { $0 >= sure }
+    }
+
+    private static func guesses(for text: String) -> [NLLanguage: Double] {
+        guard text.unicodeScalars.filter(CharacterSet.letters.contains).count >= fewestLetters else { return [:] }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        return recognizer.languageHypotheses(withMaximum: 5)
+    }
+}
+
 // MARK: - Cards
 
 /// How much more each card of a deck can hold, so the suggestions for it,
@@ -944,7 +1065,7 @@ private struct ModelMark {
     var kind: ModelMarkKind
     @Guide(description: "A few words copied exactly from the passage, all on one line.")
     var text: String
-    @Guide(description: "Only for cue: what the speaker should do there, one to four words, such as pause, breathe, smile, slow down or look up. Otherwise empty.")
+    @Guide(description: "Only for cue: what the speaker should do there, one to four words, in the language of the passage. Otherwise empty.")
     var cue: String
 }
 
