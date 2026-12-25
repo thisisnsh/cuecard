@@ -401,32 +401,32 @@
         }
       }
     },
-    "Improved search in your library." : {
+    "Improved library search and Suggestions AI." : {
       "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
       "extractionState" : "manual",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Búsqueda mejorada en tu biblioteca."
+            "value" : "Mejoras en la búsqueda de la biblioteca y en Sugerencias IA."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherche améliorée dans votre bibliothèque."
+            "value" : "Recherche dans la bibliothèque et Suggestions IA améliorées."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Busca aprimorada na sua biblioteca."
+            "value" : "Melhorias na busca da biblioteca e nas Sugestões IA."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Улучшен поиск в библиотеке."
+            "value" : "Улучшены поиск в библиотеке и «Предложения ИИ»."
           }
         }
       }
