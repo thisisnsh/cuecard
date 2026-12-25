@@ -496,7 +496,6 @@ export default {
   "Restored from Version %lld": "Restaurée depuis la version %lld",
   "Restored Version %lld": "Version %lld restaurée",
   "Resume Recording": "Reprendre l'enregistrement",
-  "Review on App Store": "Évaluer sur l'App Store",
   "Rewrite": "Réécrire",
   "Right": "Droite",
   "Right-click a deck and choose Add to Collection.": "Faites un clic droit sur un jeu et choisissez Ajouter à une collection.",

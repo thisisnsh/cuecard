@@ -22,7 +22,6 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "x-apple.systempreferences:*" },
-        { "url": "macappstore:*" },
         { "url": "ms-settings:*" }
       ]
     },

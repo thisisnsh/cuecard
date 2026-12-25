@@ -75,11 +75,6 @@ public func cc_share(_ path: UnsafePointer<CChar>, _ text: UnsafePointer<CChar>,
     }
 }
 
-@_cdecl("cc_request_review")
-public func cc_request_review() {
-    Task { @MainActor in Sharing.requestReview() }
-}
-
 // MARK: Support
 
 /// The Mac, and what CueCard is allowed to use on it, as JSON for a support

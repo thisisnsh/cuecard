@@ -1,8 +1,6 @@
 import AppKit
-import StoreKit
 
-/// The Mac's own Share menu and its App Store review prompt, which a web view
-/// has no way to ask for.
+/// The Mac's own Share menu, which a web view has no way to ask for.
 @MainActor
 enum Sharing {
     /// The picker has to outlive the call that shows it.
@@ -23,11 +21,5 @@ enum Sharing {
         let picker = NSSharingServicePicker(items: items)
         Self.picker = picker
         picker.show(relativeTo: anchor, of: view, preferredEdge: view.isFlipped ? .maxY : .minY)
-    }
-
-    /// Ask for a review. macOS shows it at most a few times a year, and only
-    /// in the app from the App Store.
-    static func requestReview() {
-        SKStoreReviewController.requestReview()
     }
 }

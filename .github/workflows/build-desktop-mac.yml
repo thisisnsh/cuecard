@@ -1,0 +1,173 @@
+name: Build Desktop - macOS
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'cuecard-desktop/**'
+      # The iPhone app's sources the Mac app compiles in (see src-tauri/build.rs)
+      - 'cuecard-mobile/ios/CueCard/CueCard/Services/ScriptSuggestions.swift'
+      - 'cuecard-mobile/ios/CueCard/CueCard/Services/ExceptionCatcher.*'
+      - 'cuecard-mobile/ios/CueCard/CueCard/Models/**'
+      - '.github/workflows/build-desktop-mac.yml'
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    # The Xcode the iPhone app is built with, since the Mac app compiles in its Swift.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.app/Contents/Developer
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Rust targets
+        run: |
+          rustup target add x86_64-apple-darwin
+          rustup target add aarch64-apple-darwin
+
+      - name: Install dependencies
+        working-directory: cuecard-desktop
+        run: npm install
+
+      - name: Create firebase config
+        working-directory: cuecard-desktop/src-tauri
+        shell: bash
+        run: |
+          echo '${{ secrets.FIREBASE_CONFIG }}' > firebase-config.json
+
+      - name: Import signing certificate
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          # Create temporary keychain
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+
+          # Import certificate
+          echo "$APPLE_CERTIFICATE" | base64 --decode > certificate.p12
+          security import certificate.p12 -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+
+          # Allow codesign to access the certificate without user interaction
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+
+          security list-keychain -d user -s $KEYCHAIN_PATH
+
+          # Clean up
+          rm certificate.p12
+
+      - name: Build Universal macOS
+        working-directory: cuecard-desktop
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --target universal-apple-darwin
+
+      - name: Create DMG
+        working-directory: cuecard-desktop/src-tauri
+        run: |
+          # Install create-dmg
+          brew install create-dmg
+
+          # Read version from tauri.conf.json
+          VERSION=$(node -p "require('./tauri.conf.json').version")
+
+          # Find the .app bundle
+          APP_PATH=$(find target/universal-apple-darwin/release/bundle/macos -name "*.app" -type d | head -n 1)
+          APP_NAME=$(basename "$APP_PATH")
+
+          # Create DMG with custom background and settings
+          create-dmg \
+            --volname "CueCard" \
+            --background "icons/dmg-background.png" \
+            --window-pos 200 120 \
+            --window-size 660 400 \
+            --icon-size 100 \
+            --icon "$APP_NAME" 180 170 \
+            --app-drop-link 480 170 \
+            "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg" \
+            "$APP_PATH"
+
+      - name: Notarize DMG
+        working-directory: cuecard-desktop/src-tauri
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          VERSION=$(node -p "require('./tauri.conf.json').version")
+
+          # Submit DMG for notarization
+          xcrun notarytool submit "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg" \
+            --apple-id "$APPLE_ID" \
+            --password "$APPLE_PASSWORD" \
+            --team-id "$APPLE_TEAM_ID" \
+            --wait
+
+          # Staple the notarization
+          xcrun stapler staple "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg"
+
+      - name: Generate latest.json
+        working-directory: cuecard-desktop/src-tauri
+        shell: bash
+        run: |
+          # Read version from tauri.conf.json
+          VERSION=$(node -p "require('./tauri.conf.json').version")
+
+          # Read signature from .sig file
+          SIGNATURE=$(cat target/universal-apple-darwin/release/bundle/macos/*.tar.gz.sig)
+
+          # Copy template and generate latest.json for x86_64
+          cp latest/darwin-x86_64-latest.example.json latest/darwin-x86_64-latest.json
+
+          # Update fields using node
+          node -e "
+            const fs = require('fs');
+            const latest = JSON.parse(fs.readFileSync('latest/darwin-x86_64-latest.json', 'utf8'));
+            latest.version = '$VERSION';
+            latest.pub_date = new Date().toISOString();
+            latest.signature = \`$SIGNATURE\`;
+            fs.writeFileSync('latest/darwin-x86_64-latest.json', JSON.stringify(latest, null, 2));
+          "
+
+          # Copy the same file for aarch64 (universal binary works for both architectures)
+          cp latest/darwin-x86_64-latest.json latest/darwin-aarch64-latest.json
+
+      - name: Prepare artifacts
+        run: |
+          VERSION=$(node -p "require('./cuecard-desktop/src-tauri/tauri.conf.json').version")
+          mkdir -p artifacts
+          # Use own DMG instead of the one created by Tauri.
+          # One created by Tauri is notarized but does not contain the correct background image.
+          cp "$RUNNER_TEMP/CueCard_${VERSION}_universal.dmg" artifacts/
+          cp cuecard-desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.tar.gz artifacts/
+          cp cuecard-desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.tar.gz.sig artifacts/
+          cp cuecard-desktop/src-tauri/latest/darwin-x86_64-latest.json artifacts/
+          cp cuecard-desktop/src-tauri/latest/darwin-aarch64-latest.json artifacts/
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: artifacts/

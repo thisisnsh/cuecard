@@ -48,7 +48,6 @@ mod mac {
         pub fn cc_help_answer(id: *const c_char, instructions: *const c_char, question: *const c_char);
         pub fn cc_ai_cancel(id: *const c_char);
         pub fn cc_share(path: *const c_char, text: *const c_char, x: f64, y: f64, width: f64, height: f64);
-        pub fn cc_request_review();
     }
 
     /// Each event from Swift, a line of JSON, passed on to the window.
@@ -169,15 +168,6 @@ pub fn share_items(app: AppHandle, take: Option<String>, file: Option<String>, t
         let _ = (app, take, file, text, rect.x, rect.y, rect.width, rect.height);
         Ok(false)
     }
-}
-
-/// Ask for an App Store review, where the app is from there.
-#[tauri::command]
-pub fn request_review() {
-    #[cfg(target_os = "macos")]
-    unsafe {
-        mac::cc_request_review()
-    };
 }
 
 /// Read `script` for suggestions, under `id`. `card_limit` is the characters

@@ -58,7 +58,6 @@ import { askForAIFeedback } from './ai-feedback.js';
 import { emailSupport, recordProblem } from './support.js';
 import { draftTakesId, openTakesSheet, takesLabel } from './takes.js';
 import { CODEC_NAMES, QUALITY_DETAILS, QUALITY_NAMES, RESOLUTION_NAMES, liveCamera, mediaDevices, offeredCodecs } from './recording.js';
-import { readerClosed } from './review.js';
 import { shareFile, shareText } from './share.js';
 import { welcomeNewInstall } from './welcome.js';
 import { hasWhatsNew, loadWhatsNew, showWhatsNew, showWhatsNewIfUnseen } from './whats-new.js';
@@ -80,9 +79,6 @@ const LINKS = {
   extension: 'https://cuecard.dev/#download',
   apiGuide: 'https://github.com/ThisIsNSH/CueCard/blob/main/cuecard-desktop/API.md',
   source: 'https://github.com/ThisIsNSH/CueCard',
-  // The Mac app is on the App Store with the iPhone's, as one app.
-  appStore: 'https://apps.apple.com/app/id6757321325',
-  review: 'macappstore://apps.apple.com/app/id6757321325?action=write-review',
 };
 
 const PLACEHOLDERS = {
@@ -209,10 +205,7 @@ async function boot() {
   });
 
   prompter = createPrompter($('screen-prompter'), {
-    onClose: () => {
-      void readerClosed();
-      onViewerClosed();
-    },
+    onClose: onViewerClosed,
     onShortcuts: openShortcuts,
     onSettings: openSettingsAt,
     scriptId: () => openTakesId('teleprompter'),
@@ -1479,8 +1472,8 @@ function renderNotice(surface, host, { row, group }) {
       const action = actions[Number(button.dataset.action)];
       notices.logAction(action, notice);
       if (action.kind === 'dismiss') void notices.dismissNotification(notice);
-      // The Windows app isn't in a store, so there it's the download page.
-      else if (action.kind === 'appStore') void T.openUrl(T.isMac ? LINKS.appStore : LINKS.site);
+      // The desktop app isn't in a store, so here it's the download page.
+      else if (action.kind === 'appStore') void T.openUrl(LINKS.site);
       else void T.openUrl(action.url);
     });
   });
@@ -2001,14 +1994,12 @@ function onStorageRow() {
 /** Share a link to CueCard. */
 function shareApp() {
   T.trackClick('share_app', 'settings');
-  void shareText(t('Check out %@', T.isMac ? LINKS.appStore : LINKS.site), $('btn-share-app'));
+  void shareText(t('Check out %@', LINKS.site), $('btn-share-app'));
 }
 
-/** The Mac app's reviews are on the App Store. The Windows app isn't in a
- *  store, so there it's the project's page. */
 function rateApp() {
   T.trackClick('rate_app', 'settings');
-  void T.openUrl(T.isMac ? LINKS.review : LINKS.source);
+  void T.openUrl(LINKS.source);
 }
 
 /** Shares set by dragging, logged once the slider is let go of. */
@@ -2103,7 +2094,6 @@ function buildSettingsControls() {
   $('btn-storage').addEventListener('click', onStorageRow);
   $('btn-share-app').addEventListener('click', shareApp);
   $('btn-rate').addEventListener('click', rateApp);
-  if (!T.isMac) $('btn-rate').querySelector('.cell-title').textContent = t('Star on GitHub');
   $('btn-show-all').addEventListener('click', () => {
     T.trackClick(showsAllSettings ? 'settings_hide_all' : 'settings_show_all', 'settings');
     showsAllSettings = !showsAllSettings;

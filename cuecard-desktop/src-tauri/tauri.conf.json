@@ -63,6 +63,13 @@
     "longDescription": "Speaker notes visible only to you during screen sharing — for presentations, meetings, and more.",
     "macOS": {
       "minimumSystemVersion": "13.0",
+      "entitlements": "Entitlements.plist",
+      "files": {
+        "Resources/es.lproj/InfoPlist.strings": "macos/es.lproj/InfoPlist.strings",
+        "Resources/fr.lproj/InfoPlist.strings": "macos/fr.lproj/InfoPlist.strings",
+        "Resources/pt-BR.lproj/InfoPlist.strings": "macos/pt-BR.lproj/InfoPlist.strings",
+        "Resources/ru.lproj/InfoPlist.strings": "macos/ru.lproj/InfoPlist.strings"
+      },
       "dmg": {
         "applicationFolderPosition": {
           "x": 480,

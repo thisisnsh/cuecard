@@ -743,7 +743,6 @@ version = "1.7.0"
 dependencies = [
  "axum",
  "chrono",
- "objc2 0.6.4",
  "objc2-foundation 0.3.2",
  "once_cell",
  "parking_lot",

@@ -248,9 +248,6 @@ export async function shareFileSave(name, bytes) {
   }
 }
 
-/** Ask for an App Store review. macOS decides whether it's shown. */
-export const requestReview = () => call('request_review').catch(() => {});
-
 // =============================================================================
 // IMAGES
 // =============================================================================
@@ -299,19 +296,11 @@ export async function pickImageFiles() {
 // THE STORAGE FOLDER
 // =============================================================================
 
-/** Ask for a folder to keep scripts in. Its path, or null. The folder is
- *  remembered so the App Store build's sandbox lets it in after a relaunch. */
+/** Ask for a folder to keep scripts in. Its path, or null. */
 export async function pickFolder() {
   if (!openDialog) return null;
   const picked = await openDialog({ directory: true, multiple: false, title: t('Choose Storage Folder') });
-  if (!picked) return null;
-  await call('folder_grant', { folder: String(picked) }).catch((error) => console.debug('Folder grant failed:', error));
-  return String(picked);
-}
-
-/** Let go of the folder once it's no longer used. */
-export async function forgetFolderAccess() {
-  await call('folder_forget').catch(() => {});
+  return picked ? String(picked) : null;
 }
 
 /** The folder's commands, each taking the folder's path first. Every one

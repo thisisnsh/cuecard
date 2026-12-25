@@ -496,7 +496,6 @@ export default {
   "Restored from Version %lld": "Restaurada de la versión %lld",
   "Restored Version %lld": "Versión %lld restaurada",
   "Resume Recording": "Reanudar grabación",
-  "Review on App Store": "Valorar en el App Store",
   "Rewrite": "Reescribir",
   "Right": "Derecha",
   "Right-click a deck and choose Add to Collection.": "Haz clic derecho en un mazo y elige Añadir a colección.",

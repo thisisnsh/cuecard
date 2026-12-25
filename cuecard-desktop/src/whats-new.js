@@ -3,29 +3,19 @@
  * an update, and again from Help.
  *
  * Entries are keyed by version, so a release that forgets to add its own shows
- * nothing rather than the last release's. The Mac and Windows apps have
- * version numbers of their own. Only this version's entries are kept.
+ * nothing rather than the last release's. Only this version's entries are kept.
  */
 
 import { t } from './i18n.js';
-import { appVersion, getStored, setStored, track, trackClick } from './tauri.js';
+import { appVersion, getStored, isMac, setStored, track, trackClick } from './tauri.js';
 import { escapeHtml } from './ui.js';
 import { icon } from './icons.js';
 
 const RELEASES = {
-  // Mac
-  '1.21.0': [
-    t('Record video or audio while you read, and play back your takes.'),
-    t('Voice Control moves your script as you read it aloud.'),
-    t('Suggestions AI finds fixes, cues and line breaks for your script.'),
-    t('Import scripts from PDF, Word, rich text and TextPack files.'),
-    t('Share your scripts and takes with other apps.'),
-    t('Use CueCard in Spanish, French, Portuguese or Russian.'),
-  ],
-  // Windows
   '1.7.0': [
     t('Record video or audio while you read, and play back your takes.'),
     t('Voice Control moves your script as you read it aloud.'),
+    ...(isMac ? [t('Suggestions AI finds fixes, cues and line breaks for your script.')] : []),
     t('Import scripts from PDF, Word, rich text and TextPack files.'),
     t('Share your scripts and takes with other apps.'),
     t('Use CueCard in Spanish, French, Portuguese or Russian.'),

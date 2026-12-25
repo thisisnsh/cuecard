@@ -496,7 +496,6 @@ export default {
   "Restored from Version %lld": "Восстановлено из версии %lld",
   "Restored Version %lld": "Версия %lld восстановлена",
   "Resume Recording": "Возобновить запись",
-  "Review on App Store": "Оценить в App Store",
   "Rewrite": "Переписать",
   "Right": "По правому краю",
   "Right-click a deck and choose Add to Collection.": "Щёлкните набор правой кнопкой и выберите «Добавить в коллекцию».",
