@@ -3258,7 +3258,9 @@ a {
   50% { opacity: 0.45; }
 }
 
-/* A slow ring of Apple Intelligence's colors around a round button. */
+/* A slow halo of Apple Intelligence's colors behind a round button. The middle
+   is cut out, as the button's own background is painted under this and would
+   be tinted by it. */
 @property --ai-angle {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -3276,12 +3278,14 @@ a {
 .ai-btn::before {
   content: '';
   position: absolute;
-  inset: -3px;
+  inset: -10px;
   z-index: -1;
   border-radius: 50%;
   background: conic-gradient(from var(--ai-angle), var(--color-purple), var(--color-pink), #ff9f0a, var(--color-blue), var(--color-purple));
-  filter: blur(5px);
-  opacity: 0.75;
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9px), rgba(0, 0, 0, 0.35) calc(100% - 5px), transparent);
+  mask: radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9px), rgba(0, 0, 0, 0.35) calc(100% - 5px), transparent);
+  opacity: 0.6;
+  pointer-events: none;
   animation: ai-turn 6s linear infinite;
 }
 
@@ -3344,7 +3348,7 @@ a {
 }
 
 .ai-btn:hover::before {
-  opacity: 0.8;
+  opacity: 0.65;
 }
 
 .ai-btn.is-on {
