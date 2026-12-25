@@ -62,6 +62,24 @@ public func cc_ai_availability() -> UnsafeMutablePointer<CChar> {
     owned(json(Intelligence.availability()))
 }
 
+// MARK: Sharing
+
+@_cdecl("cc_share")
+public func cc_share(_ path: UnsafePointer<CChar>, _ text: UnsafePointer<CChar>,
+                     _ x: Double, _ y: Double, _ width: Double, _ height: Double) {
+    let path = String(cString: path)
+    let text = String(cString: text)
+    let rect = CGRect(x: x, y: y, width: width, height: height)
+    Task { @MainActor in
+        Sharing.share(path: path.isEmpty ? nil : path, text: text.isEmpty ? nil : text, beside: rect)
+    }
+}
+
+@_cdecl("cc_request_review")
+public func cc_request_review() {
+    Task { @MainActor in Sharing.requestReview() }
+}
+
 // MARK: Support
 
 /// The Mac, and what CueCard is allowed to use on it, as JSON for a support

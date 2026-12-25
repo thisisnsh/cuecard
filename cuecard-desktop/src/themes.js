@@ -8,6 +8,7 @@
  * and the app's green accent stay the same in every theme. Cues keep a narrow
  * font of their own, so they never read as part of the script.
  */
+import { t } from './i18n.js';
 
 // =============================================================================
 // COLORS
@@ -141,32 +142,32 @@ export const fontName = (id, isMac) => {
 
 /** The colors the app had before themes. Its ID stays, as it's saved as the
  *  one chosen. */
-export const CLASSIC = Object.freeze({ id: 'classic', name: 'Default', font: 'system', light: CLASSIC_LIGHT, dark: CLASSIC_DARK });
+export const CLASSIC = Object.freeze({ id: 'classic', name: t('Default'), font: 'system', light: CLASSIC_LIGHT, dark: CLASSIC_DARK });
 
 export const BUILT_IN_THEMES = Object.freeze([
   CLASSIC,
   {
-    id: 'rose', name: 'Rose', font: 'rounded',
+    id: 'rose', name: t('Rose'), font: 'rounded',
     light: palette('#FAEBEF', '#33141D', '#754D59', '#B4236A', '#1A6643', '#855000', '#B3201F', '#F4E0E6', '#FFF9FA'),
     dark: palette('#1A0E12', '#F7E3E8', '#B8949E', '#FF8FB8', '#7FD6A4', '#F5C060', '#FF8070', '#29171F', '#3A222C'),
   },
   {
-    id: 'ocean', name: 'Ocean', font: 'system',
+    id: 'ocean', name: t('Ocean'), font: 'system',
     light: palette('#E6F0F8', '#0F2537', '#486074', '#0B5CAD', '#086354', '#7F5200', '#B52934', '#DAE7F2', '#F7FBFE'),
     dark: palette('#081521', '#E2EDF7', '#97AEC1', '#5CC8FF', '#4FD8B0', '#FFC45C', '#FF7A7A', '#0F2233', '#183147'),
   },
   {
-    id: 'forest', name: 'Forest', font: 'newYork',
+    id: 'forest', name: t('Forest'), font: 'newYork',
     light: palette('#ECF1E8', '#18261A', '#52624F', '#4F6512', '#1E6B2E', '#7D5200', '#B0302A', '#E0E8DA', '#F9FBF6'),
     dark: palette('#0F1612', '#E3ECDF', '#A3B39F', '#B5D46A', '#7FD08A', '#E9C063', '#FF8A78', '#18221B', '#233026'),
   },
   {
-    id: 'sun', name: 'Sun', font: 'avenirNext',
+    id: 'sun', name: t('Sun'), font: 'avenirNext',
     light: palette('#FFF6DC', '#2E2205', '#6E5A2A', '#7A5A00', '#2D6A1E', '#A83E12', '#B42318', '#FBEBC2', '#FFFCF1'),
     dark: palette('#1A1408', '#FAEED0', '#C2B08A', '#FFD54A', '#8BD67A', '#FF9F4A', '#FF7B6B', '#2A2110', '#3A2E17'),
   },
   {
-    id: 'graphite', name: 'Graphite', font: 'system',
+    id: 'graphite', name: t('Graphite'), font: 'system',
     light: palette('#E9EBEE', '#23272D', '#545B65', '#4B5563', '#1B6636', '#7C4E00', '#AD2B2B', '#DDE1E6', '#F7F8FA'),
     dark: palette('#16181C', '#E1E4E8', '#A9B0BA', '#B8C0CC', '#7FCF95', '#E8BD62', '#FF9A92', '#22252B', '#30343B'),
   },
@@ -196,7 +197,7 @@ export function sanitizeTheme(value) {
   const light = sanitizePalette(value.light);
   const dark = sanitizePalette(value.dark);
   if (!light || !dark) return null;
-  const name = String(value.name || '').trim().slice(0, 40) || 'My Theme';
+  const name = String(value.name || '').trim().slice(0, 40) || t('My Theme');
   return { id: value.id, name, font: fontById(value.font).id, light, dark };
 }
 

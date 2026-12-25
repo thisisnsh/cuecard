@@ -10,12 +10,15 @@ import Speech
 ///
 /// Events, through `emit`:
 /// - `{"type": "voice", "status": "listening" | "idle"}`
-/// - `{"type": "voice", "status": "unavailable", "reason": "…"}`, with
+/// - `{"type": "voice", "status": "unavailable", "reason": "…"}`, where `%@`
+///   in the reason is the language of `"language"`, its code, with
 ///   `"stopped": true` if it had been listening until then, and `"denied"`,
 ///   `"speech"` or `"microphone"`, if that isn't allowed in System Settings,
 ///   and `"detail"`, the error's domain and code, if there was one
 /// - Both of those, for a report, with `"scriptLanguage"`,
 ///   `"listeningLanguage"` and `"microphone"`, its kind, once they're known
+/// - `{"type": "voice", "status": "downloading", "language": "fr"}` while the
+///   script's language comes to this Mac, which can take a while
 /// - `{"type": "voice-words", "words": ["…"]}`: every word of the utterance
 ///   recognized so far. A new utterance starts its list over.
 @MainActor
@@ -57,7 +60,23 @@ final class SpeechListener {
             return
         }
         guard current == generation else { return }
-        guard let recognizer = Self.recognizer(for: text) else {
+        let locales = Self.locales(for: text)
+        var found = Self.recognizer(among: locales)
+        // Not on this Mac yet, but it can be.
+        if found == nil, #available(macOS 26.0, *), let locale = await Self.downloadable(among: locales) {
+            guard current == generation else { return }
+            let language = locale.language.languageCode?.identifier ?? locale.identifier
+            emit(details.merging(["type": "voice", "status": "downloading", "language": language]) { $1 })
+            await Self.download(locale)
+            guard current == generation else { return }
+            found = Self.recognizer(among: locales)
+            guard found != nil else {
+                unavailable("Couldn't download %@", language: language)
+                return
+            }
+        }
+        guard current == generation else { return }
+        guard let recognizer = found else {
             unavailable("This language isn't supported yet")
             return
         }
@@ -108,7 +127,7 @@ final class SpeechListener {
         if wasListening { emit(["type": "voice", "status": "idle"]) }
     }
 
-    private func unavailable(_ reason: String, denied: String? = nil, error: Error? = nil) {
+    private func unavailable(_ reason: String, denied: String? = nil, language: String? = nil, error: Error? = nil) {
         let stopped = isListening
         // Not idle first: the reason is all there is to say.
         isListening = false
@@ -116,6 +135,7 @@ final class SpeechListener {
         var event = details.merging(["type": "voice", "status": "unavailable", "reason": reason, "stopped": stopped]) { $1 }
         if let error = error as NSError? { event["detail"] = "\(error.domain) \(error.code)" }
         if let denied { event["denied"] = denied }
+        if let language { event["language"] = language }
         emit(event)
     }
 
@@ -280,11 +300,11 @@ final class SpeechListener {
         return microphone ? nil : "microphone"
     }
 
-    /// A recognizer for the script's language that works on this Mac. It has
+    /// The languages a script can be listened for in, best first. The recognizer has
     /// to write the way the script is written, since what it hears is matched
     /// against the script's words. Among those, the reader's own way of
     /// speaking comes first, from the Mac's languages, then its region.
-    private static func recognizer(for text: String) -> SFSpeechRecognizer? {
+    private static func locales(for text: String) -> [Locale] {
         let language = language(of: text).map { Locale.Language(identifier: $0.rawValue) }
             ?? Locale.current.language
         let script = writing(of: language)
@@ -302,12 +322,53 @@ final class SpeechListener {
             .filter { writing(of: $0.language) == script }
             .map { (locale: $0, rank: rank($0)) }
             .sorted { $0.rank != $1.rank ? $0.rank < $1.rank : $0.locale.identifier < $1.locale.identifier }
-        for (locale, _) in ordered {
+        return ordered.map(\.locale)
+    }
+
+    /// The first of these languages this Mac can already recognize on its own.
+    private static func recognizer(among locales: [Locale]) -> SFSpeechRecognizer? {
+        for locale in locales {
             if let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition {
                 return recognizer
             }
         }
         return nil
+    }
+
+    /// The first of these languages that can be downloaded to the Mac.
+    /// Before macOS 26, only macOS itself could download one.
+    @available(macOS 26.0, *)
+    private static func downloadable(among locales: [Locale]) async -> Locale? {
+        for locale in locales {
+            if let match = await DictationTranscriber.supportedLocale(equivalentTo: locale) { return match }
+        }
+        return nil
+    }
+
+    /// Languages on their way, so that starting again while one is waits for
+    /// it rather than asking for it twice.
+    private static var downloads: [String: Task<Void, Never>] = [:]
+
+    /// Downloads what it takes to recognize a language on this Mac. It's the
+    /// same for dictation as for `SFSpeechRecognizer`, which can use it from
+    /// then on. It carries on if listening is stopped, to be there next time.
+    @available(macOS 26.0, *)
+    private static func download(_ locale: Locale) async {
+        let id = locale.identifier(.bcp47)
+        if let underway = downloads[id] { return await underway.value }
+        let download = Task {
+            // An app can only hold on to so many languages: the first makes room.
+            let held = await AssetInventory.reservedLocales
+            if held.count >= AssetInventory.maximumReservedLocales, let first = held.first,
+               !held.contains(where: { $0.identifier(.bcp47) == id }) {
+                await AssetInventory.release(reservedLocale: first)
+            }
+            let dictation = DictationTranscriber(locale: locale, preset: .progressiveLongDictation)
+            try? await AssetInventory.assetInstallationRequest(supporting: [dictation])?.downloadAndInstall()
+        }
+        downloads[id] = download
+        await download.value
+        downloads[id] = nil
     }
 
     /// The code of the language a script is mostly written in, such as "fr".

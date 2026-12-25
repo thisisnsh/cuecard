@@ -128,6 +128,14 @@ fn view(app: &AppHandle, dir: &std::path::Path, take: Take) -> Option<TakeView> 
     Some(TakeView { path: path.to_string_lossy().into_owned(), size: metadata.len(), has_thumbnail, take })
 }
 
+/// Where a take's file is, or none if it's gone.
+#[cfg(target_os = "macos")]
+pub fn path_of(app: &AppHandle, id: &str) -> Option<PathBuf> {
+    let take = read_index(app).into_iter().find(|take| take.id == id)?;
+    let path = takes_dir(app).ok()?.join(take.file);
+    path.exists().then_some(path)
+}
+
 #[derive(Serialize)]
 pub struct Started {
     id: String,

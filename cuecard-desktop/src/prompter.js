@@ -23,6 +23,7 @@
  * stays up through a read drops into its place.
  */
 
+import { t } from './i18n.js';
 import { formatTime, wordCount } from './parser.js';
 import { SCRIPT_MARGIN_RANGE, clamp, setSetting, settings, timerDuration, timerStage, timerStageColor, timerStyle } from './settings.js';
 import { scriptHtml } from './ui.js';
@@ -80,7 +81,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       <div class="prompter-window"><div class="prompter-scroll" tabindex="-1"><div class="prompter-text"></div></div></div>
       <div class="reading-guide" hidden>
         <div class="reading-guide-rule"></div>
-        <button class="reading-guide-handle" aria-label="Reading Guide" title="Drag to move the reading line">
+        <button class="reading-guide-handle" aria-label="${t('Reading Guide')}" title="${t('Drag to move the reading line')}">
           <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M2 1.5 10.5 8 2 14.5Z" fill="currentColor"/></svg>
         </button>
       </div>
@@ -88,26 +89,26 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
 
     <div class="reader-dock">
       <div class="follow-row" hidden>
-        <button class="follow-switch" data-role="start-now" hidden><span class="follow-text">Start Now</span></button>
+        <button class="follow-switch" data-role="start-now" hidden><span class="follow-text">${t('Start Now')}</span></button>
         <button class="follow-switch" data-role="allow" hidden></button>
         <button class="follow-switch" data-role="follow"></button>
       </div>
 
       <div class="prompter-controls">
-        <button class="glass-btn is-round anchor-btn" data-role="prev-anchor" aria-label="Previous Anchor" title="Previous anchor (←)">${icon('anchorPrev', 19)}</button>
+        <button class="glass-btn is-round anchor-btn" data-role="prev-anchor" aria-label="${t('Previous Anchor')}" title="${t('Previous Anchor')} (←)">${icon('anchorPrev', 19)}</button>
         <div class="prompter-transport">
-          <button class="glass-btn is-round" data-role="restart" aria-label="Restart" title="Restart (R)">${icon('restart', 19)}</button>
-          <button class="play-btn is-large" data-role="play" aria-label="Play" title="Play (Space)">
+          <button class="glass-btn is-round" data-role="restart" aria-label="${t('Restart')}" title="${t('Restart')} (R)">${icon('restart', 19)}</button>
+          <button class="play-btn is-large" data-role="play" aria-label="${t('Play')}" title="${t('Play')} (${t('Space')})">
             <span class="play-icon">${icon('play', 26)}</span>
             <span class="pause-icon" hidden>${icon('pause', 26)}</span>
             <span class="countdown-number" hidden></span>
           </button>
           <span class="transport-spacer"></span>
         </div>
-        <button class="glass-btn is-round anchor-btn" data-role="next-anchor" aria-label="Next Anchor" title="Next anchor (→)">${icon('anchorNext', 19)}</button>
+        <button class="glass-btn is-round anchor-btn" data-role="next-anchor" aria-label="${t('Next Anchor')}" title="${t('Next Anchor')} (→)">${icon('anchorNext', 19)}</button>
       </div>
     </div>
-    <p class="controls-hint">Move the pointer for the controls</p>`;
+    <p class="controls-hint">${t('Move the pointer for the controls')}</p>`;
 
   const header = readerBar(root);
   const el = {
@@ -205,7 +206,7 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       pause: () => pause(),
       isPlaying: () => run.playing || run.countingDown,
     },
-    onSettings: () => openSettings('recording'),
+    onSettings: (panel) => openSettings(panel),
   });
   header.trailing.prepend(recording.buttons);
   el.dock.prepend(recording.status);
@@ -716,8 +717,8 @@ export function createPrompter(root, { onClose, onPlayStateChange, onShortcuts, 
       el.countdown.textContent = String(run.countdownValue);
       el.countdown.style.color = timerStageColor('normal');
     }
-    el.play.setAttribute('aria-label', run.countingDown ? `Starting in ${run.countdownValue}, Pause` : running ? 'Pause' : 'Play');
-    el.play.title = running ? 'Pause (Space)' : 'Play (Space)';
+    el.play.setAttribute('aria-label', run.countingDown ? t('Starting in %lld, Pause', run.countdownValue) : running ? t('Pause') : t('Play'));
+    el.play.title = running ? `${t('Pause')} (${t('Space')})` : `${t('Play')} (${t('Space')})`;
   }
 
   // =============================================================================

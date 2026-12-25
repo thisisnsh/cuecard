@@ -1,7 +1,9 @@
 /**
- * The words in a PDF or a Word document, as a script. The files are read here
- * in the window and go nowhere else.
+ * The words in a PDF, a Word document or rich text, as a script. The files are
+ * read here in the window and go nowhere else.
  */
+
+import { unzip } from './zip.js';
 
 /** The largest document imported. Its pictures count, though they aren't kept. */
 export const MAX_DOCUMENT_BYTES = 100 * 1024 * 1024;
@@ -14,10 +16,11 @@ export class DocumentError extends Error {
   }
 }
 
-/** `pdf` or `word`, by the file's name, or null for anything else. */
+/** `pdf`, `word` or `rtf`, by the file's name, or null for anything else. */
 export function documentKind(name) {
   if (/\.pdf$/i.test(name)) return 'pdf';
   if (/\.docx$/i.test(name)) return 'word';
+  if (/\.rtf$/i.test(name)) return 'rtf';
   return null;
 }
 
@@ -26,9 +29,10 @@ export async function readDocument(bytes, kind) {
   if (bytes.length > MAX_DOCUMENT_BYTES) throw new DocumentError('large');
   let text;
   try {
-    text = kind === 'pdf' ? await readPdf(bytes) : await readWord(bytes);
+    text = kind === 'pdf' ? await readPdf(bytes) : kind === 'rtf' ? readRtf(bytes) : await readWord(bytes);
   } catch (error) {
     if (error instanceof DocumentError) throw error;
+    if (error?.reason === 'large') throw new DocumentError('large');
     console.error('Reading a document:', error);
     throw new DocumentError('unreadable');
   }
@@ -207,59 +211,6 @@ async function readWord(bytes) {
   return markdown(wordPieces(document.documentElement));
 }
 
-/** One file out of a ZIP, held to the largest size a document can be. */
-export async function unzip(bytes, path) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  // The list of files is at the end, before a comment of up to 64 KB.
-  let end = bytes.length - 22;
-  while (end >= 0 && end > bytes.length - 65_558 && view.getUint32(end, true) !== 0x06054b50) end -= 1;
-  if (end < 0 || view.getUint32(end, true) !== 0x06054b50) throw new DocumentError('unreadable');
-
-  const count = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
-  for (let i = 0; i < count; i += 1) {
-    if (view.getUint32(at, true) !== 0x02014b50) break;
-    const method = view.getUint16(at + 10, true);
-    const size = view.getUint32(at + 20, true);
-    const nameLength = view.getUint16(at + 28, true);
-    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
-    if (name === path) {
-      const header = view.getUint32(at + 42, true);
-      const start = header + 30 + view.getUint16(header + 26, true) + view.getUint16(header + 28, true);
-      const data = bytes.subarray(start, start + size);
-      if (method === 0) return data;
-      if (method !== 8) break;
-      return inflate(data);
-    }
-    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
-  }
-  throw new DocumentError('unreadable');
-}
-
-async function inflate(data) {
-  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
-  const pieces = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    // A ZIP can hold far more than its size.
-    if (total > MAX_DOCUMENT_BYTES) {
-      void reader.cancel();
-      throw new DocumentError('large');
-    }
-    pieces.push(value);
-  }
-  const whole = new Uint8Array(total);
-  let at = 0;
-  for (const piece of pieces) {
-    whole.set(piece, at);
-    at += piece.length;
-  }
-  return whole;
-}
-
 /**
  * The document's words in stretches of one style, `{ text, bold, italic }`,
  * each paragraph on a line of its own.
@@ -299,6 +250,124 @@ export function wordPieces(root) {
     return undefined;
   };
   visit(root);
+  return pieces;
+}
+
+// =============================================================================
+// RICH TEXT
+// =============================================================================
+
+/** Groups that hold something other than what's written: fonts, colors,
+ *  styles, pictures, what's at the edges of a page. */
+const RTF_LEFT_OUT = new Set([
+  'fonttbl', 'colortbl', 'stylesheet', 'listtable', 'listoverridetable', 'revtbl', 'rsidtbl', 'info', 'pict', 'object',
+  'header', 'headerl', 'headerr', 'headerf', 'footer', 'footerl', 'footerr', 'footerf', 'footnote', 'annotation',
+  'fldinst', 'themedata', 'colorschememapping', 'latentstyles', 'datastore', 'generator', 'xmlnstbl', 'mmathPr',
+  'bkmkstart', 'bkmkend', 'NeXTGraphic',
+]);
+
+const RTF_CHARACTERS = {
+  par: '\n', line: '\n', sect: '\n', page: '\n', row: '\n', tab: ' ', cell: ' ', emdash: '\u2014', endash: '\u2013', bullet: '\u2022',
+  lquote: '\u2018', rquote: '\u2019', ldblquote: '\u201C', rdblquote: '\u201D', '~': '\u00A0', _: '\u2011',
+};
+
+/** Characters set by number are in the code page of the font in use. These
+ *  are the character sets fonts name, as code pages. */
+const RTF_CHARSETS = { 0: 1252, 128: 932, 129: 949, 134: 936, 136: 950, 161: 1253, 162: 1254, 163: 1258, 177: 1255, 178: 1256, 186: 1257, 204: 1251, 222: 874, 238: 1250 };
+const RTF_ENCODINGS = { 932: 'shift_jis', 936: 'gbk', 949: 'euc-kr', 950: 'big5', 10000: 'macintosh', 65001: 'utf-8' };
+
+function rtfDecoder(page) {
+  try {
+    return new TextDecoder(RTF_ENCODINGS[page] || `windows-${page}`);
+  } catch {
+    return new TextDecoder('windows-1252');
+  }
+}
+
+function readRtf(bytes) {
+  const source = new TextDecoder('windows-1252').decode(bytes);
+  if (!source.startsWith('{\\rtf')) throw new DocumentError('unreadable');
+  return markdown(rtfPieces(source));
+}
+
+/** Rich text's words in stretches of one style, `{ text, bold, italic }`. */
+export function rtfPieces(source) {
+  const pieces = [];
+  let state = { bold: false, italic: false, skipping: false, skip: 1, font: null };
+  const stack = [];
+  let page = 1252;
+  const fontPages = new Map();
+  /** Bytes of characters written by number, which can take two each. */
+  let pending = [];
+  /** Characters to pass over: a plain stand-in for the one before them. */
+  let passing = 0;
+
+  const add = (text) => {
+    if (state.skipping || !text) return;
+    const { bold, italic } = state;
+    const last = pieces[pieces.length - 1];
+    if (last && last.bold === bold && last.italic === italic) last.text += text;
+    else pieces.push({ text, bold, italic });
+  };
+  const flush = () => {
+    if (!pending.length) return;
+    add(rtfDecoder(fontPages.get(state.font) || page).decode(new Uint8Array(pending)));
+    pending = [];
+  };
+
+  const token = /\\([a-zA-Z]+)(-?\d+)? ?|\\'([0-9a-fA-F]{2})|\\([^a-zA-Z])|([{}])|([^\\{}\r\n]+)|[\r\n]+/g;
+  let inFonts = 0;
+  let tableFont = null;
+  for (const [, word, number, hex, symbol, brace, plain] of source.matchAll(token)) {
+    if (hex) {
+      if (passing) passing -= 1;
+      else pending.push(Number.parseInt(hex, 16));
+      continue;
+    }
+    if (plain && passing) {
+      const kept = [...plain].slice(passing).join('');
+      passing = Math.max(passing - [...plain].length, 0);
+      flush();
+      add(kept);
+      continue;
+    }
+    flush();
+    if (brace === '{') {
+      passing = 0;
+      stack.push({ ...state });
+    } else if (brace === '}') {
+      passing = 0;
+      state = stack.pop() || state;
+      if (inFonts && stack.length < inFonts) inFonts = 0;
+    } else if (plain) add(plain);
+    else if (symbol) {
+      if (symbol === '*') state.skipping = true;
+      else if (symbol === '\n' || symbol === '\r') add('\n');
+      else if ('\\{}'.includes(symbol)) add(symbol);
+      else add(RTF_CHARACTERS[symbol] || '');
+    } else if (word) {
+      const value = number === undefined ? null : Number(number);
+      if (word === 'fonttbl') inFonts = stack.length;
+      if (RTF_LEFT_OUT.has(word)) state.skipping = true;
+      else if (word === 'f') {
+        if (inFonts) tableFont = value;
+        else state.font = value;
+      } else if (word === 'fcharset' && inFonts) fontPages.set(tableFont, RTF_CHARSETS[value]);
+      else if (word === 'ansicpg') page = value || 1252;
+      else if (word === 'mac') page = 10000;
+      else if (word === 'b') state.bold = value !== 0;
+      else if (word === 'i') state.italic = value !== 0;
+      else if (word === 'plain') Object.assign(state, { bold: false, italic: false });
+      else if (word === 'uc') state.skip = value ?? 1;
+      else if (word === 'u') {
+        // Half of a pair is put back together as text is joined.
+        add(String.fromCharCode(value < 0 ? value + 65536 : value));
+        passing = state.skip;
+      } else if (word === 'bin') return pieces;
+      else add(RTF_CHARACTERS[word] || '');
+    }
+  }
+  flush();
   return pieces;
 }
 

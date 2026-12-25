@@ -6,6 +6,7 @@
  * found for the words as they were.
  */
 
+import { t } from './i18n.js';
 import { findSuggestions } from './native.js';
 import { escapeHtml } from './ui.js';
 import { icon } from './icons.js';
@@ -14,20 +15,20 @@ import { CARD_CHARACTER_LIMIT, SEPARATOR_TAG } from './parser.js';
 import { recordProblem } from './support.js';
 
 const KIND_NAMES = {
-  spelling: 'Spelling',
-  missing_words: 'Missing Words',
-  rewrite: 'Rewrite',
-  cue: 'Add Cue',
-  anchor: 'Add Anchor',
-  line_break: 'Line Break',
-  bold: 'Bold',
-  italic: 'Italic',
+  spelling: t('Spelling'),
+  missing_words: t('Missing Words'),
+  rewrite: t('Rewrite'),
+  cue: t('Add Cue'),
+  anchor: t('Add Anchor'),
+  line_break: t('Line Break'),
+  bold: t('Bold'),
+  italic: t('Italic'),
 };
 
 /** Text as the list shows it: a new line or card said in words. */
 function shown(text) {
   const visible = String(text)
-    .replaceAll(SEPARATOR_TAG, ' ⏎ New Card ')
+    .replaceAll(SEPARATOR_TAG, ` ⏎ ${t('New Card')} `)
     .replace(/\n/g, ' ⏎ ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -92,7 +93,7 @@ export function createSuggestionsReview({ host, getMode, getScript, applyEdit, s
         review.running = false;
         review.handle = null;
         recordProblem('Suggestions AI', error);
-        const message = String(error?.message || 'Suggestions couldn’t be made right now.');
+        const message = String(error?.message || t("Suggestions couldn't be made right now."));
         end();
         showError(message);
       }
@@ -209,10 +210,10 @@ export function createSuggestionsReview({ host, getMode, getScript, applyEdit, s
     if (errorText) {
       status.innerHTML = `<span class="ai-icon">${icon('warning', 14)}</span><span>${escapeHtml(errorText)}</span>`;
     } else if (active) {
-      const text = running ? 'Suggesting changes' : suggestions.length ? 'Click a suggestion to accept or reject it' : 'No suggestions';
+      const text = running ? t('Suggesting changes') : suggestions.length ? t('Click a suggestion to accept or reject it') : t('No suggestions');
       const symbol = running ? 'sparkles' : suggestions.length ? 'sparkles' : 'check';
       status.innerHTML = `<span class="ai-icon${running ? ' is-live' : ''}">${icon(symbol, 14)}</span><span>${escapeHtml(text)}</span>
-        <button class="ai-status-close" aria-label="Close Suggestions" title="Close Suggestions">${icon('xmark', 10, 2.4)}</button>`;
+        <button class="ai-status-close" aria-label="${t('Close Suggestions')}" title="${t('Close Suggestions')}">${icon('xmark', 10, 2.4)}</button>`;
       status.querySelector('.ai-status-close').addEventListener('click', () => {
         trackClick('suggestions_close', 'home');
         if (review.hasSuggested) finish();
@@ -224,21 +225,21 @@ export function createSuggestionsReview({ host, getMode, getScript, applyEdit, s
     if (!panel.hidden) {
       panel.innerHTML = `
         <header class="suggestions-head">
-          <span class="suggestions-count">${suggestions.length} ${suggestions.length === 1 ? 'Suggestion' : 'Suggestions'}</span>
-          <button class="text-btn" data-role="reject-all">Reject All</button>
-          <button class="text-btn is-strong" data-role="accept-all">Accept All</button>
+          <span class="suggestions-count">${t('%lld Suggestions', suggestions.length)}</span>
+          <button class="text-btn" data-role="reject-all">${t('Reject All')}</button>
+          <button class="text-btn is-strong" data-role="accept-all">${t('Accept All')}</button>
         </header>
         <div class="suggestions-list">
           ${suggestions.map((s) => `
             <div class="suggestion${s.id === review.focusedId ? ' is-focused' : ''}" data-id="${s.id}">
               <button class="suggestion-body" data-role="focus">
-                <span class="suggestion-kind">${escapeHtml(KIND_NAMES[s.kind] || 'Change')}</span>
+                <span class="suggestion-kind">${escapeHtml(KIND_NAMES[s.kind] || t('Change'))}</span>
                 ${s.original ? `<span class="suggestion-original">${escapeHtml(shown(s.original))}</span>` : ''}
-                <span class="suggestion-replacement">${escapeHtml(shown(s.replacement) || 'Remove')}</span>
+                <span class="suggestion-replacement">${escapeHtml(shown(s.replacement) || t('Remove'))}</span>
               </button>
               <div class="suggestion-actions">
-                <button class="icon-btn is-small" data-role="reject" aria-label="Reject" title="Reject">${icon('xmark', 13, 2.2)}</button>
-                <button class="icon-btn is-small is-accept" data-role="accept" aria-label="Accept" title="Accept">${icon('check', 13, 2.4)}</button>
+                <button class="icon-btn is-small" data-role="reject" aria-label="${t('Reject')}" title="${t('Reject')}">${icon('xmark', 13, 2.2)}</button>
+                <button class="icon-btn is-small is-accept" data-role="accept" aria-label="${t('Accept')}" title="${t('Accept')}">${icon('check', 13, 2.4)}</button>
               </div>
             </div>`).join('')}
         </div>`;

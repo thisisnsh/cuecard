@@ -7,6 +7,7 @@
  * with a preview that stays in view. Nothing changes until it's saved.
  */
 
+import { t } from './i18n.js';
 import { icon } from './icons.js';
 import {
   BUILT_IN_THEMES,
@@ -33,12 +34,12 @@ const SCREEN = 'theme';
 
 /** The colors a theme is edited by, in the order the phone lists them. */
 const COLOR_GROUPS = [
-  ['Surfaces', [['background', 'Background'], ['sheetColor', 'Sheet Background'], ['cardColor', 'Cards and Tiles']]],
-  ['Script', [['text', 'Text'], ['secondaryText', 'Secondary Text'], ['cue', 'Cues']]],
-  ['Timer', [['timer', 'Timer'], ['warning', 'Warning'], ['overtime', 'Overtime']]],
+  [t('Surfaces'), [['background', t('Background')], ['sheetColor', t('Sheet Background')], ['cardColor', t('Cards and Tiles')]]],
+  [t('Script'), [['text', t('Text')], ['secondaryText', t('Secondary Text')], ['cue', t('Cues')]]],
+  [t('Timer'), [['timer', t('Timer')], ['warning', t('Warning')], ['overtime', t('Overtime')]]],
 ];
 
-const APPEARANCES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
+const APPEARANCES = [['system', t('System')], ['light', t('Light')], ['dark', t('Dark')]];
 
 // =============================================================================
 // DRAWING A THEME
@@ -51,8 +52,8 @@ function previewHtml(theme, dark) {
   return `
     <div class="theme-preview" style="background: ${side.background}; border-color: ${side.secondaryText}40">
       <p class="theme-preview-line" style="background: ${cardOf(side)}; color: ${side.text}; font-family: ${esc(font)}">
-        Good morning, and thank you for being here.
-        <span class="theme-preview-cue" style="color: ${side.cue}">smile</span>
+        ${t('Good morning, and thank you for being here.')}
+        <span class="theme-preview-cue" style="color: ${side.cue}">${t('smile')}</span>
       </p>
       <div class="theme-preview-timer" style="background: ${sheetOf(side)}" aria-hidden="true">
         <span style="color: ${stageColor(side, 'normal')}">2:45</span>
@@ -90,7 +91,7 @@ export function openThemeSheet({ from = 'settings' } = {}) {
 
   let editing = null;
   const sheet = ui.presentSheet({
-    title: 'Theme',
+    title: t('Theme'),
     className: 'theme-sheet',
     onClose: () => unsubscribe(),
   });
@@ -110,10 +111,10 @@ export function openThemeSheet({ from = 'settings' } = {}) {
           <div class="cells">
             <div class="cell">
               <span class="cell-label">
-                <span class="cell-title">Appearance</span>
-                <span class="cell-sub">Light, dark, or match your computer.</span>
+                <span class="cell-title">${t('Appearance')}</span>
+                <span class="cell-sub">${t('Light, dark, or match your computer.')}</span>
               </span>
-              <div class="segmented" data-role="appearance" role="group" aria-label="Appearance">
+              <div class="segmented" data-role="appearance" role="group" aria-label="${t('Appearance')}">
                 ${APPEARANCES.map(([value, label]) => `
                   <button class="segment${settings.theme === value ? ' is-selected' : ''}" data-value="${value}">${label}</button>`).join('')}
               </div>
@@ -122,37 +123,37 @@ export function openThemeSheet({ from = 'settings' } = {}) {
         </section>
 
         <section class="group">
-          <h3 class="group-title">Themes</h3>
+          <h3 class="group-title">${t('Themes')}</h3>
           <div class="cells">
             <div class="theme-grid">
-              ${BUILT_IN_THEMES.map((t) => `
-                <button class="theme-tile${t.id === theme.id ? ' is-selected' : ''}" data-use="${t.id}"
-                  aria-label="${esc(t.name)}" aria-pressed="${t.id === theme.id}">
-                  ${swatchHtml(t, t.id === theme.id)}
-                  <span class="theme-tile-name">${esc(t.name)}</span>
+              ${BUILT_IN_THEMES.map((option) => `
+                <button class="theme-tile${option.id === theme.id ? ' is-selected' : ''}" data-use="${option.id}"
+                  aria-label="${esc(option.name)}" aria-pressed="${option.id === theme.id}">
+                  ${swatchHtml(option, option.id === theme.id)}
+                  <span class="theme-tile-name">${esc(option.name)}</span>
                 </button>`).join('')}
             </div>
           </div>
         </section>
 
         <section class="group">
-          <h3 class="group-title">My Themes</h3>
+          <h3 class="group-title">${t('My Themes')}</h3>
           <div class="cells">
-            ${settings.customThemes.map((t) => `
-              <div class="cell theme-row${t.id === theme.id ? ' is-selected' : ''}">
-                <button class="theme-row-use" data-use="${esc(t.id)}" aria-pressed="${t.id === theme.id}">
-                  ${swatchHtml(t, t.id === theme.id)}
-                  <span class="cell-title">${esc(t.name)}</span>
+            ${settings.customThemes.map((option) => `
+              <div class="cell theme-row${option.id === theme.id ? ' is-selected' : ''}">
+                <button class="theme-row-use" data-use="${esc(option.id)}" aria-pressed="${option.id === theme.id}">
+                  ${swatchHtml(option, option.id === theme.id)}
+                  <span class="cell-title">${esc(option.name)}</span>
                 </button>
-                <button class="text-btn" data-edit="${esc(t.id)}">Edit</button>
-                <button class="icon-btn is-small is-destructive" data-delete="${esc(t.id)}" aria-label="Delete ${esc(t.name)}"
-                  title="Delete">${icon('trash', 13)}</button>
+                <button class="text-btn" data-edit="${esc(option.id)}">${t('Edit')}</button>
+                <button class="icon-btn is-small is-destructive" data-delete="${esc(option.id)}" aria-label="${t('Delete “%@”', esc(option.name))}"
+                  title="${t('Delete')}">${icon('trash', 13)}</button>
               </div>`).join('')}
             <button class="cell is-action" data-role="new">
-              <span class="cell-title is-tinted theme-new">${icon('plus', 13, 2.2)}New Theme</span>
+              <span class="cell-title is-tinted theme-new">${icon('plus', 13, 2.2)}${t('New Theme')}</span>
             </button>
           </div>
-          <p class="group-footer">A new theme starts as a copy of the one you're using.</p>
+          <p class="group-footer">${t("A new theme starts as a copy of the one you're using.")}</p>
         </section>
       </div>`;
   }
@@ -160,8 +161,9 @@ export function openThemeSheet({ from = 'settings' } = {}) {
   /** "My Theme", then "My Theme 2" and on. */
   function newThemeName() {
     const taken = new Set(settings.customThemes.map((t) => t.name));
-    if (!taken.has('My Theme')) return 'My Theme';
-    for (let n = 2; ; n += 1) if (!taken.has(`My Theme ${n}`)) return `My Theme ${n}`;
+    const name = t('My Theme');
+    if (!taken.has(name)) return name;
+    for (let n = 2; ; n += 1) if (!taken.has(`${name} ${n}`)) return `${name} ${n}`;
   }
 
   function use(id) {
@@ -175,9 +177,9 @@ export function openThemeSheet({ from = 'settings' } = {}) {
     if (!theme) return;
     trackClick('delete_theme', SCREEN);
     const sure = await ui.confirmAction({
-      title: 'Delete Theme?',
-      message: `“${theme.name}” will be deleted.`,
-      confirmLabel: 'Delete',
+      title: t('Delete Theme?'),
+      message: t('“%@” will be deleted.', theme.name),
+      confirmLabel: t('Delete'),
       destructive: true,
     });
     if (!sure) return;
@@ -199,14 +201,14 @@ export function openThemeSheet({ from = 'settings' } = {}) {
       dark: showsDark(),
       choosingFont: false,
     };
-    sheet.setTitle(isNew ? 'New Theme' : 'Edit Theme');
-    sheet.setBack('Cancel', async () => {
+    sheet.setTitle(isNew ? t('New Theme') : t('Edit Theme'));
+    sheet.setBack(t('Cancel'), async () => {
       const changed = JSON.stringify(editing.theme) !== editing.original;
       if (changed) {
         const sure = await ui.confirmAction({
-          title: 'Discard Changes?',
-          message: 'Your changes to this theme are lost.',
-          confirmLabel: 'Discard',
+          title: t('Discard Changes?'),
+          message: t('Your changes to this theme are lost.'),
+          confirmLabel: t('Discard'),
           destructive: true,
         });
         if (!sure) return;
@@ -219,7 +221,7 @@ export function openThemeSheet({ from = 'settings' } = {}) {
 
   function closeEditor() {
     editing = null;
-    sheet.setTitle('Theme');
+    sheet.setTitle(t('Theme'));
     sheet.setBack(null);
     sheet.setDone(null);
     renderList();
@@ -238,13 +240,13 @@ export function openThemeSheet({ from = 'settings' } = {}) {
   function warning(key, palette, dark) {
     const value = key === 'sheetColor' ? sheetOf(palette) : key === 'cardColor' ? cardOf(palette) : palette[key];
     if (key === 'background' || key === 'sheetColor' || key === 'cardColor') {
-      if (isDark(value) !== dark) return dark ? 'Too light for Dark' : 'Too dark for Light';
-      if (key === 'sheetColor' && value === palette.background) return 'Matches Background';
-      if (key === 'cardColor' && (value === palette.background || value === sheetOf(palette))) return 'Matches Background';
+      if (isDark(value) !== dark) return dark ? t('Too light for Dark') : t('Too dark for Light');
+      if (key === 'sheetColor' && value === palette.background) return t('Matches Background');
+      if (key === 'cardColor' && (value === palette.background || value === sheetOf(palette))) return t('Matches Background');
       return '';
     }
     const least = Math.min(contrast(value, palette.background), contrast(value, sheetOf(palette)), contrast(value, cardOf(palette)));
-    return least < READABLE_CONTRAST ? 'Hard to read' : '';
+    return least < READABLE_CONTRAST ? t('Hard to read') : '';
   }
 
   function colorOf(key, palette) {
@@ -256,23 +258,23 @@ export function openThemeSheet({ from = 'settings' } = {}) {
   function renderEditor() {
     const { theme, dark } = editing;
     const palette = dark ? theme.dark : theme.light;
-    sheet.setDone('Save', () => void save(), { disabled: !theme.name.trim() });
+    sheet.setDone(t('Save'), () => void save(), { disabled: !theme.name.trim() });
 
     sheet.body.innerHTML = `
       <div class="theme-editor-preview" data-role="preview">${previewHtml(theme, dark)}</div>
       <div class="sheet-page">
         <section class="group">
-          <h3 class="group-title">Name</h3>
+          <h3 class="group-title">${t('Name')}</h3>
           <div class="cells">
             <div class="cell">
-              <input class="text-field" data-role="name" type="text" maxlength="40" placeholder="Theme Name"
-                value="${ui.escapeAttribute(theme.name)}" aria-label="Theme Name" spellcheck="false">
+              <input class="text-field" data-role="name" type="text" maxlength="40" placeholder="${t('Theme Name')}"
+                value="${ui.escapeAttribute(theme.name)}" aria-label="${t('Theme Name')}" spellcheck="false">
             </div>
           </div>
         </section>
 
         <section class="group">
-          <h3 class="group-title">Font</h3>
+          <h3 class="group-title">${t('Font')}</h3>
           <div class="cells">
             ${FONTS.map((font) => `
               <button class="cell is-action" data-font="${font.id}" aria-pressed="${font.id === theme.font}">
@@ -280,17 +282,17 @@ export function openThemeSheet({ from = 'settings' } = {}) {
                 <span class="theme-font-check"${font.id === theme.font ? '' : ' hidden'}>${icon('check', 14, 2.4)}</span>
               </button>`).join('')}
           </div>
-          <p class="group-footer">For the whole app. Cues keep a narrow font of their own, so they stand out.</p>
+          <p class="group-footer">${t('For the whole app. Cues keep a narrow font of their own, so they stand out.')}</p>
         </section>
 
         <section class="group">
           <div class="theme-side-picker">
-            <div class="segmented is-wide" data-role="side" role="group" aria-label="Colors">
-              <button class="segment${dark ? '' : ' is-selected'}" data-value="light">Light</button>
-              <button class="segment${dark ? ' is-selected' : ''}" data-value="dark">Dark</button>
+            <div class="segmented is-wide" data-role="side" role="group" aria-label="${t('Colors')}">
+              <button class="segment${dark ? '' : ' is-selected'}" data-value="light">${t('Light')}</button>
+              <button class="segment${dark ? ' is-selected' : ''}" data-value="dark">${t('Dark')}</button>
             </div>
           </div>
-          <p class="group-footer">A theme has colors for when the app is light, and for when it's dark.</p>
+          <p class="group-footer">${t("A theme has colors for when the app is light, and for when it's dark.")}</p>
         </section>
 
         ${COLOR_GROUPS.map(([title, rows]) => `
@@ -325,7 +327,7 @@ export function openThemeSheet({ from = 'settings' } = {}) {
       el.textContent = problem;
       el.hidden = !problem;
     });
-    sheet.setDone('Save', () => void save(), { disabled: !theme.name.trim() });
+    sheet.setDone(t('Save'), () => void save(), { disabled: !theme.name.trim() });
   }
 
   // ---------------------------------------------------------------------------
@@ -387,7 +389,7 @@ export function openThemeSheet({ from = 'settings' } = {}) {
     const target = event.target;
     if (target.matches('[data-role="name"]')) {
       editing.theme.name = target.value;
-      sheet.setDone('Save', () => void save(), { disabled: !target.value.trim() });
+      sheet.setDone(t('Save'), () => void save(), { disabled: !target.value.trim() });
       return;
     }
     const key = target.dataset?.color;

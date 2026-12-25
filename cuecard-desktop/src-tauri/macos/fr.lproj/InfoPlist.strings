@@ -1,0 +1,4 @@
+/* What macOS says when it asks for the camera, the microphone and speech. */
+"NSCameraUsageDescription" = "CueCard utilise la caméra pour filmer des vidéos pendant que vous lisez votre script ou vos fiches.";
+"NSMicrophoneUsageDescription" = "CueCard utilise le micro pour enregistrer du son et des vidéos, et pour suivre votre voix dans votre script.";
+"NSSpeechRecognitionUsageDescription" = "CueCard utilise la reconnaissance vocale sur ce Mac pour faire avancer votre script au rythme de votre voix.";

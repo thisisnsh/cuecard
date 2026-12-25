@@ -1,0 +1,55 @@
+{
+  "en-US": {
+    "camera": ["Read your script", "as you record"],
+    "float": ["Float your script", "over any app"],
+    "reader": ["Scroll with", "your voice"],
+    "cards": ["One thought", "per card"],
+    "watch": ["Read cards on", "Apple Watch"],
+    "library": ["Organize scripts", "by project"],
+    "theme": ["Choose your","own theme"]
+  },
+  "fr-FR": {
+    "camera": ["Lisez votre texte", "en filmant"],
+    "float": ["Votre texte", "sur chaque app"],
+    "reader": ["Faites défiler", "à la voix"],
+    "cards": ["Une idée", "par fiche"],
+    "watch": ["Vos fiches sur", "Apple Watch"],
+    "library": ["Classez vos textes", "par projet"],
+    "theme": ["Choisissez", "vos couleurs"]
+  },
+  "es-MX": {
+    "camera": ["Lee tu guion", "mientras grabas"],
+    "float": ["Tu guion sobre", "cualquier app"],
+    "reader": ["Avanza con", "tu voz"],
+    "cards": ["Una idea", "por tarjeta"],
+    "watch": ["Tus tarjetas en", "Apple Watch"],
+    "library": ["Organiza guiones", "por proyecto"],
+    "theme": ["Elige", "tus colores"]
+  },
+  "pt-BR": {
+    "camera": ["Leia o roteiro", "enquanto grava"],
+    "float": ["Seu roteiro sobre", "qualquer app"],
+    "reader": ["Role o texto", "com sua voz"],
+    "cards": ["Uma ideia", "por cartão"],
+    "watch": ["Seus cartões no", "Apple Watch"],
+    "library": ["Organize roteiros", "por projeto"],
+    "theme": ["Escolha", "suas cores"]
+  },
+  "ru": {
+    "camera": ["Читайте текст", "во время съёмки"],
+    "float": ["Текст поверх", "любого приложения"],
+    "reader": ["Прокрутка", "в такт речи"],
+    "cards": ["Одна мысль", "на карточке"],
+    "watch": ["Карточки на", "Apple Watch"],
+    "library": ["Сценарии", "по проектам"],
+    "theme": ["Выберите", "свои цвета"]
+  },
+  "mac": {
+    "slides": ["Keep notes above", "your slides"],
+    "camera": ["Read along", "as you record"],
+    "reader": ["Scroll at the pace of", "your voice"],
+    "library": ["Write and organize", "your scripts"],
+    "cards": ["Turn your talk into", "cue cards"],
+    "theme": ["Customize your","reading view"]
+  }
+}

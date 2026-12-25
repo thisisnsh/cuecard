@@ -128,7 +128,7 @@ fn build_native_macos() {
     println!("cargo:rustc-link-search=native={sdk}/usr/lib/swift");
     println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
     println!("cargo:rustc-link-arg=-Wl,-weak_framework,FoundationModels");
-    for framework in ["AVFoundation", "Speech", "NaturalLanguage"] {
+    for framework in ["AppKit", "AVFoundation", "Speech", "NaturalLanguage", "StoreKit"] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }
 }

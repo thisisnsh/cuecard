@@ -4,19 +4,21 @@
  * were edited — as the phone app's library lists them.
  */
 
+import { locale, t } from './i18n.js';
 import { icon } from './icons.js';
 import { compareRanks, createSearch, createSearchIndex, snippet, splitWords } from './search.js';
 import * as notes from './notes.js';
 import { cards as cardsOf, plainText } from './parser.js';
+import { takesLabel } from './takes.js';
 import { getStored, setStored, trackClick } from './tauri.js';
 import * as ui from './ui.js';
 
 const esc = ui.escapeHtml;
 
 export const SORTS = [
-  { id: 'edited', label: 'Date Edited' },
-  { id: 'created', label: 'Date Created' },
-  { id: 'title', label: 'Title' },
+  { id: 'edited', label: t('Date Edited') },
+  { id: 'created', label: t('Date Created') },
+  { id: 'title', label: t('Title') },
 ];
 
 /** Each collection's colour, by the order the collections were made in, so it
@@ -43,11 +45,11 @@ function dateGroup(iso, now = new Date()) {
 }
 
 const GROUP_TITLES = {
-  today: 'Today',
-  yesterday: 'Yesterday',
-  week: 'Previous 7 Days',
-  month: 'Previous 30 Days',
-  earlier: 'Earlier',
+  today: t('Today'),
+  yesterday: t('Yesterday'),
+  week: t('Previous 7 Days'),
+  month: t('Previous 30 Days'),
+  earlier: t('Earlier'),
 };
 
 /** When, as the row in that section says it: a time today, a weekday this
@@ -56,13 +58,13 @@ function rowDate(iso, group) {
   const date = new Date(iso);
   switch (group) {
     case 'today':
-      return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
     case 'yesterday':
       return '';
     case 'week':
-      return date.toLocaleDateString(undefined, { weekday: 'long' });
+      return date.toLocaleDateString(locale, { weekday: 'long' });
     default:
-      return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      return date.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
   }
 }
 
@@ -83,8 +85,7 @@ function pickedOut(text, search) {
 }
 
 const cardCount = (content) => {
-  const count = cardsOf(content).length;
-  return count === 1 ? '1 Card' : `${count} Cards`;
+  return t('%lld Cards', cardsOf(content).length);
 };
 
 // =============================================================================
@@ -147,7 +148,7 @@ export function createLibrary(el, handlers) {
     return !draft.noteId && notes.hasScript() && (!chosen || draft.collection === chosen);
   }
 
-  const draftTitle = () => (notes.state.mode === 'cards' ? 'New Deck' : 'New Script');
+  const draftTitle = () => (notes.state.mode === 'cards' ? t('New Deck') : t('New Script'));
 
   /**
    * What the list shows, a null for the draft: the draft and then the notes in
@@ -169,15 +170,15 @@ export function createLibrary(el, handlers) {
       .map((item) => item.note);
   }
 
-  const kindName = () => (notes.state.mode === 'cards' ? 'Decks' : 'Scripts');
+  const isCards = () => notes.state.mode === 'cards';
 
   // ---------------------------------------------------------------------------
 
   function render({ source, selectedId }) {
     view.source = source;
     renderModeSwitch();
-    el.sectionTitle.textContent = kindName();
-    el.search.placeholder = `Search ${kindName()}`;
+    el.sectionTitle.textContent = isCards() ? t('Decks') : t('Scripts');
+    el.search.placeholder = isCards() ? t('Search Decks') : t('Search Scripts');
     renderChips();
     renderWarning();
     renderList({ source, selectedId });
@@ -199,15 +200,15 @@ export function createLibrary(el, handlers) {
     el.warning.classList.toggle('is-shrunk', isShrunk);
     const html = isShrunk
       ? `<button class="backup-line" data-act="choose">
-          <span class="note-dot" aria-hidden="true"></span><span>Not Backed Up</span><span class="backup-choose">Choose Folder</span>
+          <span class="note-dot" aria-hidden="true"></span><span>${t('Not Backed Up')}</span><span class="backup-choose">${t('Choose Folder')}</span>
         </button>`
-      : `<h3 class="backup-title"><span class="note-dot" aria-hidden="true"></span>${isUnreachable ? "Storage Folder Can't Be Reached" : "Your Scripts Aren't Backed Up"}</h3>
+      : `<h3 class="backup-title"><span class="note-dot" aria-hidden="true"></span>${isUnreachable ? t("Storage Folder Can't Be Reached") : t("Your Scripts Aren't Backed Up")}</h3>
         <p class="backup-text">${isUnreachable
-          ? "Your scripts are only kept in CueCard until it's back. Choose it again if it moved."
-          : 'They are only kept inside CueCard. Choose a folder to keep each one as a file too.'}</p>
+          ? t("Your scripts are only kept in CueCard until it's back. Choose it again if it moved.")
+          : t('They are only kept inside CueCard. Choose a folder to keep each one as a file too.')}</p>
         <div class="backup-actions">
-          <button class="backup-choose" data-act="choose">${isUnreachable ? 'Choose Folder Again' : 'Choose Folder'}</button>
-          ${isUnreachable ? '' : '<button class="backup-later" data-act="not-now">Not Now</button>'}
+          <button class="backup-choose" data-act="choose">${isUnreachable ? t('Choose Folder Again') : t('Choose Folder')}</button>
+          ${isUnreachable ? '' : `<button class="backup-later" data-act="not-now">${t('Not Now')}</button>`}
         </div>`;
     // Drawn on every key typed, so only when it's changed: the button a click
     // started on has to still be there when it ends.
@@ -222,10 +223,10 @@ export function createLibrary(el, handlers) {
     const place = note ? handlers.deletedTakesPlace?.() : '';
     const html = !note ? '' : `
       <span class="undo-text">
-        <span class="undo-title"><span class="undo-name">“${esc(note.title)}”</span> deleted</span>
-        ${place ? `<span class="undo-detail">Its takes stay in ${esc(place)}.</span>` : ''}
+        <span class="undo-title">${t('%@ deleted', `<span class="undo-name">“${esc(note.title)}”</span>`)}</span>
+        ${place ? `<span class="undo-detail">${t('Its takes stay in %@.', esc(place))}</span>` : ''}
       </span>
-      <button class="tinted-btn" data-act="undo">Undo</button>`;
+      <button class="tinted-btn" data-act="undo">${t('Undo')}</button>`;
     if (undoHtml === html) return;
     undoHtml = html;
     el.undo.classList.toggle('is-shown', Boolean(note));
@@ -248,11 +249,11 @@ export function createLibrary(el, handlers) {
     const ofMode = notes.state.saved.filter((note) => note.mode === mode);
     const chosen = collection();
     const chips = [
-      chip('', 'All', ofMode.length, !chosen),
+      chip('', t('All'), ofMode.length, !chosen),
       ...notes.collectionsSorted().map((name) =>
         chip(name, name, ofMode.filter((note) => note.collection === name).length, chosen === name)
       ),
-      `<button class="chip is-add" data-role="new-collection" aria-label="New Collection" title="New Collection">${icon('plus', 13)}</button>`,
+      `<button class="chip is-add" data-role="new-collection" aria-label="${t('New Collection')}" title="${t('New Collection')}">${icon('plus', 13)}</button>`,
     ];
     el.chips.innerHTML = chips.join('');
 
@@ -286,7 +287,7 @@ export function createLibrary(el, handlers) {
           title: titleHtml(draftTitle()),
           preview: previewHtml(notes.draft().text),
           detail: notes.state.mode === 'cards' ? cardCount(notes.draft().text) : '',
-          badge: 'Draft',
+          badge: t('Draft'),
           collectionName: notes.draft().collection,
           selected: draftSelected,
         }));
@@ -305,7 +306,8 @@ export function createLibrary(el, handlers) {
         title: titleHtml(note.title),
         preview: previewHtml(note.content),
         detail: [note.mode === 'cards' ? cardCount(note.content) : '', date].filter(Boolean).join(' · '),
-        badge: selected && notes.hasUnsavedChanges() ? 'Unsaved' : null,
+        takes: handlers.takesCount(note.id),
+        badge: selected && notes.hasUnsavedChanges() ? t('Unsaved') : null,
         collectionName: collection() ? null : note.collection,
         selected,
       }));
@@ -317,19 +319,22 @@ export function createLibrary(el, handlers) {
     el.empty.hidden = !empty;
     if (empty) {
       el.empty.innerHTML = !search.isEmpty
-        ? `<strong>No Results</strong><span>Nothing in your ${kindName().toLowerCase()} matches “${esc(view.query.trim())}”.</span>`
+        ? `<strong>${t('No Results')}</strong><span>${t(isCards() ? 'Nothing in your decks matches “%@”.' : 'Nothing in your scripts matches “%@”.', esc(view.query.trim()))}</span>`
         : collection()
-          ? `<strong>Nothing in “${esc(collection())}”</strong><span>Right-click a ${notes.state.mode === 'cards' ? 'deck' : 'script'} and choose Add to Collection.</span>`
-          : `<strong>No ${kindName()} Yet</strong><span>${notes.state.mode === 'cards' ? 'Decks' : 'Scripts'} you save show up here.</span>`;
+          ? `<strong>${t('Nothing in “%@”', esc(collection()))}</strong><span>${isCards() ? t('Right-click a deck and choose Add to Collection.') : t('Right-click a script and choose Add to Collection.')}</span>`
+          : `<strong>${isCards() ? t('No Decks Yet') : t('No Scripts Yet')}</strong><span>${isCards() ? t('Decks you save show up here.') : t('Scripts you save show up here.')}</span>`;
     }
   }
 
   /** A row, with its title and preview as markup already. */
-  function rowHtml({ id, title, preview, detail, badge, collectionName, selected }) {
+  function rowHtml({ id, title, preview, detail, takes = 0, badge, collectionName, selected }) {
     const tag = collectionName
       ? `<span class="row-collection"><span class="chip-dot" style="background: var(--color-${collectionColor(collectionName)})"></span>${esc(collectionName)}</span>`
       : '';
-    const meta = [detail ? `<span>${esc(detail)}</span>` : '', tag].filter(Boolean).join('');
+    const takesTag = takes
+      ? `<button class="row-takes" data-act="takes" title="${esc(t('Show Takes'))}" aria-label="${esc(takesLabel(takes))}">${icon('takes', 11)}${takes}</button>`
+      : '';
+    const meta = [detail ? `<span>${esc(detail)}</span>` : '', takesTag, tag].filter(Boolean).join('');
     return `
       <div class="note-row${selected ? ' is-selected' : ''}" data-id="${ui.escapeAttribute(id)}" role="button" tabindex="0"
         aria-current="${selected}">
@@ -338,7 +343,7 @@ export function createLibrary(el, handlers) {
           ${preview ? `<span class="note-preview">${preview}</span>` : ''}
           ${meta || badge ? `<span class="note-meta">${badge ? `<span class="note-badge">${esc(badge)}</span>` : ''}${meta}</span>` : ''}
         </span>
-        <button class="icon-btn is-small note-more" data-act="more" aria-label="More" title="More">${icon('ellipsisPlain', 15)}</button>
+        <button class="icon-btn is-small note-more" data-act="more" aria-label="${t('More')}" title="${t('More')}">${icon('ellipsisPlain', 15)}</button>
       </div>`;
   }
 
@@ -348,19 +353,19 @@ export function createLibrary(el, handlers) {
     let line;
     let glyph = 'laptop';
     if (!where.chosen) {
-      line = notes.state.saved.length ? 'Your scripts stay on this computer.' : 'Scripts stay on this computer.';
+      line = notes.state.saved.length ? t('Your scripts stay on this computer.') : t('Scripts stay on this computer.');
     } else if (!where.reachable) {
       glyph = 'folder';
-      line = "Scripts stay on this computer until the folder's back.";
+      line = t("Scripts stay on this computer until the folder's back.");
     } else {
       glyph = where.icloud ? 'cloud' : 'folder';
       line = where.icloud
-        ? `Kept in “${esc(where.name)}” in iCloud Drive.`
-        : `Kept in the “${esc(where.name)}” folder.`;
-      if (where.tooLarge?.length) line += ` ${where.tooLarge.length === 1 ? 'One file is' : `${where.tooLarge.length} files are`} too large to read.`;
+        ? t('Kept in “%@” in iCloud Drive.', esc(where.name))
+        : t('Kept in the “%@” folder.', esc(where.name));
+      if (where.tooLarge?.length) line += ` ${t('%lld files are too large to read.', where.tooLarge.length)}`;
     }
     el.footer.innerHTML = `${icon(glyph, 12)}<span>${where.chosen ? line : esc(line)}</span>`;
-    el.footer.title = where.chosen && where.reachable ? 'Choose Storage Folder in the library menu to change it.' : '';
+    el.footer.title = where.chosen && where.reachable ? t('Click Storage Folder in Settings to change it.') : '';
   }
 
   // ---------------------------------------------------------------------------
@@ -370,33 +375,35 @@ export function createLibrary(el, handlers) {
   function rowMenu(id, anchor, at) {
     if (!id) {
       ui.showMenu(anchor, [
-        { label: 'Keep Writing', icon: 'compose', onSelect: () => handlers.onOpenDraft() },
-        { label: 'Add to Collection…', icon: 'collection', onSelect: () => collectionMenu('', anchor, at) },
+        { label: t('Keep Writing'), icon: 'compose', onSelect: () => handlers.onOpenDraft() },
+        { label: t('Add to Collection…'), icon: 'collection', onSelect: () => collectionMenu('', anchor, at) },
         { divider: true },
-        { label: 'Discard', icon: 'trash', destructive: true, onSelect: () => handlers.onDiscardDraft() },
+        { label: t('Discard'), icon: 'trash', destructive: true, onSelect: () => handlers.onDiscardDraft() },
       ], { at });
       return;
     }
     const note = notes.noteById(id);
     if (!note) return;
     ui.showMenu(anchor, [
-      { label: 'Open', icon: 'compose', onSelect: () => handlers.onOpen(id) },
-      { label: 'Rename…', icon: 'pencil', onSelect: () => handlers.onRename(id) },
-      { label: 'Duplicate', icon: 'duplicate', onSelect: () => handlers.onDuplicate(id) },
-      { label: 'Add to Collection…', icon: 'collection', onSelect: () => collectionMenu(id, anchor, at) },
-      { label: 'Version History', icon: 'history', disabled: notes.versionCount(id) < 2, onSelect: () => handlers.onVersions(id) },
+      { label: t('Open'), icon: 'compose', onSelect: () => handlers.onOpen(id) },
+      { label: t('Rename…'), icon: 'pencil', onSelect: () => handlers.onRename(id) },
+      { label: t('Duplicate'), icon: 'duplicate', onSelect: () => handlers.onDuplicate(id) },
+      { label: t('Add to Collection…'), icon: 'collection', onSelect: () => collectionMenu(id, anchor, at) },
+      { label: t('Version History'), icon: 'history', disabled: notes.versionCount(id) < 2, onSelect: () => handlers.onVersions(id) },
+      { label: takesLabel(handlers.takesCount(id)), icon: 'takes', onSelect: () => handlers.onTakes(id) },
       { divider: true },
-      { label: 'Export to File…', icon: 'docUp', onSelect: () => handlers.onExport(id) },
-      { label: 'Copy Text', icon: 'copy', onSelect: () => handlers.onCopy(id) },
+      { label: t('Share…'), icon: 'share', onSelect: () => handlers.onShare(id, anchor) },
+      { label: t('Export to File…'), icon: 'docUp', onSelect: () => handlers.onExport(id) },
+      { label: t('Copy Text'), icon: 'copy', onSelect: () => handlers.onCopy(id) },
       { divider: true },
-      { label: 'Delete', icon: 'trash', destructive: true, onSelect: () => handlers.onDelete(id) },
+      { label: t('Delete'), icon: 'trash', destructive: true, onSelect: () => handlers.onDelete(id) },
     ], { at });
   }
 
   /** Which collection a note goes in: one of them, a new one, or none. */
   function collectionMenu(id, anchor, at) {
     const current = id ? notes.noteById(id)?.collection : notes.draft().collection;
-    const items = [{ header: 'Add to Collection' }];
+    const items = [{ header: t('Add to Collection') }];
     for (const name of notes.collectionsSorted()) {
       items.push({
         label: name,
@@ -408,7 +415,7 @@ export function createLibrary(el, handlers) {
       });
     }
     items.push({ divider: true }, {
-      label: 'New Collection…',
+      label: t('New Collection…'),
       icon: 'plus',
       onSelect: async () => {
         trackClick('add_to_collection_new', 'library');
@@ -420,7 +427,7 @@ export function createLibrary(el, handlers) {
     });
     if (current) {
       items.push({
-        label: `Remove from “${current}”`,
+        label: t('Remove from “%@”', current),
         icon: 'xmark',
         onSelect: () => {
           trackClick('remove_from_collection', 'library');
@@ -434,9 +441,9 @@ export function createLibrary(el, handlers) {
 
   function chipMenu(name, anchor, at) {
     ui.showMenu(anchor, [
-      { label: 'Rename…', icon: 'pencil', onSelect: () => handlers.onRenameCollection(name) },
+      { label: t('Rename…'), icon: 'pencil', onSelect: () => handlers.onRenameCollection(name) },
       { divider: true },
-      { label: 'Delete Collection', icon: 'trash', destructive: true, onSelect: () => handlers.onDeleteCollection(name) },
+      { label: t('Delete Collection'), icon: 'trash', destructive: true, onSelect: () => handlers.onDeleteCollection(name) },
     ], { at });
   }
 
@@ -444,7 +451,7 @@ export function createLibrary(el, handlers) {
   function libraryMenu(anchor) {
     const chosen = collection();
     const items = [
-      { header: 'Sort By' },
+      { header: t('Sort By') },
       ...SORTS.map((sort) => ({
         label: sort.label,
         checked: view.sort === sort.id,
@@ -456,27 +463,28 @@ export function createLibrary(el, handlers) {
         },
       })),
       { divider: true },
-      { label: notes.state.mode === 'cards' ? 'New Deck' : 'New Script', icon: 'compose', shortcut: 'mod+n', onSelect: () => handlers.onNew() },
-      { label: 'Import File…', icon: 'docDown', onSelect: () => handlers.onImport() },
-      { label: 'New Collection…', icon: 'collection', onSelect: () => handlers.onNewCollection() },
+      { label: notes.state.mode === 'cards' ? t('New Deck') : t('New Script'), icon: 'compose', shortcut: 'mod+n', onSelect: () => handlers.onNew() },
+      { label: t('Import File…'), icon: 'docDown', onSelect: () => handlers.onImport() },
+      { label: t('New Collection…'), icon: 'collection', onSelect: () => handlers.onNewCollection() },
     ];
+    items.push({ label: t('All Takes'), icon: 'takes', onSelect: () => handlers.onAllTakes() });
     const where = handlers.folderInfo?.() || {};
     items.push(
       { divider: true },
-      { label: where.chosen ? 'Change Storage Folder…' : 'Choose Storage Folder…', icon: 'folder', onSelect: () => handlers.onChooseFolder() }
+      { label: where.chosen ? t('Change Storage Folder…') : t('Choose Storage Folder…'), icon: 'folder', onSelect: () => handlers.onChooseFolder() }
     );
     if (where.chosen) {
-      items.push({ label: 'Stop Using Storage Folder', icon: 'folderMinus', onSelect: () => handlers.onStopFolder() });
+      items.push({ label: t('Stop Using Storage Folder'), icon: 'folderMinus', onSelect: () => handlers.onStopFolder() });
     }
     if (chosen) {
       items.push(
-        { label: `Rename “${chosen}”…`, icon: 'pencil', onSelect: () => handlers.onRenameCollection(chosen) },
-        { label: `Delete “${chosen}”`, icon: 'trash', destructive: true, onSelect: () => handlers.onDeleteCollection(chosen) }
+        { label: t('Rename “%@”…', chosen), icon: 'pencil', onSelect: () => handlers.onRenameCollection(chosen) },
+        { label: t('Delete “%@”', chosen), icon: 'trash', destructive: true, onSelect: () => handlers.onDeleteCollection(chosen) }
       );
     }
     items.push(
       { divider: true },
-      { label: 'Delete All Scripts…', icon: 'trash', destructive: true, disabled: !notes.state.saved.length, onSelect: () => handlers.onDeleteAll() }
+      { label: t('Delete All Scripts…'), icon: 'trash', destructive: true, disabled: !notes.state.saved.length, onSelect: () => handlers.onDeleteAll() }
     );
     ui.showMenu(anchor, items);
   }
@@ -484,9 +492,9 @@ export function createLibrary(el, handlers) {
   /** What + starts: a script from nothing, or from a file. */
   function newMenu() {
     ui.showMenu(el.add, [
-      { label: notes.state.mode === 'cards' ? 'New Deck' : 'New Script', icon: 'compose', shortcut: 'mod+n', onSelect: () => handlers.onNew() },
+      { label: notes.state.mode === 'cards' ? t('New Deck') : t('New Script'), icon: 'compose', shortcut: 'mod+n', onSelect: () => handlers.onNew() },
       {
-        label: 'Import File…',
+        label: t('Import File…'),
         icon: 'docDown',
         onSelect: () => handlers.onImport(),
       },
@@ -546,6 +554,11 @@ export function createLibrary(el, handlers) {
     const row = event.target.closest('.note-row');
     if (!row) return;
     const { id } = row.dataset;
+    if (event.target.closest('[data-act="takes"]')) {
+      trackClick('note_takes', 'library');
+      handlers.onTakes(id);
+      return;
+    }
     const more = event.target.closest('[data-act="more"]');
     if (more) {
       trackClick(id ? 'note_menu' : 'draft_menu', 'library');

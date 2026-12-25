@@ -9,6 +9,7 @@
  * where it was once they're gone.
  */
 
+import { language, t } from './i18n.js';
 import { getStored, setStored, track, trackClick } from './tauri.js';
 import { icon } from './icons.js';
 import { escapeHtml } from './ui.js';
@@ -47,7 +48,7 @@ function markShown(page, step) {
 
 /** "Text Size and Margins". */
 const listOf = (names) =>
-  typeof Intl.ListFormat === 'function' ? new Intl.ListFormat('en', { type: 'conjunction' }).format(names) : names.join(', ');
+  typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(language, { type: 'conjunction' }).format(names) : names.join(', ');
 
 /**
  * @param host Where the bubble goes, over the screens.
@@ -106,17 +107,17 @@ export function createTips(host, { isCovered = () => false } = {}) {
     const count = steps.length;
     bubble.innerHTML = `
       <span class="tip-arrow"></span>
-      <button class="tip-close" data-role="close" aria-label="Dismiss Tip" title="Dismiss Tip">${icon('xmark', 13, 2.2)}</button>
+      <button class="tip-close" data-role="close" aria-label="${t('Dismiss Tip')}" title="${t('Dismiss Tip')}">${icon('xmark', 13, 2.2)}</button>
       <h3 class="tip-title">${escapeHtml(step.title)}</h3>
       <div class="tip-body">
         <p class="tip-detail">${escapeHtml(step.detail)}</p>
-        ${step.settings?.length ? `<p class="tip-settings">In Settings, look for ${escapeHtml(listOf(step.settings))}.</p>` : ''}
+        ${step.settings?.length ? `<p class="tip-settings">${escapeHtml(t('In Settings, look for %@.', listOf(step.settings)))}</p>` : ''}
       </div>
       ${count > 1 ? `
         <div class="tip-footer">
-          <span class="tip-count" aria-label="Tip ${index + 1} of ${count}">${index + 1}/${count}</span>
-          <button class="tip-step" data-role="previous" aria-label="Previous Tip" ${index > 0 ? '' : 'disabled'}>${icon('chevronLeft', 15, 2.2)}</button>
-          <button class="tip-step" data-role="next" aria-label="Next Tip" ${index + 1 < count ? '' : 'disabled'}>${icon('chevronRight', 15, 2.2)}</button>
+          <span class="tip-count" aria-label="${t('Tip %1$lld of %2$lld', index + 1, count)}">${index + 1}/${count}</span>
+          <button class="tip-step" data-role="previous" aria-label="${t('Previous Tip')}" ${index > 0 ? '' : 'disabled'}>${icon('chevronLeft', 15, 2.2)}</button>
+          <button class="tip-step" data-role="next" aria-label="${t('Next Tip')}" ${index + 1 < count ? '' : 'disabled'}>${icon('chevronRight', 15, 2.2)}</button>
         </div>` : ''}`;
     bubble.setAttribute('aria-label', step.title);
     if (markShown(page, step)) track('walkthrough_tip_shown', { screen_name: page, tip: step.spot });

@@ -1,10 +1,11 @@
 {
   "name": "cuecard-desktop",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "scripts": {
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "check-strings": "node scripts/check-strings.mjs"
   },
   "dependencies": {
     "@tauri-apps/plugin-dialog": "^2",

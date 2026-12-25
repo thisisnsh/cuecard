@@ -5,6 +5,7 @@
  * goes to whoever is listening for it.
  */
 
+import { t } from './i18n.js';
 import { invoke, isMac, listen } from './tauri.js';
 
 const handlers = new Map();
@@ -71,7 +72,7 @@ export const aiReady = () => ai.status === 'available';
 export const aiContextSize = () => ai.contextSize || 4096;
 
 /** Where the on-device model's features are, for Settings and Help to name. */
-export const aiName = isMac ? 'Apple Intelligence' : 'on-device AI';
+export const aiName = isMac ? 'Apple Intelligence' : t('on-device AI');
 
 // =============================================================================
 // VOICE CONTROL
@@ -102,7 +103,7 @@ export function findSuggestions(script, { cardLimit = null, onFound } = {}) {
       onNative('suggestions-done', (event) => {
         if (event.id !== id) return;
         finish();
-        if (event.error) reject(Object.assign(new Error(event.error), { reason: event.detail || '' }));
+        if (event.error) reject(Object.assign(new Error(t(event.error)), { reason: event.detail || '' }));
         else resolve(event.scriptLanguage);
       }),
     ];
@@ -141,7 +142,7 @@ export function askModel(instructions, question, { onText } = {}) {
         if (event.id !== id) return;
         finish();
         if (event.tooLong) resolve({ tooLong: true });
-        else if (event.error) reject(Object.assign(new Error(event.error), { reason: event.detail || '' }));
+        else if (event.error) reject(Object.assign(new Error(t(event.error)), { reason: event.detail || '' }));
         else resolve({ text });
       }),
     ];

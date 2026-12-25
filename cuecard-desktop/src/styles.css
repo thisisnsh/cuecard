@@ -2608,6 +2608,11 @@ a {
   white-space: nowrap;
 }
 
+#mode-switch.is-tight .segment > .icon,
+#mode-switch.is-tight .segment > [data-icon] {
+  display: none;
+}
+
 /* A deck is live: a dot in the corner of the Slides choice, taking no room
    from its word. */
 .segmented.is-wide .segment {
@@ -2917,6 +2922,8 @@ a {
   border-top: 1px solid var(--separator);
 }
 
+.cells > .cell + div:not([hidden]) > .cell:first-child,
+.cells > div[hidden] + .cell,
 .cells > div:not([hidden]) + .cell {
   border-top: 1px solid var(--separator);
 }
@@ -3761,6 +3768,30 @@ a {
 .prompter.has-camera .deck-card-text,
 .prompter.has-camera .prompter-timer {
   text-shadow: 0 0 10px rgba(var(--color-bg-rgb), 0.9), 0 1px 2px rgba(var(--color-bg-rgb), 0.8);
+}
+
+/* A script's takes, in its row in the library. */
+.row-takes {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-takes:hover {
+  color: var(--text-primary);
+}
+
+/* What the camera is giving, at the top of its settings. */
+.camera-live {
+  justify-content: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.camera-live[hidden] + .cell {
+  border-top: none;
 }
 
 /* What the recorder has to say, and how long the take is. Never in the way of
@@ -4713,4 +4744,211 @@ a {
   color: var(--text-secondary);
   opacity: 0.4;
   cursor: default;
+}
+
+/* Voice Control fetching a language. */
+.ai-icon.is-downloading {
+  animation: follow-download 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes follow-download {
+  to { opacity: 0.35; }
+}
+
+/* =============================================================================
+   Welcome and What's New
+   ========================================================================== */
+
+.welcome {
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 32px;
+  overflow-y: auto;
+  background: var(--color-bg);
+  transition: opacity 0.25s ease;
+}
+
+.welcome:focus,
+.whats-new:focus {
+  outline: none;
+}
+
+.welcome.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.welcome-about,
+.welcome-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.welcome-about {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
+.welcome-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 17px;
+  margin-bottom: 18px;
+}
+
+.welcome-title {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.welcome-tagline {
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.welcome-start {
+  flex: none;
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.welcome-note,
+.welcome-link {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.welcome-btn {
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.welcome-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: underline;
+}
+
+.whats-new-layer {
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.whats-new-layer.is-in {
+  opacity: 1;
+}
+
+.whats-new {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 380px;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 0.7px solid var(--glass-stroke);
+  background: var(--sheet-bg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  transform: translateY(16px) scale(0.95);
+  transition: transform 0.35s cubic-bezier(0.32, 0.9, 0.36, 1);
+}
+
+.whats-new-layer.is-in .whats-new {
+  transform: none;
+}
+
+.whats-new-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.whats-new-scroll {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 30px 22px 24px;
+  overflow-y: auto;
+}
+
+.whats-new-scroll > * {
+  flex: none;
+}
+
+.whats-new-title {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.whats-new-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 17px;
+  transform: rotate(-8deg);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
+}
+
+.whats-new-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.whats-new-app span {
+  color: var(--text-secondary);
+}
+
+.whats-new-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px 16px;
+  list-style: none;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.whats-new-list li {
+  display: flex;
+  gap: 10px;
+}
+
+.whats-new-list .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whats-new {
+    transform: none;
+    transition: none;
+  }
 }

@@ -9,6 +9,7 @@
  * as shares of the height, to mean the same at any window size.
  */
 
+import { t } from './i18n.js';
 import { trackClick } from './tauri.js';
 
 export const EDGES = ['top', 'bottom', 'left', 'right'];
@@ -68,7 +69,7 @@ export function moving(area, edge, distance) {
   return next;
 }
 
-const EDGE_NAMES = { top: 'Top Margin', bottom: 'Bottom Margin', left: 'Left and Right Margins', right: 'Left and Right Margins' };
+const EDGE_NAMES = { top: t('Top Margin'), bottom: t('Bottom Margin'), left: t('Left and Right Margins'), right: t('Left and Right Margins') };
 
 /**
  * The ruler, over `host`.
@@ -88,7 +89,7 @@ export function createRuler(host, { area, origin = () => ({ x: 0, y: 0 }), onDra
     ${EDGES.map((edge) => `
       <button class="margins-handle is-${edge}" data-edge="${edge}" aria-label="${EDGE_NAMES[edge]}"
         title="Drag to set the ${EDGE_NAMES[edge].toLowerCase()}"><span></span></button>`).join('')}
-    <button class="margins-done" data-role="done">Done</button>`;
+    <button class="margins-done" data-role="done">${t('Done')}</button>`;
   host.appendChild(layer);
 
   const outline = layer.querySelector('.margins-outline');

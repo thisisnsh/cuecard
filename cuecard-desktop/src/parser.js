@@ -24,6 +24,7 @@
  *
  * Emphasis is written the way chat apps write it, `*bold*` and `_italic_`.
  */
+import { t } from './i18n.js';
 
 /** Anything in brackets on one line, the text inside in group 1. */
 const TAG_PATTERN = /\[([^\]\n]*)\]/g;
@@ -592,11 +593,11 @@ export function suggestedFileName(title, content) {
     if (name) return name.slice(0, 60);
   }
 
-  return 'Speech';
+  return t('Speech');
 }
 
 /** The title an imported script takes, which is the name the file already has. */
 export function titleForFileName(fileName) {
   const base = (fileName || '').split(/[\\/]/).pop().replace(/\.[^.]+$/, '').trim();
-  return limitedTitle(base) || 'Imported Script';
+  return limitedTitle(base) || t('Imported Script');
 }

@@ -13,6 +13,7 @@
  * on a card starts it too, with that card picked.
  */
 
+import { t } from './i18n.js';
 import { createEditor } from './editor.js';
 import { CARD_CHARACTER_LIMIT, editableCards, measureCard, scriptForCards } from './parser.js';
 import { editedBreaks, editedRange, isBlank, normalizingLineBreaks, pieces, splitting } from './card-splitting.js';
@@ -44,7 +45,7 @@ export function createCardEditor(root, { onChange, onFocusChange, onKeyDown, onI
   root.classList.add('card-editor');
   root.innerHTML = `
     <div class="card-list"></div>
-    <button class="add-card-btn" data-role="add">${icon('plus', 15)}<span>Create New Card</span></button>`;
+    <button class="add-card-btn" data-role="add">${icon('plus', 15)}<span>${t('Create New Card')}</span></button>`;
 
   const list = root.querySelector('.card-list');
   const addButton = root.querySelector('[data-role="add"]');
@@ -68,17 +69,17 @@ export function createCardEditor(root, { onChange, onFocusChange, onKeyDown, onI
   }
 
   function updateBox(box, index) {
-    box.el.querySelector('.card-number').textContent = `Card ${index + 1}`;
+    box.el.querySelector('.card-number').textContent = t('Card %lld', index + 1);
     const measure = measureCard(box.editor.getText());
     box.counter.textContent = `${measure.length}/${CARD_CHARACTER_LIMIT}`;
     box.el.classList.toggle('is-over', measure.length > CARD_CHARACTER_LIMIT);
     box.el.querySelector('[data-role="remove"]').hidden = boxes.length < 2;
-    box.el.querySelector('[data-role="handle"]').setAttribute('aria-label', `Move Card ${index + 1}`);
+    box.el.querySelector('[data-role="handle"]').setAttribute('aria-label', t('Move Card %lld', index + 1));
   }
 
   const updateAll = () => {
     boxes.forEach(updateBox);
-    boxes.forEach((box, index) => box.editor.setPlaceholder(index === 0 ? firstPlaceholder : 'Your next thought…'));
+    boxes.forEach((box, index) => box.editor.setPlaceholder(index === 0 ? firstPlaceholder : t('Your next thought…')));
     renderReorder();
   };
 
@@ -95,8 +96,8 @@ export function createCardEditor(root, { onChange, onFocusChange, onKeyDown, onI
         <span class="card-pick" aria-hidden="true">${icon('check', 11, 2.6)}</span>
         <span class="card-number"></span>
         <span class="card-count"></span>
-        <button class="icon-btn is-small card-remove" data-role="remove" aria-label="Remove Card" title="Remove Card">${icon('trash', 13)}</button>
-        <button class="card-handle" data-role="handle" title="Drag to move this card">${icon('grip', 14)}</button>
+        <button class="icon-btn is-small card-remove" data-role="remove" aria-label="${t('Remove Card')}" title="${t('Remove Card')}">${icon('trash', 13)}</button>
+        <button class="card-handle" data-role="handle" title="${t('Drag to move this card')}">${icon('grip', 14)}</button>
       </div>
       <div class="card-box-editor"></div>`;
 

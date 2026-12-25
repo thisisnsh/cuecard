@@ -47,6 +47,8 @@ mod mac {
         pub fn cc_suggestions_start(id: *const c_char, script: *const c_char, card_limit: i32);
         pub fn cc_help_answer(id: *const c_char, instructions: *const c_char, question: *const c_char);
         pub fn cc_ai_cancel(id: *const c_char);
+        pub fn cc_share(path: *const c_char, text: *const c_char, x: f64, y: f64, width: f64, height: f64);
+        pub fn cc_request_review();
     }
 
     /// Each event from Swift, a line of JSON, passed on to the window.
@@ -134,6 +136,48 @@ pub fn support_details() -> Value {
     }
     #[cfg(not(target_os = "macos"))]
     Value::Null
+}
+
+/// Where a control is in the window, from its top left.
+#[derive(serde::Deserialize)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Show the Mac's Share menu for a take, by its id, or for a file made to be
+/// shared (see `files::share_file_save`), or some text, beside the control at
+/// `rect`. False where there's no such menu: the window then shares by itself.
+#[tauri::command]
+pub fn share_items(app: AppHandle, take: Option<String>, file: Option<String>, text: Option<String>, rect: Rect) -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let path = match (take, file) {
+            (Some(id), _) => Some(crate::takes::path_of(&app, &id).ok_or("The take isn't there any more.")?),
+            (None, Some(name)) => Some(crate::files::share_file_path(&app, &name)?),
+            (None, None) => None,
+        };
+        let path = mac::c(&path.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default());
+        let text = mac::c(&text.unwrap_or_default());
+        unsafe { mac::cc_share(path.as_ptr(), text.as_ptr(), rect.x, rect.y, rect.width, rect.height) };
+        Ok(true)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, take, file, text, rect.x, rect.y, rect.width, rect.height);
+        Ok(false)
+    }
+}
+
+/// Ask for an App Store review, where the app is from there.
+#[tauri::command]
+pub fn request_review() {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        mac::cc_request_review()
+    };
 }
 
 /// Read `script` for suggestions, under `id`. `card_limit` is the characters

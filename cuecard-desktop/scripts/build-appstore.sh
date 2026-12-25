@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Mac App Store package: a sandboxed universal CueCard.app signed
-# for distribution, wrapped in a signed .pkg ready to upload. CI runs this
-# too (.github/workflows/build-desktop-mac.yml).
+# for distribution, wrapped in a signed .pkg ready to upload.
 #
 #   scripts/build-appstore.sh            # build the .pkg
 #   scripts/build-appstore.sh --upload   # build, then upload to App Store Connect
@@ -16,14 +15,13 @@
 #   APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_API_ISSUER_ID
 #                         App Store Connect API key, needed for --upload; the key
 #                         file goes in ~/.appstoreconnect/private_keys/AuthKey_<id>.p8
-#   PKG_PATH_FILE         if set, the package's path is written to this file
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 PROFILE="src-tauri/appstore/embedded.provisionprofile"
 BUILD_NUMBER="${BUILD_NUMBER:-$(date -u +%Y%m%d.%H%M)}"
-VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+VERSION=$(node -p "require('./src-tauri/tauri.macos.conf.json').version")
 APP="src-tauri/target/universal-apple-darwin/release/bundle/macos/CueCard.app"
 PKG="src-tauri/target/universal-apple-darwin/release/bundle/appstore/CueCard_${VERSION}_${BUILD_NUMBER}.pkg"
 
@@ -71,14 +69,20 @@ codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -q "com.apple.secur
   exit 1
 }
 
+# The App Store installs the app as root, so files only their owner can read are
+# unreadable to the app itself, and the upload is rejected (ITMS-90255).
+UNREADABLE=$(find "$APP" \( -type f ! -perm -004 \) -o \( -type d ! -perm -005 \))
+if [[ -n "$UNREADABLE" ]]; then
+  echo "Not every user can read these files in the app. Run chmod 644 on the originals and build again:" >&2
+  echo "$UNREADABLE" >&2
+  exit 1
+fi
+
 mkdir -p "$(dirname "$PKG")"
 xcrun productbuild --sign "$INSTALLER_IDENTITY" --component "$APP" /Applications "$PKG"
 pkgutil --check-signature "$PKG"
 
 echo "Package: $PKG"
-if [[ -n "${PKG_PATH_FILE:-}" ]]; then
-  echo "$PWD/$PKG" > "$PKG_PATH_FILE"
-fi
 
 if [[ "${1:-}" == "--upload" ]]; then
   xcrun altool --upload-package "$PKG" \

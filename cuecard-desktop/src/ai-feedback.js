@@ -3,6 +3,7 @@
  * one to five stars, and a way to report what went wrong.
  */
 
+import { t } from './i18n.js';
 import * as T from './tauri.js';
 import * as ui from './ui.js';
 import { icon } from './icons.js';
@@ -17,7 +18,7 @@ function describe(experience) {
       const m = experience.metrics;
       return {
         metric: m.isDeck ? 'suggestions_cards' : 'suggestions_teleprompter',
-        question: 'How useful were these suggestions?',
+        question: t('How useful were these suggestions?'),
         parameters: { mode: m.isDeck ? 'cards' : 'teleprompter', found: m.found, accepted: m.accepted, rejected: m.rejected },
         subject: 'CueCard Suggestions AI Issue',
         session: [`Suggestions AI · ${m.isDeck ? 'cards' : 'teleprompter'} · ${m.found} found · ${m.accepted} accepted · ${m.rejected} rejected`, m.scriptLanguage && `Script in ${m.scriptLanguage}`],
@@ -28,7 +29,7 @@ function describe(experience) {
       const m = experience.metrics;
       return {
         metric: 'follow_voice',
-        question: 'How well did Voice Control keep up?',
+        question: t('How well did Voice Control keep up?'),
         parameters: voiceParameters(m),
         subject: 'CueCard Voice Control Issue',
         session: [
@@ -45,7 +46,7 @@ function describe(experience) {
       const m = experience.metrics;
       return {
         metric: 'help_ai',
-        question: 'How helpful were the answers?',
+        question: t('How helpful were the answers?'),
         parameters: { questions: m.questions, answered: m.answered, failed: m.failed },
         subject: 'CueCard Help AI Issue',
         // The sender sees the question in the email, and can take it out.
@@ -69,7 +70,7 @@ export function askForAIFeedback(experience) {
   const sheet = ui.presentSheet({
     title: '',
     className: 'ai-feedback-sheet',
-    doneLabel: 'Not Now',
+    doneLabel: t('Not Now'),
     onClose: () => {
       if (responded) return;
       T.trackClick(`${about.metric}_rating_not_now`, 'ai_feedback');
@@ -80,12 +81,12 @@ export function askForAIFeedback(experience) {
   sheet.body.innerHTML = `
     <div class="ai-feedback">
       <h3 class="ai-feedback-question">${ui.escapeHtml(about.question)}</h3>
-      <div class="ai-feedback-stars" role="radiogroup" aria-label="Rating">
+      <div class="ai-feedback-stars" role="radiogroup" aria-label="${t('Rating')}">
         ${[1, 2, 3, 4, 5].map((n) => `<button class="ai-star" data-star="${n}" role="radio" aria-checked="false" aria-label="${n} of 5 stars">${icon('star', 26)}</button>`).join('')}
       </div>
       <div class="ai-feedback-actions">
-        <button class="pill-btn" data-role="report">Report an Issue</button>
-        <button class="filled-btn" data-role="send" disabled>Send Rating</button>
+        <button class="pill-btn" data-role="report">${t('Report an Issue')}</button>
+        <button class="filled-btn" data-role="send" disabled>${t('Send Rating')}</button>
       </div>
     </div>`;
 
@@ -121,7 +122,7 @@ export function askForAIFeedback(experience) {
     responded = true;
     const [first, ...rest] = about.session;
     void emailSupport(about.subject, {
-      body: 'What happened:\n\nWhat you expected:\n',
+      body: t('What happened:\n\nWhat you expected:\n'),
       details: [stars ? `${first} · ${stars}/5` : first, ...rest],
       withProblem: about.withProblem,
     });

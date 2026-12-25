@@ -8,6 +8,7 @@
  * Google Slides deck as a third choice beside Teleprompter and Cards.
  */
 
+import { LANGUAGES, chooseLanguage, chosenLanguage, language, t, translateDocument } from './i18n.js';
 import { icon, hydrateIcons } from './icons.js';
 import * as T from './tauri.js';
 import {
@@ -18,6 +19,8 @@ import {
   VIEWER_SIZE_PRESETS,
   VIEWER_SIZE_RANGE,
   AUDIO_QUALITIES,
+  VIDEO_CODECS,
+  VIDEO_FRAME_RATES,
   VIDEO_RESOLUTIONS,
   CARD_SPLITS,
   CARD_SPLIT_NAMES,
@@ -41,19 +44,24 @@ import { createPrompter } from './prompter.js';
 import { createCardsViewer } from './cards.js';
 import { createLibrary } from './library.js';
 import { documentKind, readDocument } from './documents.js';
+import { decodeText, packFiles, packageKind, readPackage, writeTextPack } from './textpack.js';
 import { openHelpSheet, openTimerSheet, openVersionsSheet } from './sheets.js';
 import { openThemeSheet } from './theme-sheet.js';
 import { createTips } from './tips.js';
 import * as ui from './ui.js';
 import * as notices from './notifications.js';
-import { addImage, removeUnusedImages, retryMissing, setImageFallback } from './images.js';
+import { addImage, imageBytes, removeUnusedImages, retryMissing, setImageFallback } from './images.js';
 import * as folder from './folder.js';
 import * as native from './native.js';
 import { createSuggestionsReview } from './suggestions.js';
 import { askForAIFeedback } from './ai-feedback.js';
 import { emailSupport, recordProblem } from './support.js';
-import { draftTakesId, openTakesSheet } from './takes.js';
-import { QUALITY_NAMES, RESOLUTION_NAMES, mediaDevices } from './recording.js';
+import { draftTakesId, openTakesSheet, takesLabel } from './takes.js';
+import { CODEC_NAMES, QUALITY_DETAILS, QUALITY_NAMES, RESOLUTION_NAMES, liveCamera, mediaDevices, offeredCodecs } from './recording.js';
+import { readerClosed } from './review.js';
+import { shareFile, shareText } from './share.js';
+import { welcomeNewInstall } from './welcome.js';
+import { hasWhatsNew, loadWhatsNew, showWhatsNew, showWhatsNewIfUnseen } from './whats-new.js';
 import {
   cards as cardsOf,
   formatDuration,
@@ -72,12 +80,15 @@ const LINKS = {
   extension: 'https://cuecard.dev/#download',
   apiGuide: 'https://github.com/ThisIsNSH/CueCard/blob/main/cuecard-desktop/API.md',
   source: 'https://github.com/ThisIsNSH/CueCard',
+  // The Mac app is on the App Store with the iPhone's, as one app.
+  appStore: 'https://apps.apple.com/app/id6757321325',
+  review: 'macappstore://apps.apple.com/app/id6757321325?action=write-review',
 };
 
 const PLACEHOLDERS = {
   teleprompter:
-    'Write your script here…\n\nType [ to add a cue — a note to yourself like “[smile and pause]” that you read but never say out loud. Write *bold* or _italic_ for emphasis.',
-  cards: 'Your first thought, short enough to read at a glance.\n\nPut reminders in brackets, like [pause].',
+    t('Write your script here…\n\nType [ to add a cue — a note to yourself like “[smile and pause]” that you read but never say out loud. Write *bold* or _italic_ for emphasis.'),
+  cards: t('Your first thought, short enough to read at a glance.\n\nPut reminders in brackets, like [pause].'),
 };
 
 const app = {
@@ -93,6 +104,8 @@ const app = {
   /** The storage folder: whether there is one, its name, where, and whether it
    *  could be reached on the last look. */
   folder: { chosen: false, name: null, icloud: false, reachable: true, tooLarge: [] },
+  /** How many takes each script has. */
+  takeCounts: {},
   /** The script just deleted has takes, which stay. */
   deletedHasTakes: false,
 };
@@ -114,7 +127,6 @@ let cardMoves = [];
 let settingsOrigin = 'home';
 
 const mode = () => notes.state.mode;
-const kindName = (m = mode()) => (m === 'cards' ? 'deck' : 'script');
 
 // =============================================================================
 // START-UP
@@ -122,6 +134,7 @@ const kindName = (m = mode()) => (m === 'cards' ? 'deck' : 'script');
 
 async function boot() {
   document.documentElement.classList.add(`platform-${T.platformInfo().platform}`);
+  translateDocument();
   hydrateIcons();
 
   await T.initStore();
@@ -195,12 +208,14 @@ async function boot() {
     },
   });
 
-  const takesId = (m) => notes.draft(m).noteId || draftTakesId(m);
   prompter = createPrompter($('screen-prompter'), {
-    onClose: onViewerClosed,
+    onClose: () => {
+      void readerClosed();
+      onViewerClosed();
+    },
     onShortcuts: openShortcuts,
     onSettings: openSettingsAt,
-    scriptId: () => takesId('teleprompter'),
+    scriptId: () => openTakesId('teleprompter'),
     onVoiceSession: (metrics) => askForAIFeedback({ kind: 'voice', metrics }),
     onRulerChange: (open) => onRulerChange('teleprompter', open),
   });
@@ -208,13 +223,13 @@ async function boot() {
     onClose: onViewerClosed,
     onShortcuts: openShortcuts,
     onSettings: openSettingsAt,
-    scriptId: () => takesId('cards'),
+    scriptId: () => openTakesId('cards'),
     onVoiceSession: (metrics) => askForAIFeedback({ kind: 'voice', metrics }),
     onRulerChange: (open) => onRulerChange('cards', open),
   });
 
   tips = createTips($('app'), {
-    isCovered: () => Boolean(document.querySelector('.sheet-layer, .alert-layer, .menu-layer'))
+    isCovered: () => Boolean(document.querySelector('.sheet-layer, .alert-layer, .menu-layer, .welcome, .whats-new-layer'))
       || prompter.isRulerOpen() || cardsViewer.isRulerOpen(),
   });
 
@@ -249,15 +264,16 @@ async function boot() {
   notices.onNotificationsChange(renderNotices);
   await notices.loadNotifications();
 
-  await T.trackFirstLaunch();
+  const isNewInstall = await T.trackFirstLaunch();
   T.track('app_open');
   T.track('start_session');
   T.trackScreen('home');
 
   renderAll();
   editor.reset();
-  tips.visit('home', homeTips);
+  void greet(isNewInstall);
 
+  void refreshTakeCounts();
   await initSlides();
   listenToBackend();
   void startUpdateChecks();
@@ -280,6 +296,14 @@ async function boot() {
   // every launch and every few minutes costs nothing.
   void notices.refreshNotifications();
   setInterval(() => notices.refreshNotifications(), 5 * 60 * 1000);
+}
+
+/** A new install's welcome, or what's new after an update, then the tips. */
+async function greet(isNewInstall) {
+  const showTips = () => tips.visit(currentScreen(), currentTips());
+  await loadWhatsNew();
+  await welcomeNewInstall(isNewInstall);
+  if (!(await showWhatsNewIfUnseen({ isNewInstall, onClose: showTips }))) showTips();
 }
 
 /** Scripts that carried `[time]` tags set the timer, once, on the way past. */
@@ -344,11 +368,11 @@ async function saveScript(from = 'save_note') {
 async function saveDraft() {
   if (!notes.hasScript()) return;
   const title = await ui.promptForText({
-    title: mode() === 'cards' ? 'Save Deck' : 'Save Script',
-    message: `Give this ${kindName()} a name.`,
+    title: mode() === 'cards' ? t('Save Deck') : t('Save Script'),
+    message: mode() === 'cards' ? t('Give this deck a name.') : t('Give this script a name.'),
     value: limitedTitle(suggestedFileName(null, plainText(notes.draft().text))),
-    placeholder: 'Title',
-    confirmLabel: 'Save',
+    placeholder: t('Title'),
+    confirmLabel: t('Save'),
   });
   if (!title) return;
   await keepDraft(title);
@@ -360,7 +384,10 @@ async function saveDraft() {
 /** The draft as a saved script. Takes recorded before it had a name go with it. */
 async function keepDraft(title, m = mode()) {
   const saved = await notes.saveAsNew(title, m);
-  if (saved) await T.takes.move(draftTakesId(m), saved.id);
+  if (saved) {
+    await T.takes.move(draftTakesId(m), saved.id);
+    void refreshTakeCounts();
+  }
   return saved;
 }
 
@@ -370,10 +397,10 @@ async function duplicateOpenScript() {
   const note = notes.currentNote();
   if (!note) return saveDraft();
   T.trackClick('duplicate_note_menu', 'home');
-  const copy = await notes.saveAsNew(`${note.title} Copy`);
-  if (!copy) return ui.showError("The script couldn't be duplicated. Try again.");
+  const copy = await notes.saveAsNew(t('%@ Copy', note.title));
+  if (!copy) return ui.showError(t("The script couldn't be duplicated. Try again."));
   renderAll();
-  ui.showToast('Duplicated');
+  ui.showToast(t('Duplicated'));
   return undefined;
 }
 
@@ -381,7 +408,7 @@ async function duplicateOpenScript() {
  *  rather than passing them on to the next draft. */
 function releaseDraftTakes(m = mode()) {
   if (notes.draft(m).noteId) return;
-  void T.takes.move(draftTakesId(m), `unsaved-${Date.now()}`);
+  void T.takes.move(draftTakesId(m), `unsaved-${Date.now()}`).then(refreshTakeCounts);
 }
 
 /**
@@ -395,14 +422,16 @@ async function confirmLeavingScript(m = mode()) {
 
   const note = notes.currentNote(m);
   const result = await ui.showAlert({
-    title: 'Unsaved Changes',
+    title: t('Unsaved Changes'),
     message: note
-      ? `“${note.title}” has changes that aren't saved. Opening another ${kindName(m)} in its place loses them.`
-      : `The new ${kindName(m)} you started isn't saved. Opening another in its place loses it.`,
+      ? t("“%@” has changes that aren't saved. If you open something else in its place, they're lost.", note.title)
+      : m === 'cards'
+        ? t("The new deck you started isn't saved. If you open another in its place, it's lost.")
+        : t("The new script you started isn't saved. If you open another in its place, it's lost."),
     actions: [
-      { id: 'discard', label: "Don't Save", style: 'destructive' },
-      { id: 'cancel', label: 'Cancel', style: 'cancel' },
-      { id: 'save', label: 'Save and Continue', style: 'preferred' },
+      { id: 'discard', label: t("Don't Save"), style: 'destructive' },
+      { id: 'cancel', label: t('Cancel'), style: 'cancel' },
+      { id: 'save', label: t('Save and Continue'), style: 'preferred' },
     ],
   });
 
@@ -423,10 +452,10 @@ async function confirmLeavingScript(m = mode()) {
  *  here, exactly as you left it, the next time the window opens. */
 async function closeApp() {
   const leaving = await ui.confirmAction({
-    title: 'Exit CueCard?',
-    message: 'The window closes and the prompter stops.',
-    confirmLabel: 'Yes',
-    cancelLabel: 'No',
+    title: t('Exit CueCard?'),
+    message: t('The window closes and the prompter stops.'),
+    confirmLabel: t('Yes'),
+    cancelLabel: t('No'),
     destructive: true,
   });
   if (!leaving) return;
@@ -477,9 +506,9 @@ async function openDraft() {
 
 async function discardDraft() {
   const sure = await ui.confirmAction({
-    title: `Discard This ${mode() === 'cards' ? 'Deck' : 'Script'}?`,
-    message: "It was never saved, so it can't be brought back.",
-    confirmLabel: 'Discard',
+    title: mode() === 'cards' ? t('Discard This Deck?') : t('Discard This Script?'),
+    message: t("It was never saved, so it can't be brought back."),
+    confirmLabel: t('Discard'),
     destructive: true,
   });
   T.trackClick(sure ? 'discard_draft' : 'discard_draft_cancel', 'library');
@@ -495,9 +524,9 @@ async function revertScript() {
   const note = notes.currentNote();
   if (!note || !notes.hasUnsavedChanges()) return;
   const sure = await ui.confirmAction({
-    title: 'Discard Changes?',
-    message: `“${note.title}” goes back to how it was last saved.`,
-    confirmLabel: 'Discard Changes',
+    title: t('Discard Changes?'),
+    message: t('“%@” goes back to how it was last saved.', note.title),
+    confirmLabel: t('Discard Changes'),
     destructive: true,
   });
   if (!sure) return;
@@ -511,11 +540,11 @@ async function renameScript(id) {
   if (!note) return;
   T.trackClick('rename_note', 'library', { note_id: id });
   const title = await ui.promptForText({
-    title: 'Rename',
-    message: `Give this ${kindName(note.mode)} a new name.`,
+    title: t('Rename'),
+    message: note.mode === 'cards' ? t('Give this deck a new name.') : t('Give this script a new name.'),
     value: note.title,
-    placeholder: 'Title',
-    confirmLabel: 'Rename',
+    placeholder: t('Title'),
+    confirmLabel: t('Rename'),
   });
   if (title) await notes.renameNote(id, title);
 }
@@ -531,7 +560,7 @@ function onTitleClick() {
 async function duplicateScript(id) {
   T.trackClick('duplicate_note', 'library');
   const copy = await notes.duplicateNote(id);
-  if (copy) ui.showToast('Duplicated');
+  if (copy) ui.showToast(t('Duplicated'));
 }
 
 async function deleteScript(id) {
@@ -558,9 +587,9 @@ async function undoDelete() {
 async function deleteAllScripts() {
   T.trackClick('delete_all_notes', 'library');
   const sure = await ui.confirmAction({
-    title: 'Delete All Scripts?',
-    message: "Every saved script and deck will be deleted, with their versions. This can't be undone.",
-    confirmLabel: 'Delete All',
+    title: t('Delete All Scripts?'),
+    message: t("Every saved script and deck will be deleted, with their versions. This can't be undone."),
+    confirmLabel: t('Delete All'),
     destructive: true,
   });
   if (!sure) return;
@@ -655,7 +684,7 @@ async function chooseFolder() {
   const path = await T.pickFolder();
   if (!path) return;
   if (!(await T.folder.check(path))) {
-    await ui.showError("That folder can't be used. Pick another one.", "Couldn't Use Folder");
+    await ui.showError(t("That folder can't be used. Pick another one."), t("Couldn't Use Folder"));
     return;
   }
   await finishDeletingFiles();
@@ -663,11 +692,11 @@ async function chooseFolder() {
   installFolderHooks();
   const changes = await runFolderSync();
   if (!changes) {
-    await ui.showError("The folder couldn't be read. Check that CueCard can open it.", "Couldn't Use Folder");
+    await ui.showError(t("The folder couldn't be read. Check that CueCard can open it."), t("Couldn't Use Folder"));
     return;
   }
   T.track('notes_folder_chosen', { icloud: app.folder.icloud });
-  ui.showToast(`Scripts are kept in “${folder.folderName()}”`);
+  ui.showToast(t('Scripts are kept in “%@”', folder.folderName()));
 }
 
 /** The file of a script just deleted goes before its folder's changed. */
@@ -679,9 +708,9 @@ async function finishDeletingFiles() {
 async function stopUsingFolder() {
   T.trackClick('stop_notes_folder', 'library');
   const sure = await ui.confirmAction({
-    title: `Stop Using “${folder.folderName()}”?`,
-    message: `Your script files stay in the “${folder.folderName()}” folder, but CueCard won't update them any more. New scripts and changes are only kept in CueCard.`,
-    confirmLabel: 'Stop Using Folder',
+    title: t('Stop Using “%@”?', folder.folderName()),
+    message: t("Your script files stay in the “%@” folder, but CueCard won't update them any more. New scripts and changes are only kept in CueCard.", folder.folderName()),
+    confirmLabel: t('Stop Using Folder'),
     destructive: true,
   });
   if (!sure) return;
@@ -715,7 +744,7 @@ async function insertImages(files) {
   if (app.source !== 'script' || !files.length) return;
   const target = activeEditor();
   T.trackClick('insert_image', 'home', { count: files.length });
-  if (files.length > 1 || files[0].size > 2_000_000) ui.showToast('Adding…');
+  if (files.length > 1 || files[0].size > 2_000_000) ui.showToast(t('Adding…'));
   const names = [];
   for (const file of files) {
     const name = await addImage(file);
@@ -724,8 +753,8 @@ async function insertImages(files) {
   if (names.length) target?.insertImages(names);
   if (names.length < files.length) {
     await ui.showError(
-      names.length ? "Some of the pictures couldn't be added." : "That picture couldn't be added.",
-      "Couldn't Add Image"
+      names.length ? t("Some of the pictures couldn't be added.") : t("That picture couldn't be added."),
+      t("Couldn't Add Image")
     );
   }
 }
@@ -737,7 +766,7 @@ async function pickImages() {
     await insertImages(files);
   } catch (error) {
     console.error(error);
-    await ui.showError("That picture couldn't be read.", "Couldn't Add Image");
+    await ui.showError(t("That picture couldn't be read."), t("Couldn't Add Image"));
   }
 }
 
@@ -745,12 +774,12 @@ async function pickImages() {
 // COLLECTIONS
 // =============================================================================
 
-const promptCollectionName = (value = '', { title = 'New Collection', confirmLabel = 'Create' } = {}) =>
+const promptCollectionName = (value = '', { title = t('New Collection'), confirmLabel = t('Create') } = {}) =>
   ui.promptForText({
     title,
-    message: 'Scripts and decks can be kept together in it.',
+    message: t('Scripts and decks can be kept together in it.'),
     value,
-    placeholder: 'Name',
+    placeholder: t('Name'),
     confirmLabel,
   });
 
@@ -766,10 +795,10 @@ async function newCollection() {
 
 async function renameCollection(name) {
   T.trackClick('rename_collection', 'library');
-  const next = await promptCollectionName(name, { title: 'Rename Collection', confirmLabel: 'Rename' });
+  const next = await promptCollectionName(name, { title: t('Rename Collection'), confirmLabel: t('Rename') });
   if (!next || next === name) return;
   const renamed = await notes.renameCollection(name, next);
-  if (!renamed) return ui.showError(`There's already a collection called “${next}”.`, "Couldn't Rename");
+  if (!renamed) return ui.showError(t("There's already a collection called “%@”.", next), t("Couldn't Rename"));
   if (library.collection() === null) library.showCollection(renamed);
   renderAll();
   return undefined;
@@ -778,9 +807,9 @@ async function renameCollection(name) {
 async function deleteCollection(name) {
   T.trackClick('delete_collection', 'library');
   const sure = await ui.confirmAction({
-    title: `Delete “${name}”?`,
-    message: "The scripts in it aren't deleted. They stay in All.",
-    confirmLabel: 'Delete Collection',
+    title: t('Delete “%@”?', name),
+    message: t("The scripts in it aren't deleted. They stay in All."),
+    confirmLabel: t('Delete Collection'),
     destructive: true,
   });
   if (!sure) return;
@@ -793,9 +822,9 @@ async function deleteCollection(name) {
 
 /** Why a document couldn't be imported, by a `DocumentError`'s reason. */
 const DOCUMENT_ERRORS = {
-  empty: 'There are no words to import in that file. It may be a scan or a picture.',
-  locked: 'That file has a password. Save a copy without one, then import that.',
-  large: "That file is larger than 100 MB, so it can't be imported.",
+  empty: t('There are no words to import in that file. It may be a scan or a picture.'),
+  locked: t('That file has a password. Save a copy without one, then import that.'),
+  large: t("That file is larger than 100 MB, so it can't be imported."),
 };
 
 let importing = false;
@@ -803,22 +832,30 @@ let importing = false;
 async function importScript() {
   if (importing) return undefined;
   T.trackClick('import_file', 'library');
-  if (!T.filesAvailable()) return ui.showError('File access is not available in this build.');
+  if (!T.filesAvailable()) return ui.showError(t('File access is not available in this build.'));
 
   importing = true;
   try {
-    const picked = await T.pickScriptFile(documentKind);
+    const picked = await T.pickScriptFile();
     if (!picked) return undefined;
-    let { text } = picked;
-    if (picked.bytes) {
-      // A long PDF takes a moment.
+    const kind = documentKind(picked.path);
+    const pack = packageKind(picked.path);
+    if (kind || pack) {
+      // A long PDF, or a script's pictures, take a moment.
       library.setImporting(true);
-      ui.showToast('Importing…');
-      text = await readDocument(picked.bytes, documentKind(picked.path));
-      library.setImporting(false);
+      ui.showToast(t('Importing…'));
     }
-    if (!text.trim()) return ui.showError('That file is empty.');
-    if (text.length > 10 * 1024 * 1024) return ui.showError('That file is too large to be a script.');
+    let text;
+    if (pack) {
+      const files = picked.bytes ? packFiles(picked.bytes) : await T.textBundle(picked.path);
+      text = await readPackage(files, (bytes) => addImage(new Blob([bytes])).catch(() => null));
+      if (text === null) throw new Error('No script in the package');
+    } else {
+      text = kind ? await readDocument(picked.bytes, kind) : decodeText(picked.bytes);
+    }
+    library.setImporting(false);
+    if (!text.trim()) return ui.showError(t('That file is empty.'));
+    if (text.length > 10 * 1024 * 1024) return ui.showError(t('That file is too large to be a script.'));
 
     // Whatever spelling the file was written in, it arrives as [...].
     const content = normalizingTags(text.replace(/\r\n?/g, '\n'));
@@ -830,11 +867,11 @@ async function importScript() {
     syncEditors();
     editor.reset();
     selectSource('script');
-    ui.showToast('Imported');
+    ui.showToast(t('Imported'));
   } catch (error) {
     library.setImporting(false);
     recordProblem('Importing a file', error);
-    await ui.showError(DOCUMENT_ERRORS[error?.reason] || "This file couldn't be read as text.");
+    await ui.showError(DOCUMENT_ERRORS[error?.reason] || t("This file couldn't be read as text."));
     console.error(error);
   } finally {
     importing = false;
@@ -843,21 +880,47 @@ async function importScript() {
   return undefined;
 }
 
+/** What a script is called as a file, without its extension. */
+const fileName = (title, content) => suggestedFileName(title, plainText(content));
+
 async function exportText(title, content) {
-  if (!T.filesAvailable()) return ui.showError('File access is not available in this build.');
+  if (!T.filesAvailable()) return ui.showError(t('File access is not available in this build.'));
   if (!plainText(content).trim()) return undefined;
 
   try {
-    const name = `${suggestedFileName(title, plainText(content))}.txt`;
-    if (await T.saveTextFile(name, normalizingTags(content))) {
-      ui.showToast('Exported');
+    const name = fileName(title, content);
+    // With pictures to take along, a TextPack.
+    const saved = imageNames(content).size
+      ? await T.saveTextPack(`${name}.textpack`, await writeTextPack(name, content, imageBytes))
+      : await T.saveTextFile(`${name}.txt`, normalizingTags(content));
+    if (saved) {
+      ui.showToast(t('Exported'));
       T.trackClick('export_file', 'home');
     }
   } catch (error) {
     recordProblem('Exporting a script', error);
-    await ui.showError(String(error));
+    await ui.showError(String(error?.message || error));
   }
   return undefined;
+}
+
+/** Send a script to another app, from the control `anchor`: as text, or as a
+ *  TextPack when it has pictures. One that can't be shared is saved instead. */
+async function shareScript(title, content, anchor, from) {
+  if (!plainText(content).trim()) return;
+  T.trackClick('share_note', from);
+  try {
+    if (!imageNames(content).size) {
+      await shareText(normalizingTags(content), anchor);
+      return;
+    }
+    const name = fileName(title, content);
+    const bytes = await writeTextPack(name, content, imageBytes);
+    if (!(await shareFile(`${name}.textpack`, bytes, 'application/zip', anchor))) await exportText(title, content);
+  } catch (error) {
+    recordProblem('Sharing a script', error);
+    await ui.showError(t("The script couldn't be shared. Try again."));
+  }
 }
 
 const exportScript = () => exportText(notes.currentNote()?.title, notes.draft().text);
@@ -865,6 +928,11 @@ const exportScript = () => exportText(notes.currentNote()?.title, notes.draft().
 function exportNote(id) {
   const note = notes.noteById(id);
   if (note) void exportText(note.title, note.content);
+}
+
+function shareNote(id, anchor) {
+  const note = notes.noteById(id);
+  if (note) void shareScript(note.title, note.content, anchor, 'library');
 }
 
 async function writeClipboard(text) {
@@ -885,7 +953,7 @@ async function writeClipboard(text) {
 /** The script as text, cues included, on the clipboard. */
 async function copyText(content) {
   await writeClipboard(normalizingTags(content));
-  ui.showToast('Copied');
+  ui.showToast(t('Copied'));
   T.trackClick('copy_text', 'home');
 }
 
@@ -901,9 +969,13 @@ function libraryHandlers() {
     onDuplicate: duplicateScript,
     onDelete: deleteScript,
     onUndoDelete: undoDelete,
-    deletedTakesPlace: () => (app.deletedHasTakes ? `${T.isMac ? 'Movies' : 'Videos'} › CueCard` : ''),
+    deletedTakesPlace: () => (app.deletedHasTakes ? `${T.isMac ? t('Movies') : t('Videos')} › CueCard` : ''),
     onDeleteAll: deleteAllScripts,
     onExport: exportNote,
+    onShare: shareNote,
+    onTakes: (id) => openTakes(id),
+    onAllTakes: () => openTakes(null),
+    takesCount: (id) => app.takeCounts[id] || 0,
     onCopy: (id) => copyText(notes.noteById(id)?.content || ''),
     onVersions: openVersions,
     onImport: importScript,
@@ -996,7 +1068,7 @@ const SOURCE_NAMES = {
 /** The app the live notes come from: Google Slides, unless another app sent them. */
 const liveSourceName = () => {
   const source = app.slides.slide?.source;
-  if (!source) return 'Google Slides';
+  if (!source) return t('Google Slides');
   return SOURCE_NAMES[source.toLowerCase()] || source;
 };
 
@@ -1009,9 +1081,9 @@ const canRefreshSlides = () => Boolean(app.slides.slide) && !app.slides.slide.so
 
 async function copyApiToken() {
   const token = await T.apiToken().catch(() => null);
-  if (!token) return ui.showToast('No Token Yet');
+  if (!token) return ui.showToast(t('No Token Yet'));
   await writeClipboard(token);
-  ui.showToast('Copied');
+  ui.showToast(t('Copied'));
   T.trackClick('copy_api_token', 'settings');
 }
 
@@ -1020,7 +1092,7 @@ const slideLabel = () => {
   const number = app.slides.slide?.slideNumber ?? 0;
   const count = app.slides.slide?.slideCount ?? 0;
   if (number <= 0) return '';
-  return count > 0 ? `Slide ${number} of ${count}` : `Slide ${number}`;
+  return count > 0 ? t('Slide %1$lld of %2$lld', number, count) : t('Slide %lld', number);
 };
 
 /** Another app's presentation ended. A teleprompter already open with its
@@ -1033,13 +1105,13 @@ function onSlideClear() {
 
 /** The deck and the place in it, as one line: "Introducing CueCard · Slide 1". */
 const deckLabel = () =>
-  [app.slides.slide?.title || 'Presentation', slideLabel()].filter(Boolean).join(' · ');
+  [app.slides.slide?.title || t('Presentation'), slideLabel()].filter(Boolean).join(' · ');
 
 // =============================================================================
 // PRESENTING
 // =============================================================================
 
-const draftTitle = (m = mode()) => notes.currentNote(m)?.title || (m === 'cards' ? 'New Deck' : 'New Script');
+const draftTitle = (m = mode()) => notes.currentNote(m)?.title || (m === 'cards' ? t('New Deck') : t('New Script'));
 
 function hasSomethingToPlay() {
   if (app.source === 'slides') return Boolean(plainText(app.slides.notes).trim());
@@ -1089,6 +1161,7 @@ function onViewerClosed() {
   tips.leave('teleprompter');
   tips.leave('cards');
   $('screen-home').hidden = false;
+  void refreshTakeCounts();
   T.trackScreen('home');
   renderAll();
   tips.visit('home', homeTips);
@@ -1106,10 +1179,13 @@ function onRulerChange(reader, open) {
 /** The last tip on every screen. */
 const REPLAY_TIP = {
   spot: 'replayTips',
-  title: 'Replay Tips',
-  detail: "Open Settings and click Tips to see this screen's tips again.",
+  title: t('Replay Tips'),
+  detail: t("Open Settings and click Tips to see this screen's tips again."),
   target: () => null,
 };
+
+/** The tips of a screen, or of the one showing. */
+const currentTips = (screen = currentScreen()) => ({ home: homeTips, teleprompter: teleprompterTips, cards: cardsTips }[screen]);
 
 /** Shown where it can be seen: the sidebar may be closed. */
 const shown = (id) => {
@@ -1126,26 +1202,26 @@ function homeTips() {
   const steps = [
     {
       spot: 'modeMenu',
-      title: 'Teleprompter, Cards or Slides',
-      detail: 'Choose what to write and read. Teleprompter scrolls your whole script. Cards shows it one card at a time. Slides reads your presentation\'s notes.',
+      title: t('Teleprompter, Cards or Slides'),
+      detail: t('Choose what to write and read. Teleprompter scrolls your whole script. Cards shows it one card at a time. Slides reads your presentation\'s notes.'),
       target: () => shown('mode-switch'),
     },
   ];
   if (notes.state.saved.length) {
     steps.push({
       spot: 'scripts',
-      title: 'Your Scripts',
-      detail: 'Click one to write or read it. Right-click it to rename, duplicate or delete it, or to add it to a collection.',
+      title: t('Your Scripts'),
+      detail: t('Click one to write or read it. Right-click it to share, rename, duplicate or delete it, or to add it to a collection.'),
       target: () => shown('library-list'),
       isContent: true,
     });
   }
   steps.push(
-    { spot: 'search', title: 'Find a Script', detail: 'Finds scripts by their title, or by any words in them, in any order. The best match comes first.', target: () => shown('library-search') },
+    { spot: 'search', title: t('Find a Script'), detail: t('Finds scripts by their title, or by any words in them, in any order. The best match comes first.'), target: () => shown('library-search') },
     {
       spot: 'newScript',
-      title: 'Start Writing',
-      detail: 'Click + to start a new script, or a new deck when Cards is chosen. You can also import a text file, a PDF or a Word document.',
+      title: t('Start Writing'),
+      detail: t('Click + to start a new script, or a new deck when Cards is chosen. You can also import a file, like a PDF or a Word document.'),
       target: () => shown('btn-new-script'),
     },
   );
@@ -1154,50 +1230,50 @@ function homeTips() {
   if (isCards) {
     steps.push({
       spot: 'card',
-      title: 'Write Your Cards',
-      detail: "Each box is one card. Keep one thought on each, so it's easy to read at a glance.",
-      settings: ['Editor Text Size'],
+      title: t('Write Your Cards'),
+      detail: t("Each box is one card. Keep one thought on each, so it's easy to read at a glance."),
+      settings: [t('Text Size')],
       target: () => cardEditor.firstCard(),
       isContent: true,
     });
     if (cardEditor.cardCount() > 1 && !suggestions?.isActive()) {
       steps.push({
         spot: 'cardHandle',
-        title: 'Reorder Cards',
-        detail: 'Drag this handle to move a card. To put it back, click ••• and then Undo Move.',
+        title: t('Reorder Cards'),
+        detail: t('Drag this handle to move a card. To put it back, click ••• and then Undo Move.'),
         target: () => cardEditor.firstHandle(),
       });
     }
     steps.push({
       spot: 'newCard',
-      title: 'Create New Card',
-      detail: 'Adds a card after the last one. A new line can start one as you type, too.',
-      settings: ['Start a New Card'],
+      title: t('Create New Card'),
+      detail: t('Adds a card after the last one. A new line can start one as you type, too.'),
+      settings: [t('Start a New Card')],
       target: () => cardEditor.addButton(),
     });
   } else {
     steps.push({
       spot: 'script',
-      title: 'Write Your Script',
-      detail: "Click to write, or paste your words in. Anything in brackets, like [pause], is a cue: a reminder in color that you don't read out.",
-      settings: ['Editor Text Size'],
+      title: t('Write Your Script'),
+      detail: t("Click to write, or paste your words in. Anything in brackets, like [pause], is a cue: a reminder in color that you don't read out."),
+      settings: [t('Text Size')],
       target: () => $('editor'),
       isContent: true,
     });
   }
   steps.push({
     spot: 'cueButton',
-    title: 'Writing Tools',
+    title: t('Writing Tools'),
     detail: isCards
-      ? 'Add a cue, split a card where you\'re writing, make words bold or italic, or add a picture.'
-      : 'Add a cue, an anchor to jump to while you read, make words bold or italic, or add a picture.',
+      ? t('Add a cue, split a card where you\'re writing, make words bold or italic, or add a picture.')
+      : t('Add a cue, an anchor to jump to while you read, make words bold or italic, or add a picture.'),
     target: () => shown('format-bar'),
   });
   if (shown('btn-suggest')) {
     steps.push({
       spot: 'suggestions',
-      title: 'Suggestions AI',
-      detail: 'Suggests fixes, cues and line breaks right in your words. Click one to accept or reject it.',
+      title: t('Suggestions AI'),
+      detail: t('Suggests fixes, cues and line breaks right in your words. Click one to accept or reject it.'),
       target: () => shown('btn-suggest'),
     });
   }
@@ -1205,51 +1281,51 @@ function homeTips() {
     steps.push(
       {
         spot: 'timer',
-        title: 'Timer',
+        title: t('Timer'),
         detail: isCards
-          ? 'Set how long you have and when it warns you. With no time set, it counts up.'
-          : 'Set how long you have, when it warns you, and a countdown before the script starts.',
-        settings: ['Show Timer'],
+          ? t('Set how long you have and when it warns you. With no time set, it counts up.')
+          : t('Set how long you have, when it warns you, and a countdown before the script starts.'),
+        settings: [t('Show Timer')],
         target: () => shown('btn-set-timer'),
       },
       {
         spot: 'play',
-        title: 'Start Reading',
+        title: t('Start Reading'),
         detail: isCards
-          ? 'Opens your cards, one at a time. Press the arrow keys to turn them, or let your voice do it.'
-          : 'Opens the teleprompter, where your script scrolls as you read. You can record yourself there.',
+          ? t('Opens your cards, one at a time. Press the arrow keys to turn them, or let your voice do it.')
+          : t('Opens the teleprompter, where your script scrolls as you read. You can record yourself there.'),
         target: () => shown('btn-play'),
       },
     );
   } else {
     steps.push({
       spot: 'sampleText',
-      title: 'Add Sample Text',
-      detail: 'Puts in an example to try. Once there are words here, the buttons to time and read them take its place.',
+      title: t('Add Sample Text'),
+      detail: t('Puts in an example to try. Once there are words here, the buttons to time and read them take its place.'),
       target: () => shown('btn-sample'),
     });
   }
   steps.push(
     {
       spot: 'status',
-      title: 'Title and Saving',
-      detail: 'Click Save to keep your changes as a version. Click the title to rename it, or the version to go back.',
+      title: t('Title and Saving'),
+      detail: t('Click Save to keep your changes as a version. Click the title to rename it, or the version to go back.'),
       target: () => shown('title-main'),
     },
     {
       spot: 'options',
-      title: 'More Options',
+      title: t('More Options'),
       detail: isCards
-        ? 'Save your deck, or duplicate it to work on a copy. Select Cards lets you pick several to remove together. Your takes are here too.'
-        : 'Save your script, or duplicate it to work on a copy. Older versions and your takes are here too.',
+        ? t('Save your deck, or duplicate it to work on a copy. Select Cards lets you pick several to remove together. Your takes are here too.')
+        : t('Save your script, or duplicate it to work on a copy. Older versions and your takes are here too.'),
       target: () => shown('btn-menu'),
     },
     {
       spot: 'settings',
-      title: 'Settings',
+      title: t('Settings'),
       detail: isCards
-        ? 'Theme, text size, the timer, and when a new card starts. Recording and the window are here too.'
-        : 'Theme, text size, scroll speed, the timer, and mirroring. Recording and the window are here too.',
+        ? t('Your storage folder, theme, language, text size, and when a new card starts. The window is here too.')
+        : t('Your storage folder, theme, language, text size and the timer. The window is here too.'),
       target: () => shown('btn-settings'),
     },
     REPLAY_TIP,
@@ -1262,9 +1338,9 @@ function teleprompterTips() {
   const steps = [
     {
       spot: 'readingArea',
-      title: 'Your Script',
-      detail: 'Scroll it to go back or skip ahead. Click it to hide the buttons, or to bring them back.',
-      settings: ['Viewer Text Size', 'Margins'],
+      title: t('Your Script'),
+      detail: t('Scroll it to go back or skip ahead. Click it to hide the buttons, or to bring them back.'),
+      settings: [t('Text Size'), t('Margins')],
       target: () => prompter.spots().readingArea,
       isContent: true,
     },
@@ -1272,46 +1348,46 @@ function teleprompterTips() {
   if (spots.readingGuide) {
     steps.push({
       spot: 'readingGuide',
-      title: 'Reading Guide',
-      detail: 'Read at this line. Drag its pointer up or down to where it suits your eyes.',
-      settings: ['Reading Guide Line'],
+      title: t('Reading Guide'),
+      detail: t('Read at this line. Drag its pointer up or down to where it suits your eyes.'),
+      settings: [t('Reading Guide Line')],
       target: () => prompter.spots().readingGuide,
     });
   }
   steps.push({
     spot: 'playback',
-    title: 'Play and Start Over',
-    detail: 'Starts the script scrolling. The arrow beside it starts over from the top. The buttons fade while you read, and moving the mouse brings them back.',
-    settings: ['Scroll Speed'],
+    title: t('Play and Start Over'),
+    detail: t('Starts the script scrolling. The arrow beside it starts over from the top. The buttons fade while you read, and moving the mouse brings them back.'),
+    settings: [t('Scroll Speed')],
     target: () => prompter.spots().playback,
   });
   if (spots.anchors) {
     steps.push({
       spot: 'anchors',
-      title: 'Jump Between Anchors',
-      detail: 'The buttons at either side go to the next anchor in your script, or back to the one before.',
+      title: t('Jump Between Anchors'),
+      detail: t('The buttons at either side go to the next anchor in your script, or back to the one before.'),
       target: () => prompter.spots().anchors,
     });
   }
   if (spots.voiceControl) {
     steps.push({
       spot: 'voiceControl',
-      title: 'Voice Control',
-      detail: 'The script follows your voice, so it keeps your pace and waits when you stop. Your voice never leaves this computer.',
+      title: t('Voice Control'),
+      detail: t('The script follows your voice, so it keeps your pace and waits when you stop. Your voice never leaves this computer.'),
       target: () => prompter.spots().voiceControl,
     });
   }
   steps.push(
     {
       spot: 'options',
-      title: 'Recording Options',
-      detail: 'Record video with the camera behind your words, or just your voice.',
+      title: t('Recording Options'),
+      detail: t('Record video with the camera behind your words, or just your voice.'),
       target: () => prompter.spots().options,
     },
     {
       spot: 'settings',
-      title: 'Settings',
-      detail: 'Text size, theme, scroll speed, alignment, the reading guide and margins. Flip your script for teleprompter glass.',
+      title: t('Settings'),
+      detail: t('Scroll speed, text size, alignment, the reading guide, margins and theme. Flip your script for teleprompter glass.'),
       target: () => prompter.spots().settings,
     },
     REPLAY_TIP,
@@ -1323,9 +1399,9 @@ function cardsTips() {
   const steps = [
     {
       spot: 'topCard',
-      title: 'Turn Cards',
-      detail: 'Press → for the next card and ← to go back, or swipe with two fingers. The dots show where you are.',
-      settings: ['Viewer Text Size', 'Margins'],
+      title: t('Turn Cards'),
+      detail: t('Press → for the next card and ← to go back, or swipe with two fingers. The dots show where you are.'),
+      settings: [t('Text Size'), t('Margins')],
       target: () => cardsViewer.spots().topCard,
       isContent: true,
     },
@@ -1333,22 +1409,22 @@ function cardsTips() {
   if (cardsViewer.spots().voiceControl) {
     steps.push({
       spot: 'voiceControl',
-      title: 'Voice Control',
-      detail: "Each card turns once you've read it aloud. Your voice never leaves this computer.",
+      title: t('Voice Control'),
+      detail: t("Each card turns once you've read it aloud. Your voice never leaves this computer."),
       target: () => cardsViewer.spots().voiceControl,
     });
   }
   steps.push(
     {
       spot: 'options',
-      title: 'Recording Options',
-      detail: 'Record video with the camera behind your words, or just your voice.',
+      title: t('Recording Options'),
+      detail: t('Record video with the camera behind your words, or just your voice.'),
       target: () => cardsViewer.spots().options,
     },
     {
       spot: 'settings',
-      title: 'Settings',
-      detail: 'Text size, theme, margins and the timer.',
+      title: t('Settings'),
+      detail: t('Text size, theme, margins and the window.'),
       target: () => cardsViewer.spots().settings,
     },
     REPLAY_TIP,
@@ -1393,7 +1469,7 @@ function renderNotice(surface, host, { row, group }) {
           .map((action, index) => `<button class="notice-action" data-action="${index}">${ui.escapeHtml(action.label)}</button>`)
           .join('')}</span>` : ''}
       </span>
-      ${notice.dismissible ? `<button class="icon-btn is-small" data-dismiss aria-label="Dismiss">${icon('xmark', 13)}</button>` : ''}
+      ${notice.dismissible ? `<button class="icon-btn is-small" data-dismiss aria-label="${t('Dismiss')}">${icon('xmark', 13)}</button>` : ''}
     </div>`;
   (group || host).hidden = false;
 
@@ -1403,8 +1479,8 @@ function renderNotice(surface, host, { row, group }) {
       const action = actions[Number(button.dataset.action)];
       notices.logAction(action, notice);
       if (action.kind === 'dismiss') void notices.dismissNotification(notice);
-      // Desktop has no store listing, so the download page is the nearest thing.
-      else if (action.kind === 'appStore') void T.openUrl(LINKS.site);
+      // The Windows app isn't in a store, so there it's the download page.
+      else if (action.kind === 'appStore') void T.openUrl(T.isMac ? LINKS.appStore : LINKS.site);
       else void T.openUrl(action.url);
     });
   });
@@ -1447,7 +1523,7 @@ function renderToolbar() {
     title.textContent = liveSourceName();
     title.disabled = true;
     title.removeAttribute('title');
-    sub.textContent = app.slides.slide?.title || (app.slides.connected ? 'Waiting for a deck' : 'Not connected');
+    sub.textContent = app.slides.slide?.title || (app.slides.connected ? t('Waiting for a deck') : t('Not connected'));
     sub.hidden = false;
     sub.disabled = true;
     save.hidden = true;
@@ -1459,16 +1535,16 @@ function renderToolbar() {
   const unsaved = notes.hasUnsavedChanges();
   title.textContent = note ? note.title : notes.hasScript() ? draftTitle() : 'CueCard';
   title.disabled = !note && !notes.hasScript();
-  title.title = note ? 'Rename' : notes.hasScript() ? `Save this ${kindName()}` : '';
+  title.title = note ? t('Rename') : notes.hasScript() ? mode() === 'cards' ? t('Save Deck') : t('Save Script') : '';
 
   const details = [
-    unsaved ? 'Unsaved' : app.justSaved ? 'Saved' : null,
-    note ? `Version ${notes.versionCount(note.id)}` : null,
+    unsaved ? t('Unsaved') : app.justSaved ? t('Saved') : null,
+    note ? t('Version %lld', notes.versionCount(note.id)) : null,
   ].filter(Boolean);
   sub.textContent = details.join(' · ');
   sub.hidden = !details.length;
   sub.disabled = !note;
-  sub.title = note ? 'Version History' : '';
+  sub.title = note ? t('Version History') : '';
   sub.classList.toggle('is-unsaved', unsaved);
 
   // Picking cards, the button to remove them takes its place.
@@ -1480,7 +1556,7 @@ function renderToolbar() {
 function renderSidebar() {
   // The Slides choice beside Teleprompter and Cards: a dot while a deck is live.
   $('slides-dot').hidden = !app.slides.slide;
-  const status = hasLiveSlide() ? deckLabel() : app.slides.connected ? 'Waiting for a deck' : 'Not connected';
+  const status = hasLiveSlide() ? deckLabel() : app.slides.connected ? t('Waiting for a deck') : t('Not connected');
   $('mode-slides').title = `${liveSourceName()}: ${status} (${ui.formatShortcut('mod+3')})`;
 
   library.render({ source: app.source, selectedId: notes.draft().noteId });
@@ -1496,10 +1572,10 @@ function renderSlides() {
     $('slides-head').hidden = true;
     $('slides-notes').innerHTML = '';
     empty.hidden = false;
-    $('slides-empty-title').textContent = connected ? 'Waiting for your deck' : 'Connect Google Slides';
+    $('slides-empty-title').textContent = connected ? t('Waiting for your deck') : t('Connect Google Slides');
     $('slides-empty-text').textContent = connected
-      ? 'Open a presentation in Google Slides with the CueCard extension installed. The notes for the slide you are on show up here.'
-      : 'See the speaker notes for the slide you are on, as you present.';
+      ? t('Open a presentation in Google Slides with the CueCard extension installed. The notes for the slide you are on show up here.')
+      : t('See the speaker notes for the slide you are on, as you present.');
     $('btn-connect-slides').hidden = connected;
     return;
   }
@@ -1519,7 +1595,7 @@ function renderControls() {
   const isCards = mode() === 'cards';
 
   $('btn-play').disabled = !hasSomethingToPlay();
-  const playLabel = app.source === 'slides' ? 'Start Teleprompter' : isCards ? 'Open Cards' : 'Start Teleprompter';
+  const playLabel = app.source === 'slides' ? t('Start Teleprompter') : isCards ? t('Open Cards') : t('Start Teleprompter');
   $('btn-play').setAttribute('aria-label', playLabel);
   $('btn-play').title = `${playLabel} (${ui.formatShortcut('mod+enter')})`;
 
@@ -1546,19 +1622,19 @@ function renderControls() {
   suggest.hidden = !isScript || !native.aiSupported();
   suggest.disabled = !notes.hasScript() || cardEditor.isSelecting();
   suggest.classList.toggle('is-on', suggestions.isActive());
-  suggest.setAttribute('aria-label', suggestions.isActive() ? 'Turn Off Suggestions AI' : 'Suggestions AI');
-  suggest.title = suggestions.isActive() ? 'Turn Off Suggestions AI' : 'Suggestions AI: fixes, cues, line breaks and emphasis';
+  suggest.setAttribute('aria-label', suggestions.isActive() ? t('Turn Off Suggestions AI') : t('Suggestions AI'));
+  suggest.title = suggestions.isActive() ? t('Turn Off Suggestions AI') : t('Suggestions AI: fixes, cues, line breaks and emphasis');
   const duration = timerDuration(timerMode);
-  $('timer-label').textContent = duration > 0 ? formatDuration(duration) : 'Set Timer';
-  $('btn-set-timer').setAttribute('aria-label', duration > 0 ? `Timer, ${formatDuration(duration)}` : 'Timer, not set');
+  $('timer-label').textContent = duration > 0 ? formatDuration(duration) : t('Set Timer');
+  $('btn-set-timer').setAttribute('aria-label', duration > 0 ? t('Timer, %@', formatDuration(duration)) : t('Timer, not set'));
 
   $('btn-invisible').setAttribute('aria-pressed', String(settings.invisible));
-  $('btn-invisible').querySelector('.invisible-label').textContent = settings.invisible ? 'Invisible' : 'Visible';
+  $('btn-invisible').querySelector('.invisible-label').textContent = settings.invisible ? t('Invisible') : t('Visible');
   const iconSlot = $('btn-invisible').querySelector('.invisible-icon');
   iconSlot.innerHTML = icon(settings.invisible ? 'eyeOff' : 'eye', 16);
   $('btn-invisible').title = settings.invisible
-    ? 'Hidden from screen sharing, screenshots and recordings'
-    : 'Visible to screen sharing';
+    ? t('Hidden from screen sharing, screenshots and recordings')
+    : t('Visible to screen sharing');
 }
 
 function selectSource(source) {
@@ -1588,6 +1664,11 @@ function updateLayout() {
   const open = app.overlay ? app.overlaySidebar : app.sidebarOpen;
   home.classList.toggle('is-sidebar-collapsed', !open);
   $('sidebar-scrim').hidden = !(app.overlay && open);
+
+  // Languages with longer words have room for the words or the icons.
+  const modes = $('mode-switch');
+  modes.classList.remove('is-tight');
+  modes.classList.toggle('is-tight', modes.scrollWidth > modes.clientWidth);
 }
 
 function toggleSidebar(force) {
@@ -1613,6 +1694,10 @@ function openHelp(page = 'home') {
   openHelpSheet({
     isMac: T.isMac,
     page,
+    onWhatsNew: hasWhatsNew() ? () => {
+      T.trackClick('whats_new', 'help');
+      showWhatsNew();
+    } : null,
     onSupport: () => void emailSupport('CueCard Desktop: a problem', { withProblem: true, withPermissions: true }),
     onFeature: () => void emailSupport('CueCard Desktop: a feature request'),
     onHelpAIFinished: (metrics) => askForAIFeedback({ kind: 'help', metrics }),
@@ -1630,8 +1715,8 @@ async function toggleSuggestions() {
     if (availability.status !== 'available') {
       T.trackClick('suggestions_unavailable', 'home');
       await ui.showAlert({
-        title: 'Suggestions AI',
-        message: availability.reason || 'Suggestions AI needs a Mac with Apple Intelligence, on macOS 26 or later.',
+        title: t('Suggestions AI'),
+        message: availability.reason ? t(availability.reason) : t('Suggestions AI needs a Mac with Apple Intelligence, on macOS 26 or later.'),
         actions: [{ id: 'ok', label: 'OK', style: 'preferred' }],
       });
       renderControls();
@@ -1664,8 +1749,8 @@ function renderCardSelection({ selecting, count, total }) {
     renderControls();
     return;
   }
-  $('select-count').textContent = count ? `${count} Selected` : 'Select Cards';
-  $('btn-select-all').textContent = count === total && total > 0 ? 'Deselect All' : 'Select All';
+  $('select-count').textContent = count ? t('%lld Selected', count) : t('Select Cards');
+  $('btn-select-all').textContent = count === total && total > 0 ? t('Deselect All') : t('Select All');
   $('btn-remove-cards').disabled = count === 0;
   renderControls();
 }
@@ -1674,9 +1759,9 @@ async function removeSelectedCards() {
   const count = cardEditor.pickedCount();
   if (!count) return;
   const sure = await ui.confirmAction({
-    title: count === 1 ? 'Remove This Card?' : `Remove ${count} Cards?`,
-    message: "They're taken out of the deck. Save the deck to keep the change.",
-    confirmLabel: 'Remove',
+    title: t('Remove %lld Cards?', count),
+    message: t("They're taken out of the deck. Save the deck to keep the change."),
+    confirmLabel: t('Remove'),
     destructive: true,
   });
   T.trackClick(sure ? 'remove_cards' : 'remove_cards_cancel', 'home', { count });
@@ -1691,46 +1776,61 @@ function openMenu() {
   if (app.source === 'script') {
     const isCards = mode() === 'cards';
     items.push(
-      { label: 'Save', icon: 'save', shortcut: 'mod+s', disabled: !notes.hasUnsavedChanges(), onSelect: () => saveScript('save_note_menu') },
-      { label: 'Duplicate', icon: 'duplicate', shortcut: 'mod+shift+s', disabled: !note || !notes.hasScript(), onSelect: duplicateOpenScript },
-      { label: 'Version History', icon: 'history', disabled: !note || notes.versionCount(note.id) < 2, onSelect: () => openVersions() },
+      { label: t('Save'), icon: 'save', shortcut: 'mod+s', disabled: !notes.hasUnsavedChanges(), onSelect: () => saveScript('save_note_menu') },
+      { label: t('Duplicate'), icon: 'duplicate', shortcut: 'mod+shift+s', disabled: !note || !notes.hasScript(), onSelect: duplicateOpenScript },
+      { label: t('Version History'), icon: 'history', disabled: !note || notes.versionCount(note.id) < 2, onSelect: () => openVersions() },
       { divider: true },
-      { label: isCards ? 'New Deck' : 'New Script', icon: 'compose', shortcut: 'mod+n', onSelect: newScript },
-      { label: 'Rename…', icon: 'pencil', disabled: !note, onSelect: () => note && renameScript(note.id) },
-      { label: isCards ? 'Create New Card' : 'Add Anchor', icon: isCards ? 'plus' : 'anchor', onSelect: () => (isCards ? cardEditor.addCard() : insertFormat('anchor')) },
-      ...(isCards ? [{ label: 'Select Cards', icon: 'checklist', disabled: !notes.hasScript(), onSelect: startSelectingCards }] : []),
+      { label: isCards ? t('New Deck') : t('New Script'), icon: 'compose', shortcut: 'mod+n', onSelect: newScript },
+      { label: t('Rename…'), icon: 'pencil', disabled: !note, onSelect: () => note && renameScript(note.id) },
+      { label: isCards ? t('Create New Card') : t('Add Anchor'), icon: isCards ? 'plus' : 'anchor', onSelect: () => (isCards ? cardEditor.addCard() : insertFormat('anchor')) },
+      ...(isCards ? [{ label: t('Select Cards'), icon: 'checklist', disabled: !notes.hasScript(), onSelect: startSelectingCards }] : []),
       ...(isCards && undoableMove() && !suggestions.isActive() && !cardEditor.isSelecting()
-        ? [{ label: 'Undo Move', icon: 'undo', onSelect: undoMove }]
+        ? [{ label: t('Undo Move'), icon: 'undo', onSelect: undoMove }]
         : []),
-      { label: 'Add Image…', icon: 'photo', onSelect: pickImages },
-      { label: 'Takes', icon: 'takes', onSelect: () => openTakesSheet({ scriptId: notes.draft().noteId || draftTakesId(mode()) }) },
+      { label: t('Add Image…'), icon: 'photo', onSelect: pickImages },
+      { label: takesLabel(app.takeCounts[openTakesId()] || 0), icon: 'takes', onSelect: () => openTakes(openTakesId()) },
       { divider: true },
-      { label: 'Import File…', icon: 'docDown', onSelect: importScript },
-      { label: 'Export to File…', icon: 'docUp', disabled: !notes.hasScript(), onSelect: exportScript },
-      { label: 'Copy Text', icon: 'copy', disabled: !notes.hasScript(), onSelect: () => copyText(notes.draft().text) }
+      { label: t('Import File…'), icon: 'docDown', onSelect: importScript },
+      { label: t('Share…'), icon: 'share', disabled: !notes.hasScript(), onSelect: () => void shareScript(notes.currentNote()?.title, notes.draft().text, $('btn-menu'), 'home') },
+      { label: t('Export to File…'), icon: 'docUp', disabled: !notes.hasScript(), onSelect: exportScript },
+      { label: t('Copy Text'), icon: 'copy', disabled: !notes.hasScript(), onSelect: () => copyText(notes.draft().text) }
     );
     if (note && notes.hasUnsavedChanges()) {
-      items.push({ divider: true }, { label: 'Discard Changes', icon: 'restart', destructive: true, onSelect: revertScript });
+      items.push({ divider: true }, { label: t('Discard Changes'), icon: 'restart', destructive: true, onSelect: revertScript });
     }
   } else {
     items.push(
-      { label: 'Refresh Notes', icon: 'refresh', disabled: !canRefreshSlides(), onSelect: refreshSlides },
-      { label: 'Get the Extension', icon: 'puzzle', onSelect: () => T.openUrl(LINKS.extension) }
+      { label: t('Refresh Notes'), icon: 'refresh', disabled: !canRefreshSlides(), onSelect: refreshSlides },
+      { label: t('Get the Extension'), icon: 'puzzle', onSelect: () => T.openUrl(LINKS.extension) }
     );
   }
 
   items.push({ divider: true });
   if (app.update) {
-    items.push({ label: `Update to ${app.update.version}`, icon: 'update', onSelect: runUpdate });
+    items.push({ label: t('Update to %@', app.update.version), icon: 'update', onSelect: runUpdate });
   }
   items.push(
-    { label: 'Keyboard Shortcuts', icon: 'keyboard', onSelect: () => openShortcuts() },
+    { label: t('Keyboard Shortcuts'), icon: 'keyboard', onSelect: () => openShortcuts() },
     { divider: true },
-    { label: 'Visit Website', icon: 'globe', onSelect: () => T.openUrl(LINKS.site) },
-    { label: 'Contact Support', icon: 'mail', onSelect: () => void emailSupport('CueCard Desktop', { withProblem: true, withPermissions: true }) }
+    { label: t('Visit Website'), icon: 'globe', onSelect: () => T.openUrl(LINKS.site) },
+    { label: t('Contact Support'), icon: 'mail', onSelect: () => void emailSupport('CueCard Desktop', { withProblem: true, withPermissions: true }) }
   );
 
   ui.showMenu($('btn-menu'), items);
+}
+
+/** Whose takes the open script's are: its own, or the draft's. */
+const openTakesId = (m = mode()) => notes.draft(m).noteId || draftTakesId(m);
+
+/** A script's takes, or every one's when `id` is null. */
+function openTakes(id) {
+  openTakesSheet({ scriptId: id, onClose: () => void refreshTakeCounts() });
+}
+
+/** How many takes each script has, for the library and the editor's menu. */
+async function refreshTakeCounts() {
+  app.takeCounts = await T.takes.counts();
+  scheduleRender();
 }
 
 /** What the format buttons and their shortcuts do, in whichever editor is in use. */
@@ -1767,18 +1867,39 @@ function insertFormat(kind) {
 
 let closeSettingsSheet = null;
 
-/** Settings, opened at a group of them — `teleprompter`, `cards` or
- *  `recording` — as the readers and the recorder's gear do. */
-function openSettingsAt(group, onClose) {
-  openSettings('settings', onClose);
-  requestAnimationFrame(() => $(`settings-${group}`)?.scrollIntoView({ block: 'start' }));
-}
+/** The groups of settings, in the order Show All Settings lists them. */
+const SETTINGS_GROUPS = [
+  'storage', 'appearance', 'teleprompter-editor', 'cards-editor', 'teleprompter-reading', 'mirroring',
+  'cards-reading', 'camera', 'audio', 'window', 'slides', 'apps',
+];
+
+/** Each screen's own groups, which are all it shows until Show All Settings.
+ *  The camera's and the recorder's, from their own gear, are only theirs. */
+const ownSettingsGroups = (page) => ({
+  home: ['storage', 'appearance', `${mode()}-editor`, 'window', 'slides', 'apps'],
+  teleprompter: ['teleprompter-reading', 'mirroring', 'window'],
+  cards: ['cards-reading', 'window'],
+  camera: ['camera'],
+  audio: ['audio'],
+}[page] || []);
+
+/** The page of settings showing: a screen's, the camera's or the recorder's. */
+let settingsPage = 'home';
+/** Every screen's settings are shown. Not kept: Settings opens with only its
+ *  own screen's each time. */
+let showsAllSettings = false;
+
+/** Settings for `page`, as the readers and the recorder's gear open them. */
+const openSettingsAt = (page, onClose) => openSettings(page, onClose);
 
 /** The screen showing under Settings. */
 const currentScreen = () => (prompter.isOpen() ? 'teleprompter' : cardsViewer.isOpen() ? 'cards' : 'home');
 
-function openSettings(page = 'settings', onClose = null) {
+function openSettings(page = currentScreen(), onClose = null) {
   settingsOrigin = currentScreen();
+  if (page !== 'shortcuts') settingsPage = page;
+  showsAllSettings = false;
+  arrangeSettings();
   syncSettings();
   void fillDeviceChoices();
   renderNotices();
@@ -1791,7 +1912,7 @@ function openSettings(page = 'settings', onClose = null) {
       },
     });
   }
-  T.trackScreen('settings');
+  T.trackScreen(page === 'home' || page === 'shortcuts' ? 'settings' : `${page}_settings`);
 }
 
 /** From the title bar, or from the teleprompter or cards as they're read. */
@@ -1804,10 +1925,90 @@ function showSettingsPage(page) {
   const isShortcuts = page === 'shortcuts';
   $('page-settings').hidden = isShortcuts;
   $('page-shortcuts').hidden = !isShortcuts;
-  $('sheet-title').textContent = isShortcuts ? 'Keyboard Shortcuts' : 'Settings';
+  $('sheet-title').textContent = isShortcuts ? t('Keyboard Shortcuts') : t('Settings');
   $('btn-tips').hidden = isShortcuts;
   $('btn-help').hidden = isShortcuts;
-  $('sheet-settings').querySelector('.sheet-body')?.scrollTo(0, 0);
+  // Only ever the sheet's own scroller. `scrollIntoView` would scroll the whole
+  // window too while the sheet is still below it, and take the camera with it.
+  $('sheet-settings').querySelector('.sheet-body').scrollTop = 0;
+}
+
+/** Put the page's own groups first, then what every page has, then the rest,
+ *  as the phone app does. A group away from its screen is named for it. */
+function arrangeSettings() {
+  const page = $('page-settings');
+  const own = ownSettingsGroups(settingsPage);
+  const isRecorder = settingsPage === 'camera' || settingsPage === 'audio';
+  const others = SETTINGS_GROUPS.filter((group) => !own.includes(group));
+  const section = (group) => $(`settings-${group}`);
+
+  // The theme is under Appearance in the library, and on a reader's own page
+  // comes after its first group.
+  const themeHost = settingsPage === 'home' ? section('appearance') : section('theme');
+  themeHost.querySelector('.cells').prepend($('btn-theme'));
+  section('theme').hidden = settingsPage === 'home' || isRecorder;
+
+  const order = [$('settings-notice'), $('row-update')];
+  own.forEach((group, index) => {
+    order.push(section(group));
+    if (index === 0) order.push(section('theme'));
+  });
+  order.push(section('about'), section('show-all'), ...others.map(section), section('reset'), $('settings-version'));
+  order.forEach((el) => page.append(el));
+
+  own.forEach((group) => (section(group).hidden = false));
+  others.forEach((group) => (section(group).hidden = !showsAllSettings));
+  section('about').hidden = isRecorder;
+  section('show-all').hidden = isRecorder;
+  section('reset').hidden = isRecorder;
+  $('settings-version').hidden = isRecorder;
+  $('show-all-label').textContent = showsAllSettings ? t('Hide All Settings') : t('Show All Settings');
+
+  page.querySelectorAll('[data-own-title]').forEach((title) => {
+    const isOwn = own.some((group) => section(group).contains(title));
+    title.textContent = t(isOwn ? title.dataset.ownTitle : title.dataset.allTitle);
+  });
+  // Play and pause only do anything for the camera in the teleprompter.
+  $('row-camera-sync').hidden = settingsOrigin === 'cards';
+}
+
+/** The groups whose exact figures are shown. */
+const shownAdvanced = new Set();
+
+function toggleAdvanced(group) {
+  const showing = !shownAdvanced.has(group);
+  T.trackClick(showing ? 'show_advanced' : 'hide_advanced', 'settings', { group });
+  // Leave the field being typed in first, so its figure is committed.
+  document.activeElement?.blur?.();
+  if (showing) shownAdvanced.add(group);
+  else shownAdvanced.delete(group);
+  void T.setStored('settings_advanced_groups', [...shownAdvanced]);
+  syncSettings();
+}
+
+/** The Storage Folder row: choose one, or a menu for the one there is. */
+function onStorageRow() {
+  if (!app.folder.chosen) {
+    void chooseFolder().then(syncSettings);
+    return;
+  }
+  ui.showMenu($('btn-storage'), [
+    { label: t('Change Folder'), icon: 'folder', onSelect: () => void chooseFolder().then(syncSettings) },
+    { label: t('Stop Using Folder'), icon: 'folderMinus', onSelect: () => void stopUsingFolder().then(syncSettings) },
+  ]);
+}
+
+/** Share a link to CueCard. */
+function shareApp() {
+  T.trackClick('share_app', 'settings');
+  void shareText(t('Check out %@', T.isMac ? LINKS.appStore : LINKS.site), $('btn-share-app'));
+}
+
+/** The Mac app's reviews are on the App Store. The Windows app isn't in a
+ *  store, so there it's the project's page. */
+function rateApp() {
+  T.trackClick('rate_app', 'settings');
+  void T.openUrl(T.isMac ? LINKS.review : LINKS.source);
 }
 
 /** Shares set by dragging, logged once the slider is let go of. */
@@ -1846,20 +2047,22 @@ function buildSettingsControls() {
   });
 
   // Recording: the devices are filled in as Settings opens.
-  const resolution = $('seg-resolution');
-  resolution.innerHTML = VIDEO_RESOLUTIONS.map((r) => `<button class="segment" data-value="${r}">${RESOLUTION_NAMES[r].replace(' HD', '')}</button>`).join('');
-  resolution.addEventListener('click', (event) => {
-    const segment = event.target.closest('.segment');
-    if (segment) void setSetting('videoResolution', Number(segment.dataset.value));
-  });
-  const quality = $('seg-audio-quality');
-  quality.innerHTML = AUDIO_QUALITIES.map((q) => `<button class="segment" data-value="${q}">${QUALITY_NAMES[q]}</button>`).join('');
-  quality.addEventListener('click', (event) => {
-    const segment = event.target.closest('.segment');
-    if (segment) void setSetting('audioQuality', segment.dataset.value);
-  });
+  const segments = (id, key, options, parse = String) => {
+    $(id).innerHTML = options.map(([value, label]) => `<button class="segment" data-value="${value}">${ui.escapeHtml(label)}</button>`).join('');
+    $(id).addEventListener('click', (event) => {
+      const segment = event.target.closest('.segment');
+      if (segment) void setSetting(key, parse(segment.dataset.value));
+    });
+  };
+  segments('seg-resolution', 'videoResolution', VIDEO_RESOLUTIONS.map((r) => [r, RESOLUTION_NAMES[r].replace(' HD', '')]), Number);
+  segments('seg-audio-quality', 'audioQuality', AUDIO_QUALITIES.map((q) => [q, QUALITY_NAMES[q]]));
+  segments('seg-codec', 'videoCodec', VIDEO_CODECS.map((c) => [c, CODEC_NAMES[c]]));
+  $('row-codec').hidden = offeredCodecs().length < 2;
+  $('select-frame-rate').addEventListener('change', (e) => setSetting('videoFrameRate', Number(e.target.value)));
   $('select-camera').addEventListener('change', (e) => setSetting('cameraId', e.target.value));
-  $('select-microphone').addEventListener('change', (e) => setSetting('microphoneId', e.target.value));
+  document.querySelectorAll('[data-device="microphone"]').forEach((select) => {
+    select.addEventListener('change', () => setSetting('microphoneId', select.value));
+  });
   for (const [id, key] of PERCENT_SLIDERS) {
     const slider = $(`slider-${id}`);
     slider.addEventListener('input', () => {
@@ -1870,7 +2073,7 @@ function buildSettingsControls() {
   }
   $('btn-all-takes').addEventListener('click', () => {
     T.trackClick('all_takes', 'settings');
-    openTakesSheet();
+    openTakes(null);
   });
 
   const split = $('select-card-split');
@@ -1878,6 +2081,38 @@ function buildSettingsControls() {
   split.addEventListener('change', () => setSetting('cardsSplit', split.value));
 
   $('btn-theme').addEventListener('click', () => openThemeSheet({ from: 'settings' }));
+
+  const languages = $('select-language');
+  languages.innerHTML = [{ id: '', name: t('System') }, ...LANGUAGES]
+    .map((l) => `<option value="${l.id}">${ui.escapeHtml(l.name)}</option>`).join('');
+  languages.value = chosenLanguage;
+  languages.addEventListener('change', async () => {
+    T.trackSetting('language', languages.value || 'system');
+    // The window starts again, with what's being written kept.
+    await notes.flushDraft();
+    chooseLanguage(languages.value);
+  });
+  $('btn-report-translation').hidden = language === 'en';
+  $('btn-report-translation').addEventListener('click', () => {
+    T.trackClick('report_translation', 'settings');
+    void emailSupport(`CueCard Translation Mistake (${language})`, {
+      body: t('Where in the app:\n\nWhat it says:\n\nWhat it should say:\n'),
+    });
+  });
+
+  $('btn-storage').addEventListener('click', onStorageRow);
+  $('btn-share-app').addEventListener('click', shareApp);
+  $('btn-rate').addEventListener('click', rateApp);
+  if (!T.isMac) $('btn-rate').querySelector('.cell-title').textContent = t('Star on GitHub');
+  $('btn-show-all').addEventListener('click', () => {
+    T.trackClick(showsAllSettings ? 'settings_hide_all' : 'settings_show_all', 'settings');
+    showsAllSettings = !showsAllSettings;
+    arrangeSettings();
+    syncSettings();
+  });
+  document.querySelectorAll('[data-advanced-toggle]').forEach((button) => {
+    button.addEventListener('click', () => toggleAdvanced(button.dataset.advancedToggle));
+  });
 
   // Margins are set over the reader itself. Away from it there's nothing to
   // measure, so the row says where to go instead.
@@ -1901,28 +2136,39 @@ function syncMarginRows() {
     row.classList.toggle('is-action', here);
     row.querySelector('.cell-accessory').hidden = !here;
     row.querySelector('[data-role="margins-detail"]').textContent = here
-      ? isCards ? 'Set how much of the window cards use.' : 'Set how much of the window the script uses.'
+      ? isCards ? t('Set how much of the window cards use.') : t('Set how much of the window the script uses.')
       : isCards
-        ? 'Open a deck, then its settings, to set how much of the window cards use.'
-        : 'Open the teleprompter, then its settings, to set how much of the window it uses.';
+        ? t('Open a deck, then its settings, to set how much of the window cards use.')
+        : t('Open the teleprompter, then its settings, to set how much of the window it uses.');
   });
 }
 
 /** The cameras and microphones to choose from, by name once they've been allowed. */
 async function fillDeviceChoices() {
   const { cameras, microphones } = await mediaDevices();
-  const fill = (select, devices, chosen) => {
-    const options = [{ id: '', name: 'System Default' }, ...devices];
+  const fill = (kind, devices, chosen) => document.querySelectorAll(`[data-device="${kind}"]`).forEach((select) => {
+    const options = [{ id: '', name: t('System Default') }, ...devices];
     // One chosen before but not plugged in now stays chosen, by its old place.
-    if (chosen && !devices.some((d) => d.id === chosen)) options.push({ id: chosen, name: 'Not Connected' });
+    if (chosen && !devices.some((d) => d.id === chosen)) options.push({ id: chosen, name: t('Not Connected') });
     select.innerHTML = options.map((d) => `<option value="${ui.escapeAttribute(d.id)}">${ui.escapeHtml(d.name)}</option>`).join('');
     select.value = chosen;
-  };
-  fill($('select-camera'), cameras, settings.cameraId);
-  fill($('select-microphone'), microphones, settings.microphoneId);
+  });
+  fill('camera', cameras, settings.cameraId);
+  fill('microphone', microphones, settings.microphoneId);
 }
 
-let showsAdvanced = false;
+/** What the camera that's on is giving, and the frame rates to choose from:
+ *  those it can do, or the usual ones while it's off. */
+function syncCameraRows() {
+  const live = liveCamera();
+  const line = $('camera-live');
+  line.hidden = !live;
+  if (live) line.textContent = [live.height >= 2160 ? '4K' : `${live.height}p`, t('%lld fps', live.frameRate)].join(' · ');
+
+  const rates = VIDEO_FRAME_RATES.filter((rate) => rate <= (live?.maxFrameRate || 60) || rate === settings.videoFrameRate);
+  $('select-frame-rate').innerHTML = rates.map((rate) => `<option value="${rate}">${t('%lld fps', rate)}</option>`).join('');
+  $('select-frame-rate').value = String(settings.videoFrameRate);
+}
 
 function syncSettings() {
   $('field-speed').value = String(settings.linesPerMinute);
@@ -1934,7 +2180,7 @@ function syncSettings() {
     host.querySelectorAll('.segment').forEach((el) => {
       el.classList.toggle('is-selected', Number(el.dataset.value) === settings[host.dataset.size]);
     });
-    host.title = host.querySelector('.is-selected') ? '' : `Custom (${settings[host.dataset.size]})`;
+    host.title = host.querySelector('.is-selected') ? '' : t('Custom (%@)', settings[host.dataset.size]);
   });
   document.querySelectorAll('[data-toggle]').forEach((input) => {
     input.checked = Boolean(settings[input.dataset.toggle]);
@@ -1953,16 +2199,25 @@ function syncSettings() {
     $(`slider-${id}`).value = String(percent);
     $(`${id}-value`).textContent = `${percent}%`;
   }
-  if ($('select-camera').options.length) $('select-camera').value = settings.cameraId;
-  if ($('select-microphone').options.length) $('select-microphone').value = settings.microphoneId;
+  selectSegment('seg-codec', settings.videoCodec);
+  $('audio-quality-detail').textContent = QUALITY_DETAILS[settings.audioQuality];
+  document.querySelectorAll('[data-device]').forEach((select) => {
+    if (select.options.length) select.value = settings[select.dataset.device === 'camera' ? 'cameraId' : 'microphoneId'];
+  });
+  syncCameraRows();
 
-  $('advanced-fields').hidden = !showsAdvanced;
-  $('advanced-label').textContent = showsAdvanced ? 'Hide Advanced Settings' : 'Show Advanced Settings';
+  $('storage-value').textContent = !app.folder.chosen ? t('None') : app.folder.reachable ? app.folder.name : t("Can't Be Reached");
+  document.querySelectorAll('[data-advanced]').forEach((fields) => {
+    fields.hidden = !shownAdvanced.has(fields.dataset.advanced);
+  });
+  document.querySelectorAll('[data-advanced-toggle]').forEach((button) => {
+    button.firstElementChild.textContent = shownAdvanced.has(button.dataset.advancedToggle) ? t('Hide Advanced') : t('Show Advanced');
+  });
   $('btn-reset').disabled = !canResetSettings();
 
   $('slides-settings-status').textContent = app.slides.connected
-    ? "Connected. The notes for the slide you're on."
-    : "The notes for the slide you're on.";
+    ? t("Connected. The notes for the slide you're on.")
+    : t("The notes for the slide you're on.");
   $('btn-slides-connect').hidden = app.slides.connected;
 
   void T.appVersion().then((version) => {
@@ -2004,7 +2259,7 @@ function onSettingChanged(key) {
 
 function toggleInvisible() {
   void setSetting('invisible', !settings.invisible);
-  ui.showToast(settings.invisible ? 'Hidden from screen sharing' : 'Visible to screen sharing');
+  ui.showToast(settings.invisible ? t('Hidden from screen sharing') : t('Visible to screen sharing'));
 }
 
 /** Take what was typed, holding it to what the setting allows. */
@@ -2015,34 +2270,34 @@ function commitNumberField(input, key, range) {
 }
 
 const SHORTCUTS_LOCAL = [
-  ['Save', 'mod+s'],
-  ['Duplicate', 'mod+shift+s'],
-  ['New script or deck', 'mod+n'],
-  ['Bold', 'mod+b'],
-  ['Italic', 'mod+i'],
-  ['New card at the caret', 'mod+enter', 'in a card'],
-  ['Teleprompter, Cards or Slides', ['mod+1', 'mod+2', 'mod+3']],
-  ['Search the library', 'mod+f'],
-  ['Start', 'mod+enter'],
-  ['Settings', 'mod+comma'],
+  [t('Save'), 'mod+s'],
+  [t('Duplicate'), 'mod+shift+s'],
+  [t('New script or deck'), 'mod+n'],
+  [t('Bold'), 'mod+b'],
+  [t('Italic'), 'mod+i'],
+  [t('New card at the caret'), 'mod+enter', t('In a card')],
+  [t('Teleprompter, Cards or Slides'), ['mod+1', 'mod+2', 'mod+3']],
+  [t('Search the library'), 'mod+f'],
+  [t('Start'), 'mod+enter'],
+  [t('Settings'), 'mod+comma'],
 ];
 
 const SHORTCUTS_READING = [
-  ['Play or pause', ['Space'], 'teleprompter'],
-  ['Restart', ['R'], 'teleprompter'],
-  ['Move a line', ['↑', '↓'], 'teleprompter'],
-  ['Anchor before or after', ['←', '→'], 'teleprompter'],
-  ['Next card', ['→', 'Space'], 'cards'],
-  ['Previous card', ['←'], 'cards'],
-  ['Close', ['Esc']],
+  [t('Play or pause'), [t('Space')], 'teleprompter'],
+  [t('Restart'), ['R'], 'teleprompter'],
+  [t('Move a line'), ['↑', '↓'], 'teleprompter'],
+  [t('Anchor before or after'), ['←', '→'], 'teleprompter'],
+  [t('Next card'), ['→', t('Space')], 'cards'],
+  [t('Previous card'), ['←'], 'cards'],
+  [t('Close'), [t('Esc')]],
 ];
 
 const SHORTCUTS_GLOBAL = [
-  ['Show or hide CueCard', ['C']],
-  ['Play or pause, or next card', ['Space']],
-  ['Restart', ['0']],
-  ['Less or more opacity', ['-', '=']],
-  ['Move the window', ['←', '→', '↑', '↓']],
+  [t('Show or hide CueCard'), ['C']],
+  [t('Play or pause, or next card'), [t('Space')]],
+  [t('Restart'), ['0']],
+  [t('Less or more opacity'), ['-', '=']],
+  [t('Move the window'), ['←', '→', '↑', '↓']],
 ];
 
 function buildShortcutLists() {
@@ -2056,7 +2311,7 @@ function buildShortcutLists() {
   ).join('');
 
   $('shortcut-list-reading').innerHTML = SHORTCUTS_READING.map(([label, list, where]) =>
-    cell(label, keys(list), where ? `In ${where === 'cards' ? 'cards' : 'the teleprompter'}` : '')
+    cell(label, keys(list), where ? where === 'cards' ? t('In cards') : t('In the teleprompter') : '')
   ).join('');
 
   $('shortcut-list-global').innerHTML = SHORTCUTS_GLOBAL.map(([label, list]) =>
@@ -2081,24 +2336,24 @@ async function checkForUpdate() {
 
 function syncUpdateRow() {
   $('row-update').hidden = !app.update;
-  if (app.update) $('update-version').textContent = `Version ${app.update.version}`;
+  if (app.update) $('update-version').textContent = t('Version %@', app.update.version);
 }
 
 async function runUpdate() {
   if (!app.update) return;
   const button = $('btn-update');
   button.disabled = true;
-  button.textContent = 'Downloading…';
-  ui.showToast('Downloading update…');
+  button.textContent = t('Downloading…');
+  ui.showToast(t('Downloading update…'));
   try {
     await T.installUpdate(app.update, (progress) => {
       button.textContent = `${Math.round(progress * 100)}%`;
     });
   } catch (error) {
     button.disabled = false;
-    button.textContent = 'Update';
+    button.textContent = t('Update');
     recordProblem('Installing an update', error);
-    await ui.showError('The update could not be installed.');
+    await ui.showError(t('The update could not be installed.'));
     console.error(error);
   }
 }
@@ -2134,12 +2389,12 @@ function wireHome() {
   $('btn-invisible').addEventListener('click', toggleInvisible);
   $('btn-menu').addEventListener('click', openMenu);
   $('btn-shortcuts').addEventListener('click', () => openShortcuts('home'));
-  $('mode-switch').querySelector('[data-value="teleprompter"]').title = `Teleprompter (${ui.formatShortcut('mod+1')})`;
-  $('mode-switch').querySelector('[data-value="cards"]').title = `Cards (${ui.formatShortcut('mod+2')})`;
-  $('btn-settings').title = `Settings (${ui.formatShortcut('mod+comma')})`;
+  $('mode-switch').querySelector('[data-value="teleprompter"]').title = `${t('Teleprompter')} (${ui.formatShortcut('mod+1')})`;
+  $('mode-switch').querySelector('[data-value="cards"]').title = `${t('Cards')} (${ui.formatShortcut('mod+2')})`;
+  $('btn-settings').title = `${t('Settings')} (${ui.formatShortcut('mod+comma')})`;
   $('btn-settings').addEventListener('click', () => {
     T.trackClick('settings', 'home');
-    openSettings('settings');
+    openSettings();
   });
   $('btn-close').addEventListener('click', closeApp);
 
@@ -2173,10 +2428,10 @@ function wireHome() {
     const button = event.target.closest('[data-format]');
     if (button) insertFormat(button.dataset.format);
   });
-  $('format-bar').querySelector('[data-format="bold"]').title = `Bold (${ui.formatShortcut('mod+b')})`;
-  $('format-bar').querySelector('[data-format="card"]').title = `Add Card: a new card at the caret (${ui.formatShortcut('mod+enter')})`;
-  $('format-bar').querySelector('[data-format="italic"]').title = `Italic (${ui.formatShortcut('mod+i')})`;
-  $('format-bar').querySelector('[data-format="undo"]').title = `Undo Typing (${ui.formatShortcut('mod+z')})`;
+  $('format-bar').querySelector('[data-format="bold"]').title = `${t('Bold')} (${ui.formatShortcut('mod+b')})`;
+  $('format-bar').querySelector('[data-format="card"]').title = `${t('Add Card')} (${ui.formatShortcut('mod+enter')})`;
+  $('format-bar').querySelector('[data-format="italic"]').title = `${t('Italic')} (${ui.formatShortcut('mod+i')})`;
+  $('format-bar').querySelector('[data-format="undo"]').title = `${t('Undo Typing')} (${ui.formatShortcut('mod+z')})`;
 }
 
 function wireSettingsSheet() {
@@ -2214,30 +2469,17 @@ function wireSettingsSheet() {
     T.trackClick('settings_tips', 'settings');
     const origin = settingsOrigin;
     closeSettingsSheet?.();
-    const catalogs = { home: homeTips, teleprompter: teleprompterTips, cards: cardsTips };
-    tips.replay(origin, catalogs[origin]);
+    tips.replay(origin, currentTips(origin));
   });
-  $('btn-rate').addEventListener('click', () => {
-    T.trackClick('rate_app', 'settings');
-    void T.openUrl(LINKS.source);
-  });
-  $('btn-advanced').addEventListener('click', () => {
-    T.trackClick(showsAdvanced ? 'hide_advanced' : 'show_advanced', 'settings');
-    // Leave the field being typed in first, so its figure is committed.
-    document.activeElement?.blur?.();
-    showsAdvanced = !showsAdvanced;
-    void T.setStored('settings_show_advanced', showsAdvanced);
-    syncSettings();
-  });
-  void T.getStored('settings_show_advanced').then((value) => {
-    showsAdvanced = Boolean(value);
+  void T.getStored('settings_advanced_groups').then((groups) => {
+    if (Array.isArray(groups)) groups.forEach((group) => shownAdvanced.add(group));
   });
   $('btn-reset').addEventListener('click', async () => {
     T.trackClick('reset_to_defaults', 'settings');
     const sure = await ui.confirmAction({
-      title: 'Reset to Defaults',
-      message: 'Every setting goes back to what it ships as. Your scripts are left alone.',
-      confirmLabel: 'Reset',
+      title: t('Reset to Defaults'),
+      message: t('Every setting goes back to what it ships as. Your scripts are left alone.'),
+      confirmLabel: t('Reset'),
       destructive: true,
     });
     if (!sure) return;
@@ -2259,14 +2501,14 @@ function wireKeyboard() {
   window.addEventListener('keydown', (event) => {
     if (event.defaultPrevented) return;
     if (prompter.isOpen() || cardsViewer.isOpen()) return;
-    if (document.querySelector('.alert-layer, .menu-layer')) return;
+    if (document.querySelector('.alert-layer, .menu-layer, .welcome, .whats-new-layer')) return;
 
     const on = (spec) => ui.matchesShortcut(event, spec);
     const sheetOpen = ui.isSheetOpen();
 
     if (on('mod+comma')) {
       event.preventDefault();
-      if (!sheetOpen) openSettings('settings');
+      if (!sheetOpen) openSettings();
       return;
     }
     if (sheetOpen) return;

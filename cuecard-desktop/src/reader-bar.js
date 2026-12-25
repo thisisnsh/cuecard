@@ -8,20 +8,21 @@
  * records. The timer moves to the middle meanwhile.
  */
 
+import { t } from './i18n.js';
 import { icon } from './icons.js';
 
 export const readerBarHtml = () => `
   <div class="prompter-bar" data-tauri-drag-region>
     <div class="prompter-bar-side bar-fades" data-tauri-drag-region>
-      <button class="glass-btn" data-role="close" aria-label="Close" title="Close (Esc)">${icon('xmark', 16)}</button>
+      <button class="glass-btn" data-role="close" aria-label="${t('Close')}" title="${t('Close')} (Esc)">${icon('xmark', 16)}</button>
     </div>
     <div class="prompter-heading bar-fades" data-tauri-drag-region>
       <span class="prompter-title" data-tauri-drag-region></span>
       <span class="prompter-subtitle" data-tauri-drag-region></span>
     </div>
     <div class="prompter-bar-side is-trailing bar-fades" data-tauri-drag-region>
-      <button class="glass-btn" data-role="shortcuts" aria-label="Keyboard Shortcuts" title="Keyboard Shortcuts">${icon('keyboard', 16)}</button>
-      <button class="glass-btn" data-role="settings" aria-label="Settings" title="Settings">${icon('gear', 16)}</button>
+      <button class="glass-btn" data-role="shortcuts" aria-label="${t('Keyboard Shortcuts')}" title="${t('Keyboard Shortcuts')}">${icon('keyboard', 16)}</button>
+      <button class="glass-btn" data-role="settings" aria-label="${t('Settings')}" title="${t('Settings')}">${icon('gear', 16)}</button>
     </div>
     <span class="prompter-timer" data-tauri-drag-region>00:00</span>
   </div>`;

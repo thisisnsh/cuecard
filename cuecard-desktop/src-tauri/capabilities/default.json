@@ -22,6 +22,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "x-apple.systempreferences:*" },
+        { "url": "macappstore:*" },
         { "url": "ms-settings:*" }
       ]
     },
@@ -35,6 +36,7 @@
     "fs:allow-read-text-file",
     "fs:allow-read-file",
     "fs:allow-write-text-file",
+    "fs:allow-write-file",
     "global-shortcut:default"
   ]
 }

@@ -7,6 +7,7 @@
  * on the phone. The theme, its colors and font, is the whole app's.
  */
 
+import { t } from './i18n.js';
 import { getStored, setStored, setInvisible, trackSetting } from './tauri.js';
 import { BUILT_IN_THEMES, CLASSIC, applyTheme as paintTheme, sanitizeTheme } from './themes.js';
 
@@ -47,12 +48,16 @@ export const CARDS_MARGIN_RANGE = [20, 400];
 /** What starts a new card as a deck is typed or pasted: only where the writer
  *  adds one, after a new line, or after a blank line. */
 export const CARD_SPLITS = ['manual', 'newLine', 'blankLine'];
-export const CARD_SPLIT_NAMES = { manual: 'Manually', newLine: 'After New Line', blankLine: 'After Blank Line' };
+export const CARD_SPLIT_NAMES = { manual: t('Manually'), newLine: t('After New Line'), blankLine: t('After Blank Line') };
 /** How strongly the teleprompter's script shows. Never less than this, so it
  *  can't disappear. */
 export const TEXT_VISIBILITY_RANGE = [0.1, 1];
 /** The sizes a camera records at, by the short side. */
 export const VIDEO_RESOLUTIONS = [720, 1080, 2160];
+/** How many pictures a second a camera records. */
+export const VIDEO_FRAME_RATES = [24, 25, 30, 60, 120];
+/** How a video take is packed. HEVC only where the window can record it. */
+export const VIDEO_CODECS = ['h264', 'hevc'];
 /** How an audio take is recorded: small, the best compressed, or every detail. */
 export const AUDIO_QUALITIES = ['standard', 'high', 'lossless'];
 
@@ -119,6 +124,9 @@ export const DEFAULTS = {
   cameraId: '',
   microphoneId: '',
   videoResolution: 1080,
+  videoFrameRate: 30,
+  // Plays almost anywhere.
+  videoCodec: 'h264',
   // Play and pause in the teleprompter start and pause the camera's take.
   syncsCamera: true,
   // How strongly the camera's picture shows behind the script, from 0 to 1.
@@ -162,6 +170,8 @@ const KEYS = {
   cameraId: 'settings_camera_id',
   microphoneId: 'settings_microphone_id',
   videoResolution: 'settings_video_resolution',
+  videoFrameRate: 'settings_video_frame_rate',
+  videoCodec: 'settings_video_codec',
   syncsCamera: 'settings_syncs_camera',
   cameraVisibility: 'settings_camera_visibility',
   audioQuality: 'settings_audio_quality',
@@ -299,6 +309,8 @@ const VALIDATORS = {
   cameraId: (v) => (typeof v === 'string' ? v : undefined),
   microphoneId: (v) => (typeof v === 'string' ? v : undefined),
   videoResolution: (v) => (VIDEO_RESOLUTIONS.includes(v) ? v : undefined),
+  videoFrameRate: (v) => (VIDEO_FRAME_RATES.includes(v) ? v : undefined),
+  videoCodec: (v) => (VIDEO_CODECS.includes(v) ? v : undefined),
   syncsCamera: (v) => (typeof v === 'boolean' ? v : undefined),
   cameraVisibility: (v) => (isNumber(v) ? clamp(v, [0, 1]) : undefined),
   audioQuality: (v) => (AUDIO_QUALITIES.includes(v) ? v : undefined),

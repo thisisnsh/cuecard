@@ -4,6 +4,8 @@
  * Nothing in here knows what the interface looks like.
  */
 
+import { t } from './i18n.js';
+
 const T = window.__TAURI__ || {};
 if (!window.__TAURI__) {
   console.error("Tauri runtime not available — run with 'npm run tauri dev' or as a built app.");
@@ -17,9 +19,9 @@ const checkForUpdate = T.updater?.check;
 const relaunch = T.process?.relaunch;
 const openDialog = T.dialog?.open;
 const saveDialog = T.dialog?.save;
-const readTextFile = T.fs?.readTextFile;
 const readFile = T.fs?.readFile;
 const writeTextFile = T.fs?.writeTextFile;
+const writeFile = T.fs?.writeFile;
 
 async function call(command, args) {
   if (!invoke) return null;
@@ -42,9 +44,9 @@ export const isMac = platformInfo().platform === 'macos';
 
 export async function appVersion() {
   try {
-    return (await T.app?.getVersion?.()) || '1.6.0';
+    return (await T.app?.getVersion?.()) || '0';
   } catch {
-    return '1.6.0';
+    return '0';
   }
 }
 
@@ -117,11 +119,15 @@ export const trackClick = (button, screen, params) =>
   track('button_click', { button_name: button, screen_name: screen, ...params });
 export const trackSetting = (setting, value) => track('setting_change', { setting_name: setting, setting_value: String(value) });
 
+/** Whether this is the first time CueCard is opened on this computer. */
 export async function trackFirstLaunch() {
   try {
-    if (await call('check_and_mark_first_open')) track('app_first_launch');
+    if (!(await call('check_and_mark_first_open'))) return false;
+    track('app_first_launch');
+    return true;
   } catch (error) {
     console.debug('Analytics first launch error:', error);
+    return false;
   }
 }
 
@@ -180,27 +186,70 @@ export async function openUrl(url) {
 // FILES
 // =============================================================================
 
-export const filesAvailable = () => Boolean(openDialog && readTextFile && saveDialog && writeTextFile);
+export const filesAvailable = () => Boolean(openDialog && readFile && saveDialog && writeTextFile);
 
-/** A file to import as a script, as `{ path, text }`, or `{ path, bytes }` for
- *  a document. `documentKind` says which files those are. */
-export async function pickScriptFile(documentKind) {
+/** A file to import as a script, as `{ path, bytes }`, or `{ path }` alone for
+ *  a TextBundle, which is a folder (see `textBundle`). */
+export async function pickScriptFile() {
   const path = await openDialog({
     multiple: false,
     directory: false,
-    filters: [{ name: 'Script', extensions: ['txt', 'md', 'markdown', 'text', 'pdf', 'docx'] }],
+    filters: [{ name: t('Script'), extensions: ['txt', 'md', 'markdown', 'text', 'rtf', 'pdf', 'docx', 'textpack', ...(isMac ? ['textbundle'] : [])] }],
   });
   if (!path) return null;
-  if (documentKind(String(path))) return { path: String(path), bytes: new Uint8Array(await readFile(path)) };
-  return { path: String(path), text: await readTextFile(path) };
+  if (/\.textbundle[\\/]?$/i.test(String(path))) return { path: String(path).replace(/[\\/]$/, '') };
+  return { path: String(path), bytes: new Uint8Array(await readFile(path)) };
+}
+
+/** A TextBundle's files, as `readPackage` takes them. */
+export async function textBundle(path) {
+  return {
+    paths: (await call('text_bundle_list', { bundle: path })) || [],
+    read: async (name) => new Uint8Array(await invoke('text_bundle_read', { bundle: path, name })),
+  };
 }
 
 export async function saveTextFile(defaultName, text) {
-  const path = await saveDialog({ defaultPath: defaultName, filters: [{ name: 'Script', extensions: ['txt'] }] });
+  const path = await saveDialog({ defaultPath: defaultName, filters: [{ name: t('Script'), extensions: ['txt'] }] });
   if (!path) return false;
   await writeTextFile(path, text);
   return true;
 }
+
+/** Save a script with its pictures, as a TextPack. */
+export async function saveTextPack(defaultName, bytes) {
+  const path = await saveDialog({ defaultPath: defaultName, filters: [{ name: 'TextPack', extensions: ['textpack'] }] });
+  if (!path) return false;
+  await writeFile(path, bytes);
+  return true;
+}
+
+// =============================================================================
+// SHARING
+// =============================================================================
+
+/** Show the Mac's Share menu for a `take`, a `file` kept by `shareFileSave` or
+ *  some `text`, beside `rect`. False where there isn't one. */
+export const shareItems = ({ take = null, file = null, text = null, rect }) =>
+  call('share_items', { take, file, text, rect }).then(Boolean).catch((error) => {
+    console.error('Sharing:', error);
+    return false;
+  });
+
+/** Keep a file for the Mac's Share menu to send. Windows shares from memory. */
+export async function shareFileSave(name, bytes) {
+  if (!isMac || !invoke) return false;
+  try {
+    await invoke('share_file_save', bytes, { headers: { 'x-file-name': encodeURIComponent(name) } });
+    return true;
+  } catch (error) {
+    console.error('Sharing a file:', error);
+    return false;
+  }
+}
+
+/** Ask for an App Store review. macOS decides whether it's shown. */
+export const requestReview = () => call('request_review').catch(() => {});
 
 // =============================================================================
 // IMAGES
@@ -235,7 +284,7 @@ export async function pickImageFiles() {
   const picked = await openDialog({
     multiple: true,
     directory: false,
-    filters: [{ name: 'Image', extensions: Object.keys(IMAGE_TYPES) }],
+    filters: [{ name: t('Image'), extensions: Object.keys(IMAGE_TYPES) }],
   });
   const paths = picked ? (Array.isArray(picked) ? picked : [picked]) : [];
   const blobs = [];
@@ -254,7 +303,7 @@ export async function pickImageFiles() {
  *  remembered so the App Store build's sandbox lets it in after a relaunch. */
 export async function pickFolder() {
   if (!openDialog) return null;
-  const picked = await openDialog({ directory: true, multiple: false, title: 'Choose Storage Folder' });
+  const picked = await openDialog({ directory: true, multiple: false, title: t('Choose Storage Folder') });
   if (!picked) return null;
   await call('folder_grant', { folder: String(picked) }).catch((error) => console.debug('Folder grant failed:', error));
   return String(picked);

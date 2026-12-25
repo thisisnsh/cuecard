@@ -10,7 +10,8 @@
  * read from, in Movies › CueCard (Videos › CueCard on Windows).
  */
 
-import { AUDIO_QUALITIES, VIDEO_RESOLUTIONS, setSetting, settings } from './settings.js';
+import { t } from './i18n.js';
+import { VIDEO_CODECS, VIDEO_RESOLUTIONS, onSettingsChange, settings } from './settings.js';
 import * as T from './tauri.js';
 import { icon } from './icons.js';
 import * as ui from './ui.js';
@@ -18,6 +19,10 @@ import { formatTime } from './parser.js';
 import { openTakesSheet } from './takes.js';
 import { recordProblem } from './support.js';
 
+const HEVC_TYPES = [
+  'video/mp4;codecs=hvc1.1.6.L153.B0,mp4a.40.2',
+  'video/mp4;codecs=hvc1,mp4a.40.2',
+];
 const VIDEO_TYPES = [
   'video/mp4;codecs=avc1.640028,mp4a.40.2',
   'video/mp4;codecs=avc1,mp4a.40.2',
@@ -31,39 +36,68 @@ const AUDIO_TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;code
 const VIDEO_BITRATE = { 720: 6_000_000, 1080: 12_000_000, 2160: 40_000_000 };
 const AUDIO_BITRATE = { standard: 96_000, high: 256_000 };
 
+/** Enough for the size: more for twice the pictures, less for HEVC, which
+ *  packs them smaller. */
+const videoBitrate = (type) => {
+  const base = VIDEO_BITRATE[settings.videoResolution] || VIDEO_BITRATE[1080];
+  return Math.round(base * (settings.videoFrameRate > 30 ? 1.5 : 1) * (type.includes('hvc1') ? 0.65 : 1));
+};
+
 /** How long a video just saved can be watched from here. */
 const WATCH_TIME = 8000;
 
 export const RESOLUTION_NAMES = { 720: '720p HD', 1080: '1080p HD', 2160: '4K' };
-export const QUALITY_NAMES = { standard: 'Standard', high: 'High', lossless: 'Lossless' };
+export const CODEC_NAMES = { h264: 'H.264', hevc: 'HEVC' };
+export const QUALITY_NAMES = { standard: t('Standard'), high: t('High'), lossless: t('Lossless') };
 export const QUALITY_DETAILS = {
-  standard: 'Small files, plenty for a voice.',
-  high: 'The best compressed sound, in stereo where the microphone has it.',
-  lossless: 'Every detail the microphone hears, in big files.',
+  standard: t('Small files, plenty for a voice.'),
+  high: t('The best compressed sound, in stereo where the microphone has it.'),
+  lossless: t('Every detail the microphone hears, in big files.'),
 };
 
 const supportedType = (types) =>
   typeof MediaRecorder !== 'undefined' ? types.find((type) => MediaRecorder.isTypeSupported?.(type)) || '' : '';
 
+/** The codecs this window can record a video in. */
+export const offeredCodecs = () => VIDEO_CODECS.filter((codec) => codec !== 'hevc' || supportedType(HEVC_TYPES));
+
+const videoType = () => (settings.videoCodec === 'hevc' && supportedType(HEVC_TYPES)) || supportedType(VIDEO_TYPES);
+
+/** The camera that's on, in whichever reader has it. */
+let liveTrack = null;
+
+/** What the camera that's on is giving: `{ height, frameRate, maxFrameRate }`,
+ *  or null while it's off. */
+export function liveCamera() {
+  if (!liveTrack || liveTrack.readyState !== 'live') return null;
+  const given = liveTrack.getSettings?.() || {};
+  if (!given.height) return null;
+  return {
+    height: Math.min(given.height, given.width || given.height),
+    frameRate: Math.round(given.frameRate || settings.videoFrameRate),
+    maxFrameRate: Math.round(liveTrack.getCapabilities?.().frameRate?.max || 0) || null,
+  };
+}
+
 /** Where to turn the camera or microphone back on, in words. */
 const privacyPlace = (device) =>
-  T.isMac
-    ? `System Settings › Privacy & Security › ${device}`
-    : `Windows Settings › Privacy & security › ${device}`;
+  `${T.isMac ? t('System Settings › Privacy & Security') : t('Windows Settings › Privacy & security')} › ${device}`;
 
 function mediaError(error, kind) {
-  const device = kind === 'camera' ? 'Camera' : 'Microphone';
+  const isCamera = kind === 'camera';
   switch (error?.name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return `${device} access is off. Turn it on in ${privacyPlace(device)}.`;
+      return isCamera
+        ? t('Camera access is off. Turn it on in %@.', privacyPlace(t('Camera')))
+        : t('Microphone access is off. Turn it on in %@.', privacyPlace(t('Microphone')));
     case 'NotFoundError':
     case 'OverconstrainedError':
-      return kind === 'camera' ? 'No camera was found.' : 'No microphone was found.';
+      return isCamera ? t('No camera was found.') : t('No microphone was found.');
     case 'NotReadableError':
-      return `The ${device.toLowerCase()} is in use by another app.`;
+      return isCamera ? t('The camera is in use by another app.') : t('The microphone is in use by another app.');
     default:
-      return `The ${device.toLowerCase()} couldn't start.`;
+      return isCamera ? t("The camera couldn't start.") : t("The microphone couldn't start.");
   }
 }
 
@@ -76,8 +110,8 @@ export async function mediaDevices() {
     const usable = (d) => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications';
     const named = (list, fallback) => list.map((d, i) => ({ id: d.deviceId, name: d.label || `${fallback} ${i + 1}` }));
     return {
-      cameras: named(all.filter((d) => d.kind === 'videoinput' && usable(d)), 'Camera'),
-      microphones: named(all.filter((d) => d.kind === 'audioinput' && usable(d)), 'Microphone'),
+      cameras: named(all.filter((d) => d.kind === 'videoinput' && usable(d)), t('Camera')),
+      microphones: named(all.filter((d) => d.kind === 'audioinput' && usable(d)), t('Microphone')),
     };
   } catch {
     return { cameras: [], microphones: [] };
@@ -102,7 +136,7 @@ function videoConstraints() {
     ...deviceConstraint(settings.cameraId),
     width: { ideal: Math.round((height * 16) / 9) },
     height: { ideal: height },
-    frameRate: { ideal: 30 },
+    frameRate: { ideal: settings.videoFrameRate },
   };
 }
 
@@ -231,7 +265,7 @@ function createPcmRecorder(stream, context, onData) {
  * @param reader The reader's play and pause, which the camera keeps in step
  *   with when Settings say to (in the teleprompter).
  * @param onChange Called when the camera or recorder opens, closes, starts or stops.
- * @param onSettings Opens Settings, at Recording.
+ * @param onSettings Opens the camera's or the audio recorder's settings, by `panel`.
  */
 export function createReaderRecording({ root, mode, scriptId, reader = null, onChange, onSettings }) {
   const screen = mode === 'cards' ? 'cards' : 'teleprompter';
@@ -241,9 +275,9 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   const buttons = document.createElement('button');
   buttons.className = 'glass-btn';
   buttons.dataset.role = 'options';
-  buttons.setAttribute('aria-label', 'Recording Options');
+  buttons.setAttribute('aria-label', t('Recording Options'));
   buttons.setAttribute('aria-haspopup', 'menu');
-  buttons.title = 'Recording Options';
+  buttons.title = t('Recording Options');
   buttons.innerHTML = icon('ellipsisPlain', 16);
 
   const layer = document.createElement('div');
@@ -262,7 +296,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   status.innerHTML = `
     <div class="recorder-said">
       <p class="recorder-message" role="status" hidden></p>
-      <button class="recorder-watch" data-role="watch" hidden>${icon('play', 11)}Watch</button>
+      <button class="recorder-watch" data-role="watch" hidden>${icon('play', 11)}${t('Watch')}</button>
     </div>
     <span class="recorder-time" hidden><span class="rec-dot"></span><span class="rec-clock">00:00</span></span>`;
 
@@ -271,10 +305,10 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   bar.className = 'recorder-bar';
   bar.hidden = true;
   bar.innerHTML = `
-    <button class="recorder-btn" data-role="settings" aria-label="Recording Settings" title="Recording Settings">${icon('gear', 18)}</button>
-    <button class="recorder-btn" data-role="pause" aria-label="Pause Recording" title="Pause Recording" hidden>${icon('pause', 17)}</button>
-    <button class="record-btn" data-role="record" aria-label="Record" title="Record"><span class="record-dot"></span></button>
-    <button class="recorder-btn" data-role="takes" aria-label="Takes" title="Takes">${icon('takes', 18)}</button>
+    <button class="recorder-btn" data-role="settings" aria-label="${t('Recording Settings')}" title="${t('Recording Settings')}">${icon('gear', 18)}</button>
+    <button class="recorder-btn" data-role="pause" aria-label="${t('Pause Recording')}" title="${t('Pause Recording')}" hidden>${icon('pause', 17)}</button>
+    <button class="record-btn" data-role="record" aria-label="${t('Record')}" title="${t('Record')}"><span class="record-dot"></span></button>
+    <button class="recorder-btn" data-role="takes" aria-label="${t('Takes')}" title="${t('Takes')}">${icon('takes', 18)}</button>
     <span class="recorder-level" aria-hidden="true" hidden>${icon('waveform', 20)}<span class="recorder-level-fill">${icon('waveform', 20)}</span></span>`;
   const barEl = {
     message: status.querySelector('.recorder-message'),
@@ -335,6 +369,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     stopMeter();
     state.stream?.getTracks().forEach((track) => track.stop());
     state.stream = null;
+    liveTrack = null;
     video.srcObject = null;
   }
 
@@ -344,7 +379,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     const kind = state.panel;
     setMessage('');
     if (!navigator.mediaDevices?.getUserMedia) {
-      setMessage('Recording isn’t available in this window.');
+      setMessage(t("Recording isn't available in this window."));
       render();
       return;
     }
@@ -359,6 +394,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
       }
       state.stream = stream;
       if (kind === 'camera') {
+        [liveTrack] = stream.getVideoTracks();
         video.srcObject = stream;
         void video.play().catch(() => {});
       }
@@ -417,10 +453,10 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     const { generation } = state;
     const kind = state.panel === 'camera' ? 'video' : 'audio';
     const lossless = kind === 'audio' && settings.audioQuality === 'lossless';
-    const type = lossless ? '' : supportedType(kind === 'video' ? VIDEO_TYPES : AUDIO_TYPES);
+    const type = lossless ? '' : kind === 'video' ? videoType() : supportedType(AUDIO_TYPES);
     if (!lossless && !type) {
       state.starting = false;
-      setMessage('Recording isn’t available in this window.');
+      setMessage(t("Recording isn't available in this window."));
       render();
       return;
     }
@@ -432,7 +468,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     } catch (error) {
       state.starting = false;
       recordProblem('Take file', error);
-      setMessage(String(error?.message || error || 'The take couldn’t start.'));
+      setMessage(String(error?.message || error || t("The take couldn't start.")));
       render();
       return;
     }
@@ -474,7 +510,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
       } else {
         const options = { mimeType: type };
         if (kind === 'video') {
-          options.videoBitsPerSecond = VIDEO_BITRATE[settings.videoResolution] || VIDEO_BITRATE[1080];
+          options.videoBitsPerSecond = videoBitrate(type);
           options.audioBitsPerSecond = 192_000;
         } else {
           options.audioBitsPerSecond = AUDIO_BITRATE[settings.audioQuality] || AUDIO_BITRATE.high;
@@ -497,7 +533,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
       state.starting = false;
       void T.takes.abort(id);
       recordProblem('Take start', error);
-      setMessage('The take couldn’t start.');
+      setMessage(t("The take couldn't start."));
       console.error('Recording:', error);
       render();
       return;
@@ -582,7 +618,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     if (take.failed) {
       void T.takes.abort(take.id);
       recordProblem('Writing a take', take.failed);
-      setMessage('The take couldn’t be saved. Check there’s room on the disk.');
+      setMessage(t("The take couldn't be saved. Check there's room on the disk."));
       render();
       return;
     }
@@ -590,13 +626,13 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
       const saved = await T.takes.finish(take.id, script, take.kind, duration);
       T.track('take_saved', { mode: screen, kind: take.kind, duration: Math.round(duration) });
       if (saved && take.kind === 'video' && !closing && state.panel === 'camera' && !isRecording()) {
-        setMessage('Video saved to Takes', { id: take.id, scriptId: script });
+        setMessage(t('Video saved to Takes'), { id: take.id, scriptId: script });
       } else if (saved) {
-        ui.showToast(take.kind === 'video' ? 'Video saved to Takes' : 'Audio saved to Takes');
+        ui.showToast(take.kind === 'video' ? t('Video saved to Takes') : t('Audio saved to Takes'));
       }
     } catch (error) {
       recordProblem('Saving a take', error);
-      setMessage(String(error?.message || error || 'The take couldn’t be saved.'));
+      setMessage(String(error?.message || error || t("The take couldn't be saved.")));
       render();
     }
   }
@@ -635,15 +671,15 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     barEl.takes.hidden = recording;
     barEl.pause.hidden = !recording;
     barEl.pause.innerHTML = icon(paused ? 'play' : 'pause', 17);
-    barEl.pause.setAttribute('aria-label', paused ? 'Resume Recording' : 'Pause Recording');
+    barEl.pause.setAttribute('aria-label', paused ? t('Resume Recording') : t('Pause Recording'));
     barEl.pause.title = barEl.pause.getAttribute('aria-label');
     barEl.record.classList.toggle('is-recording', recording);
     barEl.record.disabled = !recording && (!state.stream || state.starting);
-    barEl.record.setAttribute('aria-label', recording ? 'Stop Recording' : isCamera ? 'Record Video' : 'Record Audio');
+    barEl.record.setAttribute('aria-label', recording ? t('Stop Recording') : isCamera ? t('Record Video') : t('Record Audio'));
     barEl.record.title = barEl.record.getAttribute('aria-label');
 
     barEl.time.hidden = !recording;
-    barEl.time.setAttribute('aria-label', paused ? 'Recording paused' : 'Recording duration');
+    barEl.time.setAttribute('aria-label', paused ? t('Recording paused') : t('Recording duration'));
     barEl.level.hidden = !recording;
     barEl.dot.classList.toggle('is-paused', paused);
     renderStatus();
@@ -663,44 +699,20 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
   // THE GEAR
   // ---------------------------------------------------------------------------
 
-  async function openSettingsMenu() {
+  function openRecorderSettings() {
     T.trackClick(state.panel === 'camera' ? 'camera_settings' : 'audio_settings', screen);
-    const { cameras, microphones } = await mediaDevices();
-    const choose = (key, value) => async () => {
-      await setSetting(key, value);
-      void startStream();
-    };
-    const items = [];
-    if (state.panel === 'camera') {
-      items.push({ header: 'Camera' });
-      items.push({ label: 'System Default', checked: !settings.cameraId, onSelect: choose('cameraId', '') });
-      cameras.forEach((d) => items.push({ label: d.name, checked: settings.cameraId === d.id, onSelect: choose('cameraId', d.id) }));
-      items.push({ divider: true }, { header: 'Video Quality' });
-      VIDEO_RESOLUTIONS.forEach((r) =>
-        items.push({ label: RESOLUTION_NAMES[r], checked: settings.videoResolution === r, onSelect: choose('videoResolution', r) })
-      );
-    }
-    items.push({ divider: true }, { header: 'Microphone' });
-    items.push({ label: 'System Default', checked: !settings.microphoneId, onSelect: choose('microphoneId', '') });
-    microphones.forEach((d) => items.push({ label: d.name, checked: settings.microphoneId === d.id, onSelect: choose('microphoneId', d.id) }));
-    if (state.panel === 'audio') {
-      items.push({ divider: true }, { header: 'Quality' });
-      AUDIO_QUALITIES.forEach((q) =>
-        items.push({ label: QUALITY_NAMES[q], checked: settings.audioQuality === q, onSelect: choose('audioQuality', q) })
-      );
-    }
-    if (state.panel === 'camera' && reader?.syncs) {
-      items.push({ divider: true });
-      items.push({
-        label: 'Play Starts Recording',
-        checked: settings.syncsCamera,
-        onSelect: () => void setSetting('syncsCamera', !settings.syncsCamera),
-      });
-    }
-    items.push({ divider: true }, { label: 'Recording Settings…', onSelect: () => onSettings?.() });
-    if (items[0]?.divider) items.shift();
-    ui.showMenu(barEl.settings, items);
+    onSettings?.(state.panel);
   }
+
+  // A device or a quality chosen in Settings is used right away. Not while a
+  // take is being recorded, which would end it: the next one has it.
+  const STREAM_KEYS = {
+    camera: ['cameraId', 'microphoneId', 'videoResolution', 'videoFrameRate', '*'],
+    audio: ['microphoneId', 'audioQuality', '*'],
+  };
+  onSettingsChange((key) => {
+    if (state.panel && !isRecording() && STREAM_KEYS[state.panel].includes(key)) void startStream();
+  });
 
   // ---------------------------------------------------------------------------
   // BUTTONS
@@ -713,7 +725,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     const recordingAudio = isRecording() && isAudio;
     ui.showMenu(buttons, [
       {
-        label: isCamera ? 'Close Camera' : 'Record Video',
+        label: isCamera ? t('Close Camera') : t('Record Video'),
         icon: isCamera ? 'cameraFill' : 'camera',
         disabled: recordingAudio,
         onSelect: () => {
@@ -722,7 +734,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
         },
       },
       {
-        label: isAudio ? 'Close Audio Recorder' : 'Record Audio',
+        label: isAudio ? t('Close Audio Recorder') : t('Record Audio'),
         icon: isAudio ? 'micFill' : 'mic',
         disabled: recordingAudio,
         onSelect: () => {
@@ -733,7 +745,7 @@ export function createReaderRecording({ root, mode, scriptId, reader = null, onC
     ]);
   }
   buttons.addEventListener('click', openOptions);
-  barEl.settings.addEventListener('click', () => void openSettingsMenu());
+  barEl.settings.addEventListener('click', openRecorderSettings);
   barEl.takes.addEventListener('click', () => {
     T.trackClick(state.panel === 'camera' ? 'camera_takes' : 'audio_takes', screen);
     openTakes({ scriptId: scriptId() });

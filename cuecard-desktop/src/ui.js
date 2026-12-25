@@ -3,6 +3,7 @@
  * does not: alerts, menus, sheets and the little HUD that says "Saved".
  */
 
+import { t } from './i18n.js';
 import { icon } from './icons.js';
 import { segments, styledRuns, teleprompterText } from './parser.js';
 import { isMac } from './tauri.js';
@@ -18,13 +19,13 @@ export function formatShortcut(spec) {
   const parts = spec.split('+');
   const key = parts.pop();
   const has = (name) => parts.includes(name);
-  const label = { enter: '↩', space: 'Space', up: '↑', down: '↓', left: '←', right: '→', esc: 'Esc', comma: ',' }[key]
+  const label = { enter: '↩', space: t('Space'), up: '↑', down: '↓', left: '←', right: '→', esc: t('Esc'), comma: ',' }[key]
     || key.toUpperCase();
 
   if (isMac) {
     return `${has('ctrl') ? '⌃' : ''}${has('alt') ? '⌥' : ''}${has('shift') ? '⇧' : ''}${has('mod') ? '⌘' : ''}${label}`;
   }
-  const names = [has('mod') && 'Ctrl', has('ctrl') && 'Ctrl', has('alt') && 'Alt', has('shift') && 'Shift'].filter(Boolean);
+  const names = [has('mod') && 'Ctrl', has('ctrl') && 'Ctrl', has('alt') && 'Alt', has('shift') && t('Shift')].filter(Boolean);
   return [...names, label].join('+');
 }
 
@@ -115,13 +116,13 @@ export function showAlert({ title, message = '', field = null, actions }) {
 }
 
 /** Ask for one piece of text. Resolves with the text, or null. */
-export async function promptForText({ title, message, value = '', placeholder = '', confirmLabel = 'Save', maxLength = 40 }) {
+export async function promptForText({ title, message, value = '', placeholder = '', confirmLabel = t('Save'), maxLength = 40 }) {
   const result = await showAlert({
     title,
     message,
     field: { value, placeholder, maxLength },
     actions: [
-      { id: 'cancel', label: 'Cancel', style: 'cancel' },
+      { id: 'cancel', label: t('Cancel'), style: 'cancel' },
       { id: 'confirm', label: confirmLabel, style: 'preferred', requiresText: true },
     ],
   });
@@ -129,7 +130,7 @@ export async function promptForText({ title, message, value = '', placeholder = 
 }
 
 /** Ask a yes-or-no question. Resolves true only for the confirming answer. */
-export async function confirmAction({ title, message, confirmLabel = 'OK', cancelLabel = 'Cancel', destructive = false }) {
+export async function confirmAction({ title, message, confirmLabel = 'OK', cancelLabel = t('Cancel'), destructive = false }) {
   const result = await showAlert({
     title,
     message,
@@ -142,7 +143,7 @@ export async function confirmAction({ title, message, confirmLabel = 'OK', cance
 }
 
 /** Say that something went wrong, the way the phone app says it. */
-export const showError = (message, title = 'Something Went Wrong') =>
+export const showError = (message, title = t('Something Went Wrong')) =>
   showAlert({ title, message, actions: [{ id: 'ok', label: 'OK', style: 'preferred' }] });
 
 // =============================================================================
@@ -334,7 +335,7 @@ export const closeSheet = () => sheetStack[sheetStack.length - 1]?.();
  * A sheet built in code, with a title, an optional back button and Done.
  * Returns its body to fill, and a way to change the title or the back button.
  */
-export function presentSheet({ title, className = '', onClose, doneLabel = 'Done' }) {
+export function presentSheet({ title, className = '', onClose, doneLabel = t('Done') }) {
   const sheet = document.createElement('div');
   sheet.className = `sheet ${className}`.trim();
   sheet.hidden = true;
@@ -457,7 +458,7 @@ export function lineHtml(line, { anchors = true } = {}) {
 
 /** A picture placed in a script, filled in once it's loaded. */
 export const imageHtml = (name) =>
-  `<span class="script-image"><img data-image="${escapeAttribute(name)}" alt="Image" draggable="false"></span>`;
+  `<span class="script-image"><img data-image="${escapeAttribute(name)}" alt="${t('Image')}" draggable="false"></span>`;
 
 /**
  * A script as the phone app lays it out: paragraphs, with each cue inline,

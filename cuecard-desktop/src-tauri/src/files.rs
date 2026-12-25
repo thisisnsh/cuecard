@@ -457,3 +457,101 @@ pub async fn folder_forget(app: AppHandle) -> Result<(), String> {
     }
     Ok(())
 }
+
+// =============================================================================
+// SHARING
+// =============================================================================
+
+/// Where a file made to be shared waits while another app takes it. Only the
+/// latest is kept.
+fn share_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let base = app.path().app_cache_dir().map_err(|e| format!("No cache folder: {}", e))?;
+    Ok(base.join("Shared"))
+}
+
+/// The file `share_file_save` kept under `name`.
+#[cfg(target_os = "macos")]
+pub fn share_file_path(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
+    if !is_plain_name(name) {
+        return Err(format!("“{}” isn't a file name", name));
+    }
+    Ok(share_dir(app)?.join(name))
+}
+
+/// Keep a file to share, sent as the raw body with its name, percent-encoded,
+/// in the `x-file-name` header.
+#[tauri::command]
+pub async fn share_file_save(app: AppHandle, request: Request<'_>) -> Result<(), String> {
+    let name = request
+        .headers()
+        .get("x-file-name")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| urlencoding::decode(value).ok())
+        .ok_or("The file has no name")?
+        .into_owned();
+    if !is_plain_name(&name) {
+        return Err(format!("“{}” isn't a file name", name));
+    }
+    let InvokeBody::Raw(data) = request.body() else {
+        return Err("Expected the file's bytes".into());
+    };
+    let dir = share_dir(&app)?;
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).map_err(|e| format!("Couldn't make the folder to share from: {}", e))?;
+    write_atomic(&dir.join(&name), data)
+}
+
+// =============================================================================
+// TEXTBUNDLES
+// =============================================================================
+
+/// The most of a TextBundle that's read, as for the other documents imported.
+const MAX_BUNDLE_FILE: u64 = 100 * 1024 * 1024;
+
+fn bundle_dir(bundle: &str) -> Result<PathBuf, String> {
+    let path = PathBuf::from(bundle);
+    let is_bundle = path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("textbundle"));
+    if !is_bundle || !path.is_dir() {
+        return Err("That isn't a TextBundle".into());
+    }
+    Ok(path)
+}
+
+/// The files in a TextBundle, a folder that holds a script and its pictures:
+/// those at its top, and in the folders there.
+#[tauri::command]
+pub async fn text_bundle_list(bundle: String) -> Result<Vec<String>, String> {
+    let dir = bundle_dir(&bundle)?;
+    let names = |dir: &Path| -> Vec<(String, bool)> {
+        fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| Some((entry.file_name().to_str()?.to_string(), entry.file_type().ok()?.is_dir())))
+            .collect()
+    };
+    let mut files = Vec::new();
+    for (name, is_dir) in names(&dir) {
+        if is_dir {
+            files.extend(names(&dir.join(&name)).into_iter().filter(|(_, is_dir)| !is_dir).map(|(file, _)| format!("{}/{}", name, file)));
+        } else {
+            files.push(name);
+        }
+    }
+    Ok(files)
+}
+
+/// One of a TextBundle's files, named as `text_bundle_list` does.
+#[tauri::command]
+pub async fn text_bundle_read(bundle: String, name: String) -> Result<Response, String> {
+    let dir = bundle_dir(&bundle)?;
+    if name.split('/').count() > 2 || !name.split('/').all(is_plain_name) {
+        return Err(format!("“{}” isn't in the TextBundle", name));
+    }
+    let path = dir.join(&name);
+    let metadata = fs::symlink_metadata(&path).map_err(|_| format!("No “{}”", name))?;
+    if !metadata.is_file() || metadata.len() > MAX_BUNDLE_FILE {
+        return Err(format!("“{}” can't be read", name));
+    }
+    fs::read(&path).map(Response::new).map_err(|e| format!("Couldn't read “{}”: {}", name, e))
+}

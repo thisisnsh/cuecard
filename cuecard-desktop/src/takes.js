@@ -4,11 +4,13 @@
  * a heart, tags and a note, shown in Finder or Explorer, or deleted.
  */
 
+import { locale, t } from './i18n.js';
 import * as T from './tauri.js';
 import * as ui from './ui.js';
 import { icon } from './icons.js';
 import { formatTime } from './parser.js';
 import { noteById } from './notes.js';
+import { shareTake } from './share.js';
 
 const esc = ui.escapeHtml;
 
@@ -19,14 +21,17 @@ const formatSize = (bytes) => {
 };
 
 const formatDate = (ms) =>
-  new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  new Date(ms).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 const scriptName = (scriptId) => {
   if (!scriptId) return '';
-  if (scriptId.startsWith('draft-')) return scriptId === 'draft-cards' ? 'New Deck' : 'New Script';
-  if (scriptId.startsWith('unsaved-')) return 'Unsaved Script';
-  return noteById(scriptId)?.title || 'Deleted Script';
+  if (scriptId.startsWith('draft-')) return scriptId === 'draft-cards' ? t('New Deck') : t('New Script');
+  if (scriptId.startsWith('unsaved-')) return t('Unsaved Script');
+  return noteById(scriptId)?.title || t('Deleted Script');
 };
+
+/** What opens a script's takes, with how many there are. */
+export const takesLabel = (count) => (count ? t('%lld Takes', count) : t('Takes'));
 
 /** The id takes recorded from a draft are filed under until it's saved. */
 export const draftTakesId = (mode) => `draft-${mode}`;
@@ -37,7 +42,7 @@ export const draftTakesId = (mode) => `draft-${mode}`;
  */
 export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}) {
   T.trackScreen('takes');
-  const sheet = ui.presentSheet({ title: 'Takes', className: 'takes-sheet', onClose: () => { revoke(); onClose?.(); } });
+  const sheet = ui.presentSheet({ title: t('Takes'), className: 'takes-sheet', onClose: () => { revoke(); onClose?.(); } });
   let showsAll = !scriptId;
   let takes = [];
   let filter = 'all';
@@ -60,21 +65,21 @@ export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}
   }
 
   function showList() {
-    sheet.setTitle(showsAll ? 'All Takes' : 'Takes');
+    sheet.setTitle(showsAll ? t('All Takes') : t('Takes'));
     sheet.setBack(null);
     const list = visible();
     const filters = [
-      ['all', 'All'],
-      ['favorites', 'Favorites'],
-      ['video', 'Video'],
-      ['audio', 'Audio'],
+      ['all', t('All')],
+      ['favorites', t('Favorites')],
+      ['video', t('Video')],
+      ['audio', t('Audio')],
     ];
     sheet.body.innerHTML = `
       <div class="sheet-page">
         ${scriptId ? `
-          <div class="segmented takes-scope" role="group" aria-label="Which takes">
-            <button class="segment${showsAll ? '' : ' is-selected'}" data-scope="script">This Script</button>
-            <button class="segment${showsAll ? ' is-selected' : ''}" data-scope="all">All Takes</button>
+          <div class="segmented takes-scope" role="group" aria-label="${t('Which takes')}">
+            <button class="segment${showsAll ? '' : ' is-selected'}" data-scope="script">${t('This Script')}</button>
+            <button class="segment${showsAll ? ' is-selected' : ''}" data-scope="all">${t('All Takes')}</button>
           </div>` : ''}
         <div class="takes-filters">
           ${filters.map(([id, label]) => `<button class="chip${filter === id ? ' is-selected' : ''}" data-filter="${id}"><span class="chip-title">${label}</span></button>`).join('')}
@@ -84,8 +89,10 @@ export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}
             <div class="cells">${list.map(rowHtml).join('')}</div>
           </section>` : `
           <div class="help-empty">
-            <h3 class="empty-title">No Takes</h3>
-            <p class="empty-text">${takes.length ? 'No takes match.' : 'Use the camera or microphone at the top of the teleprompter or cards to record one.'}</p>
+            <h3 class="empty-title">${takes.length ? t('No Takes') : t('No Takes Yet')}</h3>
+            <p class="empty-text">${takes.length ? t('No takes match.') : showsAll
+              ? t('Every video and audio you record is kept here, to play again, tag and share.')
+              : t('Every video and audio you record with this script is kept here, to play again, tag and share.')}</p>
           </div>`}
       </div>`;
 
@@ -128,7 +135,7 @@ export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}
           </span>
         </button>
         <button class="icon-btn take-heart${take.favorite ? ' is-on' : ''}" data-role="favorite"
-          aria-label="${take.favorite ? 'Remove from Favorites' : 'Add to Favorites'}" title="${take.favorite ? 'Remove from Favorites' : 'Add to Favorites'}">
+          aria-label="${take.favorite ? t('Remove from Favorites') : t('Add to Favorites')}" title="${take.favorite ? t('Remove from Favorites') : t('Add to Favorites')}">
           ${icon(take.favorite ? 'heartFill' : 'heart', 15)}
         </button>
       </div>`;
@@ -159,7 +166,7 @@ export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}
   function showTake(take) {
     T.trackClick('take_open', 'takes', { kind: take.kind });
     sheet.setTitle(formatDate(take.recordedAt));
-    sheet.setBack(showsAll ? 'All Takes' : 'Takes', () => {
+    sheet.setBack(showsAll ? t('All Takes') : t('Takes'), () => {
       sheet.body.querySelector('video, audio')?.pause();
       showList();
     });
@@ -174,27 +181,31 @@ export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}
         <section class="group">
           <div class="cells">
             <button class="cell is-action" data-role="favorite">
-              <span class="cell-title">${take.favorite ? 'Remove from Favorites' : 'Add to Favorites'}</span>
+              <span class="cell-title">${take.favorite ? t('Remove from Favorites') : t('Add to Favorites')}</span>
               <span class="take-heart${take.favorite ? ' is-on' : ''}">${icon(take.favorite ? 'heartFill' : 'heart', 15)}</span>
             </button>
             <label class="cell is-stacked">
-              <span class="cell-title">Tags</span>
-              <input class="text-field" data-role="tags" type="text" placeholder="Separate tags with commas" value="${esc(take.tags.join(', '))}">
+              <span class="cell-title">${t('Tags')}</span>
+              <input class="text-field" data-role="tags" type="text" placeholder="${t('Separate tags with commas')}" value="${esc(take.tags.join(', '))}">
             </label>
             <label class="cell is-stacked">
-              <span class="cell-title">Note</span>
-              <textarea class="text-field take-note" data-role="note" rows="3" placeholder="What worked, what to change…">${esc(take.note)}</textarea>
+              <span class="cell-title">${t('Note')}</span>
+              <textarea class="text-field take-note" data-role="note" rows="3" placeholder="${t('What worked, what to change…')}">${esc(take.note)}</textarea>
             </label>
           </div>
         </section>
         <section class="group">
           <div class="cells">
+            <button class="cell is-action" data-role="share">
+              <span class="cell-title">${t('Share')}</span>
+              <span class="cell-accessory">${icon('share', 14)}</span>
+            </button>
             <button class="cell is-action" data-role="reveal">
-              <span class="cell-title">${T.isMac ? 'Show in Finder' : 'Show in File Explorer'}</span>
+              <span class="cell-title">${T.isMac ? t('Show in Finder') : t('Show in File Explorer')}</span>
               <span class="cell-accessory">${icon('reveal', 13)}</span>
             </button>
             <button class="cell is-action" data-role="delete">
-              <span class="cell-title is-destructive">Delete Take</span>
+              <span class="cell-title is-destructive">${t('Delete Take')}</span>
             </button>
           </div>
         </section>
@@ -205,7 +216,7 @@ export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}
       try {
         await T.takes.update(take.id, change);
       } catch (error) {
-        await ui.showError(String(error?.message || error || 'The change couldn’t be saved.'));
+        await ui.showError(String(error?.message || error || t("The change couldn't be saved.")));
       }
     };
     sheet.body.querySelector('[data-role="favorite"]').addEventListener('click', () => void toggleFavorite(take, { andShow: true }));
@@ -221,15 +232,22 @@ export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}
       T.trackClick('take_note', 'takes');
       void save({ note: take.note });
     });
+    sheet.body.querySelector('[data-role="share"]').addEventListener('click', async (event) => {
+      T.trackClick('take_share', 'takes', { kind: take.kind });
+      // Where it can't be shared from here, its folder can.
+      if (!(await shareTake(take, event.currentTarget))) void T.revealFile(take.path);
+    });
     sheet.body.querySelector('[data-role="reveal"]').addEventListener('click', () => {
       T.trackClick('take_reveal', 'takes');
       void T.revealFile(take.path);
     });
     sheet.body.querySelector('[data-role="delete"]').addEventListener('click', async () => {
       const sure = await ui.confirmAction({
-        title: 'Delete Take',
-        message: `The ${take.kind === 'audio' ? 'recording' : 'video'} is deleted from your computer. This can't be undone.`,
-        confirmLabel: 'Delete',
+        title: t('Delete Take'),
+        message: take.kind === 'audio'
+          ? t("The recording is deleted from your computer. This can't be undone.")
+          : t("The video is deleted from your computer. This can't be undone."),
+        confirmLabel: t('Delete'),
         destructive: true,
       });
       if (!sure) return;
@@ -240,7 +258,7 @@ export function openTakesSheet({ scriptId = null, playing = null, onClose } = {}
         takes = takes.filter((t) => t.id !== take.id);
         showList();
       } catch (error) {
-        await ui.showError(String(error?.message || error || 'The take couldn’t be deleted.'));
+        await ui.showError(String(error?.message || error || t("The take couldn't be deleted.")));
       }
     });
   }

@@ -13,6 +13,7 @@
  * over the deck, opened from Settings.
  */
 
+import { t } from './i18n.js';
 import { cards as cardsOf, formatTime, wordCount } from './parser.js';
 import { CARDS_MARGIN_RANGE, setSetting, settings, timerDuration, timerStage, timerStageColor, timerStyle } from './settings.js';
 import { cardHtml } from './ui.js';
@@ -65,13 +66,13 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
       <div class="deck-stack">
         <div class="deck-done">
           <span class="deck-done-icon">${icon('check', 26, 2.2)}</span>
-          <h3 class="empty-title">All cards done</h3>
-          <p class="empty-text">Press ← to bring the last card back, or start over.</p>
-          <button class="filled-btn" data-role="over">${icon('restart', 15, 2)}Start Over</button>
+          <h3 class="empty-title">${t('All cards done')}</h3>
+          <p class="empty-text">${t('Press ← to bring the last card back, or start over.')}</p>
+          <button class="filled-btn" data-role="over">${icon('restart', 15, 2)}${t('Start Over')}</button>
         </div>
         <div class="deck-backs" aria-hidden="true"></div>
         <div class="deck-faces" aria-live="polite"></div>
-        <div class="deck-dots" role="group" aria-label="Cards"></div>
+        <div class="deck-dots" role="group" aria-label="${t('Cards')}"></div>
       </div>
     </div>
 
@@ -143,7 +144,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
       isPlaying: () => voice.isActive,
       resume: () => carryOn(),
     },
-    onSettings: () => openSettings('recording'),
+    onSettings: (panel) => openSettings(panel),
   });
   header.trailing.prepend(recording.buttons);
   el.dock.prepend(recording.status);
@@ -171,7 +172,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     place();
 
     el.done.classList.toggle('is-shown', isDone());
-    header.setHeading('', isDone() ? 'Done' : `Card ${deck.index + 1} of ${total}`);
+    header.setHeading('', isDone() ? t('Done') : t('Card %1$lld of %2$lld', deck.index + 1, total));
     renderDots();
   }
 
@@ -378,7 +379,7 @@ export function createCardsViewer(root, { onClose, onShortcuts, onSettings, scri
     [...el.dots.children].forEach((dot, n) => {
       const i = from + n;
       dot.dataset.card = String(i);
-      dot.setAttribute('aria-label', `Card ${i + 1}`);
+      dot.setAttribute('aria-label', t('Card %lld', i + 1));
       dot.setAttribute('aria-current', String(i === deck.index));
       dot.classList.toggle('is-current', i === deck.index);
       dot.classList.toggle('is-done', isDone());

@@ -9,6 +9,7 @@
  * on top, so nothing saved is ever written over.
  */
 
+import { everyLanguage, t } from './i18n.js';
 import { getStored, setStored } from './tauri.js';
 import { TITLE_LIMIT, hasSeparators, limitedTitle, normalizingTags, plainText } from './parser.js';
 
@@ -34,7 +35,7 @@ const KEY_STARTED = 'library_started';
  * The deck's separators are written as the cards editor writes them, so
  * opening it changes nothing.
  */
-export const SAMPLE_TEXT = {
+const SAMPLES = {
   teleprompter: `Hi. Read this out loud, just like you would on camera.
 
 [smile]
@@ -75,8 +76,10 @@ Sharing your screen? Your cards stay _invisible_ to it.
 That's it. Now make your *own*.`,
 };
 
+export const SAMPLE_TEXT = { teleprompter: t(SAMPLES.teleprompter), cards: t(SAMPLES.cards) };
+
 /** What the samples are called in a new library. */
-const SAMPLE_TITLES = { teleprompter: 'Try the Teleprompter', cards: 'Try Cue Cards' };
+const SAMPLE_TITLES = { teleprompter: t('Try the Teleprompter'), cards: t('Try Cue Cards') };
 
 /** The samples earlier versions wrote, which are as much the app's as these. */
 const LEGACY_SAMPLES = {
@@ -112,7 +115,8 @@ Press → for the next card, and ← to go back. [pause]
 Thank you! [smile and wave]`,
 };
 
-const isSampleText = (text, mode) => text === SAMPLE_TEXT[mode] || text === LEGACY_SAMPLES[mode];
+/** In any language, as it may have been written before the app's was changed. */
+const isSampleText = (text, mode) => everyLanguage(SAMPLES[mode]).includes(text) || text === LEGACY_SAMPLES[mode];
 
 const emptyDraft = (collection = null) => ({ text: '', noteId: null, collection });
 
@@ -348,7 +352,7 @@ async function migrateNotes() {
 
   state.saved = state.saved.map((note) => ({
     ...note,
-    title: note.title || limitedTitle(firstLine(note.content)) || 'Untitled Script',
+    title: note.title || limitedTitle(firstLine(note.content)) || t('Untitled Script'),
     mode: MODES.includes(note.mode) ? note.mode : hasSeparators(note.content) ? 'cards' : 'teleprompter',
     collection: note.collection ?? null,
     createdAt: note.createdAt || note.updatedAt || now(),
@@ -554,7 +558,7 @@ export async function saveAsNew(title, mode = state.mode) {
   const stamp = now();
   const note = {
     id: newId(),
-    title: limitedTitle(title) || 'Untitled Script',
+    title: limitedTitle(title) || t('Untitled Script'),
     content: d.text,
     mode,
     collection: canonicalCollection(d.collection ?? currentNote(mode)?.collection),
@@ -582,7 +586,7 @@ export function titleFrom(content, mode = state.mode) {
     const space = line.slice(0, TITLE_LIMIT + 1).lastIndexOf(' ');
     title = line.slice(0, space > 0 ? space : TITLE_LIMIT);
   }
-  return title.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '') || (mode === 'cards' ? 'New Deck' : 'New Script');
+  return title.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '') || (mode === 'cards' ? t('New Deck') : t('New Script'));
 }
 
 /** Save over the script that is open, as its next version. */
@@ -641,7 +645,7 @@ export async function duplicateNote(id) {
   const copy = {
     ...note,
     id: newId(),
-    title: limitedTitle(`${note.title} Copy`),
+    title: limitedTitle(t('%@ Copy', note.title)),
     createdAt: stamp,
     updatedAt: stamp,
   };
@@ -737,7 +741,7 @@ export async function importScript(title, content, collection = null) {
   const stamp = now();
   const note = {
     id: newId(),
-    title: limitedTitle(title) || 'Imported Script',
+    title: limitedTitle(title) || t('Imported Script'),
     content,
     mode,
     collection: canonicalCollection(collection),

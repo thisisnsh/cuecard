@@ -16,6 +16,7 @@
  * since 2001.
  */
 
+import { t } from './i18n.js';
 import * as T from './tauri.js';
 import { imageNames, normalizingTags, suggestedFileName } from './parser.js';
 import { imageBytes, keepImage } from './images.js';
@@ -479,7 +480,7 @@ async function syncIn(folder, notes, collections, justChosen) {
       const updatedAt = fileChanged ? modified ?? Date.now() : entry.noteUpdatedAt;
       const note = {
         id,
-        title: entry.title || app?.title || 'Untitled Script',
+        title: entry.title || app?.title || t('Untitled Script'),
         content,
         mode: entry.mode,
         // Its collection is settled below, with the others'.
@@ -521,7 +522,7 @@ async function syncIn(folder, notes, collections, justChosen) {
         unknown.delete(renamed);
         const app = appNotes.get(id);
         if (!app) continue;
-        const title = renamed.replace(/\.[^.]+$/, '').trim() || 'Imported Script';
+        const title = renamed.replace(/\.[^.]+$/, '').trim() || t('Imported Script');
         changes.updated.push({ ...app, title });
         index[id] = { ...entry, file: renamed, title, noteUpdatedAt: ms(app.updatedAt), fileModifiedAt: meta.get(renamed)?.modified ?? null };
       } else {
@@ -541,7 +542,7 @@ async function syncIn(folder, notes, collections, justChosen) {
     const created = info?.created ?? modified;
     const mode = /\[separator\]/i.test(content) ? 'cards' : 'teleprompter';
     const id = (crypto.randomUUID?.() || `${Date.now()}`).toUpperCase();
-    const title = file.replace(/\.[^.]+$/, '').trim() || 'Imported Script';
+    const title = file.replace(/\.[^.]+$/, '').trim() || t('Imported Script');
     changes.updated.push({ id, title, content, mode, collection: null, createdAt: iso(created), updatedAt: iso(modified) });
     index[id] = { file, title, mode, createdAt: created, noteUpdatedAt: modified, fileModifiedAt: info?.modified ?? null };
   }

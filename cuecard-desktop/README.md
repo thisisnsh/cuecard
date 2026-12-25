@@ -89,36 +89,40 @@ Note: 32-bit (x86) Windows builds are intentionally not supported.
 
 The Mac app is the same app with `src-tauri/tauri.appstore.conf.json` merged on top. It uses the iOS app's bundle ID, `com.thisisnsh.cuecard.ios`, so it is the macOS platform of the iPhone app's App Store Connect record, and one purchase covers both. It is sandboxed (`src-tauri/appstore/Entitlements.plist`) and leaves the updater out, since the App Store delivers updates. It is not notarized and there is no DMG.
 
-Pushing to `main` builds it and uploads it to App Store Connect (`.github/workflows/build-desktop-mac.yml`). Every build gets the date and time as its build number. Once a version is released, App Store Connect takes no more builds of it: the workflow warns, and the next upload needs the version bumped in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`. Pushes to `develop` build and sign without uploading. Until the `MAC_APP_STORE_*` secrets below are added, it only checks that the app builds, and warns that nothing was signed or uploaded.
+It is built and uploaded from a Mac. Every build gets the date and time as its build number. Once a version is released, App Store Connect takes no more builds of it, so bump the version in `src-tauri/tauri.macos.conf.json` first. The Mac app shares its version numbers with the iPhone app; the Windows app has its own, in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`.
 
-1. One-time setup:
-   - In App Store Connect, open CueCard and add the **macOS** platform.
-   - In Xcode → Settings → Accounts → Manage Certificates, add an **Apple Distribution** and a **Mac Installer Distribution** certificate.
-   - In the developer portal, create a **Mac App Store Connect** provisioning profile for `com.thisisnsh.cuecard.ios` with the Apple Distribution certificate.
-   - In App Store Connect → Users and Access → Integrations, create a team API key with the App Manager role.
+**One-time setup**
 
-2. GitHub secrets for the workflow:
-   | Secret | Value |
-   | ------ | ----- |
-   | `MAC_APP_STORE_CERTIFICATES` | Both certificates exported together from Keychain Access as one `.p12`, then `base64 -i certificates.p12 \| pbcopy` |
-   | `MAC_APP_STORE_CERTIFICATES_PASSWORD` | The password the `.p12` was exported with |
-   | `MAC_APP_STORE_PROVISIONING_PROFILE` | `base64 -i CueCard.provisionprofile \| pbcopy` |
-   | `APP_STORE_CONNECT_API_KEY_ID` | The API key's Key ID |
-   | `APP_STORE_CONNECT_API_ISSUER_ID` | The Issuer ID shown above the keys |
-   | `APP_STORE_CONNECT_API_KEY` | The contents of the downloaded `AuthKey_<id>.p8` |
+1. In App Store Connect, open CueCard and add the **macOS** platform.
+2. In Xcode → Settings → Accounts → Manage Certificates, add an **Apple Distribution** and a **Mac Installer Distribution** certificate.
+3. In the developer portal, create a **Mac App Store Connect** provisioning profile (type Mac) for `com.thisisnsh.cuecard.ios` with the Apple Distribution certificate, and copy it into place (git-ignored). Replace it when it or the certificate expires:
+   ```bash
+   cp ~/Downloads/<profile>.provisionprofile src-tauri/appstore/embedded.provisionprofile
+   ```
+4. Install Transporter from the Mac App Store and sign in with your Apple ID.
 
-   `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_CERTIFICATE` and `APPLE_CERTIFICATE_PASSWORD` were for notarizing the DMG and are no longer used.
+**Each release**
 
-3. In App Store Connect, pick the build under CueCard's macOS platform, then send it to TestFlight or submit it for review.
+1. Set `version` in `src-tauri/tauri.macos.conf.json` to the version of the macOS release in App Store Connect.
 
-To build the package on this Mac instead, save the profile as `src-tauri/appstore/embedded.provisionprofile` (git-ignored) and run:
+2. Build the signed package, from `cuecard-desktop`:
+   ```bash
+   npm install
+   scripts/build-appstore.sh
+   open src-tauri/target/universal-apple-darwin/release/bundle/appstore
+   ```
+
+3. Drag the newest `CueCard_<version>_<build>.pkg` into Transporter and click **Deliver**. No API key is needed.
+
+4. Once Apple has processed it, open the macOS release in App Store Connect, add the build, and submit it for review. It can also go to TestFlight first.
+
+**Uploading from the command line (optional)**
+
+This skips Transporter, and is the only thing that needs an API key. Create a team key with the App Manager role in App Store Connect → Users and Access → Integrations, save it as `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`, then run:
 
 ```bash
-scripts/build-appstore.sh            # writes bundle/appstore/CueCard_<version>_<build>.pkg
-scripts/build-appstore.sh --upload   # and uploads it, with APP_STORE_CONNECT_API_KEY_ID and APP_STORE_CONNECT_API_ISSUER_ID set
+APP_STORE_CONNECT_API_KEY_ID=<key id> APP_STORE_CONNECT_API_ISSUER_ID=<issuer id> scripts/build-appstore.sh --upload
 ```
-
-The package can also be uploaded with the Transporter app.
 
 ### Windows
 
@@ -211,10 +215,9 @@ The package can also be uploaded with the Transporter app.
 
 ### Generating Updater Manifests (latest.json)
 
-Tauri 2.x no longer auto-generates `latest.json` files. You must create them manually for each platform/architecture before uploading to GitHub Releases.
+Tauri 2.x no longer auto-generates `latest.json` files. You must create them manually for each Windows architecture before uploading to GitHub Releases. The Mac app has none: the App Store updates it.
 
 **Template files in `src-tauri/latest/` folder:**
-- `src-tauri/latest/darwin-x86_64-latest.example.json` — macOS, for copies installed from the DMG before the App Store
 - `src-tauri/latest/windows-x86_64-latest.example.json` — Windows x64
 - `src-tauri/latest/windows-aarch64-latest.example.json` — Windows ARM64
 
@@ -222,7 +225,7 @@ Tauri 2.x no longer auto-generates `latest.json` files. You must create them man
 
 1. Copy the appropriate example file:
    ```bash
-   cp src-tauri/latest/darwin-x86_64-latest.example.json src-tauri/latest/darwin-x86_64-latest.json
+   cp src-tauri/latest/windows-x86_64-latest.example.json src-tauri/latest/windows-x86_64-latest.json
    ```
 
 2. Update the fields:
@@ -234,9 +237,6 @@ Tauri 2.x no longer auto-generates `latest.json` files. You must create them man
 
 3. Get the signature content:
    ```bash
-   # macOS
-   cat src-tauri/target/universal-apple-darwin/release/bundle/macos/CueCard.app.tar.gz.sig
-
    # Windows x64
    cat src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/CueCard_<version>_x64-setup.exe.sig
 
@@ -244,13 +244,13 @@ Tauri 2.x no longer auto-generates `latest.json` files. You must create them man
    cat src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/CueCard_<version>_arm64-setup.exe.sig
    ```
 
-**Example manifest (darwin-x86_64-latest.json):**
+**Example manifest (windows-x86_64-latest.json):**
 ```json
 {
   "version": "1.0.1",
   "notes": "Bug fixes and performance improvements",
   "pub_date": "2024-01-15T12:00:00Z",
-  "url": "https://github.com/thisisnsh/cuecard/releases/latest/download/CueCard.app.tar.gz",
+  "url": "https://github.com/thisisnsh/cuecard/releases/latest/download/CueCard_1.0.1_x64-setup.exe",
   "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUbkVYSjhEVTFtNW..."
 }
 ```

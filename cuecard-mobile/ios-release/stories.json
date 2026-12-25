@@ -1,0 +1,16 @@
+{
+  "camera": "Welcome to *Bear Talk*.\nToday’s guest is stuffed.",
+  "script": "The best story I ever told started with a mistake.\n\n[pause]\n\nI left the camera running.\n\nFor ten minutes, all you could see was the floor of my studio. Then you heard it.\n\n[smile]\n\nMy dad, telling a story I’d never heard before.\n\nSomehow, that became the opening scene of my first film.\n\n[look up]\n\nSo today, I want to talk about the moments we almost cut.",
+  "cards": ["*Start with a question.*\n\nWhen did you last get lost on purpose? [pause]", "Show the photo of the trail. [look up]", "Tell the story of the missing map.", "What did we find along the way?", "Invite everyone to try a different route home. [smile]"],
+  "notes": [
+    ["The accidental filmmaker", "Talks", "script"],
+    ["The long way home", "Talks", "cards"],
+    ["Bear Talk · Episode 04", "Podcast", "camera"],
+    ["Three ways to light a scene", "Tutorials", "Start with a window. Turn your chair until the light falls across one side of your face."],
+    ["A day in the studio", "Shorts", "It’s six in the morning and the coffee is still brewing. Let me show you around."],
+    ["Sound check", "Podcast", "Put your headphones on. Can you hear that hum? Let’s track it down."],
+    ["Five shots in five minutes", "Tutorials", "One lens, one street corner and five minutes. Here’s the challenge."],
+    ["Opening night", "Talks", "Before the lights go down, I’d like to thank the crew behind this film."],
+    ["Behind the edit", "Shorts", "Here’s what didn’t make the final cut."]
+  ]
+}

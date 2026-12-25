@@ -214,6 +214,27 @@
             </div>
           </section>
 
+          <section class="group" id="settings-storage">
+            <h3 class="group-title">Storage</h3>
+            <div class="cells">
+              <button class="cell is-action" id="btn-storage" aria-haspopup="menu">
+                <span class="cell-label">
+                  <span class="cell-title">Storage Folder</span>
+                  <span class="cell-sub">Keeps your scripts as files in a folder you pick.</span>
+                </span>
+                <span class="cell-value is-tinted" id="storage-value"></span>
+                <span class="cell-accessory" data-icon="chevronUpDown" data-icon-size="13"></span>
+              </button>
+              <button class="cell is-action" id="btn-all-takes">
+                <span class="cell-label">
+                  <span class="cell-title">All Takes</span>
+                  <span class="cell-sub">Every video and audio take you recorded.</span>
+                </span>
+                <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
+              </button>
+            </div>
+          </section>
+
           <section class="group" id="settings-appearance">
             <h3 class="group-title">Appearance</h3>
             <div class="cells">
@@ -225,16 +246,111 @@
                 <span class="cell-value is-tinted" id="theme-name"></span>
                 <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
               </button>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Language</span>
+                  <span class="cell-sub">CueCard starts again in the one you choose.</span>
+                </span>
+                <select class="select-field" id="select-language" aria-label="Language"></select>
+              </div>
+              <button class="cell is-action" id="btn-report-translation">
+                <span class="cell-label">
+                  <span class="cell-title">Report a Translation Mistake</span>
+                </span>
+                <span class="cell-accessory" data-icon="mail" data-icon-size="14"></span>
+              </button>
             </div>
           </section>
 
-          <section class="group" id="settings-teleprompter">
-            <h3 class="group-title">Teleprompter</h3>
+          <!-- Where Theme goes on a reader's own page, which has no Appearance. -->
+          <section class="group" id="settings-theme" hidden>
+            <div class="cells"></div>
+          </section>
+
+          <section class="group" id="settings-teleprompter-editor">
+            <h3 class="group-title" data-own-title="Editor" data-all-title="Teleprompter Editor">Editor</h3>
+            <div class="cells">
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Text Size</span>
+                  <span class="cell-sub">Size of the script as you write it.</span>
+                </span>
+                <div class="segmented is-sizes" data-size="editorFontSize" role="group" aria-label="Editor text size"></div>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Show Timer</span>
+                  <span class="cell-sub">Shows the timer as you read, and its button in the editor.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="showsTimer" aria-label="Show Timer">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div data-advanced="teleprompter-editor" hidden>
+                <div class="cell">
+                  <span class="cell-label">
+                    <span class="cell-title">Exact Text Size</span>
+                    <span class="cell-sub">12 to 40</span>
+                  </span>
+                  <label class="number-box"><input data-number="editorFontSize" type="text" inputmode="numeric" maxlength="2" aria-label="Teleprompter editor text size"></label>
+                </div>
+              </div>
+              <button class="cell is-action" data-advanced-toggle="teleprompter-editor">
+                <span class="cell-title is-tinted">Show Advanced</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="group" id="settings-cards-editor">
+            <h3 class="group-title" data-own-title="Editor" data-all-title="Cards Editor">Editor</h3>
+            <div class="cells">
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Text Size</span>
+                  <span class="cell-sub">Size of the deck as you write it.</span>
+                </span>
+                <div class="segmented is-sizes" data-size="cardsEditorFontSize" role="group" aria-label="Cards editor text size"></div>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Show Timer</span>
+                  <span class="cell-sub">Shows the timer as you read, and its button in the editor.</span>
+                </span>
+                <label class="switch">
+                  <input type="checkbox" data-toggle="cardsShowsTimer" aria-label="Show Timer">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Start a New Card</span>
+                  <span class="cell-sub">As you type or paste. Cards you already have don't change.</span>
+                </span>
+                <select class="select-field" id="select-card-split" aria-label="Start a New Card"></select>
+              </div>
+              <div data-advanced="cards-editor" hidden>
+                <div class="cell">
+                  <span class="cell-label">
+                    <span class="cell-title">Exact Text Size</span>
+                    <span class="cell-sub">12 to 40</span>
+                  </span>
+                  <label class="number-box"><input data-number="cardsEditorFontSize" type="text" inputmode="numeric" maxlength="2" aria-label="Cards editor text size"></label>
+                </div>
+              </div>
+              <button class="cell is-action" data-advanced-toggle="cards-editor">
+                <span class="cell-title is-tinted">Show Advanced</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="group" id="settings-teleprompter-reading">
+            <h3 class="group-title" data-own-title="Reading" data-all-title="Teleprompter Reading">Reading</h3>
             <div class="cells">
               <div class="cell">
                 <span class="cell-label">
                   <span class="cell-title">Scroll Speed</span>
-                  <span class="cell-sub">Lines that pass each minute.</span>
+                  <span class="cell-sub">Lines that scroll past each minute.</span>
                 </span>
                 <label class="number-box">
                   <input id="field-speed" type="text" inputmode="numeric" maxlength="3" aria-label="Scroll speed in lines per minute">
@@ -243,10 +359,10 @@
               </div>
               <div class="cell">
                 <span class="cell-label">
-                  <span class="cell-title">Viewer Text Size</span>
-                  <span class="cell-sub">The script as it scrolls.</span>
+                  <span class="cell-title">Text Size</span>
+                  <span class="cell-sub">Size of the scrolling script.</span>
                 </span>
-                <div class="segmented is-sizes" data-size="fontSize" role="group" aria-label="Viewer text size"></div>
+                <div class="segmented is-sizes" data-size="fontSize" role="group" aria-label="Teleprompter text size"></div>
               </div>
               <div class="cell">
                 <span class="cell-label">
@@ -260,15 +376,8 @@
               </div>
               <div class="cell">
                 <span class="cell-label">
-                  <span class="cell-title">Editor Text Size</span>
-                  <span class="cell-sub">The script as you write it.</span>
-                </span>
-                <div class="segmented is-sizes" data-size="editorFontSize" role="group" aria-label="Editor text size"></div>
-              </div>
-              <div class="cell">
-                <span class="cell-label">
                   <span class="cell-title">Text Alignment</span>
-                  <span class="cell-sub">The script as it scrolls.</span>
+                  <span class="cell-sub">How the lines line up across the screen.</span>
                 </span>
                 <div class="segmented" id="seg-alignment" role="group" aria-label="Text alignment">
                   <button class="segment" data-value="left">Left</button>
@@ -282,7 +391,7 @@
                   <span class="cell-sub">A line to read at. Drag it to move it.</span>
                 </span>
                 <label class="switch">
-                  <input type="checkbox" data-toggle="showsReadingGuide">
+                  <input type="checkbox" data-toggle="showsReadingGuide" aria-label="Reading Guide Line">
                   <span class="switch-track"></span>
                 </label>
               </div>
@@ -293,55 +402,56 @@
                 </span>
                 <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
               </button>
+              <div data-advanced="teleprompter-reading" hidden>
+                <div class="cell">
+                  <span class="cell-label">
+                    <span class="cell-title">Exact Text Size</span>
+                    <span class="cell-sub">16 to 72</span>
+                  </span>
+                  <label class="number-box"><input data-number="fontSize" type="text" inputmode="numeric" maxlength="2" aria-label="Teleprompter text size"></label>
+                </div>
+              </div>
+              <button class="cell is-action" data-advanced-toggle="teleprompter-reading">
+                <span class="cell-title is-tinted">Show Advanced</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="group" id="settings-mirroring">
+            <h3 class="group-title">Mirroring</h3>
+            <div class="cells">
               <div class="cell">
                 <span class="cell-label">
                   <span class="cell-title">Flip Horizontally</span>
-                  <span class="cell-sub">For reading off a teleprompter's glass.</span>
+                  <span class="cell-sub">Mirrors the text for a teleprompter's glass.</span>
                 </span>
                 <label class="switch">
-                  <input type="checkbox" data-toggle="mirrorsText">
+                  <input type="checkbox" data-toggle="mirrorsText" aria-label="Flip Horizontally">
                   <span class="switch-track"></span>
                 </label>
               </div>
               <div class="cell">
                 <span class="cell-label">
                   <span class="cell-title">Flip Vertically</span>
-                  <span class="cell-sub">For a screen lying the other way up.</span>
+                  <span class="cell-sub">Turns the text upside down.</span>
                 </span>
                 <label class="switch">
-                  <input type="checkbox" data-toggle="flipsTextVertically">
-                  <span class="switch-track"></span>
-                </label>
-              </div>
-              <div class="cell">
-                <span class="cell-label">
-                  <span class="cell-title">Show Timer</span>
-                  <span class="cell-sub">While you read, and its button in the editor.</span>
-                </span>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="showsTimer">
+                  <input type="checkbox" data-toggle="flipsTextVertically" aria-label="Flip Vertically">
                   <span class="switch-track"></span>
                 </label>
               </div>
             </div>
           </section>
 
-          <section class="group" id="settings-cards">
-            <h3 class="group-title">Cards</h3>
+          <section class="group" id="settings-cards-reading">
+            <h3 class="group-title" data-own-title="Reading" data-all-title="Cards Reading">Reading</h3>
             <div class="cells">
               <div class="cell">
                 <span class="cell-label">
-                  <span class="cell-title">Viewer Text Size</span>
-                  <span class="cell-sub">Each card as you read it.</span>
+                  <span class="cell-title">Text Size</span>
+                  <span class="cell-sub">Size of each card.</span>
                 </span>
                 <div class="segmented is-sizes" data-size="cardsFontSize" role="group" aria-label="Card text size"></div>
-              </div>
-              <div class="cell">
-                <span class="cell-label">
-                  <span class="cell-title">Editor Text Size</span>
-                  <span class="cell-sub">The deck as you write it.</span>
-                </span>
-                <div class="segmented is-sizes" data-size="cardsEditorFontSize" role="group" aria-label="Cards editor text size"></div>
               </div>
               <button class="cell is-action" data-margins="cards">
                 <span class="cell-label">
@@ -350,83 +460,105 @@
                 </span>
                 <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
               </button>
-              <div class="cell">
-                <span class="cell-label">
-                  <span class="cell-title">Show Timer</span>
-                  <span class="cell-sub">While you read, and its button in the editor.</span>
-                </span>
-                <label class="switch">
-                  <input type="checkbox" data-toggle="cardsShowsTimer">
-                  <span class="switch-track"></span>
-                </label>
+              <div data-advanced="cards-reading" hidden>
+                <div class="cell">
+                  <span class="cell-label">
+                    <span class="cell-title">Exact Text Size</span>
+                    <span class="cell-sub">16 to 72</span>
+                  </span>
+                  <label class="number-box"><input data-number="cardsFontSize" type="text" inputmode="numeric" maxlength="2" aria-label="Card text size"></label>
+                </div>
               </div>
-              <div class="cell">
-                <span class="cell-label">
-                  <span class="cell-title">Start a New Card</span>
-                  <span class="cell-sub">As you type or paste. Cards you already have don't change.</span>
-                </span>
-                <select class="select-field" id="select-card-split" aria-label="Start a New Card"></select>
-              </div>
+              <button class="cell is-action" data-advanced-toggle="cards-reading">
+                <span class="cell-title is-tinted">Show Advanced</span>
+              </button>
             </div>
           </section>
 
-          <section class="group" id="settings-recording">
-            <h3 class="group-title">Recording</h3>
+          <section class="group" id="settings-camera">
+            <h3 class="group-title">Camera</h3>
             <div class="cells">
+              <p class="cell camera-live" id="camera-live" hidden></p>
               <div class="cell">
                 <span class="cell-label">
                   <span class="cell-title">Camera</span>
                 </span>
-                <select class="select-field" id="select-camera" aria-label="Camera"></select>
+                <select class="select-field" id="select-camera" aria-label="Camera" data-device="camera"></select>
               </div>
+              <div id="row-camera-sync">
               <div class="cell">
                 <span class="cell-label">
-                  <span class="cell-title">Microphone</span>
-                </span>
-                <select class="select-field" id="select-microphone" aria-label="Microphone"></select>
-              </div>
-              <div class="cell">
-                <span class="cell-label">
-                  <span class="cell-title">Video Quality</span>
-                  <span class="cell-sub">Higher takes more room.</span>
-                </span>
-                <div class="segmented" id="seg-resolution" role="group" aria-label="Video quality"></div>
-              </div>
-              <div class="cell">
-                <span class="cell-label">
-                  <span class="cell-title">Audio Quality</span>
-                  <span class="cell-sub">For audio-only takes.</span>
-                </span>
-                <div class="segmented" id="seg-audio-quality" role="group" aria-label="Audio quality"></div>
-              </div>
-              <div class="cell">
-                <span class="cell-label">
-                  <span class="cell-title">Play Starts Recording</span>
-                  <span class="cell-sub">With the camera on, Play and Pause in the teleprompter start and pause the take.</span>
+                  <span class="cell-title">Sync with Teleprompter</span>
+                  <span class="cell-sub">Recording and scrolling start and pause together.</span>
                 </span>
                 <label class="switch">
-                  <input type="checkbox" data-toggle="syncsCamera">
+                  <input type="checkbox" data-toggle="syncsCamera" aria-label="Sync with Teleprompter">
                   <span class="switch-track"></span>
                 </label>
+              </div>
               </div>
               <div class="cell">
                 <span class="cell-label">
                   <span class="cell-title">Camera Visibility</span>
-                  <span class="cell-sub">How strongly the camera shows behind the script.</span>
+                  <span class="cell-sub">How much the camera shows behind your script.</span>
                 </span>
                 <div class="slider-row">
                   <input type="range" id="slider-camera-visibility" min="0" max="100" step="5" aria-label="Camera visibility">
                   <span class="slider-value" id="camera-visibility-value">100%</span>
                 </div>
               </div>
-              <button class="cell is-action" id="btn-all-takes">
-                <span class="cell-title">All Takes</span>
-                <span class="cell-accessory" data-icon="chevronRight" data-icon-size="14"></span>
-              </button>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Resolution</span>
+                  <span class="cell-sub">Higher is sharper and takes more space.</span>
+                </span>
+                <div class="segmented" id="seg-resolution" role="group" aria-label="Resolution"></div>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Frame Rate</span>
+                  <span class="cell-sub">Higher is smoother. 24 fps looks like film.</span>
+                </span>
+                <select class="select-field" id="select-frame-rate" aria-label="Frame Rate"></select>
+              </div>
+              <div id="row-codec" hidden>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Codec</span>
+                  <span class="cell-sub">HEVC is smallest. H.264 plays almost anywhere.</span>
+                </span>
+                <div class="segmented" id="seg-codec" role="group" aria-label="Codec"></div>
+              </div>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Microphone</span>
+                </span>
+                <select class="select-field" data-device="microphone" aria-label="Microphone"></select>
+              </div>
             </div>
           </section>
 
-          <section class="group">
+          <section class="group" id="settings-audio">
+            <h3 class="group-title">Audio</h3>
+            <div class="cells">
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Quality</span>
+                  <span class="cell-sub" id="audio-quality-detail">&nbsp;</span>
+                </span>
+                <div class="segmented" id="seg-audio-quality" role="group" aria-label="Audio quality"></div>
+              </div>
+              <div class="cell">
+                <span class="cell-label">
+                  <span class="cell-title">Microphone</span>
+                </span>
+                <select class="select-field" data-device="microphone" aria-label="Microphone"></select>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" id="settings-window">
             <h3 class="group-title">Window</h3>
             <div class="cells">
               <div class="cell">
@@ -435,7 +567,7 @@
                   <span class="cell-sub">Left out of shares, screenshots and recordings.</span>
                 </span>
                 <label class="switch">
-                  <input type="checkbox" id="toggle-invisible">
+                  <input type="checkbox" id="toggle-invisible" aria-label="Invisible to Screen Sharing">
                   <span class="switch-track"></span>
                 </label>
               </div>
@@ -452,7 +584,7 @@
             </div>
           </section>
 
-          <section class="group">
+          <section class="group" id="settings-slides">
             <h3 class="group-title">Google Slides</h3>
             <div class="cells">
               <div class="cell">
@@ -472,7 +604,7 @@
             </div>
           </section>
 
-          <section class="group">
+          <section class="group" id="settings-apps">
             <h3 class="group-title">Other Presentation Apps</h3>
             <div class="cells">
               <div class="cell">
@@ -492,56 +624,33 @@
             </div>
           </section>
 
-          <section class="group">
+          <section class="group" id="settings-about">
             <div class="cells">
+              <button class="cell is-action" id="btn-share-app">
+                <span class="cell-label">
+                  <span class="cell-title">Share CueCard</span>
+                </span>
+                <span class="cell-accessory" data-icon="share" data-icon-size="14"></span>
+              </button>
               <button class="cell is-action" id="btn-rate">
                 <span class="cell-label">
-                  <span class="cell-title">Star on GitHub</span>
-                  <span class="cell-sub">CueCard is free and open source.</span>
+                  <span class="cell-title">Review on App Store</span>
                 </span>
                 <span class="cell-accessory" data-icon="arrowUpRight" data-icon-size="13"></span>
               </button>
             </div>
           </section>
 
-          <section class="group">
+          <section class="group" id="settings-show-all">
             <div class="cells">
-              <div id="advanced-fields" hidden>
-                <div class="cell">
-                  <span class="cell-label">
-                    <span class="cell-title">Teleprompter Text Size</span>
-                    <span class="cell-sub">16 to 72</span>
-                  </span>
-                  <label class="number-box"><input data-number="fontSize" type="text" inputmode="numeric" maxlength="2" aria-label="Teleprompter text size"></label>
-                </div>
-                <div class="cell">
-                  <span class="cell-label">
-                    <span class="cell-title">Teleprompter Editor Text Size</span>
-                    <span class="cell-sub">12 to 40</span>
-                  </span>
-                  <label class="number-box"><input data-number="editorFontSize" type="text" inputmode="numeric" maxlength="2" aria-label="Teleprompter editor text size"></label>
-                </div>
-                <div class="cell">
-                  <span class="cell-label">
-                    <span class="cell-title">Card Text Size</span>
-                    <span class="cell-sub">16 to 72</span>
-                  </span>
-                  <label class="number-box"><input data-number="cardsFontSize" type="text" inputmode="numeric" maxlength="2" aria-label="Card text size"></label>
-                </div>
-                <div class="cell">
-                  <span class="cell-label">
-                    <span class="cell-title">Cards Editor Text Size</span>
-                    <span class="cell-sub">12 to 40</span>
-                  </span>
-                  <label class="number-box"><input data-number="cardsEditorFontSize" type="text" inputmode="numeric" maxlength="2" aria-label="Cards editor text size"></label>
-                </div>
-              </div>
-              <button class="cell is-action" id="btn-advanced">
-                <span class="cell-label">
-                  <span class="cell-title is-tinted" id="advanced-label">Show Advanced Settings</span>
-                  <span class="cell-sub">Type in exact text sizes.</span>
-                </span>
+              <button class="cell is-action" id="btn-show-all">
+                <span class="cell-title is-tinted" id="show-all-label">Show All Settings</span>
               </button>
+            </div>
+          </section>
+
+          <section class="group" id="settings-reset">
+            <div class="cells">
               <button class="cell is-action" id="btn-reset">
                 <span class="cell-label">
                   <span class="cell-title is-tinted">Reset to Defaults</span>

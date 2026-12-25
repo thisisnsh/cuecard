@@ -5,6 +5,7 @@
  * what's heard is found in the script.
  */
 
+import { language, t } from './i18n.js';
 import { onNative, voiceStart, voiceStop } from './native.js';
 import { plainEmphasis, segments } from './parser.js';
 import { isMac, openUrl, track, trackClick } from './tauri.js';
@@ -30,9 +31,26 @@ export function wordsIn(text) {
   return words;
 }
 
+/**
+ * Arabic in its plainest spelling, which a script and the recognizer can each
+ * write differently: without stretched lines, with the endings often swapped
+ * for each other made the same, and with digits as 0 to 9. Its vowel marks and
+ * hamzas on letters go with the accents of every language.
+ */
+const plainArabic = (word) =>
+  word
+    .replace(/\u0640/g, '') // The line that stretches a word
+    .replace(/[\u0649\u06CC]/g, '\u064A') // Alef maksura and Persian yeh, as yeh
+    .replace(/\u0629/g, '\u0647') // Teh marbuta, as heh
+    .replace(/\u0671/g, '\u0627') // Alef wasla, as alef
+    .replace(/\u06A9/g, '\u0643') // Persian kaf, as kaf
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) & 0xf));
+
 /** A word as it's compared: no case, accents or width, letters and numbers only. */
-const normalized = (word) =>
-  word.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+export const normalized = (word) => {
+  const plain = word.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  return (/[\u0600-\u06FF]/.test(plain) ? plainArabic(plain) : plain).replace(/[^\p{L}\p{N}]/gu, '');
+};
 
 const length = (word) => [...word].length;
 
@@ -201,13 +219,23 @@ export function spokenDeck(cards) {
 /** Where the system's settings allow what Voice Control needs. */
 const PRIVACY = isMac
   ? {
-      microphone: { label: 'Allow Microphone', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone' },
-      speech: { label: 'Allow Speech Recognition', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition' },
+      microphone: { label: t('Allow Microphone'), url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone' },
+      speech: { label: t('Allow Speech Recognition'), url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition' },
     }
   : {
-      microphone: { label: 'Allow Microphone', url: 'ms-settings:privacy-microphone' },
-      speech: { label: 'Allow Speech Recognition', url: 'ms-settings:privacy-speech' },
+      microphone: { label: t('Allow Microphone'), url: 'ms-settings:privacy-microphone' },
+      speech: { label: t('Allow Speech Recognition'), url: 'ms-settings:privacy-speech' },
     };
+
+/** A language's name for the reader, such as "Arabic", from its code. */
+function languageName(code) {
+  if (!code) return '';
+  try {
+    return new Intl.DisplayNames([language], { type: 'language' }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
 
 /** Long enough a session to be worth asking how it went. */
 export const VOICE_FEEDBACK_SECONDS = 5;
@@ -222,7 +250,7 @@ export const VOICE_FEEDBACK_SECONDS = 5;
  */
 export function createVoiceFollower({ mode, onStatus, onProgress, readingCharacter, onReturn, recorderIsOpen }) {
   let tracker = null;
-  /** idle, starting, listening, or unavailable with `reason`, and with what
+  /** idle, starting, downloading a `language`, listening, or unavailable with `reason`, and with what
    *  the system doesn't allow, if that's why, in `denied`. */
   let status = { state: 'idle' };
   let listeningSince = null;
@@ -244,10 +272,13 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
     for (const key of ['scriptLanguage', 'listeningLanguage', 'microphone']) if (event[key]) metrics[key] = event[key];
     if (recorderIsOpen?.()) metrics.usedRecorder = true;
     if (event.status !== 'unavailable') return;
-    const problem = `${event.reason || 'couldn’t start'}${event.detail ? ` (${event.detail})` : ''}`;
+    const problem = `${event.reason || "couldn't start"}${event.detail ? ` (${event.detail})` : ''}`;
     if (!metrics.problems.includes(problem)) metrics.problems.push(problem);
     recordProblem(`Voice Control: ${problem}`);
   }
+
+  /** Why it can't listen, in the app's language. */
+  const reasonText = (event) => t(event.reason || "Voice Control couldn't start", languageName(event.language));
 
   function setStatus(next) {
     status = next;
@@ -289,7 +320,7 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
       return status.state === 'listening';
     },
     get isActive() {
-      return status.state === 'listening' || status.state === 'starting';
+      return ['listening', 'starting', 'downloading'].includes(status.state);
     },
 
     /** Start listening for `text`, the script's words as they're read. */
@@ -303,13 +334,15 @@ export function createVoiceFollower({ mode, onStatus, onProgress, readingCharact
           if (event.status === 'listening') {
             if (listeningSince === null) listeningSince = performance.now();
             setStatus({ state: 'listening' });
+          } else if (event.status === 'downloading') {
+            setStatus({ state: 'downloading', language: languageName(event.language) });
           } else if (event.status === 'unavailable') {
             endListening();
             unsubscribe();
             track('follow_voice_unavailable', { mode, reason: event.reason || '' });
             // Only the teleprompter has a Play button to listen again with.
-            const again = event.stopped && mode === 'teleprompter' ? '. Click Play.' : '';
-            setStatus({ state: 'unavailable', reason: `${event.reason || 'Voice Control couldn’t start'}${again}`, denied: PRIVACY[event.denied] ? event.denied : null });
+            const again = event.stopped && mode === 'teleprompter' ? `. ${t('Click Play.')}` : '';
+            setStatus({ state: 'unavailable', reason: `${reasonText(event)}${again}`, denied: PRIVACY[event.denied] ? event.denied : null });
           } else if (event.status === 'idle' && status.state === 'listening') {
             endListening();
             setStatus({ state: 'idle' });
@@ -384,15 +417,18 @@ export function finishVoiceSession(metrics) {
  */
 function followVoiceSwitchHtml({ on, status }) {
   if (!on) {
-    return `<span class="ai-mic" style='--icon: ${iconMask('micFill')}'></span><span class="follow-text">Start Voice Control</span>`;
+    return `<span class="ai-mic" style='--icon: ${iconMask('micFill')}'></span><span class="follow-text">${t('Start Voice Control')}</span>`;
   }
   // Allow beside it says the rest.
   if (status.denied) return `<span class="follow-off">${icon('xmark', 11, 2.4)}</span>`;
   if (status.state === 'unavailable') {
     return `<span class="follow-warning">${icon('warning', 15)}</span><span class="follow-text">${escapeHtml(status.reason)}</span><span class="follow-off">${icon('xmark', 10, 2.4)}</span>`;
   }
+  if (status.state === 'downloading') {
+    return `<span class="ai-icon is-downloading">${icon('update', 15)}</span><span class="follow-text">${escapeHtml(t('Downloading %@…', status.language))}</span><span class="follow-off">${icon('xmark', 10, 2.4)}</span>`;
+  }
   const live = status.state === 'listening';
-  return `<span class="ai-icon${live ? ' is-live' : ''}">${icon(status.state === 'idle' ? 'micSlash' : 'waveform', 15)}</span><span class="follow-text">Stop Voice Control</span>`;
+  return `<span class="ai-icon${live ? ' is-live' : ''}">${icon(status.state === 'idle' ? 'micSlash' : 'waveform', 15)}</span><span class="follow-text">${t('Stop Voice Control')}</span>`;
 }
 
 /** Draw the capsule on its button, named for what a click does, and `allow`
@@ -406,8 +442,8 @@ export function renderFollowSwitch(button, allow, { on, status }) {
   }
   button.classList.toggle('is-on', on);
   button.innerHTML = followVoiceSwitchHtml({ on, status });
-  const label = on ? 'Stop Voice Control' : 'Start Voice Control';
-  const problem = on && status.state === 'unavailable' ? status.reason : '';
+  const label = on ? t('Stop Voice Control') : t('Start Voice Control');
+  const problem = !on ? '' : status.state === 'unavailable' ? status.reason : status.state === 'downloading' ? t('Downloading %@…', status.language) : '';
   button.setAttribute('aria-label', problem ? `${label}. ${problem}` : label);
   button.title = problem || label;
 }
