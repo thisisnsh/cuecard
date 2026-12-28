@@ -1,8 +1,7 @@
 {
   "1.22.0": {
     "features": [
-        "Record video or audio without a script, right from your library.",
-        "The teleprompter and cards now reopen with the camera or microphone as you left them."
+        "Record video or audio without a script, right from your library."
     ]
   }
 }

@@ -21557,36 +21557,6 @@
           }
         }
       }
-    },
-    "The teleprompter and cards now reopen with the camera or microphone as you left them." : {
-      "comment" : "What's New for 1.22.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El teleprompter y las tarjetas ahora se abren con la cámara o el micrófono como los dejaste."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le prompteur et les fiches se rouvrent désormais avec l’appareil photo ou le micro tels que vous les avez laissés."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O teleprompter e os cartões agora reabrem com a câmera ou o microfone do jeito que você deixou."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Телесуфлёр и карточки теперь открываются с камерой или микрофоном так, как вы их оставили."
-          }
-        }
-      }
     }
   },
   "version" : "1.1"
