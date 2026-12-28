@@ -26,7 +26,7 @@ struct CameraRecordingView<Content: View>: View {
     /// The appearance the app is in. The reader turns dark over the camera,
     /// but its Settings stay like every other sheet.
     let settingsColorScheme: ColorScheme
-    let walkthrough: Walkthrough
+    let walkthrough: Walkthrough?
     /// Opens the ruler for the reader's margins, in place of its Settings.
     let onAdjustMargins: () -> Void
     /// The ruler is open: the camera's buttons step aside, clear of its handles.
@@ -54,7 +54,7 @@ struct CameraRecordingView<Content: View>: View {
 
     init(isPresented: Binding<Bool>, scriptID: UUID?,
          showingSettings: Binding<Bool>, settingsPage: SettingsPage, settingsColorScheme: ColorScheme,
-         walkthrough: Walkthrough,
+         walkthrough: Walkthrough?,
          isAdjustingMargins: Bool, onAdjustMargins: @escaping () -> Void,
          link: CameraLink? = nil,
          isRecording: Binding<Bool> = .constant(false),
@@ -85,10 +85,10 @@ struct CameraRecordingView<Content: View>: View {
         }
     }
 
-    /// The camera's own Settings, for this reader.
+    /// The camera's own Settings, for this reader, or without one.
     private var cameraSettingsPage: SettingsPage {
         if case .reader(let mode) = settingsPage { return .camera(mode) }
-        return .camera(.teleprompter)
+        return .camera(nil)
     }
 
     var body: some View {
@@ -529,11 +529,13 @@ final class FullScreenCamera {
 /// The camera filling the screen, for the reader to draw under everything
 /// else, past the safe area. It draws nothing while the camera is off.
 struct CameraBackground: View {
+    /// Dimmed behind the words as far as Camera Visibility says.
+    var isDimmed = true
     @Environment(\.fullScreenCamera) private var camera
 
     var body: some View {
         if let camera, let recorder = camera.recorder {
-            FullScreenCameraPicture(recorder: recorder, camera: camera)
+            FullScreenCameraPicture(recorder: recorder, camera: camera, isDimmed: isDimmed)
                 .transition(.opacity)
         }
     }
@@ -542,6 +544,7 @@ struct CameraBackground: View {
 private struct FullScreenCameraPicture: View {
     @ObservedObject var recorder: CameraRecorder
     let camera: FullScreenCamera
+    let isDimmed: Bool
     @EnvironmentObject private var settingsService: SettingsService
 
     var body: some View {
@@ -551,7 +554,7 @@ private struct FullScreenCameraPicture: View {
             // Dimmed only as far as the reader chose in the camera's
             // settings: at full visibility, the picture as it's recorded.
             // This affects only the preview, not the take.
-            .overlay(.black.opacity(1 - settingsService.settings.cameraVisibility))
+            .overlay(.black.opacity(isDimmed ? 1 - settingsService.settings.cameraVisibility : 0))
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -706,7 +709,7 @@ private struct FullScreenCameraControls: View {
     let settingsPage: SettingsPage
     let settingsColorScheme: ColorScheme
     /// The reader's, so Tips in the camera's Settings replays the reader's.
-    let walkthrough: Walkthrough
+    let walkthrough: Walkthrough?
     let onControl: (CameraLink.Control) -> Void
     @State private var showingCameraSettings = false
 

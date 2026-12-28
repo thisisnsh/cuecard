@@ -1,11 +1,8 @@
 {
-  "1.21.0": {
+  "1.22.0": {
     "features": [
-        "Import scripts from PDF and Word files.",
-        "Share text and files to CueCard from other apps.",
-        "Watch your video right after you record it.",
-        "Undo while you type, or after deleting a script.",
-        "Improved library search and Suggestions AI."
+        "Record video or audio without a script, right from your library.",
+        "The teleprompter and cards now reopen with the camera or microphone as you left them."
     ]
   }
 }

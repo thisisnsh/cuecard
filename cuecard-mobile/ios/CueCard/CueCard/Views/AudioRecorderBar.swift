@@ -7,17 +7,23 @@ struct AudioRecorderBar: View {
     @ObservedObject var recorder: AudioRecorder
     /// Whose takes the Takes button shows.
     let scriptID: UUID
-    /// Which reader it's in, for its Settings.
-    let mode: ScriptMode
+    /// Which reader it's in, for its Settings. Nil without a script.
+    let mode: ScriptMode?
     /// The appearance the app is in, for the sheets opened from here.
     let settingsColorScheme: ColorScheme
     /// The reader's, so Tips in the recorder's Settings replays the reader's.
-    let walkthrough: Walkthrough
+    let walkthrough: Walkthrough?
     @Environment(\.colorScheme) private var colorScheme
     @State private var showingSettings = false
     @State private var showingTakes = false
 
-    private var screen: String { mode == .cards ? "cards_audio" : "teleprompter_audio" }
+    private var screen: String {
+        switch mode {
+        case .teleprompter: "teleprompter_audio"
+        case .cards: "cards_audio"
+        case nil: "audio_recorder"
+        }
+    }
 
     var body: some View {
         // Three places, recording or not, so the capsule keeps its size.
@@ -113,6 +119,8 @@ struct AudioRecorderBar: View {
 /// while there's neither, and never takes touches.
 struct AudioRecorderStatus: View {
     @ObservedObject var recorder: AudioRecorder
+    /// Off where the time is shown elsewhere.
+    var showsTime = true
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -132,7 +140,7 @@ struct AudioRecorderStatus: View {
                     .accessibilityAddTraits(.updatesFrequently)
                     .transition(.opacity)
             }
-            if recorder.isRecording {
+            if showsTime, recorder.isRecording {
                 RecordingTime(isPaused: recorder.isPaused) { [recorder] in recorder.recordedDuration(at: $0) }
                     .padding(.bottom, RecorderControls.stackSpacing)
                     .transition(.opacity)

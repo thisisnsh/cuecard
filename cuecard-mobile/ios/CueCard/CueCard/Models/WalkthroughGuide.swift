@@ -3,7 +3,7 @@ import Foundation
 // Add a spot and a step to introduce a feature on its screen. For a button
 // or other fixed control, mark its view with walkthroughSpot(_:in:) as well.
 enum WalkthroughSpot: String {
-    case modeMenu, storageTip, collections, scripts, search, newScript
+    case modeMenu, storageTip, collections, scripts, search, record, newScript
     case script, card, cardHandle, newCard
     case cueButton, sampleText, suggestions, takes, timer, play, status
     case readingArea, readingGuide, playback, floatingWindow, anchors
@@ -71,6 +71,8 @@ enum WalkthroughGuide {
         }
         steps += [
             WalkthroughStep(.search, "Find a Script", "Finds scripts by their title, or by any words in them."),
+            WalkthroughStep(.record, "Record Without a Script",
+                            "Record a video or just your voice, with nothing to write first."),
             WalkthroughStep(.newScript, "Start Writing",
                             "Tap + to start a new script, or a new deck if Cards is chosen at the top. You can also import a file."),
             WalkthroughStep(.options, "More Options",

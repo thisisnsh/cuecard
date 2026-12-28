@@ -119,36 +119,6 @@
         }
       }
     },
-    "Import scripts from PDF and Word files." : {
-      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importa guiones desde archivos PDF y Word."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importez des scripts depuis des fichiers PDF et Word."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importe roteiros de arquivos PDF e Word."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Импортируйте сценарии из файлов PDF и Word."
-          }
-        }
-      }
-    },
     "In the teleprompter's timer, set a Countdown to get a few seconds before the script starts scrolling. Tap Start Now to skip the rest of it." : {
       "localizations" : {
         "es" : {
@@ -401,36 +371,6 @@
         }
       }
     },
-    "Improved library search and Suggestions AI." : {
-      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mejoras en la búsqueda de la biblioteca y en Sugerencias IA."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recherche dans la bibliothèque et Suggestions IA améliorées."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melhorias na busca da biblioteca e nas Sugestões IA."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Улучшены поиск в библиотеке и «Предложения ИИ»."
-          }
-        }
-      }
-    },
     "Select text or open a file in another app, tap Share, then CueCard, then Add. If CueCard isn't there, tap More. It becomes a script the next time you open CueCard." : {
       "localizations" : {
         "es" : {
@@ -455,36 +395,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выделите текст или откройте файл в другом приложении, коснитесь «Поделиться», затем CueCard и «Добавить». Если CueCard там нет, коснитесь «Ещё». Сценарий появится, когда вы в следующий раз откроете CueCard."
-          }
-        }
-      }
-    },
-    "Share text and files to CueCard from other apps." : {
-      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comparte texto y archivos con CueCard desde otras apps."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Partagez du texte et des fichiers vers CueCard depuis d’autres apps."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartilhe textos e arquivos com o CueCard a partir de outros apps."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отправляйте текст и файлы в CueCard из других приложений."
           }
         }
       }
@@ -713,36 +623,6 @@
         }
       }
     },
-    "Undo while you type, or after deleting a script." : {
-      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshaz cambios mientras escribes o después de eliminar un guion."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annulez pendant la saisie, ou après avoir supprimé un script."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desfaça enquanto digita ou depois de apagar um roteiro."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отменяйте действия при наборе или после удаления сценария."
-          }
-        }
-      }
-    },
     "Until you choose a storage folder, scripts are kept only in CueCard, and removing the app deletes them for good. In your library, tap the gear, then Storage Folder, to keep each script there as a text file, and pick one in iCloud Drive to keep them there too. To change it or stop, tap Storage Folder again. If you stop, the files already in it stay." : {
       "localizations" : {
         "es" : {
@@ -795,36 +675,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Смотреть"
-          }
-        }
-      }
-    },
-    "Watch your video right after you record it." : {
-      "comment" : "What's New for 1.21.0, looked up by its English text from WhatsNew.json.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mira tu vídeo justo después de grabarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Regardez votre vidéo juste après l’avoir enregistrée."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Assista ao seu vídeo logo depois de gravar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Смотрите видео сразу после записи."
           }
         }
       }
@@ -21450,6 +21300,290 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текст показывается поверх камеры и не попадает в видео. Чтобы камера за ним была видна больше или меньше, перетащите «Видимость камеры» в настройках камеры."
+          }
+        }
+      }
+    },
+    "Record Without a Script" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graba sin guion"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer sans script"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gravar sem roteiro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись без сценария"
+          }
+        }
+      }
+    },
+    "Record a video or just your voice, with nothing to write first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graba un vídeo o solo tu voz, sin tener que escribir nada antes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmez une vidéo ou enregistrez seulement votre voix, sans rien écrire avant."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grave um vídeo ou só a sua voz, sem precisar escrever nada antes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запишите видео или только голос: ничего писать заранее не нужно."
+          }
+        }
+      }
+    },
+    "Videos and audio you record without a script show up here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los vídeos y audios que grabes sin guion aparecerán aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les vidéos et le son que vous enregistrez sans script apparaissent ici."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os vídeos e áudios que você gravar sem roteiro aparecem aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео и звук, записанные без сценария, появятся здесь."
+          }
+        }
+      }
+    },
+    "CueCard can find the videos you record here. They stay in Photos." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CueCard puede encontrar los vídeos que grabas aquí. Se quedan en Fotos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CueCard peut retrouver les vidéos que vous filmez ici. Elles restent dans Photos."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O CueCard pode encontrar os vídeos que você grava aqui. Eles continuam no Fotos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CueCard может находить видео, которые вы записываете здесь. Сами видео остаются в «Фото»."
+          }
+        }
+      }
+    },
+    "CueCard can't see your photos, so it can't find the videos you recorded here. Allow access in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CueCard no puede ver tus fotos, así que no puede encontrar los vídeos que grabaste aquí. Permite el acceso en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CueCard ne peut pas voir vos photos, il ne peut donc pas retrouver les vidéos filmées ici. Autorisez l'accès dans Réglages."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O CueCard não consegue ver suas fotos, então não pode encontrar os vídeos gravados aqui. Permita o acesso em Ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CueCard не видит ваши фото, поэтому не может найти видео, записанные здесь. Разрешите доступ в Настройках."
+          }
+        }
+      }
+    },
+    "In your library, tap the camera button beside + and choose Record Video or Record Audio. Videos are saved to Photos and audio to the Files app. Tap Takes beside the red button to see everything you recorded this way." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tu biblioteca, toca el botón de la cámara junto a + y elige «Grabar vídeo» o «Grabar audio». Los vídeos se guardan en Fotos y el audio en la app Archivos. Toca «Tomas» junto al botón rojo para ver todo lo que has grabado así."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans votre bibliothèque, touchez le bouton de l’appareil photo à côté de + et choisissez « Filmer une vidéo » ou « Enregistrer du son ». Les vidéos sont enregistrées dans Photos et le son dans l’app Fichiers. Touchez « Prises » à côté du bouton rouge pour voir tout ce que vous avez enregistré ainsi."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na sua biblioteca, toque no botão da câmera ao lado de + e escolha “Gravar vídeo” ou “Gravar áudio”. Os vídeos são salvos no Fotos e o áudio no app Arquivos. Toque em “Takes” ao lado do botão vermelho para ver tudo o que você gravou assim."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В библиотеке коснитесь кнопки камеры рядом с + и выберите «Записать видео» или «Записать звук». Видео сохраняются в «Фото», а звук — в приложении «Файлы». Коснитесь «Дубли» рядом с красной кнопкой, чтобы увидеть всё, что вы так записали."
+          }
+        }
+      }
+    },
+    "Open with the Camera or Microphone On" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir con la cámara o el micrófono activados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir avec l’appareil photo ou le micro activé"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir com a câmera ou o microfone ligado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывать с включённой камерой или микрофоном"
+          }
+        }
+      }
+    },
+    "The teleprompter and your cards each open the way you left them. If you had the camera or the audio recorder open, it's there next time. To open without it, choose Close Camera or Close Audio Recorder from the three-dot menu." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teleprompter y tus tarjetas se abren como los dejaste. Si tenías abierta la cámara o la grabadora de audio, volverá a estar ahí la próxima vez. Para abrirlos sin ella, elige «Cerrar cámara» o «Cerrar grabadora de audio» en el menú de tres puntos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le prompteur et vos fiches s’ouvrent chacun comme vous les avez laissés. Si l’appareil photo ou l’enregistreur audio était ouvert, il le sera encore la prochaine fois. Pour ouvrir sans, choisissez « Fermer l'appareil photo » ou « Fermer l'enregistreur audio » dans le menu à trois points."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O teleprompter e os cartões abrem do jeito que você os deixou. Se a câmera ou o gravador de áudio estava aberto, ele estará lá na próxima vez. Para abrir sem ele, escolha “Fechar câmera” ou “Fechar gravador de áudio” no menu de três pontos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Телесуфлёр и карточки открываются такими, какими вы их оставили. Если были открыты камера или диктофон, в следующий раз они снова будут на месте. Чтобы открывать без них, выберите «Закрыть камеру» или «Закрыть диктофон» в меню с тремя точками."
+          }
+        }
+      }
+    },
+    "Record video or audio without a script, right from your library." : {
+      "comment" : "What's New for 1.22.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graba vídeo o audio sin guion, directamente desde tu biblioteca."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmez une vidéo ou enregistrez du son sans script, directement depuis votre bibliothèque."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grave vídeo ou áudio sem roteiro, direto da sua biblioteca."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записывайте видео или звук без сценария прямо из библиотеки."
+          }
+        }
+      }
+    },
+    "The teleprompter and cards now reopen with the camera or microphone as you left them." : {
+      "comment" : "What's New for 1.22.0, looked up by its English text from WhatsNew.json.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teleprompter y las tarjetas ahora se abren con la cámara o el micrófono como los dejaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le prompteur et les fiches se rouvrent désormais avec l’appareil photo ou le micro tels que vous les avez laissés."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O teleprompter e os cartões agora reabrem com a câmera ou o microfone do jeito que você deixou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Телесуфлёр и карточки теперь открываются с камерой или микрофоном так, как вы их оставили."
           }
         }
       }

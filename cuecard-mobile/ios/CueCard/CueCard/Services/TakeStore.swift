@@ -43,6 +43,9 @@ struct AudioTakeRecord: Codable, Equatable, Identifiable {
 final class TakeStore {
     static let shared = TakeStore()
 
+    /// What takes recorded without a script are filed under, all together.
+    nonisolated static let noScriptID = UUID(uuidString: "C0ECA2D0-0000-4000-8000-000000000001")!
+
     private let fileManager = FileManager.default
     private let root: URL?
     /// The script the teleprompter is open on, and its sessions so far, the

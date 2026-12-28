@@ -13,9 +13,10 @@ enum SettingsPage: Equatable {
     case library
     case editor(ScriptMode)
     case reader(ScriptMode)
-    case camera(ScriptMode)
+    /// Nil without a script.
+    case camera(ScriptMode?)
     /// The audio recorder's, opened from its gear.
-    case audio(ScriptMode)
+    case audio(ScriptMode?)
 
     var isEditor: Bool {
         if case .editor = self { return true }
@@ -108,8 +109,13 @@ struct SettingsView: View {
         SettingsGroup.allCases.filter { !ownGroups.contains($0) }
     }
 
-    /// Sync with Teleprompter does nothing for cards.
-    private var showsCameraSync: Bool { page != .reader(.cards) && page != .camera(.cards) }
+    /// Sync with Teleprompter does nothing for cards, or without a script.
+    private var showsCameraSync: Bool {
+        page != .reader(.cards) && page != .camera(.cards) && page != .camera(nil)
+    }
+
+    /// Without a script there are no words for the camera to show behind.
+    private var showsCameraVisibility: Bool { page != .camera(nil) }
 
     private func settingsScreen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         SettingsScreen(screen: screen, trailing: { tipsAndHelp }, content: content)
@@ -229,7 +235,8 @@ struct SettingsView: View {
         case .cardsReading:
             CardsReadingSection(header: isOwn ? "Reading" : "Cards Reading", screen: screen)
         case .camera:
-            CameraSection(recorder: camera, showsSync: showsCameraSync, screen: screen)
+            CameraSection(recorder: camera, showsSync: showsCameraSync,
+                          showsVisibility: showsCameraVisibility, screen: screen)
         case .audio:
             AudioSection(screen: screen)
         }
@@ -877,13 +884,15 @@ private struct AudioSection: View {
 private struct CameraSection: View {
     let recorder: CameraRecorder?
     let showsSync: Bool
+    let showsVisibility: Bool
     let screen: String
 
     var body: some View {
         if let recorder {
-            LiveCameraSection(recorder: recorder, showsSync: showsSync, screen: screen)
+            LiveCameraSection(recorder: recorder, showsSync: showsSync, showsVisibility: showsVisibility, screen: screen)
         } else {
-            CameraRows(position: nil, recording: nil, showsSync: showsSync, screen: screen)
+            CameraRows(position: nil, recording: nil, showsSync: showsSync, showsVisibility: showsVisibility,
+                       screen: screen)
         }
     }
 }
@@ -892,12 +901,13 @@ private struct CameraSection: View {
 private struct LiveCameraSection: View {
     @ObservedObject var recorder: CameraRecorder
     let showsSync: Bool
+    let showsVisibility: Bool
     let screen: String
 
     var body: some View {
         CameraRows(position: recorder.device?.position,
                    recording: recorder.isReady ? recorder.activeSettings : nil,
-                   showsSync: showsSync, screen: screen)
+                   showsSync: showsSync, showsVisibility: showsVisibility, screen: screen)
     }
 }
 
@@ -907,6 +917,7 @@ private struct CameraRows: View {
     /// What the camera on screen records now; none with the camera off.
     let recording: CameraSettings?
     let showsSync: Bool
+    let showsVisibility: Bool
     let screen: String
 
     @State private var preferred = CameraSettings.saved
@@ -933,14 +944,16 @@ private struct CameraRows: View {
                     SettingLabel("Sync with Teleprompter", detail: "Recording and scrolling start and pause together.", wraps: true)
                 }
             }
-            PercentSlider(
-                title: "Camera Visibility",
-                detail: "How much the camera shows behind your script.",
-                value: $settingsService.settings.cameraVisibility,
-                range: 0...1,
-                logName: "settings_camera_visibility",
-                screen: screen
-            )
+            if showsVisibility {
+                PercentSlider(
+                    title: "Camera Visibility",
+                    detail: "How much the camera shows behind your script.",
+                    value: $settingsService.settings.cameraVisibility,
+                    range: 0...1,
+                    logName: "settings_camera_visibility",
+                    screen: screen
+                )
+            }
 
             if options.cinematic {
                 Toggle(isOn: setting(\.cinematic, "cinematic", shown: settings)) {

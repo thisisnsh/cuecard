@@ -246,6 +246,8 @@ private struct LibraryList: View {
     /// The collections row's height, for the list to fade out halfway up it.
     @State private var chipsHeight: CGFloat = 0
     @State private var takesTarget: TakesTarget?
+    /// The camera or microphone, open without a script.
+    @State private var recorder: RecorderKind?
     /// The note being added to a collection.
     @State private var noteToCollect: SavedNote?
     @State private var errorMessage: String?
@@ -469,6 +471,12 @@ private struct LibraryList: View {
         .sheet(item: $takesTarget, onDismiss: takeCounts.reload) { target in
             ScriptTakesSheet(scriptID: target.id)
         }
+        .fullScreenCover(item: $recorder) { kind in
+            RecorderView(kind: kind)
+                // Passed on by hand: as an iPad app on a Mac, a full screen
+                // cover doesn't inherit environment objects.
+                .environmentObject(settingsService)
+        }
         .sheet(item: $noteToCollect) { note in
             CollectionPicker(noteID: note.id, screen: Self.screen)
                 // Passed on by hand: opened from a script's menu, the sheet
@@ -529,7 +537,7 @@ private struct LibraryList: View {
 
     private var canShowTips: Bool {
         path.isEmpty && !showingWatchCards && !showingSettings && !isSearching
-            && !showingFilePicker && takesTarget == nil && noteToCollect == nil
+            && !showingFilePicker && takesTarget == nil && recorder == nil && noteToCollect == nil
             && pendingOpen == nil && draftToDiscard == nil && noteToRename == nil
             && settingsService.recentlyDeleted == nil && !isImporting && !showingDeleteAll && !showingNewCollection
             && collectionToRename == nil && collectionToDelete == nil && errorMessage == nil
@@ -605,8 +613,8 @@ private struct LibraryList: View {
             .frame(maxWidth: .infinity)
     }
 
-    /// Searching and starting a script, together at the bottom, floating
-    /// over the list. The search ends with the keyboard's Done key, or a
+    /// Searching, recording and starting a script, together at the bottom,
+    /// floating over the list. The search ends with the keyboard's Done key, or a
     /// scroll of the list.
     private var libraryControls: some View {
         VStack(spacing: 10) {
@@ -615,6 +623,8 @@ private struct LibraryList: View {
                 searchRow
                     .glassedEffect(in: Capsule(), interactive: true)
                     .walkthroughSpot(.search, in: walkthrough)
+                recordButton
+                    .walkthroughSpot(.record, in: walkthrough)
                 newButton
                     .walkthroughSpot(.newScript, in: walkthrough)
             }
@@ -661,6 +671,40 @@ private struct LibraryList: View {
             .glassedEffect(in: Capsule())
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
+    }
+
+    /// Opens the camera or the microphone, with no script to write first.
+    private var recordButton: some View {
+        Menu {
+            Button {
+                record(.video)
+            } label: {
+                Label("Record Video", systemImage: "camera")
+            }
+            Button {
+                record(.audio)
+            } label: {
+                Label("Record Audio", systemImage: "mic")
+            }
+        } label: {
+            Image(systemName: "camera")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(AppColors.textPrimary(for: colorScheme))
+                .frame(width: 48, height: 48)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Record Without a Script")
+        .simultaneousGesture(TapGesture().onEnded {
+            AnalyticsEvents.logButtonClick("library_record_menu", screen: Self.screen)
+        })
+        .glassedEffect(in: Circle(), interactive: true)
+    }
+
+    private func record(_ kind: RecorderKind) {
+        AnalyticsEvents.logButtonClick("library_record_\(kind.rawValue)", screen: Self.screen)
+        isSearching = false
+        recorder = kind
     }
 
     /// Starts a script, from nothing or from a file.

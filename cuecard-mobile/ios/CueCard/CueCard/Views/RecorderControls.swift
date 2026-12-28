@@ -3,6 +3,26 @@ import SwiftUI
 // The camera's and the audio recorder's controls, drawn the same in both: one
 // capsule of glass with a symbol for each button, and the recording time above.
 
+/// What a take is recorded with: the camera, or the microphone alone.
+enum RecorderKind: String, Identifiable {
+    case video, audio
+
+    var id: String { rawValue }
+
+    private static func key(for mode: ScriptMode) -> String { "reader_recorder_\(mode.rawValue)" }
+
+    /// The one a reader was last left with, for it to open with again. Nil
+    /// when it was left with neither.
+    static func lastOpen(in mode: ScriptMode) -> RecorderKind? {
+        UserDefaults.standard.string(forKey: key(for: mode)).flatMap(RecorderKind.init)
+    }
+
+    /// Keeps what was just opened in a reader, or nil once it's closed there.
+    static func setLastOpen(_ kind: RecorderKind?, in mode: ScriptMode) {
+        UserDefaults.standard.set(kind?.rawValue, forKey: key(for: mode))
+    }
+}
+
 enum RecorderControls {
     static let buttonSize: CGFloat = 44
     static let recordButtonSize: CGFloat = 52

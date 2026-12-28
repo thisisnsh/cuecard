@@ -72,6 +72,8 @@ final class TakesLibrary: NSObject, ObservableObject {
     @Published private(set) var details: [String: TakeDetails] = [:]
 
     private var scriptID: UUID?
+    /// These are the takes recorded without a script.
+    var isWithoutScript: Bool { scriptID == TakeStore.noScriptID }
     private var isObservingLibrary = false
     private var pendingReload: Task<Void, Never>?
 

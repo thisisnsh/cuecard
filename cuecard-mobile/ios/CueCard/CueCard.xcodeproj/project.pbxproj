@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		7E4E00000000000000000001 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4E00000000000000000002 /* AppTheme.swift */; };
 		7E4E00000000000000000003 /* ThemeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4E00000000000000000004 /* ThemeView.swift */; };
+		A0D1A0000000000000000105 /* RecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000106 /* RecorderView.swift */; };
 		A0D1A0000000000000000005 /* AudioRecorderBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000006 /* AudioRecorderBar.swift */; };
 		A0D1A0000000000000000055 /* RecorderControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000056 /* RecorderControls.swift */; };
 		A0D1A0000000000000000015 /* ReaderHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D1A0000000000000000016 /* ReaderHeader.swift */; };
@@ -180,6 +181,7 @@
 /* Begin PBXFileReference section */
 		7E4E00000000000000000002 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		7E4E00000000000000000004 /* ThemeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeView.swift; sourceTree = "<group>"; };
+		A0D1A0000000000000000106 /* RecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderView.swift; sourceTree = "<group>"; };
 		A0D1A0000000000000000006 /* AudioRecorderBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorderBar.swift; sourceTree = "<group>"; };
 		A0D1A0000000000000000056 /* RecorderControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderControls.swift; sourceTree = "<group>"; };
 		A0D1A0000000000000000016 /* ReaderHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderHeader.swift; sourceTree = "<group>"; };
@@ -355,6 +357,7 @@
 			isa = PBXGroup;
 			children = (
 				A0D1A0000000000000000006 /* AudioRecorderBar.swift */,
+				A0D1A0000000000000000106 /* RecorderView.swift */,
 				A0D1A0000000000000000056 /* RecorderControls.swift */,
 				A0D1A0000000000000000016 /* ReaderHeader.swift */,
 				CA4E4A000000000000000004 /* CameraRecordingView.swift */,
@@ -712,6 +715,7 @@
 				5A4E00000000000000000019 /* LibrarySearch.swift in Sources */,
 				5A4E00000000000000000015 /* SharedInbox.swift in Sources */,
 				A0D1A0000000000000000005 /* AudioRecorderBar.swift in Sources */,
+				A0D1A0000000000000000105 /* RecorderView.swift in Sources */,
 				A0D1A0000000000000000055 /* RecorderControls.swift in Sources */,
 				A0D1A0000000000000000015 /* ReaderHeader.swift in Sources */,
 				A0D1A0000000000000000003 /* AudioRecorder.swift in Sources */,

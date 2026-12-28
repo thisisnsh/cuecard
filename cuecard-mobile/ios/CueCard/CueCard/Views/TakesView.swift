@@ -115,7 +115,9 @@ struct TakesView: View {
                     accessPrompt
                 } else if library.takes.isEmpty {
                     message(title: "No Takes Yet",
-                            detail: "Record a video or audio while the script is open, even with the teleprompter floating over the camera, and it shows up here.") {
+                            detail: library.isWithoutScript
+                                ? "Videos and audio you record without a script show up here."
+                                : "Record a video or audio while the script is open, even with the teleprompter floating over the camera, and it shows up here.") {
                         if library.status == .limited { limitedAccessNote }
                     }
                 } else {
@@ -300,7 +302,9 @@ struct TakesView: View {
     private var accessPrompt: some View {
         if library.status == .notDetermined {
             message(title: "Find Your Takes",
-                    detail: "CueCard can find the videos you record while the teleprompter is open, and keep each one with its script. They stay in Photos.") {
+                    detail: library.isWithoutScript
+                        ? "CueCard can find the videos you record here. They stay in Photos."
+                        : "CueCard can find the videos you record while the teleprompter is open, and keep each one with its script. They stay in Photos.") {
                 Button {
                     AnalyticsEvents.logButtonClick("allow_photos", screen: "takes")
                     Task { await library.requestAccess() }
@@ -316,7 +320,9 @@ struct TakesView: View {
             }
         } else {
             message(title: "Find Your Takes",
-                    detail: "CueCard can't see your photos, so it can't find the videos you recorded with this script. Allow access in Settings.") {
+                    detail: library.isWithoutScript
+                        ? "CueCard can't see your photos, so it can't find the videos you recorded here. Allow access in Settings."
+                        : "CueCard can't see your photos, so it can't find the videos you recorded with this script. Allow access in Settings.") {
                 settingsButton("Open Settings", event: "photos_settings")
             }
         }

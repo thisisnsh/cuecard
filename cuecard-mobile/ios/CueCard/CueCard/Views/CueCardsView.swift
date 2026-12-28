@@ -183,7 +183,16 @@ struct CueCardsView: View {
             hasOpenedDeck = true
             // A video recorded from now until the deck closes is a take of it,
             // counted once the deck below is open.
-            defer { TakeStore.shared.begin(scriptID: scriptID) }
+            defer {
+                TakeStore.shared.begin(scriptID: scriptID)
+                // The camera or microphone, as it was left, like the rest of
+                // the app.
+                switch RecorderKind.lastOpen(in: .cards) {
+                case .video: showingCamera = true
+                case .audio: showingMic = true
+                case nil: break
+                }
+            }
             guard let cards else { return }
             session.start(cards: cards, title: title, deckID: deckID,
                           showOnLockScreen: settings.cards.showOnLockScreen)
@@ -248,6 +257,7 @@ struct CueCardsView: View {
             },
             onMic: {
                 AnalyticsEvents.logButtonClick(showingMic ? "cards_audio_close" : "cards_audio", screen: "cards")
+                RecorderKind.setLastOpen(showingMic ? nil : .audio, in: .cards)
                 // The deck makes room for the recorder smoothly.
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                     if !showingMic { showingCamera = false }
@@ -256,6 +266,7 @@ struct CueCardsView: View {
             },
             onCamera: {
                 AnalyticsEvents.logButtonClick("cards_camera", screen: "cards")
+                RecorderKind.setLastOpen(showingCamera ? nil : .video, in: .cards)
                 // The deck makes room for the camera's buttons smoothly.
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                     if !showingCamera { showingMic = false }

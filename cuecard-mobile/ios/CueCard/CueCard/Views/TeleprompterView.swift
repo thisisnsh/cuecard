@@ -22,6 +22,8 @@ struct TeleprompterView: View {
     @StateObject private var audio = AudioRecorder()
     /// The microphone's controls are up. The camera and it are never on together.
     @State private var showingMic = false
+    /// The camera or microphone left open last time has been opened again.
+    @State private var hasReopenedRecorder = false
     /// How tall Voice Control's capsule is, for what drops into its place.
     @State private var voiceButtonHeight: CGFloat = 0
 
@@ -367,6 +369,16 @@ struct TeleprompterView: View {
             .safeAreaInset(edge: .top, spacing: 0) { header }
         }
         .environment(\.colorScheme, colorScheme)
+        .onAppear {
+            guard !hasReopenedRecorder else { return }
+            hasReopenedRecorder = true
+            // As it was left, like the rest of the app.
+            switch RecorderKind.lastOpen(in: .teleprompter) {
+            case .video: showingCamera = true
+            case .audio: showingMic = true
+            case nil: break
+            }
+        }
         .onChange(of: showingCamera) { _, presented in
             pipManager.setCameraPresented(presented)
             showControls = true
@@ -453,6 +465,7 @@ struct TeleprompterView: View {
                 AnalyticsEvents.logButtonClick(showingMic ? "teleprompter_audio_close" : "teleprompter_audio",
                                                screen: "teleprompter")
                 resetControlsTimer()
+                RecorderKind.setLastOpen(showingMic ? nil : .audio, in: .teleprompter)
                 withAnimation(.easeInOut(duration: 0.2)) {
                     if !showingMic { showingCamera = false }
                     showingMic.toggle()
@@ -460,6 +473,7 @@ struct TeleprompterView: View {
             },
             onCamera: {
                 AnalyticsEvents.logButtonClick("teleprompter_camera", screen: "teleprompter")
+                RecorderKind.setLastOpen(showingCamera ? nil : .video, in: .teleprompter)
                 if !showingCamera { showingMic = false }
                 showingCamera.toggle()
             },
