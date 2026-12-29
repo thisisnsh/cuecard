@@ -124,8 +124,8 @@ struct ReaderHeader<TimerText: View>: View {
                           buttonSize: CGSize(width: readerPillButtonWidth, height: readerButtonSize),
                           onSettings: onSettings) {
                 Button(action: onCamera) {
-                    Label(showingCamera ? "Close Camera" : "Record Video",
-                          systemImage: showingCamera ? "camera.fill" : "camera")
+                    Label(showingCamera ? "Close Video Recorder" : "Record Video",
+                          systemImage: showingCamera ? "video.fill" : "video")
                 }
                 .disabled(isRecordingAudio)
 

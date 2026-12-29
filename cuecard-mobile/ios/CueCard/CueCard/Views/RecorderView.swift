@@ -1,22 +1,10 @@
 import FirebaseAnalytics
 import SwiftUI
 
-/// Records a video or audio with no script, opened from the library. The
-/// camera and the microphone, their controls and their Settings are the
-/// readers' own; there are only no words over them. Its takes are filed
-/// together, under `TakeStore.noScriptID`.
+/// Records a video with no script, opened from the library. The camera, its
+/// controls and its Settings are the readers' own; there are only no words
+/// over them. Its takes are filed together, under `TakeStore.noScriptID`.
 struct RecorderView: View {
-    let kind: RecorderKind
-
-    var body: some View {
-        switch kind {
-        case .video: VideoRecorderView()
-        case .audio: AudioRecorderView()
-        }
-    }
-}
-
-private struct VideoRecorderView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var deviceColorScheme
     /// Turned on once the screen is up, as a reader turns it on.
@@ -51,7 +39,7 @@ private struct VideoRecorderView: View {
             }
             .cameraArea()
             .safeAreaInset(edge: .top, spacing: 0) {
-                RecorderHeader(isRecording: isRecording, overCamera: true) {
+                RecorderHeader(isRecording: isRecording) {
                     AnalyticsEvents.logButtonClick("recorder_close", screen: "video_recorder")
                     dismiss()
                 }
@@ -69,67 +57,9 @@ private struct VideoRecorderView: View {
     }
 }
 
-private struct AudioRecorderView: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
-    @StateObject private var recorder = AudioRecorder()
-
-    var body: some View {
-        GeometryReader { geometry in
-            VStack(spacing: 0) {
-                time
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                AudioRecorderStatus(recorder: recorder, showsTime: false)
-                AudioRecorderBar(recorder: recorder, scriptID: TakeStore.noScriptID, mode: nil,
-                                 settingsColorScheme: colorScheme, walkthrough: nil)
-                    .padding(.horizontal, 20)
-            }
-            .padding(.bottom, readerBottomPadding(safeArea: geometry.safeAreaInsets.bottom))
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            RecorderHeader(isRecording: recorder.isRecording, overCamera: false) {
-                AnalyticsEvents.logButtonClick("recorder_close", screen: "audio_recorder")
-                dismiss()
-            }
-        }
-        .background(AppColors.background(for: colorScheme).ignoresSafeArea())
-        .task { await recorder.prepare(scriptID: TakeStore.noScriptID, title: "") }
-        .onAppear {
-            // Recording is a stretch without touching the screen.
-            UIApplication.shared.isIdleTimerDisabled = true
-            Analytics.logEvent(AnalyticsEventScreenView, parameters: [
-                AnalyticsParameterScreenName: "audio_recorder",
-                AnalyticsParameterScreenClass: "RecorderView"
-            ])
-        }
-        .onDisappear {
-            recorder.close()
-            UIApplication.shared.isIdleTimerDisabled = false
-        }
-    }
-
-    /// How long the take is so far, in the middle of the screen, where a
-    /// reader has its script.
-    private var time: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(TeleprompterParser.formatTime(Int(recorder.recordedDuration(at: context.date))))
-                .font(.system(size: 64, weight: .semibold, design: .monospaced))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(recorder.isRecording && !recorder.isPaused
-                                 ? AppColors.textPrimary(for: colorScheme)
-                                 : AppColors.textSecondary(for: colorScheme))
-                .padding(.horizontal, 20)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(recorder.isPaused ? "Recording paused" : "Recording duration")
-    }
-}
-
 /// Close, where a reader has it. Gone during a take, so a tap can't end one.
 private struct RecorderHeader: View {
     let isRecording: Bool
-    let overCamera: Bool
     let onClose: () -> Void
     @Environment(\.colorScheme) private var colorScheme
 
@@ -142,7 +72,7 @@ private struct RecorderHeader: View {
                     .frame(width: readerButtonSize, height: readerButtonSize)
                     .contentShape(Rectangle())
             }
-            .readerControlSurface(in: Circle(), camera: overCamera)
+            .readerControlSurface(in: Circle(), camera: true)
             .accessibilityLabel("Close")
             .fadedOut(isRecording)
 

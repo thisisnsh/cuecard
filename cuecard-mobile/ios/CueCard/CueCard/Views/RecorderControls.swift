@@ -4,10 +4,8 @@ import SwiftUI
 // capsule of glass with a symbol for each button, and the recording time above.
 
 /// What a take is recorded with: the camera, or the microphone alone.
-enum RecorderKind: String, Identifiable {
+enum RecorderKind: String {
     case video, audio
-
-    var id: String { rawValue }
 
     private static func key(for mode: ScriptMode) -> String { "reader_recorder_\(mode.rawValue)" }
 

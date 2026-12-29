@@ -246,8 +246,8 @@ private struct LibraryList: View {
     /// The collections row's height, for the list to fade out halfway up it.
     @State private var chipsHeight: CGFloat = 0
     @State private var takesTarget: TakesTarget?
-    /// The camera or microphone, open without a script.
-    @State private var recorder: RecorderKind?
+    /// The camera is open without a script.
+    @State private var showingRecorder = false
     /// The note being added to a collection.
     @State private var noteToCollect: SavedNote?
     @State private var errorMessage: String?
@@ -471,8 +471,8 @@ private struct LibraryList: View {
         .sheet(item: $takesTarget, onDismiss: takeCounts.reload) { target in
             ScriptTakesSheet(scriptID: target.id)
         }
-        .fullScreenCover(item: $recorder) { kind in
-            RecorderView(kind: kind)
+        .fullScreenCover(isPresented: $showingRecorder) {
+            RecorderView()
                 // Passed on by hand: as an iPad app on a Mac, a full screen
                 // cover doesn't inherit environment objects.
                 .environmentObject(settingsService)
@@ -537,7 +537,7 @@ private struct LibraryList: View {
 
     private var canShowTips: Bool {
         path.isEmpty && !showingWatchCards && !showingSettings && !isSearching
-            && !showingFilePicker && takesTarget == nil && recorder == nil && noteToCollect == nil
+            && !showingFilePicker && takesTarget == nil && !showingRecorder && noteToCollect == nil
             && pendingOpen == nil && draftToDiscard == nil && noteToRename == nil
             && settingsService.recentlyDeleted == nil && !isImporting && !showingDeleteAll && !showingNewCollection
             && collectionToRename == nil && collectionToDelete == nil && errorMessage == nil
@@ -673,38 +673,22 @@ private struct LibraryList: View {
         }
     }
 
-    /// Opens the camera or the microphone, with no script to write first.
+    /// Opens the camera, with no script to write first.
     private var recordButton: some View {
-        Menu {
-            Button {
-                record(.video)
-            } label: {
-                Label("Record Video", systemImage: "camera")
-            }
-            Button {
-                record(.audio)
-            } label: {
-                Label("Record Audio", systemImage: "mic")
-            }
+        Button {
+            AnalyticsEvents.logButtonClick("library_record_video", screen: Self.screen)
+            isSearching = false
+            showingRecorder = true
         } label: {
-            Image(systemName: "camera")
+            Image(systemName: "video")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(AppColors.textPrimary(for: colorScheme))
                 .frame(width: 48, height: 48)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Record Without a Script")
-        .simultaneousGesture(TapGesture().onEnded {
-            AnalyticsEvents.logButtonClick("library_record_menu", screen: Self.screen)
-        })
+        .accessibilityLabel("Record Video")
         .glassedEffect(in: Circle(), interactive: true)
-    }
-
-    private func record(_ kind: RecorderKind) {
-        AnalyticsEvents.logButtonClick("library_record_\(kind.rawValue)", screen: Self.screen)
-        isSearching = false
-        recorder = kind
     }
 
     /// Starts a script, from nothing or from a file.

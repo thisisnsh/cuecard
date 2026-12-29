@@ -116,7 +116,7 @@ struct TakesView: View {
                 } else if library.takes.isEmpty {
                     message(title: "No Takes Yet",
                             detail: library.isWithoutScript
-                                ? "Videos and audio you record without a script show up here."
+                                ? "Videos you record without a script show up here."
                                 : "Record a video or audio while the script is open, even with the teleprompter floating over the camera, and it shows up here.") {
                         if library.status == .limited { limitedAccessNote }
                     }

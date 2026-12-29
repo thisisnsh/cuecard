@@ -72,7 +72,7 @@ enum WalkthroughGuide {
         steps += [
             WalkthroughStep(.search, "Find a Script", "Finds scripts by their title, or by any words in them."),
             WalkthroughStep(.record, "Record Without a Script",
-                            "Record a video or just your voice, with nothing to write first."),
+                            "Record a video with nothing to write first."),
             WalkthroughStep(.newScript, "Start Writing",
                             "Tap + to start a new script, or a new deck if Cards is chosen at the top. You can also import a file."),
             WalkthroughStep(.options, "More Options",

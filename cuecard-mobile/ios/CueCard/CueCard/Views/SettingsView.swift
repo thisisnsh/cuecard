@@ -16,7 +16,7 @@ enum SettingsPage: Equatable {
     /// Nil without a script.
     case camera(ScriptMode?)
     /// The audio recorder's, opened from its gear.
-    case audio(ScriptMode?)
+    case audio(ScriptMode)
 
     var isEditor: Bool {
         if case .editor = self { return true }
